@@ -1,0 +1,250 @@
+/**
+ * BuddyCommunity — header dropdowns for messages & notifications.
+ *
+ * Standalone classic script (no build step), like theme-toggle.js / bc-auth.js.
+ * Registers two Alpine components on the `alpine:init` event fired by the main
+ * bundle:
+ *
+ *   bcMessagesMenu()       — unread message badge + recent conversations panel
+ *   bcNotificationsMenu()  — unread notification badge + recent notifications
+ *
+ * Behaviour (per product decision):
+ *   - The unread badge polls its count endpoint every ~30s (configurable).
+ *   - Polling pauses while the browser tab is hidden, and runs once on return.
+ *   - The dropdown list is (re)fetched each time the panel is opened.
+ *   - Mark-as-read (single) and Mark-all-read actions update the badge live.
+ *
+ * Config comes from wp_localize_script as window.bcHeader.
+ */
+(function () {
+	'use strict';
+
+	var CFG = window.bcHeader || {};
+	var I18N = CFG.i18n || {};
+	var REST = (CFG.restUrl || '').replace(/\/$/, '');
+	var NONCE = CFG.nonce || '';
+	var INTERVAL = Math.max(10000, parseInt(CFG.pollInterval, 10) || 30000);
+	var SOUND_ON = !!CFG.soundEnabled;
+	var _audioCtx = null;
+
+	/**
+	 * Play a short two-tone "ding" using the Web Audio API (no audio file needed).
+	 * Honours the effective sound setting and fails silently when blocked.
+	 */
+	function playChime() {
+		if (!SOUND_ON) { return; }
+		try {
+			var Ctx = window.AudioContext || window.webkitAudioContext;
+			if (!Ctx) { return; }
+			_audioCtx = _audioCtx || new Ctx();
+			if (_audioCtx.state === 'suspended') { _audioCtx.resume(); }
+			var t0 = _audioCtx.currentTime;
+			[{ f: 880, at: 0 }, { f: 1174.66, at: 0.12 }].forEach(function (n) {
+				var osc = _audioCtx.createOscillator();
+				var gain = _audioCtx.createGain();
+				osc.type = 'sine';
+				osc.frequency.value = n.f;
+				gain.gain.setValueAtTime(0.0001, t0 + n.at);
+				gain.gain.exponentialRampToValueAtTime(0.18, t0 + n.at + 0.02);
+				gain.gain.exponentialRampToValueAtTime(0.0001, t0 + n.at + 0.20);
+				osc.connect(gain);
+				gain.connect(_audioCtx.destination);
+				osc.start(t0 + n.at);
+				osc.stop(t0 + n.at + 0.22);
+			});
+		} catch (e) { /* audio unavailable / blocked */ }
+	}
+
+	/**
+	 * Fetch helper that always sends the REST nonce and parses JSON.
+	 *
+	 * @param {string} path   Path appended to the REST base.
+	 * @param {Object} [opts] fetch options.
+	 * @returns {Promise<Object|null>}
+	 */
+	function api(path, opts) {
+		opts = opts || {};
+		opts.headers = Object.assign({ 'X-WP-Nonce': NONCE }, opts.headers || {});
+		opts.credentials = 'same-origin';
+		return fetch(REST + path, opts)
+			.then(function (r) { return r.json(); })
+			.catch(function () { return null; });
+	}
+
+	/** Relative "time ago" string from an ISO / MySQL datetime. */
+	function timeAgo(value) {
+		if (!value) { return ''; }
+		var then = new Date(String(value).replace(' ', 'T'));
+		var secs = Math.floor((Date.now() - then.getTime()) / 1000);
+		if (isNaN(secs)) { return ''; }
+		if (secs < 60) { return I18N.now || 'just now'; }
+		var mins = Math.floor(secs / 60);
+		if (mins < 60) { return mins + 'm'; }
+		var hrs = Math.floor(mins / 60);
+		if (hrs < 24) { return hrs + 'h'; }
+		var days = Math.floor(hrs / 24);
+		if (days < 7) { return days + 'd'; }
+		return then.toLocaleDateString();
+	}
+
+	/**
+	 * Shared dropdown-menu factory.
+	 *
+	 * @param {Object} c Per-menu configuration.
+	 * @param {string} c.countPath  Endpoint returning { data: { count } }.
+	 * @param {string} c.listPath   Endpoint returning { data: [ items ] }.
+	 * @param {string} c.viewAllUrl Link target for "View all".
+	 * @param {Function} c.unreadOf Given an item, return its unread weight.
+	 * @param {Function} c.markOne  Given an item, return a Promise that marks it read.
+	 * @param {Function} [c.markAll] Optional: mark everything read.
+	 */
+	function menu(c) {
+		return {
+			open: false,
+			count: 0,
+			items: [],
+			loading: false,
+			_timer: null,
+			_primed: false,
+
+			init: function () {
+				var self = this;
+				self.fetchCount();
+				self._timer = setInterval(function () {
+					if (!document.hidden) { self.fetchCount(); }
+				}, INTERVAL);
+				document.addEventListener('visibilitychange', function () {
+					if (!document.hidden) { self.fetchCount(); }
+				});
+			},
+
+			fetchCount: function () {
+				var self = this;
+				return api(c.countPath).then(function (r) {
+					if (r && r.success) {
+						var newCount = (r.data && r.data.count) || 0;
+						// Chime only when the unread count rises after the first
+						// (baseline) fetch, so we don't ring on initial page load.
+						if (self._primed && newCount > self.count) {
+							playChime();
+						}
+						self.count = newCount;
+						self._primed = true;
+					}
+				});
+			},
+
+			toggle: function () {
+				this.open = !this.open;
+				if (this.open) {
+					this.loadList();
+				}
+			},
+
+			loadList: function () {
+				var self = this;
+				self.loading = true;
+				return api(c.listPath).then(function (r) {
+					self.loading = false;
+					if (r && r.success && Array.isArray(r.data)) {
+						self.items = r.data;
+					}
+				});
+			},
+
+			timeAgo: timeAgo,
+
+			isUnread: function (item) {
+				return c.unreadOf(item) > 0;
+			},
+
+			markRead: function (item) {
+				var self = this;
+				if (c.unreadOf(item) <= 0) {
+					self.navigate(item);
+					return;
+				}
+				var weight = c.unreadOf(item);
+				c.markOne(item).then(function () {
+					c.clearUnread(item);
+					self.count = Math.max(0, self.count - weight);
+					self.navigate(item);
+				});
+			},
+
+			markAllRead: function () {
+				var self = this;
+				if (typeof c.markAll === 'function') {
+					c.markAll(self.items).then(function () {
+						self.items.forEach(function (it) { c.clearUnread(it); });
+						self.count = 0;
+					});
+				}
+			},
+
+			navigate: function (item) {
+				if (c.urlOf) {
+					var url = c.urlOf(item);
+					if (url) { window.location.href = url; }
+				}
+			},
+
+			viewAll: function () {
+				if (c.viewAllUrl) { window.location.href = c.viewAllUrl; }
+			}
+		};
+	}
+
+	// ---- Notifications menu ------------------------------------------------
+	function notificationsMenu() {
+		return menu({
+			countPath: '/notifications/unread-count',
+			listPath: '/notifications?per_page=10',
+			viewAllUrl: CFG.notificationsUrl,
+			// Clicking a notification goes to its related page.
+			urlOf: function (n) { return n.link || CFG.notificationsUrl; },
+			unreadOf: function (n) { return n.is_read ? 0 : 1; },
+			clearUnread: function (n) { n.is_read = true; },
+			markOne: function (n) {
+				return api('/notifications/' + n.id + '/read', { method: 'PUT' });
+			},
+			markAll: function () {
+				return api('/notifications/read-all', { method: 'POST' });
+			}
+		});
+	}
+
+	// ---- Messages menu -----------------------------------------------------
+	function messagesMenu() {
+		return menu({
+			countPath: '/messages/unread-count',
+			listPath: '/messages?per_page=10',
+			viewAllUrl: CFG.messagesUrl,
+			// Open the specific conversation that was clicked.
+			urlOf: function (conv) {
+				var base = CFG.messagesUrl || '';
+				if (!conv || !conv.id) { return base; }
+				return base + (base.indexOf('?') === -1 ? '?' : '&') + 'conversation=' + conv.id;
+			},
+			unreadOf: function (conv) { return parseInt(conv.unread_count, 10) || 0; },
+			clearUnread: function (conv) { conv.unread_count = 0; },
+			markOne: function (conv) {
+				return api('/messages/' + conv.id + '/read', { method: 'PUT' });
+			},
+			markAll: function (items) {
+				var unread = (items || []).filter(function (c) {
+					return (parseInt(c.unread_count, 10) || 0) > 0;
+				});
+				return Promise.all(unread.map(function (c) {
+					return api('/messages/' + c.id + '/read', { method: 'PUT' });
+				}));
+			}
+		});
+	}
+
+	document.addEventListener('alpine:init', function () {
+		if (!window.Alpine || typeof window.Alpine.data !== 'function') { return; }
+		window.Alpine.data('bcNotificationsMenu', notificationsMenu);
+		window.Alpine.data('bcMessagesMenu', messagesMenu);
+	});
+})();

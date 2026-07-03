@@ -1,0 +1,92 @@
+<?php
+/**
+ * Runs when the plugin is deleted (not deactivated).
+ *
+ * @package BuddyCommunity
+ */
+
+declare( strict_types=1 );
+
+// Exit if accessed directly or not called by WordPress.
+if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+	exit;
+}
+
+// -----------------------------------------------------------------------
+// Always clean up demo data (test/demo member accounts and the sample
+// content created for them), independent of the "remove data on uninstall"
+// opt-in below. Demo data only ever exists because an admin explicitly
+// installed it for testing — it should never be left behind as orphaned
+// accounts once the plugin itself is removed.
+// -----------------------------------------------------------------------
+// helpers.php defines bc_uninstall_table_list() (the single source of truth
+// for the table-drop list below) plus bc_is_pro()/bc_demo_data_categories();
+// require it directly rather than relying on Composer's file-autoload, since
+// the manual PSR-4 fallback below only autoloads classes, not this file.
+require_once __DIR__ . '/includes/helpers.php';
+
+$bc_autoloader = __DIR__ . '/vendor/autoload.php';
+if ( file_exists( $bc_autoloader ) ) {
+	require_once $bc_autoloader;
+} else {
+	// Manual install without `composer install` — register a minimal PSR-4
+	// autoloader, matching the fallback used in the main plugin file.
+	spl_autoload_register( static function ( string $class ): void {
+		$prefix = 'BuddyCommunity\\';
+		if ( strncmp( $class, $prefix, strlen( $prefix ) ) !== 0 ) {
+			return;
+		}
+		$file = __DIR__ . '/includes/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
+		if ( file_exists( $file ) ) {
+			require_once $file;
+		}
+	} );
+}
+
+if ( class_exists( \BuddyCommunity\Core\DemoData\DemoDataManager::class )
+	&& get_option( \BuddyCommunity\Core\DemoData\DemoDataManager::OPTION_STATE )
+) {
+	( new \BuddyCommunity\Core\DemoData\DemoDataManager() )->uninstall();
+}
+
+// Only remove the plugin's own data when the admin has opted in.
+if ( ! get_option( 'bc_remove_data_on_uninstall', false ) ) {
+	return;
+}
+
+global $wpdb;
+
+// Tables to drop — single source of truth is bc_uninstall_table_list() in
+// includes/helpers.php, kept in sync with every migration in
+// includes/Database/Migrations/. tools/verify-uninstall-tables.php can check
+// this list against the live database at any time without deleting anything.
+$tables = bc_uninstall_table_list();
+
+foreach ( $tables as $table ) {
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$table}" );
+}
+
+// Remove all plugin options.
+$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'bc_%'" );
+
+// Remove user meta added by the plugin.
+$wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE 'bc_%'" );
+
+// Clear scheduled cron events.
+$cron_hooks = [
+	'bc_send_notification_digest',
+	'bc_cleanup_expired_stories',
+	'bc_refresh_trending_hashtags',
+	'bc_cleanup_read_notifications',
+];
+
+foreach ( $cron_hooks as $hook ) {
+	$timestamp = wp_next_scheduled( $hook );
+	if ( $timestamp ) {
+		wp_unschedule_event( $timestamp, $hook );
+	}
+}
+
+// Clear any cached data.
+wp_cache_flush();

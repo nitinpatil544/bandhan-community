@@ -1,0 +1,1989 @@
+<?php
+/**
+ * Template: User Profile Page
+ *
+ * Override: {theme}/buddycommunity/profile/profile.php
+ *
+ * @package BuddyCommunity
+ * @var array $atts Shortcode attributes.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+// Resolve profile user from URL or shortcode attr.
+$bc_username  = get_query_var( 'bc_member' );
+$bc_profile_tab = sanitize_key( get_query_var( 'bc_profile_tab', 'posts' ) );
+
+if ( $bc_username ) {
+	$bc_profile_user = get_user_by( 'login', $bc_username );
+} elseif ( ! empty( $atts['user_id'] ) ) {
+	$bc_profile_user = get_userdata( (int) $atts['user_id'] );
+} else {
+	$bc_profile_user = wp_get_current_user();
+}
+
+if ( ! $bc_profile_user || ! $bc_profile_user->exists() ) {
+	echo '<div class="bc-wrap"><div class="bc-empty-state">';
+	echo '<div class="bc-empty-state__icon">' . bc_icon_html( 'user', '', 48 ) . '</div>';
+	echo '<h3>' . esc_html__( 'User not found', 'buddycommunity' ) . '</h3>';
+	echo '<p>' . esc_html__( 'This profile does not exist or has been removed.', 'buddycommunity' ) . '</p>';
+	echo '</div></div>';
+	return;
+}
+
+$bc_uid          = $bc_profile_user->ID;
+$bc_current_uid  = bc_current_user_id();
+$bc_is_own       = $bc_uid === $bc_current_uid;
+$bc_bio          = (string) get_user_meta( $bc_uid, 'bc_bio', true );
+// Use custom-uploaded avatar first; fall back to Gravatar.
+$bc_custom_avatar = (string) get_user_meta( $bc_uid, 'bc_avatar_url', true );
+$bc_avatar_url    = $bc_custom_avatar ?: get_avatar_url( $bc_uid, [ 'size' => 120 ] );
+$bc_cover_url    = (string) get_user_meta( $bc_uid, 'bc_cover_url', true );
+
+// Editable identity + profile fields.
+$bc_headline   = (string) get_user_meta( $bc_uid, 'bc_headline', true );
+$bc_location   = (string) get_user_meta( $bc_uid, 'bc_location', true );
+$bc_website    = (string) $bc_profile_user->user_url;
+$bc_first_name = (string) $bc_profile_user->first_name;
+$bc_last_name  = (string) $bc_profile_user->last_name;
+$bc_nickname   = (string) get_user_meta( $bc_uid, 'nickname', true );
+$bc_social     = [
+	'x'         => (string) get_user_meta( $bc_uid, 'bc_social_x', true ),
+	'instagram' => (string) get_user_meta( $bc_uid, 'bc_social_instagram', true ),
+	'linkedin'  => (string) get_user_meta( $bc_uid, 'bc_social_linkedin', true ),
+	'github'    => (string) get_user_meta( $bc_uid, 'bc_social_github', true ),
+];
+
+// Follow / following feature toggle (Settings → Users & Groups).
+$bc_follow_enabled = (bool) get_option( 'bc_enable_follow', true );
+
+// Stats (populated via REST on page load).
+$bc_rest_url = esc_url( rest_url( BC_REST_NS ) );
+$bc_nonce    = wp_create_nonce( 'wp_rest' );
+
+/**
+ * Filter profile tabs shown.
+ *
+ * @since 1.0.0
+ * @param array $tabs    ['slug' => 'Label'] map.
+ * @param int   $user_id Profile user ID.
+ */
+$bc_tab_defaults = [
+	'posts'   => __( 'Posts', 'buddycommunity' ),
+	'friends' => __( 'Friends', 'buddycommunity' ),
+	'groups'  => __( 'Groups', 'buddycommunity' ),
+];
+
+// Media tab requires the Pro Media module.
+if ( function_exists( 'bc_is_pro' ) && bc_is_pro() ) {
+	$bc_tab_defaults['media'] = __( 'Media', 'buddycommunity' );
+}
+
+$bc_tab_defaults['about'] = __( 'About', 'buddycommunity' );
+
+// The owner gets Edit Profile + Settings tabs on their own profile.
+if ( $bc_is_own ) {
+	$bc_tab_defaults['edit']     = __( 'Edit Profile', 'buddycommunity' );
+	$bc_tab_defaults['settings'] = __( 'Settings', 'buddycommunity' );
+}
+
+$bc_tabs = apply_filters( 'bc_profile_tabs', $bc_tab_defaults, $bc_uid );
+
+// Reaction types (shared with the feed, so reactions behave identically).
+$bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
+	[ 'slug' => 'like', 'label' => __( 'Like', 'buddycommunity' ), 'emoji' => '', 'color' => '' ],
+] );
+?>
+<div class="bc-wrap" id="bc-profile-app"
+	data-user-id="<?php echo esc_attr( $bc_uid ); ?>"
+	data-is-own="<?php echo $bc_is_own ? '1' : '0'; ?>"
+	data-nonce="<?php echo esc_attr( $bc_nonce ); ?>"
+	data-rest-url="<?php echo esc_attr( $bc_rest_url ); ?>"
+	data-reactions="<?php echo esc_attr( wp_json_encode( array_values( $bc_reaction_types ) ) ); ?>"
+	data-can-reshare="<?php echo apply_filters( 'bc_reshare_enabled', is_user_logged_in() ) ? '1' : '0'; ?>"
+	data-can-pin="<?php echo apply_filters( 'bc_pin_enabled', false ) ? '1' : '0'; ?>"
+	x-data="bcProfile()"
+	x-init="init()"
+	x-on:bc-post-created.window="onComposerPost($event.detail)">
+
+	<a class="bc-skip-link" href="#bc-profile-content"><?php esc_html_e( 'Skip to profile content', 'buddycommunity' ); ?></a>
+
+	<?php do_action( 'bc_before_profile', $bc_uid ); ?>
+
+	<div class="bc-profile bc-profile--side">
+
+		<!-- Cover photo -->
+		<div class="bc-profile__cover" role="img" aria-label="<?php esc_attr_e( 'Cover photo', 'buddycommunity' ); ?>">
+			<img :src="coverUrl || ''"
+				x-show="coverUrl"
+				alt=""
+				loading="lazy"
+				style="width:100%;height:100%;object-fit:cover;display:block">
+			<?php if ( $bc_is_own ) : ?>
+				<div class="bc-profile__cover-edit">
+					<!-- Upload button -->
+					<label for="bc-cover-upload"
+						class="bc-btn bc-btn--sm bc-btn--secondary bc-profile__cover-btn"
+						style="cursor:pointer">
+						<template x-if="! coverUploading">
+							<span style="display:flex;align-items:center;gap:5px">
+								<svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 13v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3M10 3v10M6 7l4-4 4 4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+								<?php esc_html_e( 'Edit cover', 'buddycommunity' ); ?>
+							</span>
+						</template>
+						<template x-if="coverUploading">
+							<span style="display:flex;align-items:center;gap:5px">
+								<span class="bc-spinner bc-spinner--xs" role="status"></span>
+								<?php esc_html_e( 'Uploading…', 'buddycommunity' ); ?>
+							</span>
+						</template>
+					</label>
+					<input id="bc-cover-upload" type="file" accept="image/jpeg,image/png,image/webp,image/gif"
+						class="bc-sr-only"
+						x-on:change="uploadCover($event)"
+						aria-label="<?php esc_attr_e( 'Upload cover photo', 'buddycommunity' ); ?>">
+
+					<!-- Remove button (only shown when cover exists) -->
+					<button
+						x-show="coverUrl"
+						class="bc-btn bc-btn--sm bc-profile__cover-btn"
+						style="background:rgba(0,0,0,.45);color:#fff;border-color:transparent"
+						x-on:click="removeCover()"
+						:disabled="coverUploading"
+						type="button">
+						<?php esc_html_e( 'Remove', 'buddycommunity' ); ?>
+					</button>
+				</div>
+
+				<!-- Cover upload error -->
+				<p x-show="coverError" x-text="coverError"
+					role="alert"
+					class="bc-img-error-tooltip bc-img-error-tooltip--cover">
+				</p>
+			<?php endif; ?>
+		</div>
+
+		<!-- Hero section -->
+		<div class="bc-profile__hero">
+
+			<!-- Avatar + name row -->
+			<div class="bc-profile__top">
+
+				<div class="bc-profile__avatar-wrap">
+					<div class="bc-avatar-wrap" style="position:relative">
+						<img :src="avatarUrl"
+							alt="<?php echo esc_attr( $bc_profile_user->display_name ); ?>"
+							class="bc-avatar bc-avatar--2xl"
+							loading="lazy"
+							id="bc-profile-avatar">
+
+						<?php if ( $bc_is_own ) : ?>
+						<!-- Camera overlay -->
+						<label for="bc-avatar-upload"
+							class="bc-profile__avatar-edit-btn"
+							:class="{ 'bc-profile__avatar-edit-btn--loading': avatarUploading }"
+							aria-label="<?php esc_attr_e( 'Change profile photo', 'buddycommunity' ); ?>"
+							style="cursor:pointer">
+							<template x-if="! avatarUploading">
+								<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+									<path d="M14 3l3 3-9 9H5v-3L14 3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+								</svg>
+							</template>
+							<template x-if="avatarUploading">
+								<span class="bc-spinner bc-spinner--xs" role="status"></span>
+							</template>
+						</label>
+						<input id="bc-avatar-upload" type="file"
+							accept="image/jpeg,image/png,image/webp,image/gif"
+							class="bc-sr-only"
+							x-on:change="uploadAvatar($event)">
+
+						<!-- Avatar upload error -->
+						<p x-show="avatarError" x-text="avatarError"
+							role="alert"
+							class="bc-img-error-tooltip">
+						</p>
+						<?php endif; ?>
+					</div>
+				</div>
+
+				<!-- Name + username, beside the avatar -->
+				<div class="bc-profile__heading">
+					<h1 class="bc-profile__name">
+						<span <?php echo $bc_is_own ? 'x-text="displayName"' : ''; ?>><?php echo esc_html( $bc_profile_user->display_name ); ?></span>
+						<?php if ( get_user_meta( $bc_uid, 'bc_verified', true ) ) : ?>
+							<span title="<?php esc_attr_e( 'Verified', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Verified account', 'buddycommunity' ); ?>" style="color:var(--bc-primary)"><?php bc_icon( 'check', '', 18 ); ?></span>
+						<?php endif; ?>
+					</h1>
+					<p class="bc-profile__username">@<?php echo esc_html( $bc_profile_user->user_login ); ?></p>
+
+					<!-- Member type badges (Pro, shown when enabled in Settings) -->
+					<?php if ( get_option( 'bc_show_member_types', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) : ?>
+					<div x-show="memberTypes.length > 0" x-cloak style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">
+						<template x-for="mt in memberTypes" :key="mt.id">
+							<span class="bc-type-badge"
+								:style="'background:' + mt.color + '20;color:' + mt.color + ';border-color:' + mt.color + '60'">
+								<span x-show="mt.icon" x-text="mt.icon + ' '" aria-hidden="true"></span><span x-text="mt.name"></span>
+							</span>
+						</template>
+					</div>
+					<?php endif; ?>
+				</div>
+			</div><!-- /.bc-profile__top -->
+
+			<div class="bc-profile__info">
+				<div class="bc-profile__info-main">
+
+					<?php if ( $bc_bio ) : ?>
+					<p class="bc-profile__bio" id="bc-profile-bio" x-show="! editingBio"><?php echo esc_html( $bc_bio ); ?></p>
+					<?php else : ?>
+					<p class="bc-profile__bio bc-text-muted" id="bc-profile-bio" x-show="! editingBio">
+						<?php if ( $bc_is_own ) esc_html_e( 'Add a bio to tell people about yourself.', 'buddycommunity' ); ?>
+					</p>
+					<?php endif; ?>
+
+					<?php if ( $bc_is_own ) : ?>
+					<div x-show="editingBio" x-transition>
+						<textarea class="bc-textarea"
+							x-model="bioText"
+							:maxlength="bioLimit"
+							rows="3"
+							placeholder="<?php esc_attr_e( 'Write something about yourself…', 'buddycommunity' ); ?>"
+							aria-label="<?php esc_attr_e( 'Bio', 'buddycommunity' ); ?>"></textarea>
+						<div class="bc-char-count" :class="{ 'bc-char-count--warn': bioText.length > bioLimit - 20 }">
+							<span x-text="bioText.length"></span>/<span x-text="bioLimit"></span>
+						</div>
+						<div style="display:flex;gap:var(--bc-space-2);margin-top:var(--bc-space-2)">
+							<button class="bc-btn bc-btn--primary bc-btn--sm" x-on:click="saveBio()"><?php esc_html_e( 'Save', 'buddycommunity' ); ?></button>
+							<button class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="editingBio=false"><?php esc_html_e( 'Cancel', 'buddycommunity' ); ?></button>
+						</div>
+					</div>
+					<?php endif; ?>
+
+					<div class="bc-profile__stats" role="list">
+						<div class="bc-profile__stat" role="listitem" x-on:click="switchTab('posts')" style="cursor:pointer">
+							<span class="bc-profile__stat-value" x-text="stats.post_count">—</span>
+							<span class="bc-profile__stat-label"><?php esc_html_e( 'Posts', 'buddycommunity' ); ?></span>
+						</div>
+						<div class="bc-profile__stat" role="listitem" x-on:click="switchTab('friends')" style="cursor:pointer">
+							<span class="bc-profile__stat-value" x-text="stats.friend_count">—</span>
+							<span class="bc-profile__stat-label"><?php esc_html_e( 'Friends', 'buddycommunity' ); ?></span>
+						</div>
+						<div class="bc-profile__stat" role="listitem" x-on:click="switchTab('groups')" style="cursor:pointer">
+							<span class="bc-profile__stat-value" x-text="stats.group_count">—</span>
+							<span class="bc-profile__stat-label"><?php esc_html_e( 'Groups', 'buddycommunity' ); ?></span>
+						</div>
+					</div>
+				</div>
+
+				<!-- Action buttons -->
+				<div class="bc-profile__actions">
+					<?php if ( ! $bc_is_own && is_user_logged_in() ) : ?>
+						<button class="bc-btn bc-btn--sm"
+							:class="{
+								'bc-btn--primary':        friendStatus === 'none',
+								'bc-btn--secondary':      (friendStatus === 'request_sent' && ! friendHover) || friendStatus === 'accepted',
+								'bc-btn--cancel-pending': friendStatus === 'request_sent' && friendHover,
+								'bc-btn--primary':        friendStatus === 'request_received',
+							}"
+							x-on:mouseenter="if (friendStatus === 'request_sent') friendHover = true"
+							x-on:mouseleave="friendHover = false"
+							x-on:click="toggleFriend()"
+							:disabled="friendLoading">
+							<span x-show="friendStatus === 'none'" style="display:flex;align-items:center;gap:4px">
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+								<?php esc_html_e( 'Add friend', 'buddycommunity' ); ?>
+							</span>
+							<span x-show="friendStatus === 'request_sent' && ! friendHover" style="display:flex;align-items:center;gap:4px"><?php bc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Request sent', 'buddycommunity' ); ?></span>
+							<span x-show="friendStatus === 'request_sent' && friendHover" style="display:flex;align-items:center;gap:4px"><?php esc_html_e( 'Cancel?', 'buddycommunity' ); ?></span>
+							<span x-show="friendStatus === 'request_received'" style="display:flex;align-items:center;gap:4px">
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+								<?php esc_html_e( 'Accept', 'buddycommunity' ); ?>
+							</span>
+							<span x-show="friendStatus === 'accepted'" style="display:flex;align-items:center;gap:4px">
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+								<?php esc_html_e( 'Friends', 'buddycommunity' ); ?>
+							</span>
+						</button>
+						<?php if ( $bc_follow_enabled ) : ?>
+						<button class="bc-btn bc-btn--sm"
+							x-show="followEnabled"
+							:class="isFollowing ? 'bc-btn--secondary' : 'bc-btn--primary'"
+							x-on:click="toggleFollow()"
+							:disabled="followLoading"
+							style="display:flex;align-items:center;gap:5px">
+							<template x-if="! isFollowing">
+								<span style="display:flex;align-items:center;gap:5px">
+									<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+									<?php esc_html_e( 'Follow', 'buddycommunity' ); ?>
+								</span>
+							</template>
+							<template x-if="isFollowing">
+								<span style="display:flex;align-items:center;gap:5px">
+									<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+									<?php esc_html_e( 'Following', 'buddycommunity' ); ?>
+								</span>
+							</template>
+						</button>
+						<?php endif; ?>
+
+						<a href="<?php echo esc_url( home_url( '/messages/' ) ); ?>"
+							class="bc-btn bc-btn--secondary bc-btn--sm"
+							style="display:flex;align-items:center;gap:5px">
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+							<?php esc_html_e( 'Message', 'buddycommunity' ); ?>
+						</a>
+					<?php endif; ?>
+
+					<?php do_action( 'bc_profile_action_buttons', $bc_uid ); ?>
+				</div>
+			</div>
+		</div><!-- /.bc-profile__hero -->
+
+		<!-- Achievement badges (earned + locked) -->
+		<?php
+		// Renders the [bc_my_badges] shortcode for this profile's user. The
+		// shortcode is only registered while the (Pro) Gamification module is
+		// active; do_shortcode() would otherwise print the tag verbatim, so we
+		// only run it when the shortcode actually exists.
+		if ( shortcode_exists( 'bc_my_badges' ) ) {
+			echo do_shortcode( '[bc_my_badges user_id="' . (int) $bc_uid . '"]' );
+		}
+		?>
+
+		<!-- Profile tabs -->
+		<nav class="bc-profile__tabs" role="tablist" aria-label="<?php esc_attr_e( 'Profile sections', 'buddycommunity' ); ?>">
+			<?php foreach ( $bc_tabs as $bc_tab_slug => $bc_tab_label ) : ?>
+			<button
+				class="bc-profile__tab"
+				:class="{ active: currentTab === '<?php echo esc_attr( $bc_tab_slug ); ?>' }"
+				role="tab"
+				:aria-selected="currentTab === '<?php echo esc_attr( $bc_tab_slug ); ?>'"
+				x-on:click="switchTab('<?php echo esc_attr( $bc_tab_slug ); ?>')">
+				<?php echo esc_html( $bc_tab_label ); ?>
+			</button>
+			<?php endforeach; ?>
+		</nav>
+
+		<!-- Tab panels -->
+		<main id="bc-profile-content" role="tabpanel" :aria-label="currentTab + ' tab'">
+
+			<!-- Posts tab -->
+			<div x-show="currentTab === 'posts'">
+				<?php if ( $bc_is_own ) : ?>
+				<!-- Composer trigger — opens the shared create-post modal. -->
+				<div class="bc-composer-trigger bc-card">
+					<?php bc_avatar( $bc_current_uid, 40, 'bc-composer-trigger__avatar' ); ?>
+					<button type="button" class="bc-composer-trigger__input"
+						x-on:click="window.dispatchEvent( new CustomEvent('bc-open-composer') )">
+						<?php esc_html_e( "What's on your mind?", 'buddycommunity' ); ?>
+					</button>
+				</div>
+
+				<?php
+				// Shared "Create post" composer (full toolbar: media, poll, feeling,
+				// GIF, location, emoji, backgrounds). Posts to the profile owner's feed
+				// and emits bc-post-created, which bcProfile listens for below.
+				bc_get_template( 'partials/composer.php', [
+					'bc_ctx'      => 'profile',
+					'bc_group_id' => 0,
+					'bc_uid'      => $bc_current_uid,
+				] );
+				?>
+				<?php endif; ?>
+
+				<div class="bc-feed" role="feed" :aria-busy="loadingPosts">
+					<!-- Skeleton loaders -->
+					<template x-if="loadingPosts && posts.length === 0">
+						<div>
+							<?php for ( $i = 0; $i < 2; $i++ ) : ?>
+							<div class="bc-card" aria-hidden="true">
+								<div class="bc-skeleton-card">
+									<div class="bc-skeleton bc-skeleton__avatar"></div>
+									<div class="bc-skeleton__body">
+										<div class="bc-skeleton bc-skeleton__line bc-skeleton__line--title"></div>
+										<div class="bc-skeleton bc-skeleton__line"></div>
+										<div class="bc-skeleton bc-skeleton__line bc-skeleton__line--short"></div>
+									</div>
+								</div>
+								<div class="bc-skeleton bc-skeleton__block" style="margin-top:var(--bc-space-3)"></div>
+							</div>
+							<?php endfor; ?>
+						</div>
+					</template>
+
+					<!-- Post list -->
+					<template x-for="post in posts" :key="post.id">
+						<article class="bc-card bc-activity-item">
+
+							<!-- Pinned badge (Pro) -->
+							<template x-if="post.is_pinned">
+								<div class="bc-pin-badge" role="note">
+									<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
+									<?php esc_html_e( 'Pinned post', 'buddycommunity' ); ?>
+								</div>
+							</template>
+
+							<div class="bc-activity-item__header">
+								<img :src="post.author_avatar" :alt="post.author_name"
+									class="bc-avatar bc-avatar--md" loading="lazy" width="40" height="40">
+								<div class="bc-activity-item__meta">
+									<span class="bc-activity-item__authorrow">
+										<a :href="'/members/' + post.author_username + '/'" class="bc-activity-item__author" x-text="post.author_name"></a>
+										<template x-if="post.feeling"><span class="bc-activity-feeling"><span x-text="feelingText(post.feeling)"></span> <span x-text="post.feeling.emoji"></span></span></template>
+										<span class="bc-activity-item__action" x-show="post.is_stream" x-html="post.content" x-cloak></span>
+									</span>
+									<div class="bc-activity-item__byline">
+										<time class="bc-activity-item__time" :datetime="post.created_at" x-text="timeAgo(post.created_at)"></time>
+										<span class="bc-activity-item__dot" aria-hidden="true">·</span>
+										<span class="bc-activity-item__privacy" x-cloak x-show="(post.privacy || 'public') === 'public'" title="<?php esc_attr_e( 'Public', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Public', 'buddycommunity' ); ?>" role="img"><?php bc_icon( 'globe', '', 12 ); ?></span>
+										<span class="bc-activity-item__privacy" x-cloak x-show="post.privacy === 'friends'" title="<?php esc_attr_e( 'Friends', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Friends', 'buddycommunity' ); ?>" role="img"><?php bc_icon( 'users', '', 12 ); ?></span>
+										<span class="bc-activity-item__privacy" x-cloak x-show="post.privacy === 'private'" title="<?php esc_attr_e( 'Only me', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Only me', 'buddycommunity' ); ?>" role="img"><?php bc_icon( 'lock', '', 12 ); ?></span>
+										<!-- Location badge (Pro) — click to open map popup -->
+										<template x-if="post.location && post.location.name">
+											<span>
+												<span class="bc-activity-item__dot" aria-hidden="true">·</span>
+												<span class="bc-location-badge" x-data="{ mapOpen: false }">
+													<button type="button" class="bc-activity-location"
+														x-on:click.stop="mapOpen = !mapOpen"
+														:aria-expanded="mapOpen"
+														:title="post.location.name">
+														<?php bc_icon( 'map-pin', '', 14 ); ?> <span x-text="post.location.short || post.location.name"></span>
+													</button>
+													<div class="bc-location-map-popup" x-show="mapOpen" x-cloak
+														x-on:click.outside="mapOpen = false"
+														role="dialog" :aria-label="post.location.name">
+														<template x-if="mapOpen && post.location.embed_url">
+															<iframe class="bc-location-map-popup__iframe"
+																:src="post.location.embed_url"
+																loading="lazy"
+																:title="'<?php echo esc_js( __( 'Map of', 'buddycommunity' ) ); ?> ' + (post.location.short || post.location.name)"
+																frameborder="0" scrolling="no"
+																marginheight="0" marginwidth="0"></iframe>
+														</template>
+														<div class="bc-location-map-popup__footer">
+															<p class="bc-location-map-popup__name" x-text="post.location.name"></p>
+															<div class="bc-location-map-popup__links">
+																<a :href="post.location.gmap_url" class="bc-location-map-popup__link bc-location-map-popup__link--gmap" target="_blank" rel="noopener noreferrer" x-on:click.stop><?php esc_html_e( 'Google Maps', 'buddycommunity' ); ?></a>
+																<a :href="'https://www.openstreetmap.org/' + post.location.osm_type + '/' + post.location.osm_id" class="bc-location-map-popup__link bc-location-map-popup__link--osm" target="_blank" rel="noopener noreferrer" x-on:click.stop><?php esc_html_e( 'OpenStreetMap', 'buddycommunity' ); ?></a>
+															</div>
+														</div>
+													</div>
+												</span>
+											</span>
+										</template>
+									</div>
+								</div>
+								<?php if ( is_user_logged_in() ) : ?>
+								<div class="bc-activity-item__menu bc-dropdown">
+									<button class="bc-btn bc-btn--ghost bc-btn--icon" :aria-expanded="post.showMenu ? 'true' : 'false'" x-on:click="toggleMenu(post)" aria-label="<?php esc_attr_e( 'Options', 'buddycommunity' ); ?>"><?php bc_icon( 'dots' ); ?></button>
+									<div class="bc-dropdown__menu" x-show="post.showMenu" x-transition x-cloak x-on:click.outside="post.showMenu = false">
+										<button type="button" class="bc-dropdown__item" x-show="canManage(post) && ! post.is_stream" x-on:click="startEdit(post)"><?php bc_icon( 'pencil', '', 15 ); ?> <?php esc_html_e( 'Edit post', 'buddycommunity' ); ?></button>
+										<button type="button" class="bc-dropdown__item bc-dropdown__item--danger" x-show="canManage(post)" x-on:click="deletePost(post)"><?php bc_icon( 'trash', '', 15 ); ?> <?php esc_html_e( 'Delete post', 'buddycommunity' ); ?></button>
+										<button type="button" class="bc-dropdown__item" x-show="! canManage(post)" x-on:click="reportPost(post)"><?php bc_icon( 'flag', '', 15 ); ?> <?php esc_html_e( 'Report post', 'buddycommunity' ); ?></button>
+										<button type="button" class="bc-dropdown__item" x-show="canPin && post.can_pin && ! post.is_pinned && ! post.is_stream" x-on:click="pinPost(post)">
+											<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
+											<?php esc_html_e( 'Pin post', 'buddycommunity' ); ?>
+										</button>
+										<button type="button" class="bc-dropdown__item" x-show="canPin && post.can_pin && post.is_pinned" x-on:click="unpinPost(post)">
+											<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2zM3 3l18 18"/></svg>
+											<?php esc_html_e( 'Unpin post', 'buddycommunity' ); ?>
+										</button>
+									</div>
+								</div>
+								<?php endif; ?>
+							</div>
+							<div class="bc-activity-item__content" x-html="post.content" x-show="! post.editing && post.content && ! post.is_stream"
+								x-on:click="onPostMediaClick($event)"></div>
+
+							<!-- Activity-stream image (cover / profile photo update) -->
+							<div class="bc-activity-item__stream-media"
+								:class="{
+									'bc-activity-item__stream-media--avatar': post.type === 'profile_photo',
+									'bc-activity-item__stream-media--cover': post.type === 'cover_photo'
+								}"
+								x-show="post.is_stream && post.stream_image" x-cloak>
+								<img :src="post.stream_image" alt="" loading="lazy">
+							</div>
+
+							<!-- Activity-stream friend card -->
+							<template x-if="post.is_stream && post.stream_card && post.stream_card.kind === 'user'">
+								<div class="bc-usercard">
+									<a class="bc-usercard__avatar" :href="post.stream_card.url">
+										<img :src="post.stream_card.avatar" :alt="post.stream_card.name" loading="lazy">
+									</a>
+									<div class="bc-usercard__meta">
+										<a class="bc-usercard__name" :href="post.stream_card.url" x-text="post.stream_card.name"></a>
+										<span class="bc-usercard__sub" x-text="'@' + post.stream_card.username"></span>
+									</div>
+									<a class="bc-usercard__btn" :href="post.stream_card.url"><?php esc_html_e( 'View profile', 'buddycommunity' ); ?></a>
+								</div>
+							</template>
+
+							<!-- Activity-stream group card (join / create) -->
+							<template x-if="post.is_stream && post.stream_card && post.stream_card.kind !== 'user'">
+								<div class="bc-groupcard">
+									<a class="bc-groupcard__cover" :href="post.stream_card.url"
+										:style="post.stream_card.cover ? ('background-image:url(' + post.stream_card.cover + ')') : ''"></a>
+									<div class="bc-groupcard__body">
+										<a class="bc-groupcard__avatar" :href="post.stream_card.url">
+											<img x-show="post.stream_card.avatar" :src="post.stream_card.avatar" alt="" loading="lazy">
+											<span x-show="! post.stream_card.avatar" class="bc-groupcard__avatar-fallback"><?php bc_icon( 'users', '', 22 ); ?></span>
+										</a>
+										<div class="bc-groupcard__meta">
+											<a class="bc-groupcard__name" :href="post.stream_card.url" x-text="post.stream_card.name"></a>
+											<span class="bc-groupcard__sub">
+												<?php bc_icon( 'globe', '', 12 ); ?>
+												<span x-text="(post.stream_card.members || 0) + ' <?php echo esc_js( __( 'members', 'buddycommunity' ) ); ?>'"></span>
+											</span>
+										</div>
+										<a class="bc-groupcard__btn" :href="post.stream_card.url"><?php esc_html_e( 'View group', 'buddycommunity' ); ?></a>
+									</div>
+								</div>
+							</template>
+
+							<!-- GIF attachment (Pro) -->
+							<template x-if="post.gif && post.gif.url">
+								<div class="bc-activity-gif">
+									<img
+										:src="post.gif.url"
+										:alt="post.gif.title || 'GIF'"
+										class="bc-activity-gif__img"
+										loading="lazy">
+								</div>
+							</template>
+
+							<!-- Inline map card (Pro) -->
+							<template x-if="post.location && post.location.embed_url">
+								<div class="bc-activity-map-card" x-data="{ mapLoaded: false }">
+									<div class="bc-activity-map-card__placeholder" x-show="! mapLoaded" x-on:click="mapLoaded = true" role="button" tabindex="0" x-on:keydown.enter="mapLoaded = true">
+										<?php bc_icon( 'map-pin', 'bc-activity-map-card__pin', 20 ); ?>
+										<div class="bc-activity-map-card__info">
+											<span class="bc-activity-map-card__label" x-text="post.location.short || post.location.name"></span>
+											<span class="bc-activity-map-card__hint"><?php esc_html_e( 'Tap to view map', 'buddycommunity' ); ?></span>
+										</div>
+									</div>
+									<template x-if="mapLoaded">
+										<div class="bc-activity-map-card__frame-wrap">
+											<iframe
+												:src="post.location.embed_url"
+												class="bc-activity-map-card__iframe"
+												loading="lazy"
+												frameborder="0" scrolling="no"
+												marginheight="0" marginwidth="0"
+												:title="'<?php echo esc_js( __( 'Map of', 'buddycommunity' ) ); ?> ' + (post.location.short || post.location.name)">
+											</iframe>
+											<div class="bc-activity-map-card__footer">
+												<a :href="post.location.gmap_url" class="bc-activity-map-card__link" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Google Maps', 'buddycommunity' ); ?></a>
+												<a :href="'https://www.openstreetmap.org/' + post.location.osm_type + '/' + post.location.osm_id" class="bc-activity-map-card__link" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'OpenStreetMap', 'buddycommunity' ); ?></a>
+											</div>
+										</div>
+									</template>
+								</div>
+							</template>
+
+							<!-- Reshared (embedded original) post -->
+							<template x-if="post.is_share && post.shared">
+								<div class="bc-reshare">
+									<template x-if="post.shared.available">
+										<div class="bc-reshare__inner">
+											<div class="bc-reshare__header">
+												<img :src="post.shared.author_avatar" :alt="post.shared.author_name"
+													class="bc-avatar bc-avatar--sm" width="32" height="32" loading="lazy">
+												<div class="bc-reshare__meta">
+													<a :href="'/members/' + post.shared.author_username + '/'"
+														class="bc-reshare__author" x-text="post.shared.author_name"></a>
+													<span class="bc-reshare__time" x-text="timeAgo(post.shared.created_at)"></span>
+												</div>
+											</div>
+											<div class="bc-reshare__content" x-html="post.shared.content" x-on:click="onPostMediaClick($event)"></div>
+										</div>
+									</template>
+									<template x-if="! post.shared.available">
+										<div class="bc-reshare__unavailable">
+											<?php bc_icon( 'eye', '', 18 ); ?>
+											<span><?php esc_html_e( 'This post is no longer available.', 'buddycommunity' ); ?></span>
+										</div>
+									</template>
+								</div>
+							</template>
+
+							<div class="bc-activity-item__edit" x-show="post.editing" x-cloak style="margin-bottom:var(--bc-space-4)">
+								<textarea class="bc-textarea" x-model="post.editContent" rows="3" maxlength="<?php echo (int) get_option( 'bc_max_post_length', 5000 ); ?>"></textarea>
+								<div style="display:flex;gap:var(--bc-space-2);justify-content:flex-end;margin-top:var(--bc-space-2)">
+									<button class="bc-btn bc-btn--ghost bc-btn--sm" x-on:click="cancelEdit(post)"><?php esc_html_e( 'Cancel', 'buddycommunity' ); ?></button>
+									<button class="bc-btn bc-btn--primary bc-btn--sm" x-on:click="saveEdit(post)"><?php esc_html_e( 'Save', 'buddycommunity' ); ?></button>
+								</div>
+							</div>
+							<div class="bc-activity-item__reactions">
+								<span class="bc-reaction-count" x-show="post.reaction_count > 0"
+									x-on:click="showReactors(post)"
+									role="button" tabindex="0"
+									x-on:keydown.enter="showReactors(post)"
+									title="<?php esc_attr_e( 'See who reacted', 'buddycommunity' ); ?>">
+									<?php bc_icon( 'heart' ); ?>
+									<span x-text="post.reaction_count"></span>
+								</span>
+								<div class="bc-reactions-right">
+									<span class="bc-comment-count" x-show="post.comment_count > 0"
+										x-on:click="post.showComments = ! post.showComments; if ( post.showComments ) loadComments( post )"
+										x-text="post.comment_count + ' ' + ( post.comment_count == 1 ? '<?php echo esc_js( __( 'comment', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'comments', 'buddycommunity' ) ); ?>' )"></span>
+									<span class="bc-share-count" x-show="post.share_count > 0"
+										x-text="post.share_count + ' ' + ( post.share_count == 1 ? '<?php echo esc_js( __( 'share', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'shares', 'buddycommunity' ) ); ?>' )"></span>
+								</div>
+							</div>
+							<div class="bc-activity-item__actions">
+								<div class="bc-reaction-wrap"
+									x-on:mouseenter="openPicker(post)"
+									x-on:mouseleave="closePicker()">
+
+									<!-- Reaction picker (Pro: shown when more than one reaction exists) -->
+									<div class="bc-reaction-picker" x-show="reactionPickerId === post.id" x-cloak
+										x-transition.opacity
+										role="menu" aria-label="<?php esc_attr_e( 'Pick a reaction', 'buddycommunity' ); ?>">
+										<template x-for="rt in pickerReactions" :key="rt.slug">
+											<button type="button" class="bc-reaction-picker__btn"
+												:class="{ 'bc-reaction-picker__btn--active': post.user_reaction === rt.slug }"
+												x-on:click="react(post, rt.slug)"
+												:aria-label="rt.label" role="menuitem">
+												<span class="bc-reaction-picker__tip" x-text="rt.label" aria-hidden="true"></span>
+												<span class="bc-reaction-picker__emoji" x-text="rt.emoji"></span>
+											</button>
+										</template>
+									</div>
+
+									<button
+										class="bc-btn bc-btn--ghost bc-reaction-btn"
+										:class="{ 'bc-btn--reacted': post.user_reacted }"
+										:style="post.user_reacted && post.user_reaction ? ('color:' + ((reactionBySlug(post.user_reaction)||{}).color || '')) : ''"
+										x-on:click="primaryReaction(post)"
+										:aria-pressed="String(post.user_reacted)">
+										<span x-show="! post.user_reacted"><?php bc_icon( 'heart' ); ?></span>
+										<span x-text="reactionLabel(post)"></span>
+									</button>
+								</div>
+								<button class="bc-btn bc-btn--ghost"
+									x-on:click="post.showComments = ! post.showComments; if(post.showComments) loadComments(post)"
+									:aria-expanded="String(post.showComments)">
+									<?php bc_icon( 'comment' ); ?>
+									<?php esc_html_e( 'Comment', 'buddycommunity' ); ?>
+								</button>
+
+								<?php if ( is_user_logged_in() ) : ?>
+								<button class="bc-btn bc-btn--ghost bc-share-btn"
+									x-show="canReshare"
+									:class="{ 'bc-btn--reacted': post.user_shared }"
+									x-on:click="openShare(post)"
+									:aria-pressed="String(post.user_shared)">
+									<?php bc_icon( 'share' ); ?>
+									<?php esc_html_e( 'Share', 'buddycommunity' ); ?>
+								</button>
+								<?php endif; ?>
+
+								<?php
+								/**
+								 * End of a profile activity's action bar. The Alpine
+								 * loop variable here is `post`.
+								 *
+								 * @since 1.9.1
+								 * @param string $alpine_var Alpine loop variable name.
+								 */
+								do_action( 'bc_activity_item_actions_end', 'post' );
+								?>
+							</div>
+
+							<!-- Comments section -->
+							<div class="bc-comments" x-show="post.showComments" x-transition>
+								<template x-if="! post._commentsLoaded">
+									<div style="padding:var(--bc-space-2) 0">
+										<div class="bc-skeleton bc-skeleton__line" style="width:60%;margin-bottom:6px"></div>
+									</div>
+								</template>
+								<div class="bc-comments__list">
+									<template x-for="comment in (post.comments || [])" :key="comment.id">
+										<div class="bc-comment-thread">
+											<div class="bc-comment">
+												<img :src="comment.author_avatar" :alt="comment.author_name"
+													class="bc-avatar bc-avatar--sm" loading="lazy" width="32" height="32">
+												<div class="bc-comment__body">
+													<div class="bc-comment__bubble">
+														<div class="bc-comment__meta">
+															<a :href="'/members/' + comment.author_username + '/'"
+																class="bc-comment__author"
+																x-text="comment.author_name"></a>
+															<span class="bc-comment__time"
+																x-text="timeAgo(comment.created_at)"></span>
+														</div>
+														<p class="bc-comment__text" x-text="comment.content"></p>
+													</div>
+													<div class="bc-comment__actions">
+														<?php if ( is_user_logged_in() ) : ?>
+														<button class="bc-comment__action"
+															x-on:click="comment.showReplyBox = ! comment.showReplyBox">
+															<?php esc_html_e( 'Reply', 'buddycommunity' ); ?>
+														</button>
+														<?php endif; ?>
+													</div>
+													<?php if ( is_user_logged_in() ) : ?>
+													<div class="bc-comment-composer bc-comment-composer--reply" x-show="comment.showReplyBox" x-transition>
+														<?php bc_avatar( $bc_current_uid, 24, 'bc-avatar--xs' ); ?>
+														<input type="text" class="bc-input bc-input--sm"
+															x-model="comment.replyText"
+															:placeholder="'<?php echo esc_js( __( 'Reply to', 'buddycommunity' ) ); ?> ' + comment.author_name + '…'"
+															:disabled="comment._replying"
+															x-on:keydown.enter.prevent="replyToComment(post, comment)">
+														<button class="bc-btn bc-btn--primary bc-btn--sm"
+															:disabled="! comment.replyText?.trim() || comment._replying"
+															x-on:click="replyToComment(post, comment)">
+															<span x-show="! comment._replying"><?php esc_html_e( 'Reply', 'buddycommunity' ); ?></span>
+															<span x-show="comment._replying">…</span>
+														</button>
+														<button class="bc-btn bc-btn--ghost bc-btn--sm"
+															x-on:click="comment.showReplyBox = false; comment.replyText = ''">
+															<?php esc_html_e( 'Cancel', 'buddycommunity' ); ?>
+														</button>
+													</div>
+													<?php endif; ?>
+												</div>
+											</div>
+											<!-- Nested replies -->
+											<template x-if="(comment.replies || []).length > 0">
+												<div class="bc-replies">
+													<template x-for="reply in (comment.replies || [])" :key="reply.id">
+														<div class="bc-comment bc-comment--reply">
+															<img :src="reply.author_avatar" :alt="reply.author_name"
+																class="bc-avatar bc-avatar--xs" loading="lazy" width="24" height="24">
+															<div class="bc-comment__body">
+																<div class="bc-comment__bubble">
+																	<div class="bc-comment__meta">
+																		<a :href="'/members/' + reply.author_username + '/'"
+																			class="bc-comment__author"
+																			x-text="reply.author_name"></a>
+																		<span class="bc-comment__time"
+																			x-text="timeAgo(reply.created_at)"></span>
+																	</div>
+																	<p class="bc-comment__text" x-text="reply.content"></p>
+																</div>
+															</div>
+														</div>
+													</template>
+												</div>
+											</template>
+										</div>
+									</template>
+									<template x-if="post._commentsLoaded && (post.comments || []).length === 0">
+										<p style="font-size:var(--bc-text-sm);color:var(--bc-text-muted);padding:var(--bc-space-2) 0;margin:0">
+											<?php esc_html_e( 'No comments yet.', 'buddycommunity' ); ?>
+										</p>
+									</template>
+								</div>
+								<?php if ( is_user_logged_in() ) : ?>
+								<div class="bc-comment-composer">
+									<?php bc_avatar( $bc_current_uid, 32, 'bc-avatar--sm' ); ?>
+									<input type="text" class="bc-input"
+										x-model="post.newComment"
+										placeholder="<?php esc_attr_e( 'Write a comment…', 'buddycommunity' ); ?>"
+										x-on:keydown.enter.prevent="submitComment(post)">
+									<button class="bc-btn bc-btn--primary bc-btn--sm"
+										:disabled="! post.newComment?.trim() || post._commenting"
+										x-on:click="submitComment(post)"
+										style="flex-shrink:0">
+										<?php esc_html_e( 'Send', 'buddycommunity' ); ?>
+									</button>
+								</div>
+								<?php endif; ?>
+							</div>
+						</article>
+					</template>
+
+					<!-- Empty state -->
+					<template x-if="! loadingPosts && posts.length === 0">
+						<div class="bc-empty-state">
+							<div class="bc-empty-state__icon"><?php bc_icon( 'pencil', '', 40 ); ?></div>
+							<h3><?php esc_html_e( 'No posts yet', 'buddycommunity' ); ?></h3>
+							<p><?php
+								if ( $bc_is_own ) esc_html_e( 'Share your first post with the community!', 'buddycommunity' );
+								else              esc_html_e( 'This user has not posted yet.', 'buddycommunity' );
+							?></p>
+						</div>
+					</template>
+
+					<!-- Load more -->
+					<div x-intersect="loadMorePosts()" x-show="nextCursor && ! loadingPosts" aria-hidden="true"></div>
+
+					<!-- Loading more -->
+					<div x-show="loadingPosts && posts.length > 0" style="text-align:center;padding:var(--bc-space-4)">
+						<div class="bc-spinner" style="margin:0 auto" role="status">
+							<span class="bc-sr-only"><?php esc_html_e( 'Loading…', 'buddycommunity' ); ?></span>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Friends tab -->
+			<div x-show="currentTab === 'friends'">
+				<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--bc-space-3)">
+					<template x-for="friend in friends" :key="friend.user_id">
+						<div class="bc-card bc-card--compact" style="display:flex;align-items:center;gap:var(--bc-space-3);margin-bottom:0">
+							<img :src="friend.avatar_url" :alt="friend.name"
+								class="bc-avatar bc-avatar--md" loading="lazy" width="40" height="40">
+							<div style="flex:1;min-width:0">
+								<div style="font-weight:600;font-size:var(--bc-text-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" x-text="friend.name"></div>
+								<div style="font-size:var(--bc-text-xs);color:var(--bc-text-muted)" x-text="'@' + friend.username"></div>
+							</div>
+						</div>
+					</template>
+					<template x-if="! loadingFriends && friends.length === 0">
+						<div class="bc-empty-state bc-empty-state--flat" style="grid-column:1/-1">
+							<div class="bc-empty-state__icon"><?php bc_icon( 'users', '', 40 ); ?></div>
+							<h3><?php esc_html_e( 'No friends yet', 'buddycommunity' ); ?></h3>
+						</div>
+					</template>
+				</div>
+			</div>
+
+			<!-- Groups tab -->
+			<div x-show="currentTab === 'groups'">
+				<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--bc-space-3)">
+					<template x-for="group in groups" :key="group.id">
+						<a :href="groupsBase + group.slug + '/'" class="bc-card bc-card--compact"
+							style="display:flex;align-items:center;gap:var(--bc-space-3);text-decoration:none;color:inherit;margin-bottom:0">
+							<img :src="group.avatar_url || '<?php echo esc_js( get_avatar_url( 0, [ 'size' => 40, 'default' => 'mystery' ] ) ); ?>'"
+								:alt="group.name"
+								class="bc-avatar bc-avatar--md"
+								style="border-radius:var(--bc-radius-md);flex-shrink:0"
+								loading="lazy" width="40" height="40">
+							<div style="flex:1;min-width:0">
+								<div style="font-weight:600;font-size:var(--bc-text-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" x-text="group.name"></div>
+								<div style="font-size:var(--bc-text-xs);color:var(--bc-text-muted)"
+									x-text="group.member_count + ' ' + (group.member_count === 1 ? '<?php echo esc_js( __( 'member', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'members', 'buddycommunity' ) ); ?>')"></div>
+							</div>
+						</a>
+					</template>
+					<template x-if="! loadingGroups && groups.length === 0">
+						<div class="bc-empty-state bc-empty-state--flat" style="grid-column:1/-1">
+							<div class="bc-empty-state__icon"><?php bc_icon( 'users', '', 40 ); ?></div>
+							<h3><?php esc_html_e( 'No groups yet', 'buddycommunity' ); ?></h3>
+						</div>
+					</template>
+					<template x-if="loadingGroups">
+						<div class="bc-card bc-card--compact bc-skeleton" style="height:72px;grid-column:1/-1"></div>
+					</template>
+				</div>
+			</div>
+
+			<!-- Media tab -->
+			<div x-show="currentTab === 'media'" x-cloak>
+				<div class="bc-media-tab-grid" role="list">
+					<template x-for="(item, idx) in media" :key="item.id">
+						<button type="button" class="bc-media-tab-grid__item" role="listitem"
+							:class="{ 'bc-media-tab-grid__item--file': item.type === 'document' }"
+							x-on:click="openMedia(idx)"
+							:aria-label="item.alt_text || '<?php echo esc_js( __( 'View media', 'buddycommunity' ) ); ?>'">
+							<!-- Photo / GIF: img thumbnail -->
+							<template x-if="item.type === 'photo' || item.type === 'gif'">
+								<img :src="item.thumbnail_url" :alt="item.alt_text || ''" loading="lazy">
+							</template>
+							<!-- Video: browser renders first frame via preload="metadata"; play badge overlay -->
+							<template x-if="item.type === 'video'">
+								<span style="position:absolute;inset:0;display:block">
+									<video :src="item.url" preload="metadata" muted playsinline
+										style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none"></video>
+									<span class="bc-media-tab-grid__play" aria-hidden="true"></span>
+								</span>
+							</template>
+							<template x-if="item.type === 'document'">
+								<span class="bc-media-file bc-media-file--tile">
+									<span class="bc-media-file__icon" :data-ext="fileExt(item)" x-text="fileExt(item).toUpperCase()"></span>
+									<span class="bc-media-file__name" x-text="item.alt_text || fileName(item)"></span>
+								</span>
+							</template>
+						</button>
+					</template>
+				</div>
+				<template x-if="! loadingMedia && media.length === 0">
+					<div class="bc-empty-state">
+						<div class="bc-empty-state__icon"><?php bc_icon( 'image', '', 40 ); ?></div>
+						<h3><?php esc_html_e( 'No media yet', 'buddycommunity' ); ?></h3>
+					</div>
+				</template>
+				<div x-show="mediaNextCursor" style="text-align:center;margin-top:var(--bc-space-4)">
+					<button type="button" class="bc-btn bc-btn--secondary" x-on:click="loadMedia()" :disabled="loadingMedia">
+						<span x-show="! loadingMedia"><?php esc_html_e( 'Load more', 'buddycommunity' ); ?></span>
+						<span x-show="loadingMedia"><?php esc_html_e( 'Loading…', 'buddycommunity' ); ?></span>
+					</button>
+				</div>
+			</div>
+
+			<!-- About tab -->
+			<div x-show="currentTab === 'about'">
+				<div class="bc-card">
+					<h3 style="font-size:var(--bc-text-base);font-weight:600;margin:0 0 var(--bc-space-4)"><?php esc_html_e( 'About', 'buddycommunity' ); ?></h3>
+					<div style="display:flex;flex-direction:column;gap:var(--bc-space-3)">
+						<?php if ( $bc_headline ) : ?>
+						<div style="display:flex;align-items:center;gap:var(--bc-space-3)">
+							<span aria-hidden="true" style="color:var(--bc-text-muted)"><?php bc_icon( 'star', '', 18 ); ?></span>
+							<span style="font-size:var(--bc-text-sm);color:var(--bc-text-secondary);font-weight:600"><?php echo esc_html( $bc_headline ); ?></span>
+						</div>
+						<?php endif; ?>
+						<div style="display:flex;align-items:center;gap:var(--bc-space-3)">
+							<span aria-hidden="true" style="color:var(--bc-text-muted)"><?php bc_icon( 'calendar', '', 18 ); ?></span>
+							<span style="font-size:var(--bc-text-sm);color:var(--bc-text-secondary)">
+								<?php printf(
+									/* translators: join date */
+									esc_html__( 'Joined %s', 'buddycommunity' ),
+									esc_html( date_i18n( get_option( 'date_format' ), strtotime( $bc_profile_user->user_registered ) ) )
+								); ?>
+							</span>
+						</div>
+						<?php if ( $bc_bio ) : ?>
+						<div style="display:flex;gap:var(--bc-space-3)">
+							<span aria-hidden="true" style="color:var(--bc-text-muted)"><?php bc_icon( 'comment', '', 18 ); ?></span>
+							<p style="font-size:var(--bc-text-sm);color:var(--bc-text-secondary);margin:0"><?php echo esc_html( $bc_bio ); ?></p>
+						</div>
+						<?php endif; ?>
+						<?php if ( $bc_location ) : ?>
+						<div style="display:flex;align-items:center;gap:var(--bc-space-3)">
+							<span aria-hidden="true" style="color:var(--bc-text-muted)"><?php bc_icon( 'globe', '', 18 ); ?></span>
+							<span style="font-size:var(--bc-text-sm);color:var(--bc-text-secondary)"><?php echo esc_html( $bc_location ); ?></span>
+						</div>
+						<?php endif; ?>
+						<?php if ( $bc_website ) : ?>
+						<div style="display:flex;align-items:center;gap:var(--bc-space-3)">
+							<span aria-hidden="true" style="color:var(--bc-text-muted)"><?php bc_icon( 'external', '', 18 ); ?></span>
+							<a href="<?php echo esc_url( $bc_website ); ?>" target="_blank" rel="noopener noreferrer nofollow" style="font-size:var(--bc-text-sm);color:var(--bc-primary)"><?php echo esc_html( preg_replace( '#^https?://#', '', $bc_website ) ); ?></a>
+						</div>
+						<?php endif; ?>
+						<?php
+						$bc_social_bases  = [ 'x' => 'https://x.com/', 'instagram' => 'https://instagram.com/', 'linkedin' => 'https://www.linkedin.com/in/', 'github' => 'https://github.com/' ];
+						$bc_social_labels = [ 'x' => 'X', 'instagram' => 'Instagram', 'linkedin' => 'LinkedIn', 'github' => 'GitHub' ];
+						$bc_social_icons  = [ 'x' => 'brand-x', 'instagram' => 'brand-instagram', 'linkedin' => 'brand-linkedin', 'github' => 'brand-github' ];
+						$bc_social_links  = [];
+						foreach ( $bc_social as $bc_k => $bc_v ) {
+							if ( '' === $bc_v ) { continue; }
+							$bc_href = preg_match( '#^https?://#', $bc_v ) ? $bc_v : $bc_social_bases[ $bc_k ] . ltrim( $bc_v, '@/' );
+							$bc_social_links[] = [ 'key' => $bc_k, 'label' => $bc_social_labels[ $bc_k ], 'icon' => $bc_social_icons[ $bc_k ], 'href' => $bc_href ];
+						}
+						if ( $bc_social_links ) : ?>
+						<div style="display:flex;align-items:center;gap:var(--bc-space-2);flex-wrap:wrap">
+							<span aria-hidden="true" style="color:var(--bc-text-muted)"><?php bc_icon( 'users', '', 18 ); ?></span>
+							<?php foreach ( $bc_social_links as $bc_l ) : ?>
+							<a href="<?php echo esc_url( $bc_l['href'] ); ?>" target="_blank" rel="noopener noreferrer nofollow"
+								class="bc-btn bc-btn--secondary bc-btn--sm bc-social-btn"
+								aria-label="<?php echo esc_attr( $bc_l['label'] ); ?>">
+								<?php bc_icon( $bc_l['icon'], 'bc-social-btn__icon', 16 ); ?>
+								<span class="bc-social-btn__label"><?php echo esc_html( $bc_l['label'] ); ?></span>
+							</a>
+							<?php endforeach; ?>
+						</div>
+						<?php endif; ?>
+					</div>
+				</div>
+			</div>
+
+			<?php if ( $bc_is_own ) : ?>
+			<!-- Edit Profile tab (own profile only) -->
+			<div x-show="currentTab === 'edit'" x-cloak>
+				<form class="bc-card bc-profile-edit" x-on:submit.prevent="saveProfile()">
+					<h3 class="bc-profile-edit__title"><?php esc_html_e( 'Edit your profile', 'buddycommunity' ); ?></h3>
+					<div class="bc-profile-edit__grid">
+						<div class="bc-form-row">
+							<label class="bc-label" for="bc-pf-display"><?php esc_html_e( 'Display name', 'buddycommunity' ); ?></label>
+							<input id="bc-pf-display" type="text" class="bc-input" x-model="form.display_name" maxlength="100" required>
+						</div>
+						<div class="bc-form-row">
+							<label class="bc-label" for="bc-pf-nick"><?php esc_html_e( 'Nickname', 'buddycommunity' ); ?></label>
+							<input id="bc-pf-nick" type="text" class="bc-input" x-model="form.nickname" maxlength="100">
+						</div>
+						<div class="bc-form-row">
+							<label class="bc-label" for="bc-pf-first"><?php esc_html_e( 'First name', 'buddycommunity' ); ?></label>
+							<input id="bc-pf-first" type="text" class="bc-input" x-model="form.first_name" maxlength="100">
+						</div>
+						<div class="bc-form-row">
+							<label class="bc-label" for="bc-pf-last"><?php esc_html_e( 'Last name', 'buddycommunity' ); ?></label>
+							<input id="bc-pf-last" type="text" class="bc-input" x-model="form.last_name" maxlength="100">
+						</div>
+						<div class="bc-form-row bc-profile-edit__full">
+							<label class="bc-label" for="bc-pf-headline"><?php esc_html_e( 'Headline', 'buddycommunity' ); ?></label>
+							<input id="bc-pf-headline" type="text" class="bc-input" x-model="form.headline" maxlength="120"
+								placeholder="<?php esc_attr_e( 'e.g. WordPress Developer & Designer', 'buddycommunity' ); ?>">
+						</div>
+						<div class="bc-form-row bc-profile-edit__full">
+							<label class="bc-label" for="bc-pf-bio"><?php esc_html_e( 'Bio', 'buddycommunity' ); ?></label>
+							<textarea id="bc-pf-bio" class="bc-textarea" x-model="form.bio" rows="3" maxlength="<?php echo (int) get_option( 'bc_profile_bio_limit', 200 ); ?>"
+								placeholder="<?php esc_attr_e( 'Tell people about yourself…', 'buddycommunity' ); ?>"></textarea>
+							<small class="bc-profile-edit__hint"><span x-text="(form.bio || '').length"></span> / <?php echo (int) get_option( 'bc_profile_bio_limit', 200 ); ?></small>
+						</div>
+						<div class="bc-form-row">
+							<label class="bc-label" for="bc-pf-loc"><?php esc_html_e( 'Location', 'buddycommunity' ); ?></label>
+							<input id="bc-pf-loc" type="text" class="bc-input" x-model="form.location" maxlength="120"
+								placeholder="<?php esc_attr_e( 'City, Country', 'buddycommunity' ); ?>">
+						</div>
+						<div class="bc-form-row">
+							<label class="bc-label" for="bc-pf-web"><?php esc_html_e( 'Website', 'buddycommunity' ); ?></label>
+							<input id="bc-pf-web" type="url" class="bc-input" x-model="form.website" placeholder="https://">
+						</div>
+					</div>
+
+					<h4 class="bc-profile-edit__subtitle"><?php esc_html_e( 'Social links', 'buddycommunity' ); ?></h4>
+					<div class="bc-profile-edit__grid">
+						<div class="bc-form-row">
+							<label class="bc-label" for="bc-pf-x"><?php esc_html_e( 'X (Twitter)', 'buddycommunity' ); ?></label>
+							<input id="bc-pf-x" type="text" class="bc-input" x-model="form.social_x" placeholder="@handle">
+						</div>
+						<div class="bc-form-row">
+							<label class="bc-label" for="bc-pf-ig"><?php esc_html_e( 'Instagram', 'buddycommunity' ); ?></label>
+							<input id="bc-pf-ig" type="text" class="bc-input" x-model="form.social_instagram" placeholder="@handle">
+						</div>
+						<div class="bc-form-row">
+							<label class="bc-label" for="bc-pf-li"><?php esc_html_e( 'LinkedIn', 'buddycommunity' ); ?></label>
+							<input id="bc-pf-li" type="text" class="bc-input" x-model="form.social_linkedin" placeholder="<?php esc_attr_e( 'Profile URL', 'buddycommunity' ); ?>">
+						</div>
+						<div class="bc-form-row">
+							<label class="bc-label" for="bc-pf-gh"><?php esc_html_e( 'GitHub', 'buddycommunity' ); ?></label>
+							<input id="bc-pf-gh" type="text" class="bc-input" x-model="form.social_github" placeholder="username">
+						</div>
+					</div>
+
+					<div class="bc-profile-edit__actions">
+						<button type="submit" class="bc-btn bc-btn--primary" :disabled="savingProfile">
+							<span x-show="! savingProfile"><?php esc_html_e( 'Save changes', 'buddycommunity' ); ?></span>
+							<span x-show="savingProfile"><?php esc_html_e( 'Saving…', 'buddycommunity' ); ?></span>
+						</button>
+					</div>
+				</form>
+			</div>
+
+			<!-- Settings tab (own profile only) -->
+			<div x-show="currentTab === 'settings'" x-cloak>
+				<?php bc_get_template( 'settings/settings.php' ); ?>
+			</div>
+			<?php endif; ?>
+
+		</main>
+	</div>
+
+	<?php do_action( 'bc_after_profile', $bc_uid ); ?>
+
+	<!-- People who reacted modal -->
+	<template x-if="reactorsOpen">
+		<div class="bc-modal-overlay" x-on:click.self="closeReactors()" x-on:keydown.escape.window="closeReactors()"
+			role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'People who reacted', 'buddycommunity' ); ?>">
+			<div class="bc-modal bc-card bc-reactors">
+				<div class="bc-reactors__head">
+					<h3 class="bc-reactors__title">
+						<span class="bc-reactors__title-icon" aria-hidden="true"><?php bc_icon( 'heart', '', 15 ); ?></span>
+						<span x-text="reactors.length"></span> <?php esc_html_e( 'Reactions', 'buddycommunity' ); ?>
+					</h3>
+					<button type="button" class="bc-btn bc-btn--ghost bc-btn--icon" x-on:click="closeReactors()" aria-label="<?php esc_attr_e( 'Close', 'buddycommunity' ); ?>"><?php bc_icon( 'x' ); ?></button>
+				</div>
+				<div class="bc-reactors__list">
+					<template x-if="reactorsLoading">
+						<div style="padding:var(--bc-space-5);text-align:center"><span class="bc-spinner" role="status"></span></div>
+					</template>
+					<template x-if="! reactorsLoading && reactors.length === 0">
+						<p style="padding:var(--bc-space-4);color:var(--bc-text-muted);text-align:center"><?php esc_html_e( 'No reactions yet.', 'buddycommunity' ); ?></p>
+					</template>
+					<template x-for="u in reactors" :key="u.user_id">
+						<a :href="'/members/' + u.username + '/'" class="bc-reactor-row">
+							<span class="bc-reactor-row__avatar">
+								<img :src="u.avatar_url" :alt="u.name" class="bc-avatar" width="44" height="44" loading="lazy">
+								<span class="bc-reactor-row__badge bc-reactor-row__badge--emoji" aria-hidden="true" x-text="reactionEmoji(u.reaction_type)"></span>
+							</span>
+							<span class="bc-reactor-row__meta">
+								<span class="bc-reactor-row__name" x-text="u.name"></span>
+								<span class="bc-reactor-row__handle" x-text="'@' + u.username"></span>
+							</span>
+						</a>
+					</template>
+				</div>
+			</div>
+		</div>
+	</template>
+
+	<!-- Gallery lightbox (for images in posts) -->
+	<template x-if="galleryLb.open">
+		<div class="bc-media-lightbox" x-on:click.self="closeGalleryLb()" x-on:keydown.escape.window="closeGalleryLb()"
+			x-on:keydown.arrow-left.window="prevGalleryLb()" x-on:keydown.arrow-right.window="nextGalleryLb()"
+			role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'Media viewer', 'buddycommunity' ); ?>">
+			<button type="button" class="bc-media-lightbox__close" x-on:click="closeGalleryLb()" aria-label="<?php esc_attr_e( 'Close', 'buddycommunity' ); ?>"><?php bc_icon( 'x', '', 22 ); ?></button>
+			<button type="button" class="bc-media-lightbox__nav bc-media-lightbox__nav--prev" x-show="galleryLb.items.length > 1" x-on:click="prevGalleryLb()" aria-label="<?php esc_attr_e( 'Previous', 'buddycommunity' ); ?>"><?php bc_icon( 'chevron-left', '', 24 ); ?></button>
+			<div class="bc-media-lightbox__stage">
+				<template x-if="galleryLbItem && galleryLbItem.type === 'video'">
+					<video :src="galleryLbItem.url" controls autoplay playsinline></video>
+				</template>
+				<template x-if="galleryLbItem && galleryLbItem.type !== 'video'">
+					<img :src="galleryLbItem.url" :alt="galleryLbItem.alt || ''">
+				</template>
+			</div>
+			<button type="button" class="bc-media-lightbox__nav bc-media-lightbox__nav--next" x-show="galleryLb.items.length > 1" x-on:click="nextGalleryLb()" aria-label="<?php esc_attr_e( 'Next', 'buddycommunity' ); ?>"><?php bc_icon( 'chevron-right', '', 24 ); ?></button>
+			<span class="bc-media-lightbox__counter" x-show="galleryLb.items.length > 1" x-text="(galleryLb.index + 1) + ' / ' + galleryLb.items.length"></span>
+		</div>
+	</template>
+
+	<!-- Media tab lightbox -->
+	<template x-if="lightboxOpen">
+		<div class="bc-media-lightbox" x-on:click.self="closeLightbox()" x-on:keydown.escape.window="closeLightbox()"
+			x-on:keydown.arrow-left.window="prevMedia()" x-on:keydown.arrow-right.window="nextMedia()"
+			role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'Media viewer', 'buddycommunity' ); ?>">
+			<button type="button" class="bc-media-lightbox__close" x-on:click="closeLightbox()" aria-label="<?php esc_attr_e( 'Close', 'buddycommunity' ); ?>"><?php bc_icon( 'x', '', 22 ); ?></button>
+			<button type="button" class="bc-media-lightbox__nav bc-media-lightbox__nav--prev" x-show="media.length > 1" x-on:click="prevMedia()" aria-label="<?php esc_attr_e( 'Previous', 'buddycommunity' ); ?>"><?php bc_icon( 'chevron-left', '', 24 ); ?></button>
+			<div class="bc-media-lightbox__stage">
+				<template x-if="lightboxItem && lightboxItem.type === 'video'">
+					<video :src="lightboxItem.url" controls autoplay playsinline></video>
+				</template>
+				<template x-if="lightboxItem && lightboxItem.type === 'document'">
+					<a class="bc-media-file bc-media-file--lightbox" :href="lightboxItem.url" target="_blank" rel="noopener noreferrer" download>
+						<span class="bc-media-file__icon" :data-ext="fileExt(lightboxItem)" x-text="fileExt(lightboxItem).toUpperCase()"></span>
+						<span class="bc-media-file__name" x-text="lightboxItem.alt_text || fileName(lightboxItem)"></span>
+						<span class="bc-media-file__action"><?php esc_html_e( 'Open file', 'buddycommunity' ); ?></span>
+					</a>
+				</template>
+				<template x-if="lightboxItem && lightboxItem.type !== 'video' && lightboxItem.type !== 'document'">
+					<img :src="lightboxItem.url" :alt="lightboxItem.alt_text || ''">
+				</template>
+			</div>
+			<button type="button" class="bc-media-lightbox__nav bc-media-lightbox__nav--next" x-show="media.length > 1" x-on:click="nextMedia()" aria-label="<?php esc_attr_e( 'Next', 'buddycommunity' ); ?>"><?php bc_icon( 'chevron-right', '', 24 ); ?></button>
+		</div>
+	</template>
+
+	<!-- Reshare modal -->
+	<template x-if="shareOpen">
+		<div class="bc-overlay" x-on:click.self="closeShare()" x-on:keydown.escape.window="closeShare()"
+			role="dialog" aria-modal="true" aria-labelledby="bc-profile-share-title">
+			<div class="bc-modal bc-composer-modal">
+				<div class="bc-modal__header">
+					<h3 class="bc-modal__title" id="bc-profile-share-title"><?php esc_html_e( 'Reshare post', 'buddycommunity' ); ?></h3>
+					<button class="bc-modal__close" x-on:click="closeShare()" aria-label="<?php esc_attr_e( 'Close', 'buddycommunity' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+				</div>
+				<div class="bc-modal__body">
+					<div class="bc-composer__author">
+						<?php bc_avatar( $bc_current_uid, 44, 'bc-composer__avatar' ); ?>
+						<div class="bc-composer__author-meta">
+							<span class="bc-composer__author-name"><?php echo esc_html( wp_get_current_user()->display_name ); ?></span>
+							<select x-model="sharePrivacy" class="bc-select bc-select--sm" aria-label="<?php esc_attr_e( 'Post privacy', 'buddycommunity' ); ?>">
+								<option value="public"><?php esc_html_e( 'Public', 'buddycommunity' ); ?></option>
+								<option value="friends"><?php esc_html_e( 'Friends only', 'buddycommunity' ); ?></option>
+								<option value="private"><?php esc_html_e( 'Only me', 'buddycommunity' ); ?></option>
+							</select>
+						</div>
+					</div>
+					<textarea class="bc-composer__input bc-composer__input--modal" x-ref="shareText" x-model="shareComment"
+						placeholder="<?php esc_attr_e( 'Say something about this… (optional)', 'buddycommunity' ); ?>"
+						rows="3" maxlength="<?php echo esc_attr( get_option( 'bc_max_post_length', 5000 ) ); ?>"></textarea>
+					<template x-if="sharePreview">
+						<div class="bc-reshare bc-reshare--preview">
+							<div class="bc-reshare__inner">
+								<div class="bc-reshare__header">
+									<img :src="sharePreview.author_avatar" :alt="sharePreview.author_name"
+										class="bc-avatar bc-avatar--sm" width="32" height="32" loading="lazy">
+									<div class="bc-reshare__meta">
+										<span class="bc-reshare__author" x-text="sharePreview.author_name"></span>
+										<span class="bc-reshare__time" x-text="timeAgo(sharePreview.created_at)"></span>
+									</div>
+								</div>
+								<div class="bc-reshare__content" x-html="sharePreview.content"></div>
+							</div>
+						</div>
+					</template>
+				</div>
+				<div class="bc-modal__footer bc-composer-modal__footer">
+					<button class="bc-btn bc-btn--primary" :disabled="sharing" x-on:click="submitShare()" :class="{ 'bc-btn--loading': sharing }">
+						<span x-show="! sharing"><?php esc_html_e( 'Reshare', 'buddycommunity' ); ?></span>
+						<span x-show="sharing" x-cloak><?php esc_html_e( 'Resharing…', 'buddycommunity' ); ?></span>
+					</button>
+				</div>
+			</div>
+		</div>
+	</template>
+</div>
+
+<style>
+.bc-type-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid transparent;line-height:1.6;white-space:nowrap}
+</style>
+<script>
+function bcProfile() {
+	return {
+		currentTab:    '<?php echo esc_js( $bc_profile_tab ); ?>',
+		stats:         { post_count: '—', friend_count: '—', group_count: '—' },
+		memberTypes:   [],
+		posts:         [],
+		friends:       [],
+		groups:        [],
+		media:           [],
+		loadingMedia:    false,
+		mediaNextCursor: 0,
+		lightboxOpen:    false,
+		lightboxIndex:   0,
+		galleryLb: { open: false, items: [], index: 0 },
+		loadingPosts:   false,
+		loadingFriends: false,
+		loadingGroups:  false,
+		nextCursor:    0,
+
+		editingBio:    false,
+		bio:           '<?php echo esc_js( $bc_bio ); ?>',
+		bioText:       '',
+		bioLimit:      <?php echo (int) get_option( 'bc_profile_bio_limit', 200 ); ?>,
+		avatarUrl:      '<?php echo esc_js( $bc_avatar_url ); ?>',
+		avatarUploading: false,
+		avatarError:    '',
+		coverUrl:       '<?php echo esc_js( $bc_cover_url ); ?>',
+		coverUploading: false,
+		coverError:     '',
+		ajaxUrl:        '<?php echo esc_js( admin_url( 'admin-ajax.php' ) ); ?>',
+		avatarNonce:    '<?php echo esc_js( wp_create_nonce( 'bc_avatar_nonce' ) ); ?>',
+		coverNonce:     '<?php echo esc_js( wp_create_nonce( 'bc_cover_nonce' ) ); ?>',
+		friendStatus:   'none',
+		friendLoading:  false,
+		friendHover:    false,
+		followEnabled:  <?php echo $bc_follow_enabled ? 'true' : 'false'; ?>,
+		isFollowing:    false,
+		followLoading:  false,
+		followerCount:  0,
+		followingCount: 0,
+		userId:        <?php echo (int) $bc_uid; ?>,
+		restUrl:       '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
+		nonce:         '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
+		// Canonical base path for this member profile, e.g. "/members/puja/".
+		// Used by switchTab() so tab slugs always replace each other instead of
+		// stacking (the bug that produced /members/puja/media/about/media/).
+		profileBase:   '<?php echo esc_js( trailingslashit( (string) wp_parse_url( home_url( '/members/' . $bc_profile_user->user_nicename . '/' ), PHP_URL_PATH ) ) ); ?>',
+		groupsBase:    '<?php echo esc_js( home_url( '/groups/' ) ); ?>',
+		isOwn:         <?php echo $bc_is_own ? 'true' : 'false'; ?>,
+		currentUserId: <?php echo (int) $bc_current_uid; ?>,
+		isAdmin:       <?php echo current_user_can( 'manage_options' ) ? 'true' : 'false'; ?>,
+
+		// Edit Profile form (own profile only).
+		displayName:   '<?php echo esc_js( $bc_profile_user->display_name ); ?>',
+		savingProfile: false,
+		form: {
+			display_name:     '<?php echo esc_js( $bc_profile_user->display_name ); ?>',
+			nickname:         '<?php echo esc_js( $bc_nickname ); ?>',
+			first_name:       '<?php echo esc_js( $bc_first_name ); ?>',
+			last_name:        '<?php echo esc_js( $bc_last_name ); ?>',
+			headline:         '<?php echo esc_js( $bc_headline ); ?>',
+			bio:              '<?php echo esc_js( $bc_bio ); ?>',
+			location:         '<?php echo esc_js( $bc_location ); ?>',
+			website:          '<?php echo esc_js( $bc_website ); ?>',
+			social_x:         '<?php echo esc_js( $bc_social['x'] ); ?>',
+			social_instagram: '<?php echo esc_js( $bc_social['instagram'] ); ?>',
+			social_linkedin:  '<?php echo esc_js( $bc_social['linkedin'] ); ?>',
+			social_github:    '<?php echo esc_js( $bc_social['github'] ); ?>',
+		},
+		reactorsOpen:    false,
+		reactors:        [],
+		reactorsLoading: false,
+
+		// Custom reactions (Pro). Defaults to a single "Like".
+		reactionTypes:    [],
+		reactionPickerId: null,
+		_pickerTimer:     null,
+
+		// Reshare modal state.
+		canReshare:   false,
+		shareOpen:    false,
+		shareTarget:  null,
+		shareComment: '',
+		sharePrivacy: 'public',
+		sharing:      false,
+
+		// Pin Posts (Pro).
+		canPin: false,
+
+		async init() {
+			try {
+				this.reactionTypes = JSON.parse( this.$el.dataset.reactions || '[]' );
+			} catch ( e ) { this.reactionTypes = []; }
+			this.canReshare = this.$el.dataset.canReshare === '1';
+			this.canPin     = this.$el.dataset.canPin     === '1';
+			await this.loadProfile();
+			await this.loadPosts();
+			if ( ! this.isOwn ) {
+				await this.loadFriendStatus();
+				if ( this.followEnabled ) await this.loadFollowStatus();
+			}
+			// Pre-load data if the page was opened directly on a non-posts tab.
+			if ( this.currentTab === 'groups'  ) this.loadGroups();
+			if ( this.currentTab === 'friends' ) this.loadFriends();
+			if ( this.currentTab === 'media'   ) this.loadMedia();
+		},
+
+		async loadFollowStatus() {
+			try {
+				const r    = await fetch( `${this.restUrl}/follow/status/${this.userId}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) {
+					this.followEnabled  = !! json.data.enabled;
+					this.isFollowing    = !! json.data.is_following;
+					this.followerCount  = json.data.follower_count ?? 0;
+					this.followingCount = json.data.following_count ?? 0;
+				}
+			} catch(e) {}
+		},
+
+		async toggleFollow() {
+			if ( this.followLoading ) return;
+			this.followLoading = true;
+			const method = this.isFollowing ? 'DELETE' : 'POST';
+			try {
+				const r    = await fetch( `${this.restUrl}/users/${this.userId}/follow`, {
+					method,
+					headers: { 'X-WP-Nonce': this.nonce },
+				} );
+				const json = await r.json();
+				if ( json.success ) {
+					this.isFollowing    = !! json.data.is_following;
+					this.followerCount  = json.data.follower_count ?? this.followerCount;
+					this.followingCount = json.data.following_count ?? this.followingCount;
+				}
+			} catch(e) {} finally { this.followLoading = false; }
+		},
+
+		async loadProfile() {
+			try {
+				const r    = await fetch( `${this.restUrl}/users/${this.userId}/profile`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) {
+					this.stats       = { post_count: json.data.post_count, friend_count: json.data.friend_count, group_count: json.data.group_count ?? 0 };
+					this.memberTypes = json.data.member_types || [];
+				}
+			} catch(e) {}
+		},
+
+		// ── Shared composer callback ──────────────────────────────────────────
+		// Called when bcComposerKit emits bc-post-created after a successful post.
+		// Prepends the new activity to the profile feed and increments the counter.
+		onComposerPost( activity ) {
+			if ( ! activity || ! activity.id ) return;
+			this.posts.unshift({
+				...activity,
+				showComments: false, comments: [], newComment: '',
+				_commentsLoaded: false, _commenting: false,
+				showMenu: false, editing: false, editContent: '', _saving: false,
+			});
+			if ( this.stats && typeof this.stats.post_count === 'number' ) this.stats.post_count += 1;
+		},
+
+		// Used in the post feed to render the feeling/activity label.
+		feelingText( f ) {
+			if ( ! f ) return '';
+			if ( f.type === 'activity' ) return '<?php echo esc_js( __( 'is', 'buddycommunity' ) ); ?> ' + f.label + ( f.detail ? ' ' + f.detail : '' );
+			return '<?php echo esc_js( __( 'is feeling', 'buddycommunity' ) ); ?> ' + f.label;
+		},
+
+		async loadPosts() {
+			if ( this.loadingPosts ) return;
+			this.loadingPosts = true;
+			try {
+				const params = new URLSearchParams({ per_page: 10, user_id: this.userId });
+				if ( this.nextCursor ) params.append( 'cursor', this.nextCursor );
+				const r    = await fetch( `${this.restUrl}/feed?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) {
+					const items = json.data.map( p => ({ ...p, showComments: false, comments: [], newComment: '', _commentsLoaded: false, _commenting: false }) );
+					this.posts      = this.nextCursor ? [ ...this.posts, ...items ] : items;
+					this.nextCursor = json.meta?.next_cursor ?? null;
+				}
+			} catch(e) {}
+			finally { this.loadingPosts = false; }
+		},
+
+		async loadMorePosts() { if ( this.nextCursor ) await this.loadPosts(); },
+
+		_buildTree( flat ) {
+			const normalize = c => ({ ...c, replies: [], showReplyBox: false, replyText: '', _replying: false });
+			const roots   = flat.filter( c => ! c.parent_id ).map( normalize );
+			const replies = flat.filter( c =>   c.parent_id ).map( normalize );
+			roots.forEach( r => { r.replies = replies.filter( rep => rep.parent_id === r.id ); } );
+			return roots;
+		},
+
+		async loadComments( post ) {
+			if ( post._commentsLoaded ) return;
+			post._commentsLoaded = true;
+			try {
+				const r    = await fetch( `${this.restUrl}/feed/${post.id}/comments`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) post.comments = this._buildTree( json.data );
+			} catch(e) {}
+		},
+
+		async submitComment( post ) {
+			const text = post.newComment?.trim();
+			if ( ! text || post._commenting ) return;
+			post._commenting = true;
+			try {
+				const r    = await fetch( `${this.restUrl}/feed/${post.id}/comments`, {
+					method:  'POST',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
+					body:    JSON.stringify({ content: text }),
+				} );
+				const json = await r.json();
+				if ( json.success ) {
+					if ( ! Array.isArray( post.comments ) ) post.comments = [];
+					post.comments.push({ ...json.data, replies: [], showReplyBox: false, replyText: '', _replying: false });
+					post.comment_count++;
+					post.newComment = '';
+				}
+			} catch(e) {} finally { post._commenting = false; }
+		},
+
+		async replyToComment( post, comment ) {
+			const text = comment.replyText?.trim();
+			if ( ! text || comment._replying ) return;
+			comment._replying = true;
+			try {
+				const r    = await fetch( `${this.restUrl}/feed/${post.id}/comments`, {
+					method:  'POST',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
+					body:    JSON.stringify({ content: text, parent_id: comment.id }),
+				} );
+				const json = await r.json();
+				if ( json.success ) {
+					comment.replies.push({ ...json.data, replies: [], showReplyBox: false, replyText: '', _replying: false });
+					comment.replyText    = '';
+					comment.showReplyBox = false;
+					post.comment_count++;
+				}
+			} catch(e) {} finally { comment._replying = false; }
+		},
+
+		switchTab( tab ) {
+			this.currentTab = tab;
+			// Always build from profileBase (the canonical /members/{username}/ path)
+			// so switching tabs replaces the previous tab segment instead of
+			// stacking them. Using window.location.pathname here was the bug that
+			// produced paths like /members/puja/media/about/media/.
+			history.replaceState( null, '', this.profileBase + ( tab !== 'posts' ? tab + '/' : '' ) );
+			if ( tab === 'friends' && this.friends.length === 0 ) this.loadFriends();
+			if ( tab === 'groups'  && this.groups.length  === 0 ) this.loadGroups();
+			if ( tab === 'media'   && this.media.length   === 0 ) this.loadMedia();
+		},
+
+		async loadFriends() {
+			if ( this.loadingFriends ) return;
+			this.loadingFriends = true;
+			try {
+				const r    = await fetch( `${this.restUrl}/users/${this.userId}/friends`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) this.friends = json.data;
+			} catch(e) {} finally { this.loadingFriends = false; }
+		},
+
+		async loadGroups() {
+			if ( this.loadingGroups ) return;
+			this.loadingGroups = true;
+			try {
+				const r    = await fetch( `${this.restUrl}/users/${this.userId}/groups`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) this.groups = json.data;
+			} catch(e) {} finally { this.loadingGroups = false; }
+		},
+
+		async loadFriendStatus() {
+			try {
+				const r    = await fetch( `${this.restUrl}/friends/status/${this.userId}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) this.friendStatus = json.data.status;
+			} catch(e) {}
+		},
+
+		async toggleFriend() {
+			if ( this.friendLoading ) return;
+			this.friendLoading = true;
+			try {
+				if ( this.friendStatus === 'none' ) {
+					// Send friend request
+					const r = await fetch( `${this.restUrl}/users/${this.userId}/friends`, {
+						method: 'POST', headers: { 'X-WP-Nonce': this.nonce }
+					} );
+					if ( (await r.json()).success ) this.friendStatus = 'request_sent';
+
+				} else if ( this.friendStatus === 'request_received' ) {
+					// Accept incoming request
+					const r = await fetch( `${this.restUrl}/users/<?php echo (int) $bc_current_uid; ?>/friends/${this.userId}`, {
+						method:  'PUT',
+						headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
+						body:    JSON.stringify({ action: 'accept' }),
+					} );
+					if ( (await r.json()).success ) { this.friendStatus = 'accepted'; this.stats.friend_count++; }
+
+				} else if ( this.friendStatus === 'accepted' || this.friendStatus === 'request_sent' ) {
+					// Unfriend / cancel request
+					const confirmMsg = this.friendStatus === 'request_sent'
+						? '<?php esc_html_e( 'Cancel this friend request?', 'buddycommunity' ); ?>'
+						: '<?php esc_html_e( 'Remove this friend?', 'buddycommunity' ); ?>';
+					if ( ! confirm( confirmMsg ) ) return;
+					const r = await fetch( `${this.restUrl}/users/<?php echo (int) $bc_current_uid; ?>/friends/${this.userId}`, {
+						method: 'DELETE', headers: { 'X-WP-Nonce': this.nonce }
+					} );
+					if ( (await r.json()).success ) {
+						this.friendStatus = 'none';
+						if ( this.stats.friend_count > 0 ) this.stats.friend_count--;
+					}
+				}
+			} catch(e) {} finally { this.friendLoading = false; }
+		},
+
+		async saveBio() {
+			try {
+				const r = await fetch( `${this.restUrl}/users/${this.userId}/profile`, {
+					method:  'PUT',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
+					body:    JSON.stringify({ bio: this.bioText }),
+				} );
+				if ( (await r.json()).success ) {
+					this.bio        = this.bioText;
+					this.editingBio = false;
+				}
+			} catch(e) {}
+		},
+
+		async saveProfile() {
+			if ( this.savingProfile ) return;
+			this.savingProfile = true;
+			try {
+				const r = await fetch( `${this.restUrl}/users/${this.userId}/profile`, {
+					method:  'PUT',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
+					body:    JSON.stringify( this.form ),
+				} );
+				const j = await r.json();
+				if ( j.success ) {
+					this.displayName = j.data?.display_name || this.form.display_name;
+					this.bio         = this.form.bio;
+					window.bcToast && window.bcToast.success( '<?php echo esc_js( __( 'Profile updated', 'buddycommunity' ) ); ?>' );
+				} else {
+					window.bcToast && window.bcToast.error( j.message || '<?php echo esc_js( __( 'Could not save your profile.', 'buddycommunity' ) ); ?>' );
+				}
+			} catch ( e ) {
+				window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'Could not save your profile.', 'buddycommunity' ) ); ?>' );
+			} finally { this.savingProfile = false; }
+		},
+
+		async uploadAvatar( event ) {
+			const file = event.target.files?.[0];
+			if ( ! file ) return;
+
+			// Validate client-side before sending.
+			if ( file.size > 2 * 1024 * 1024 ) {
+				this.avatarError = '<?php esc_html_e( 'File must be under 2 MB.', 'buddycommunity' ); ?>';
+				event.target.value = '';
+				return;
+			}
+
+			this.avatarUploading = true;
+			this.avatarError     = '';
+
+			const form = new FormData();
+			form.append( 'avatar', file );
+			form.append( 'action', 'bc_upload_avatar' );
+			form.append( 'nonce',  this.avatarNonce );
+
+			try {
+				const r    = await fetch( this.ajaxUrl, { method: 'POST', body: form } );
+				const json = await r.json();
+				if ( json.success ) {
+					this.avatarUrl = json.data.avatar_url + '?v=' + Date.now();
+					if ( window.bcToast ) bcToast.success( '<?php esc_html_e( 'Profile photo updated!', 'buddycommunity' ); ?>' );
+				} else {
+					this.avatarError = json.data?.message || '<?php esc_html_e( 'Upload failed.', 'buddycommunity' ); ?>';
+				}
+			} catch ( err ) {
+				this.avatarError = '<?php esc_html_e( 'Network error. Please try again.', 'buddycommunity' ); ?>';
+			} finally {
+				this.avatarUploading = false;
+				event.target.value   = '';
+			}
+		},
+
+		async uploadCover( event ) {
+			const file = event.target.files?.[0];
+			if ( ! file ) return;
+
+			if ( file.size > 4 * 1024 * 1024 ) {
+				this.coverError = '<?php esc_html_e( 'File must be under 4 MB.', 'buddycommunity' ); ?>';
+				event.target.value = '';
+				return;
+			}
+
+			this.coverUploading = true;
+			this.coverError     = '';
+
+			const form = new FormData();
+			form.append( 'cover',  file );
+			form.append( 'action', 'bc_upload_cover' );
+			form.append( 'nonce',  this.coverNonce );
+
+			try {
+				const r    = await fetch( this.ajaxUrl, { method: 'POST', body: form } );
+				const json = await r.json();
+				if ( json.success ) {
+					this.coverUrl = json.data.cover_url + '?v=' + Date.now();
+					if ( window.bcToast ) bcToast.success( '<?php esc_html_e( 'Cover photo updated!', 'buddycommunity' ); ?>' );
+				} else {
+					this.coverError = json.data?.message || '<?php esc_html_e( 'Upload failed.', 'buddycommunity' ); ?>';
+					setTimeout( () => this.coverError = '', 4000 );
+				}
+			} catch ( err ) {
+				this.coverError = '<?php esc_html_e( 'Network error. Please try again.', 'buddycommunity' ); ?>';
+				setTimeout( () => this.coverError = '', 4000 );
+			} finally {
+				this.coverUploading = false;
+				event.target.value  = '';
+			}
+		},
+
+		async removeCover() {
+			if ( ! confirm( '<?php esc_html_e( 'Remove your cover photo?', 'buddycommunity' ); ?>' ) ) return;
+			this.coverUploading = true;
+			const form = new FormData();
+			form.append( 'action', 'bc_remove_cover' );
+			form.append( 'nonce',  this.coverNonce );
+			try {
+				const r    = await fetch( this.ajaxUrl, { method: 'POST', body: form } );
+				const json = await r.json();
+				if ( json.success ) {
+					this.coverUrl = '';
+					if ( window.bcToast ) bcToast.info( '<?php esc_html_e( 'Cover photo removed.', 'buddycommunity' ); ?>' );
+				}
+			} catch ( err ) {
+				if ( window.bcToast ) bcToast.error( '<?php esc_html_e( 'Something went wrong.', 'buddycommunity' ); ?>' );
+			} finally {
+				this.coverUploading = false;
+			}
+		},
+
+		async loadMedia() {
+			if ( this.loadingMedia ) return;
+			this.loadingMedia = true;
+			try {
+				const params = new URLSearchParams({ per_page: 24 });
+				if ( this.mediaNextCursor ) params.append( 'cursor', this.mediaNextCursor );
+				const r    = await fetch( `${this.restUrl}/media/user/${this.userId}?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) {
+					this.media           = this.mediaNextCursor ? [ ...this.media, ...json.data ] : json.data;
+					this.mediaNextCursor = json.meta?.next_cursor ?? null;
+				}
+			} catch(e) {} finally { this.loadingMedia = false; }
+		},
+
+		get lightboxItem() { return this.media[ this.lightboxIndex ] ?? null; },
+		get galleryLbItem() { return this.galleryLb.items[ this.galleryLb.index ] ?? null; },
+
+		onPostMediaClick( event ) {
+			const tile = event.target.closest( '.bc-media-gallery__item' );
+			if ( ! tile ) return;
+			const gallery = tile.closest( '.bc-media-gallery' );
+			if ( ! gallery ) return;
+			let items = [];
+			try { items = JSON.parse( gallery.dataset.bcMedia || '[]' ); } catch(e) { return; }
+			if ( ! items.length ) return;
+			event.preventDefault();
+			const index = parseInt( tile.dataset.index || '0', 10 );
+			this.galleryLb = { open: true, items, index: Math.min( index, items.length - 1 ) };
+		},
+		closeGalleryLb() { this.galleryLb = { open: false, items: [], index: 0 }; },
+		prevGalleryLb() { this.galleryLb.index = ( this.galleryLb.index - 1 + this.galleryLb.items.length ) % this.galleryLb.items.length; },
+		nextGalleryLb() { this.galleryLb.index = ( this.galleryLb.index + 1 ) % this.galleryLb.items.length; },
+		fileName( item ) { try { return decodeURIComponent( ( item.url || '' ).split( '/' ).pop() ); } catch(e) { return ( item.url || '' ).split( '/' ).pop(); } },
+		fileExt( item ) { return ( ( item.alt_text || this.fileName( item ) || '' ).split( '.' ).pop() || '' ).toLowerCase(); },
+		openMedia( idx ) {
+			const item = this.media[ idx ];
+			if ( item && item.type === 'document' ) { window.open( item.url, '_blank', 'noopener' ); return; }
+			this.openLightbox( idx );
+		},
+		openLightbox( idx ) { this.lightboxIndex = idx; this.lightboxOpen = true; },
+		closeLightbox() { this.lightboxOpen = false; },
+		prevMedia() { this.lightboxIndex = ( this.lightboxIndex - 1 + this.media.length ) % this.media.length; },
+		nextMedia() { this.lightboxIndex = ( this.lightboxIndex + 1 ) % this.media.length; },
+
+		// Reactions shown in the picker — only those with an emoji set.
+		get pickerReactions() {
+			return ( this.reactionTypes || [] ).filter( r => r.emoji && r.emoji.trim() !== '' );
+		},
+		get hasMultiReactions() { return this.pickerReactions.length > 1; },
+		reactionBySlug( slug ) { return ( this.reactionTypes || [] ).find( r => r.slug === slug ) || null; },
+		reactionEmoji( slug ) {
+			const r = this.reactionBySlug( slug );
+			return ( r && r.emoji ) ? r.emoji : '❤️';
+		},
+		reactionLabel( post ) {
+			const r = post.user_reaction ? this.reactionBySlug( post.user_reaction ) : null;
+			if ( r ) return ( r.emoji ? r.emoji + ' ' : '' ) + r.label;
+			return '<?php echo esc_js( __( 'Like', 'buddycommunity' ) ); ?>';
+		},
+		openPicker( post ) {
+			if ( ! this.hasMultiReactions ) return;
+			clearTimeout( this._pickerTimer );
+			this.reactionPickerId = post.id;
+		},
+		closePicker() {
+			this._pickerTimer = setTimeout( () => { this.reactionPickerId = null; }, 250 );
+		},
+
+		// Set (or switch) a reaction via the Pro endpoint with accurate counts.
+		async react( post, slug ) {
+			this.reactionPickerId = null;
+			try {
+				const res  = await fetch( `${this.restUrl}/reactions/react`, {
+					method:  'POST',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
+					body:    JSON.stringify({ object_type: 'activity', object_id: post.id, reaction: slug }),
+				} );
+				const json = await res.json();
+				if ( json.success ) {
+					post.reaction_count = json.data.count;
+					post.user_reacted   = true;
+					post.user_reaction  = json.data.reaction;
+				}
+			} catch ( e ) {}
+		},
+
+		async unreact( post ) {
+			try {
+				const res  = await fetch( `${this.restUrl}/reactions/react`, {
+					method:  'DELETE',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
+					body:    JSON.stringify({ object_type: 'activity', object_id: post.id }),
+				} );
+				const json = await res.json();
+				if ( json.success ) {
+					post.reaction_count = json.data.count;
+					post.user_reacted   = false;
+					post.user_reaction  = '';
+				}
+			} catch ( e ) {}
+		},
+
+		// Main button: toggle off if reacted, else react with the default. Falls
+		// back to the legacy like endpoint when Pro reactions are inactive.
+		primaryReaction( post ) {
+			const list = this.pickerReactions;
+			if ( list.length === 0 ) return this.toggleReaction( post );
+			if ( post.user_reacted ) return this.unreact( post );
+			return this.react( post, list[0].slug );
+		},
+
+		async toggleReaction( post ) {
+			if ( post.user_reacted ) {
+				const res  = await fetch( `${this.restUrl}/reactions/react`, {
+					method:  'DELETE',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
+					body:    JSON.stringify({ object_type: 'activity', object_id: post.id }),
+				} );
+				const json = await res.json().catch( () => ({}) );
+				if ( json.success ) {
+					post.user_reacted   = false;
+					post.user_reaction  = '';
+					post.reaction_count = json.data?.count ?? Math.max( 0, post.reaction_count - 1 );
+				}
+				return;
+			}
+			const res  = await fetch( `${this.restUrl}/reactions`, {
+				method:  'POST',
+				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
+				body:    JSON.stringify({ object_type: 'activity', object_id: post.id, reaction: 'like' }),
+			} );
+			if ( ( await res.json() ).success ) {
+				post.user_reacted    = true;
+				post.reaction_count += 1;
+			}
+		},
+
+		async showReactors( post ) {
+			if ( ! post || post.reaction_count < 1 ) return;
+			this.reactorsOpen    = true;
+			this.reactorsLoading = true;
+			this.reactors        = [];
+			try {
+				const r    = await fetch( `${this.restUrl}/reactions/${post.id}/users`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) {
+					this.reactors = json.data;
+					post.reaction_count = this.reactors.length;
+				}
+			} catch (e) {} finally { this.reactorsLoading = false; }
+		},
+		closeReactors() { this.reactorsOpen = false; this.reactors = []; },
+
+		// --- Post options menu (edit / delete / report) ---
+		toggleMenu( post ) {
+			const willOpen = ! post.showMenu;
+			this.posts.forEach( p => { p.showMenu = false; } );
+			post.showMenu = willOpen;
+		},
+		canManage( post ) {
+			return post.user_id === this.currentUserId || this.isAdmin;
+		},
+		startEdit( post ) {
+			post.showMenu    = false;
+			post.editContent = post.raw_content ?? '';
+			post.editing     = true;
+		},
+		cancelEdit( post ) { post.editing = false; },
+		async saveEdit( post ) {
+			const text = post.editContent?.trim();
+			if ( ! text || post._saving ) return;
+			post._saving = true;
+			try {
+				const r = await fetch( `${this.restUrl}/feed/${post.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce }, body: JSON.stringify({ content: text }) } );
+				const json = await r.json();
+				if ( json.success ) {
+					try {
+						const r2 = await fetch( `${this.restUrl}/feed/${post.id}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+						const j2 = await r2.json();
+						if ( j2.success ) { post.content = j2.data.content; post.raw_content = j2.data.raw_content; }
+					} catch (e) { post.content = text; }
+					post.editing = false;
+					window.bcToast?.success( '<?php echo esc_js( __( 'Post updated.', 'buddycommunity' ) ); ?>' );
+				} else {
+					window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Could not update post.', 'buddycommunity' ) ); ?>' );
+				}
+			} catch (e) {
+				window.bcToast?.error( '<?php echo esc_js( __( 'Could not update post.', 'buddycommunity' ) ); ?>' );
+			} finally { post._saving = false; }
+		},
+		async deletePost( post ) {
+			post.showMenu = false;
+			if ( ! confirm( '<?php echo esc_js( __( 'Delete this post? This cannot be undone.', 'buddycommunity' ) ); ?>' ) ) return;
+			try {
+				const r = await fetch( `${this.restUrl}/feed/${post.id}`, { method: 'DELETE', headers: { 'X-WP-Nonce': this.nonce } } );
+				if ( (await r.json()).success ) {
+					// Keep the original's share count in sync when a reshare is removed.
+					if ( post.is_share && post.shared && post.shared.id ) {
+						this.posts.forEach( p => {
+							if ( p.id === post.shared.id ) {
+								p.share_count = Math.max( 0, ( p.share_count || 0 ) - 1 );
+								p.user_shared = false;
+							}
+						} );
+					}
+					this.posts = this.posts.filter( p => p.id !== post.id );
+					window.bcToast?.success( '<?php echo esc_js( __( 'Post deleted.', 'buddycommunity' ) ); ?>' );
+				} else {
+					window.bcToast?.error( '<?php echo esc_js( __( 'Could not delete post.', 'buddycommunity' ) ); ?>' );
+				}
+			} catch (e) {
+				window.bcToast?.error( '<?php echo esc_js( __( 'Could not delete post.', 'buddycommunity' ) ); ?>' );
+			}
+		},
+		async reportPost( post ) {
+			post.showMenu = false;
+			const reason = window.prompt( '<?php echo esc_js( __( 'Why are you reporting this post?', 'buddycommunity' ) ); ?>' );
+			if ( ! reason || ! reason.trim() ) return;
+			try {
+				const r = await fetch( `${this.restUrl}/reports`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce }, body: JSON.stringify({ object_type: 'activity', object_id: post.id, reason: reason.trim() }) } );
+				const json = await r.json();
+				if ( json.success ) { window.bcToast?.success( json.message || '<?php echo esc_js( __( 'Report submitted.', 'buddycommunity' ) ); ?>' ); }
+				else { window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Could not submit report.', 'buddycommunity' ) ); ?>' ); }
+			} catch (e) {
+				window.bcToast?.error( '<?php echo esc_js( __( 'Could not submit report.', 'buddycommunity' ) ); ?>' );
+			}
+		},
+
+		// -- Pin Posts (Pro) --
+		async pinPost( post ) {
+			if ( ! this.canPin ) return;
+			post.showMenu = false;
+			try {
+				const r    = await fetch( `${this.restUrl}/feed/${post.id}/pin`, { method: 'POST', headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) {
+					post.is_pinned = true;
+					this.posts = [ post, ...this.posts.filter( p => p.id !== post.id ) ];
+					window.bcToast?.success( json.message || '<?php echo esc_js( __( 'Post pinned.', 'buddycommunity' ) ); ?>' );
+				} else { window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Could not pin post.', 'buddycommunity' ) ); ?>' ); }
+			} catch (e) { window.bcToast?.error( '<?php echo esc_js( __( 'Could not pin post.', 'buddycommunity' ) ); ?>' ); }
+		},
+		async unpinPost( post ) {
+			if ( ! this.canPin ) return;
+			post.showMenu = false;
+			try {
+				const r    = await fetch( `${this.restUrl}/feed/${post.id}/pin`, { method: 'DELETE', headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) {
+					post.is_pinned = false;
+					window.bcToast?.success( json.message || '<?php echo esc_js( __( 'Post unpinned.', 'buddycommunity' ) ); ?>' );
+				} else { window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Could not unpin post.', 'buddycommunity' ) ); ?>' ); }
+			} catch (e) { window.bcToast?.error( '<?php echo esc_js( __( 'Could not unpin post.', 'buddycommunity' ) ); ?>' ); }
+		},
+
+		// -- Reshare --
+		get sharePreview() {
+			const t = this.shareTarget;
+			if ( ! t ) return null;
+			if ( t.is_share && t.shared && t.shared.available ) return t.shared;
+			return {
+				author_name:     t.author_name,
+				author_avatar:   t.author_avatar,
+				author_username: t.author_username,
+				content:         t.content,
+				created_at:      t.created_at,
+			};
+		},
+
+		openShare( post ) {
+			if ( ! this.canReshare ) return;
+			post.showMenu     = false;
+			this.shareTarget  = post;
+			this.shareComment = '';
+			this.sharePrivacy = 'public';
+			this.shareOpen    = true;
+			this.$nextTick( () => { this.$refs.shareText && this.$refs.shareText.focus(); } );
+		},
+
+		closeShare() {
+			this.shareOpen    = false;
+			this.shareTarget  = null;
+			this.shareComment = '';
+		},
+
+		async submitShare() {
+			if ( ! this.shareTarget || this.sharing ) return;
+			this.sharing = true;
+			try {
+				const r = await fetch( `${this.restUrl}/feed/${this.shareTarget.id}/share`, {
+					method:  'POST',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
+					body:    JSON.stringify({ content: this.shareComment, privacy: this.sharePrivacy }),
+				} );
+				const json = await r.json();
+				if ( json.success ) {
+					const sharedId = json.data.shared && json.data.shared.id;
+					this.posts.forEach( p => {
+						if ( p.id === this.shareTarget.id || p.id === sharedId ) {
+							p.share_count = ( p.share_count || 0 ) + 1;
+							p.user_shared = true;
+						}
+					} );
+					// Only show the new reshare here if this timeline belongs to the
+					// resharer (i.e. you are viewing your own profile).
+					if ( json.data.user_id === this.userId ) {
+						this.posts.unshift( { ...json.data, showComments: false, comments: [], newComment: '', _commentsLoaded: false, _commenting: false, showMenu: false, editing: false, editContent: '', _saving: false } );
+					}
+					this.closeShare();
+					window.bcToast && window.bcToast.success( json.message || '<?php echo esc_js( __( 'Post reshared!', 'buddycommunity' ) ); ?>' );
+				} else {
+					window.bcToast && window.bcToast.error( json.message || '<?php echo esc_js( __( 'Could not reshare this post.', 'buddycommunity' ) ); ?>' );
+				}
+			} catch (e) {
+				window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'Could not reshare this post.', 'buddycommunity' ) ); ?>' );
+			} finally {
+				this.sharing = false;
+			}
+		},
+
+		timeAgo( d ) {
+			const s = Math.floor( (Date.now() - new Date(d)) / 1000 );
+			if ( s < 60 ) return '<?php esc_html_e( 'Just now', 'buddycommunity' ); ?>';
+			if ( s < 3600 ) return Math.floor(s/60) + '<?php esc_html_e( 'm', 'buddycommunity' ); ?>';
+			if ( s < 86400 ) return Math.floor(s/3600) + '<?php esc_html_e( 'h', 'buddycommunity' ); ?>';
+			return Math.floor(s/86400) + '<?php esc_html_e( 'd', 'buddycommunity' ); ?>';
+		},
+
+	};
+}
+</script>

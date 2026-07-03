@@ -1,0 +1,33 @@
+<?php
+/**
+ * DatabaseManager — bootstraps migrations and provides table-name helpers.
+ *
+ * @package BuddyCommunity\Database
+ */
+
+declare( strict_types=1 );
+
+namespace BuddyCommunity\Database;
+
+/**
+ * Class DatabaseManager
+ */
+class DatabaseManager {
+
+	/**
+	 * Run any pending migrations on demand (called from Activator).
+	 */
+	public function migrate(): void {
+		( new MigrationRunner() )->run();
+	}
+
+	/**
+	 * Return the full prefixed table name for a BuddyCommunity table.
+	 *
+	 * @param string $name Table name without WordPress prefix (e.g. 'bc_activities').
+	 */
+	public static function table( string $name ): string {
+		global $wpdb;
+		return $wpdb->prefix . $name;
+	}
+}

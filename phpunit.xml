@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit
+    bootstrap="tests/bootstrap.php"
+    colors="true"
+    stopOnFailure="false"
+    cacheDirectory=".phpunit.cache"
+    requireCoverageMetadata="false">
+
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Integration">
+            <directory>tests/Integration</directory>
+        </testsuite>
+    </testsuites>
+
+    <coverage>
+        <include>
+            <directory>includes</directory>
+        </include>
+        <exclude>
+            <directory>includes/Database/Migrations</directory>
+        </exclude>
+        <report>
+            <clover outputFile="coverage/clover.xml"/>
+            <html outputDirectory="coverage/html"/>
+        </report>
+    </coverage>
+
+    <php>
+        <env name="WP_TESTS_DIR"    value="/tmp/wordpress-tests-lib"/>
+        <env name="WP_ABSPATH"      value="/tmp/wordpress"/>
+        <env name="BC_TEST_DB_NAME" value="buddycommunity_tests"/>
+        <env name="BC_TEST_DB_USER" value="root"/>
+        <env name="BC_TEST_DB_PASS" value=""/>
+        <env name="BC_TEST_DB_HOST" value="localhost"/>
+    </php>
+</phpunit>

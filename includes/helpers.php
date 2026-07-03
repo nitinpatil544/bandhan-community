@@ -1,0 +1,877 @@
+<?php
+/**
+ * BuddyCommunity global helper functions.
+ *
+ * Loaded via Composer's autoload.files, so these functions are available
+ * everywhere without requiring a specific class instance.
+ *
+ * @package BuddyCommunity
+ */
+
+declare( strict_types=1 );
+
+if ( ! function_exists( 'bc_member_url' ) ) {
+	/**
+	 * Build a canonical member profile URL from the site root.
+	 *
+	 * Always constructs the URL as home_url('/members/{username}/{tab}/') so
+	 * it is never relative to the current page and cannot produce stacked
+	 * path segments such as /members/puja/media/about/media/.
+	 *
+	 * @param string $username WordPress user_nicename / login slug.
+	 * @param string $tab      Optional tab slug (e.g. 'about', 'media', 'edit').
+	 *                         Omit or pass '' for the base profile URL.
+	 * @return string Absolute URL with trailing slash.
+	 */
+	function bc_member_url( string $username, string $tab = '' ): string {
+		$path = '/members/' . rawurlencode( $username ) . '/';
+		if ( '' !== $tab ) {
+			$path .= sanitize_key( $tab ) . '/';
+		}
+		return trailingslashit( home_url( $path ) );
+	}
+}
+
+if ( ! function_exists( 'bc_group_url' ) ) {
+	/**
+	 * Build a canonical group URL from the site root.
+	 *
+	 * Always constructs the URL as home_url('/groups/{slug}/{tab}/') so it
+	 * is never relative to the current page and cannot produce stacked path
+	 * segments such as /groups/my-group/media/members/media/.
+	 *
+	 * @param string $slug Group slug stored in bc_groups.slug.
+	 * @param string $tab  Optional tab slug (e.g. 'about', 'media', 'manage').
+	 *                     Omit or pass '' for the base group URL.
+	 * @return string Absolute URL with trailing slash.
+	 */
+	function bc_group_url( string $slug, string $tab = '' ): string {
+		$path = '/groups/' . rawurlencode( $slug ) . '/';
+		if ( '' !== $tab ) {
+			$path .= sanitize_key( $tab ) . '/';
+		}
+		return trailingslashit( home_url( $path ) );
+	}
+}
+
+if ( ! function_exists( 'bc_get_template' ) ) {
+	/**
+	 * Load a plugin template, with theme override support.
+	 *
+	 * Theme authors can override any plugin template by creating a file at:
+	 *   {theme}/buddycommunity/{template}.php
+	 *
+	 * @param string               $template Relative template path (e.g. 'feed/feed.php').
+	 * @param array<string, mixed> $args     Variables to extract into the template scope.
+	 */
+	function bc_get_template( string $template, array $args = [] ): void {
+		// Allow themes to override templates.
+		$theme_override = locate_template( 'buddycommunity/' . $template );
+
+		if ( $theme_override ) {
+			$file = $theme_override;
+		} else {
+			$file = BC_PLUGIN_DIR . 'public/views/' . $template;
+		}
+
+		/**
+		 * Filter the resolved template file path.
+		 *
+		 * @since 1.0.0
+		 * @param string               $file     Absolute path to the template file.
+		 * @param string               $template Relative template path.
+		 * @param array<string, mixed> $args     Template variables.
+		 */
+		$file = (string) apply_filters( 'bc_template_path', $file, $template, $args );
+
+		if ( ! file_exists( $file ) ) {
+			return;
+		}
+
+		// Extract $args into local scope for the template.
+		if ( $args ) {
+			// phpcs:ignore WordPress.PHP.DontExtract.extract_extract
+			extract( $args, EXTR_SKIP );
+		}
+
+		// phpcs:ignore WordPressVIPMinimum.Files.IncludingFile.UsingVariable
+		include $file;
+	}
+}
+
+if ( ! function_exists( 'bc_get_template_part' ) ) {
+	/**
+	 * Load a partial template part (similar to get_template_part()).
+	 *
+	 * @param string               $slug Partial slug (e.g. 'feed/activity-item').
+	 * @param array<string, mixed> $args Variables for the template.
+	 */
+	function bc_get_template_part( string $slug, array $args = [] ): void {
+		bc_get_template( $slug . '.php', $args );
+	}
+}
+
+if ( ! function_exists( 'bc_current_user_id' ) ) {
+	/**
+	 * Typed alias for get_current_user_id().
+	 */
+	function bc_current_user_id(): int {
+		return (int) get_current_user_id();
+	}
+}
+
+if ( ! function_exists( 'bc_is_pro' ) ) {
+	/**
+	 * Whether Pro features are unlocked.
+	 *
+	 * The Pro add-on plugin's licence authority (BuddyCommunityPro\License) is
+	 * the single source of truth: Pro is on only when that plugin is installed
+	 * AND its server-validated, site-bound licence is active. This intentionally
+	 * does NOT trust a public filter or an option value, so Pro cannot be
+	 * unlocked with a one-line code snippet, via the REST API, browser dev-tools,
+	 * or by hand-editing the database.
+	 *
+	 * The only escape hatch is the BC_PRO_OVERRIDE constant, which can only be
+	 * defined in wp-config.php (server access) and is meant for CI / staging.
+	 */
+	function bc_is_pro(): bool {
+		if ( defined( 'BC_PRO_OVERRIDE' ) ) {
+			return (bool) BC_PRO_OVERRIDE;
+		}
+
+		if ( class_exists( '\BuddyCommunityPro\License' ) ) {
+			return \BuddyCommunityPro\License::is_active();
+		}
+
+		return false;
+	}
+}
+
+if ( ! function_exists( 'bc_media_files_enabled' ) ) {
+	/**
+	 * Whether file / document attachments are available. The Media module is
+	 * free for photos and videos; uploading documents (PDF, Office, etc.) is a
+	 * Pro feature.
+	 */
+	function bc_media_files_enabled(): bool {
+		// Authoritative on purpose: no public filter, so document uploads cannot
+		// be unlocked by hooking a filter from a code snippet. Gated directly on
+		// the verified Pro licence.
+		return bc_is_pro();
+	}
+}
+
+if ( ! function_exists( 'bc_media_accept_attr' ) ) {
+	/**
+	 * The value for a media upload input's `accept` attribute. Photos and videos
+	 * are always allowed; document types are appended only when files are enabled
+	 * (Pro). Keep in sync with MediaModule::ALLOWED_MIME / DOC_EXTENSIONS.
+	 */
+	function bc_media_accept_attr(): string {
+		$accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/ogg';
+		if ( bc_media_files_enabled() ) {
+			$accept .= ',application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv';
+		}
+		return $accept;
+	}
+}
+
+if ( ! function_exists( 'bc_get_user_pref' ) ) {
+	/**
+	 * Get a member's self-service preference (see MemberSettingsModule).
+	 *
+	 * @param int    $user_id User ID.
+	 * @param string $key     Preference key (without the bc_pref_ prefix).
+	 * @param mixed  $default Fallback if the module is unavailable.
+	 * @return mixed
+	 */
+	function bc_get_user_pref( int $user_id, string $key, mixed $default = null ): mixed {
+		if ( class_exists( \BuddyCommunity\Modules\MemberSettings\MemberSettingsModule::class ) ) {
+			$prefs = \BuddyCommunity\Modules\MemberSettings\MemberSettingsModule::get( $user_id );
+			if ( array_key_exists( $key, $prefs ) ) {
+				return $prefs[ $key ];
+			}
+		}
+		return $default;
+	}
+}
+
+if ( ! function_exists( 'bc_is_user_online' ) ) {
+	/**
+	 * Whether a user has been active within the online window.
+	 *
+	 * Presence is recorded in the `bc_last_active_ts` user meta on each
+	 * authenticated page load (see Plugin::track_user_presence()). A user
+	 * with no recorded activity is considered offline.
+	 *
+	 * @param int $user_id User ID to check.
+	 */
+	function bc_is_user_online( int $user_id ): bool {
+		if ( $user_id <= 0 ) {
+			return false;
+		}
+
+		$last = (int) get_user_meta( $user_id, 'bc_last_active_ts', true );
+
+		if ( $last <= 0 ) {
+			return false;
+		}
+
+		/**
+		 * Filter the window (in seconds) a user is considered "online" after
+		 * their last recorded activity.
+		 *
+		 * @since 1.1.0
+		 * @param int $seconds Default 5 minutes.
+		 */
+		$window = (int) apply_filters( 'bc_online_window_seconds', 5 * MINUTE_IN_SECONDS );
+
+		return ( time() - $last ) <= $window;
+	}
+}
+
+if ( ! function_exists( 'bc_nonce_field' ) ) {
+	/**
+	 * Output a hidden nonce field for plugin forms.
+	 *
+	 * @param string $action Nonce action name.
+	 */
+	function bc_nonce_field( string $action ): void {
+		wp_nonce_field( $action, 'bc_nonce', false );
+	}
+}
+
+if ( ! function_exists( 'bc_verify_nonce' ) ) {
+	/**
+	 * Verify a plugin nonce and die on failure.
+	 *
+	 * @param string $action Nonce action name.
+	 */
+	function bc_verify_nonce( string $action ): void {
+		$nonce = sanitize_text_field( wp_unslash( $_REQUEST['bc_nonce'] ?? $_REQUEST['nonce'] ?? '' ) );
+		if ( ! wp_verify_nonce( $nonce, $action ) ) {
+			wp_die( esc_html__( 'Security check failed.', 'buddycommunity' ), 403 );
+		}
+	}
+}
+
+if ( ! function_exists( 'bc_avatar' ) ) {
+	/**
+	 * Output a user avatar img tag with fallback initials.
+	 *
+	 * @param int    $user_id
+	 * @param int    $size    Pixel size.
+	 * @param string $class   Extra CSS classes.
+	 */
+	function bc_avatar( int $user_id, int $size = 40, string $class = '' ): void {
+		$url  = get_avatar_url( $user_id, [ 'size' => $size ] );
+		$user = get_userdata( $user_id );
+		$name = $user ? esc_attr( $user->display_name ) : '';
+		$css  = trim( 'bc-avatar ' . $class );
+
+		printf(
+			'<img src="%s" alt="%s" width="%d" height="%d" class="%s" loading="lazy">',
+			esc_url( $url ),
+			esc_attr( $name ),
+			$size,
+			$size,
+			esc_attr( $css )
+		);
+	}
+}
+
+if ( ! function_exists( 'bc_icon' ) ) {
+	/**
+	 * Output an inline SVG icon from the plugin's sprite sheet.
+	 *
+	 * @param string $name  Icon slug (matches <symbol id="bc-icon-{name}"> in sprite.svg).
+	 * @param string $class Extra CSS classes appended to the <svg> element.
+	 * @param int    $size  Width and height in pixels (default 16).
+	 */
+	function bc_icon( string $name, string $class = '', int $size = 16 ): void {
+		$classes = trim( 'bc-icon bc-icon--' . $name . ( $class ? ' ' . $class : '' ) );
+		printf(
+			'<svg class="%s" width="%d" height="%d" aria-hidden="true" focusable="false"><use href="#bc-icon-%s"></use></svg>',
+			esc_attr( $classes ),
+			$size,
+			$size,
+			esc_attr( $name )
+		);
+	}
+}
+
+if ( ! function_exists( 'bc_icon_html' ) ) {
+	/**
+	 * Return an icon SVG as a string (for use in PHP string concatenation).
+	 */
+	function bc_icon_html( string $name, string $class = '', int $size = 16 ): string {
+		ob_start();
+		bc_icon( $name, $class, $size );
+		return (string) ob_get_clean();
+	}
+}
+
+if ( ! function_exists( 'bc_output_icon_sprite' ) ) {
+	/**
+	 * Output the inline SVG sprite into the page (hooked onto wp_footer).
+	 * Called once; subsequent calls are no-ops.
+	 */
+	function bc_output_icon_sprite(): void {
+		static $done = false;
+		if ( $done ) return;
+		$done = true;
+
+		$file = BC_PLUGIN_DIR . 'public/assets/icons/sprite.svg';
+		if ( file_exists( $file ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			echo file_get_contents( $file ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+	}
+}
+
+if ( ! function_exists( 'bc_time_ago' ) ) {
+	/**
+	 * Return a human-readable time-ago string (e.g. "3 minutes ago").
+	 *
+	 * @param string $datetime MySQL datetime string.
+	 */
+	function bc_time_ago( string $datetime ): string {
+		$timestamp = strtotime( $datetime );
+		if ( ! $timestamp ) {
+			return '';
+		}
+
+		$diff = time() - $timestamp;
+
+		if ( $diff < 60 ) {
+			return __( 'Just now', 'buddycommunity' );
+		}
+
+		return human_time_diff( $timestamp, time() ) . ' ' . __( 'ago', 'buddycommunity' );
+	}
+}
+
+if ( ! function_exists( 'bc_post_backgrounds' ) ) {
+	/**
+	 * Background presets for "status card" text posts. Key => CSS background value.
+	 * Only the KEY is ever stored on a post; the CSS is resolved here at render
+	 * time, so user input can never inject arbitrary CSS.
+	 *
+	 * @return array<string,string>
+	 */
+	function bc_post_backgrounds(): array {
+		$presets = [
+			'c-purple' => '#7c3aed',
+			'c-red'    => '#e11d48',
+			'c-blue'   => '#2563eb',
+			'c-green'  => '#059669',
+			'c-dark'   => '#1f2937',
+			'g-sunset' => 'linear-gradient(135deg, #ff6a00, #ee0979)',
+			'g-ocean'  => 'linear-gradient(135deg, #2193b0, #6dd5ed)',
+			'g-grape'  => 'linear-gradient(135deg, #8e2de2, #4a00e0)',
+			'g-peach'  => 'linear-gradient(135deg, #f7971e, #ffd200)',
+			'g-rose'   => 'linear-gradient(135deg, #ee9ca7, #ff6a88)',
+			'g-night'  => 'linear-gradient(135deg, #232526, #414345)',
+			'g-candy'  => 'linear-gradient(135deg, #ff5f6d, #ffc371)',
+		];
+
+		/**
+		 * Filter the available text-post background presets.
+		 *
+		 * @since 1.8.0
+		 * @param array<string,string> $presets Key => CSS background.
+		 */
+		return (array) apply_filters( 'bc_post_backgrounds', $presets );
+	}
+}
+
+if ( ! function_exists( 'bc_post_background_css' ) ) {
+	/**
+	 * Resolve a stored background key to its CSS value, or '' if unknown/empty.
+	 */
+	function bc_post_background_css( string $key ): string {
+		if ( '' === $key ) {
+			return '';
+		}
+		$map = bc_post_backgrounds();
+		return $map[ $key ] ?? '';
+	}
+}
+
+if ( ! function_exists( 'bc_get_activity_meta' ) ) {
+	/** Read a single activity meta value (empty string if not set). */
+	function bc_get_activity_meta( int $activity_id, string $key ): string {
+		global $wpdb;
+		$table = $wpdb->prefix . 'bc_activity_meta';
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$val = $wpdb->get_var( $wpdb->prepare(
+			"SELECT meta_value FROM {$table} WHERE activity_id = %d AND meta_key = %s LIMIT 1",
+			$activity_id,
+			$key
+		) );
+		return null === $val ? '' : (string) $val;
+	}
+}
+
+if ( ! function_exists( 'bc_set_activity_meta' ) ) {
+	/** Insert or update a single activity meta value. */
+	function bc_set_activity_meta( int $activity_id, string $key, string $value ): void {
+		global $wpdb;
+		$table    = $wpdb->prefix . 'bc_activity_meta';
+		$existing = bc_get_activity_meta( $activity_id, $key );
+		if ( '' === $existing && '' === $value ) {
+			return;
+		}
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$has = $wpdb->get_var( $wpdb->prepare(
+			"SELECT meta_id FROM {$table} WHERE activity_id = %d AND meta_key = %s LIMIT 1",
+			$activity_id,
+			$key
+		) );
+		if ( $has ) {
+			$wpdb->update( $table, [ 'meta_value' => $value ], [ 'meta_id' => (int) $has ], [ '%s' ], [ '%d' ] );
+		} else {
+			$wpdb->insert( $table, [ 'activity_id' => $activity_id, 'meta_key' => $key, 'meta_value' => $value ], [ '%d', '%s', '%s' ] );
+		}
+	}
+}
+
+if ( ! function_exists( 'bc_toggleable_modules' ) ) {
+	/**
+	 * The optional feature modules that can be switched on/off from
+	 * Settings → Modules. Core modules (feed, profile, auth, notifications,
+	 * search, moderation) are intentionally not listed — they always load.
+	 *
+	 * @return array<string,array{label:string,desc:string,pro:bool,icon:string}>
+	 */
+	function bc_toggleable_modules(): array {
+		$modules = [
+			'groups'     => [ 'label' => __( 'Groups', 'buddycommunity' ),            'desc' => __( 'Member-created groups with their own feeds.', 'buddycommunity' ),            'pro' => false, 'icon' => '👥' ],
+			'forum'      => [ 'label' => __( 'Forum', 'buddycommunity' ),             'desc' => __( 'Discussion forums, topics and replies.', 'buddycommunity' ),                  'pro' => false, 'icon' => '💬' ],
+			'messaging'  => [ 'label' => __( 'Messages', 'buddycommunity' ),          'desc' => __( 'Private direct messaging between members.', 'buddycommunity' ),               'pro' => false, 'icon' => '✉️' ],
+			'friends'    => [ 'label' => __( 'Friends', 'buddycommunity' ),           'desc' => __( 'Friend requests and connections.', 'buddycommunity' ),                        'pro' => false, 'icon' => '🤝' ],
+			'media'      => [ 'label' => __( 'Media', 'buddycommunity' ),             'desc' => __( 'Photo and video attachments on posts. File attachments require Pro.', 'buddycommunity' ), 'pro' => false, 'icon' => '🖼️' ],
+			'polls'      => [ 'label' => __( 'Polls', 'buddycommunity' ),             'desc' => __( 'Attach polls to posts.', 'buddycommunity' ),                                  'pro' => true,  'icon' => '📊' ],
+			'reactions'  => [ 'label' => __( 'Reactions', 'buddycommunity' ),         'desc' => __( 'Custom emoji reactions beyond a simple like.', 'buddycommunity' ),            'pro' => true,  'icon' => '❤️' ],
+			'stories'    => [ 'label' => __( 'Stories', 'buddycommunity' ),           'desc' => __( 'Facebook-style 24h stories.', 'buddycommunity' ),                             'pro' => true,  'icon' => '📸' ],
+			'events'     => [ 'label' => __( 'Events', 'buddycommunity' ),            'desc' => __( 'Community events with RSVP and reminders.', 'buddycommunity' ),               'pro' => true,  'icon' => '📅' ],
+			'feelings'   => [ 'label' => __( 'Feelings & activity', 'buddycommunity' ), 'desc' => __( 'Add a feeling or activity to a post.', 'buddycommunity' ),                  'pro' => true,  'icon' => '😊' ],
+			'scheduling' => [ 'label' => __( 'Scheduled posts', 'buddycommunity' ),   'desc' => __( 'Schedule posts to publish later.', 'buddycommunity' ),                        'pro' => true,  'icon' => '⏰' ],
+			'bookmarks'  => [ 'label' => __( 'Bookmarks', 'buddycommunity' ),         'desc' => __( 'Let members save posts and browse them later.', 'buddycommunity' ),          'pro' => true,  'icon' => '🔖' ],
+			'reshare'    => [ 'label' => __( 'Reshare', 'buddycommunity' ),           'desc' => __( 'Let members reshare posts to their own feed.', 'buddycommunity' ),           'pro' => true,  'icon' => '🔁' ],
+			'gif'        => [ 'label' => __( 'GIF Picker', 'buddycommunity' ),          'desc' => __( 'Search and attach animated GIFs to posts (Giphy).', 'buddycommunity' ),       'pro' => true,  'icon' => '🎞️' ],
+			'location'   => [ 'label' => __( 'Location / Check-in', 'buddycommunity' ), 'desc' => __( 'Tag a location on posts with an interactive map.', 'buddycommunity' ),         'pro' => true,  'icon' => '📍' ],
+			'tags'       => [ 'label' => __( 'Tag friends', 'buddycommunity' ),          'desc' => __( 'Mention members with @username autocomplete.', 'buddycommunity' ),              'pro' => true,  'icon' => '🏷️' ],
+			'push_notifications' => [ 'label' => __( 'Push Notifications', 'buddycommunity' ), 'desc' => __( 'Browser push notifications for activity, membership events, and admin broadcasts.', 'buddycommunity' ), 'pro' => true, 'icon' => '🔔' ],
+		];
+
+		/**
+		 * Filter the list of toggleable feature modules.
+		 *
+		 * @since 1.8.0
+		 * @param array $modules id => { label, desc, pro, icon }.
+		 */
+		return (array) apply_filters( 'bc_toggleable_modules', $modules );
+	}
+}
+
+if ( ! function_exists( 'bc_community_pages' ) ) {
+	/**
+	 * Catalogue of "community pages" managed on Settings → Pages: each entry
+	 * is a WordPress page auto-creatable from that screen and assignable to a
+	 * front-end shortcode, tracked via a `bc_page_{id}` option holding the
+	 * page ID.
+	 *
+	 * This is the SINGLE SOURCE OF TRUTH for that list — Admin::handle_settings_forms()
+	 * (page creation + saving assignments) and admin/views/settings.php (the
+	 * Pages tab UI) both read it from here instead of each keeping their own
+	 * copy, specifically so a module that needs a dedicated page doesn't have
+	 * to be wired into three different places to show up consistently.
+	 *
+	 * Pro modules add their own page here via the `bc_community_pages` filter
+	 * (e.g. the Membership module registers a `bc_page_membership` entry) so
+	 * their page appears in "Create all pages automatically" and the
+	 * assignment table the moment the module is active — no separate manual
+	 * setup step, per this project's "automatic backend configuration" rule.
+	 *
+	 * @return array<string,array{title:string,shortcode:string}> option_name => { title, shortcode }.
+	 */
+	function bc_community_pages(): array {
+		$pages = [
+			'bc_page_feed'          => [ 'title' => __( 'Community Feed',   'buddycommunity' ), 'shortcode' => '[bc_feed]' ],
+			'bc_page_members'       => [ 'title' => __( 'Members',          'buddycommunity' ), 'shortcode' => '[bc_members]' ],
+			'bc_page_groups'        => [ 'title' => __( 'Groups',           'buddycommunity' ), 'shortcode' => '[bc_groups]' ],
+			'bc_page_messages'      => [ 'title' => __( 'Messages',         'buddycommunity' ), 'shortcode' => '[bc_messages]' ],
+			'bc_page_notifications' => [ 'title' => __( 'Notifications',    'buddycommunity' ), 'shortcode' => '[bc_notifications]' ],
+			'bc_page_search'        => [ 'title' => __( 'Community Search', 'buddycommunity' ), 'shortcode' => '[bc_search]' ],
+		];
+
+		/**
+		 * Filter the list of auto-creatable/assignable community pages.
+		 *
+		 * @since 1.14.0
+		 * @param array $pages option_name => { title, shortcode }.
+		 */
+		return (array) apply_filters( 'bc_community_pages', $pages );
+	}
+}
+
+if ( ! function_exists( 'bc_demo_data_categories' ) ) {
+	/**
+	 * Catalogue of demo-data import categories offered on Settings → Demo Data.
+	 *
+	 * `required` categories are always installed (shown as an always-on card in
+	 * the UI, mirroring how core modules are handled elsewhere) because every
+	 * other category needs demo member accounts to attribute content to.
+	 *
+	 * `pro` categories are only ever installed when {@see bc_is_pro()} is true —
+	 * enforced server-side in DemoDataManager, not just hidden client-side.
+	 *
+	 * @return array<string,array{label:string,desc:string,pro:bool,required:bool,icon:string}>
+	 */
+	function bc_demo_data_categories(): array {
+		$categories = [
+			'members'    => [
+				'label'    => __( 'Members & Friendships', 'buddycommunity' ),
+				'desc'     => __( 'Demo member accounts with profiles and bios, connected as friends.', 'buddycommunity' ),
+				'pro'      => false,
+				'required' => true,
+				'icon'     => '👤',
+			],
+			'groups'     => [
+				'label'    => __( 'Groups', 'buddycommunity' ),
+				'desc'     => __( 'Sample groups with the demo members joined as admins and members.', 'buddycommunity' ),
+				'pro'      => false,
+				'required' => false,
+				'icon'     => '👥',
+			],
+			'activities' => [
+				'label'    => __( 'Feed posts', 'buddycommunity' ),
+				'desc'     => __( 'Sample feed posts, with likes and comments from the demo members.', 'buddycommunity' ),
+				'pro'      => false,
+				'required' => false,
+				'icon'     => '📝',
+			],
+			'forum'      => [
+				'label'    => __( 'Forum', 'buddycommunity' ),
+				'desc'     => __( 'Sample forums, topics and replies.', 'buddycommunity' ),
+				'pro'      => false,
+				'required' => false,
+				'icon'     => '💬',
+			],
+			'forum_pro'  => [
+				'label'    => __( 'Forum Pro extras', 'buddycommunity' ),
+				'desc'     => __( 'Adds tags, sticky/locked topics, best-answer marking and subscriptions to the seeded forum content.', 'buddycommunity' ),
+				'pro'      => true,
+				'required' => false,
+				'icon'     => '🏷️',
+			],
+			'messages'   => [
+				'label'    => __( 'Messages', 'buddycommunity' ),
+				'desc'     => __( 'Direct message conversations between the demo members.', 'buddycommunity' ),
+				'pro'      => false,
+				'required' => false,
+				'icon'     => '✉️',
+			],
+			'reactions_pro' => [
+				'label'    => __( 'Reactions', 'buddycommunity' ),
+				'desc'     => __( 'Varies reactions on the seeded feed posts across Like, Love, Haha, Wow, Sad and Angry instead of Like only. Requires Feed posts.', 'buddycommunity' ),
+				'pro'      => true,
+				'required' => false,
+				'icon'     => '❤️',
+			],
+			'polls'      => [
+				'label'    => __( 'Polls', 'buddycommunity' ),
+				'desc'     => __( 'A sample post with a poll, options and votes from the demo members.', 'buddycommunity' ),
+				'pro'      => true,
+				'required' => false,
+				'icon'     => '📊',
+			],
+			'stories'    => [
+				'label'    => __( 'Stories', 'buddycommunity' ),
+				'desc'     => __( 'Sample text stories from the demo members, with a few views.', 'buddycommunity' ),
+				'pro'      => true,
+				'required' => false,
+				'icon'     => '📸',
+			],
+			'events'     => [
+				'label'    => __( 'Events', 'buddycommunity' ),
+				'desc'     => __( 'Sample community events with RSVPs and a feed announcement.', 'buddycommunity' ),
+				'pro'      => true,
+				'required' => false,
+				'icon'     => '📅',
+			],
+			'feelings'   => [
+				'label'    => __( 'Feelings & activity', 'buddycommunity' ),
+				'desc'     => __( 'Attaches a feeling or activity to a few seeded feed posts. Requires Feed posts.', 'buddycommunity' ),
+				'pro'      => true,
+				'required' => false,
+				'icon'     => '😊',
+			],
+			'bookmarks'  => [
+				'label'    => __( 'Bookmarks', 'buddycommunity' ),
+				'desc'     => __( 'Demo members save a few seeded posts. Requires Feed posts.', 'buddycommunity' ),
+				'pro'      => true,
+				'required' => false,
+				'icon'     => '🔖',
+			],
+			'reshare'    => [
+				'label'    => __( 'Reshare', 'buddycommunity' ),
+				'desc'     => __( 'A couple of seeded posts reshared by other demo members. Requires Feed posts.', 'buddycommunity' ),
+				'pro'      => true,
+				'required' => false,
+				'icon'     => '🔁',
+			],
+			'pin_post'   => [
+				'label'    => __( 'Pin Post', 'buddycommunity' ),
+				'desc'     => __( 'Pins one seeded post to the top of the global feed. Requires Feed posts.', 'buddycommunity' ),
+				'pro'      => true,
+				'required' => false,
+				'icon'     => '📌',
+			],
+			'scheduled_posts' => [
+				'label'    => __( 'Scheduled posts', 'buddycommunity' ),
+				'desc'     => __( 'A couple of sample posts scheduled to publish in the next few days.', 'buddycommunity' ),
+				'pro'      => true,
+				'required' => false,
+				'icon'     => '⏰',
+			],
+			'gamification' => [
+				'label'    => __( 'Gamification', 'buddycommunity' ),
+				'desc'     => __( 'Awards demo members sample points and badges toward the leaderboard.', 'buddycommunity' ),
+				'pro'      => true,
+				'required' => false,
+				'icon'     => '🏆',
+			],
+		];
+
+		/**
+		 * Filter the list of demo-data import categories.
+		 *
+		 * @since 1.13.0
+		 * @param array $categories id => { label, desc, pro, required, icon }.
+		 */
+		return (array) apply_filters( 'bc_demo_data_categories', $categories );
+	}
+}
+
+if ( ! function_exists( 'bc_uninstall_table_list' ) ) {
+	/**
+	 * The full list of database tables (without the WordPress prefix) that
+	 * BuddyCommunity creates across all of its migrations, and which
+	 * uninstall.php drops when "Delete ALL BuddyCommunity data on uninstall"
+	 * is enabled.
+	 *
+	 * This is the SINGLE SOURCE OF TRUTH for that list — uninstall.php reads
+	 * it from here instead of hardcoding its own copy, specifically so it
+	 * can't quietly drift out of sync with the migrations again (that drift
+	 * is exactly what made the checkbox stop deleting "ALL" data previously).
+	 * tools/verify-uninstall-tables.php also reads this list to non-destructively
+	 * check it against what's actually in the database.
+	 *
+	 * When you add a migration that creates a new table, add the table name
+	 * here too.
+	 *
+	 * @return string[] Table names without the $wpdb->prefix.
+	 */
+	function bc_uninstall_table_list(): array {
+		return [
+			// 0001 — activities.
+			'bc_activities',
+			'bc_activity_meta',
+			// 0002 — friendships, reactions, comments.
+			'bc_friendships',
+			'bc_reactions',
+			'bc_comments',
+			// 0003 — groups, messages, notifications, hashtags, profile fields, reports.
+			'bc_groups',
+			'bc_group_members',
+			'bc_messages',
+			'bc_conversations',
+			'bc_conversation_participants',
+			'bc_notifications',
+			'bc_profile_fields',
+			'bc_profile_field_values',
+			'bc_hashtags',
+			'bc_hashtag_activity',
+			'bc_reports',
+			// 0004 — Pro-tier tables (schema is created by the free plugin; the
+			// features themselves stay gated behind bc_is_pro()).
+			'bc_badges',
+			'bc_badge_awards',
+			'bc_points',
+			'bc_point_totals',
+			'bc_media',
+			'bc_polls',
+			'bc_poll_options',
+			'bc_poll_votes',
+			'bc_stories',
+			'bc_story_views',
+			'bc_woo_community_products',
+			// 0005 — follows.
+			'bc_follows',
+			// 0008 — forum.
+			'bc_forums',
+			'bc_topics',
+			'bc_replies',
+			'bc_topic_tags',
+			'bc_topic_subscriptions',
+			// 0010 — reaction types.
+			'bc_reaction_types',
+			// 0011 — events.
+			'bc_events',
+			'bc_event_rsvps',
+			// 0012 — member/group types.
+			'bc_member_types',
+			'bc_group_types',
+			'bc_user_member_types',
+			// 0014 — bookmarks.
+			'bc_bookmarks',
+			// 0015 — activity tags (mentions).
+			'bc_activity_tags',
+			// Migration tracking table itself.
+			'bc_migrations',
+		];
+	}
+}
+
+if ( ! function_exists( 'bc_pro_features' ) ) {
+	/**
+	 * Canonical catalogue of Pro features — the single source of truth for the
+	 * "Pro Features" card on the Pro License screen (and anywhere else a Pro
+	 * feature list is shown). The Pro add-on plugin renders this list, so it
+	 * stays in sync automatically.
+	 *
+	 * ──────────────────────────────────────────────────────────────────────
+	 * WHEN YOU ADD A NEW PRO FEATURE, ADD ONE ENTRY HERE. That is the only
+	 * place the Pro Features list needs to be updated.
+	 * ──────────────────────────────────────────────────────────────────────
+	 *
+	 * @return array<string,array{label:string,desc:string,icon:string}>
+	 */
+	function bc_pro_features(): array {
+		$features = [
+			'gamification' => [ 'label' => __( 'Gamification', 'buddycommunity' ),       'desc' => __( 'Points, badges, levels & leaderboard.', 'buddycommunity' ),          'icon' => '🏆' ],
+			'media_files'  => [ 'label' => __( 'File attachments', 'buddycommunity' ),    'desc' => __( 'Attach PDFs and Office documents to posts (photos & videos are free).', 'buddycommunity' ), 'icon' => '📎' ],
+			'polls'        => [ 'label' => __( 'Polls', 'buddycommunity' ),               'desc' => __( 'Single and multiple-choice polls in the feed.', 'buddycommunity' ),   'icon' => '📊' ],
+			'reactions'    => [ 'label' => __( 'Reactions', 'buddycommunity' ),           'desc' => __( 'Custom emoji reactions beyond a simple like.', 'buddycommunity' ),    'icon' => '❤️' ],
+			'stories'      => [ 'label' => __( 'Stories', 'buddycommunity' ),             'desc' => __( '24-hour ephemeral posts — Instagram-style stories.', 'buddycommunity' ), 'icon' => '✨' ],
+			'events'       => [ 'label' => __( 'Events', 'buddycommunity' ),              'desc' => __( 'Community events with RSVP and reminders.', 'buddycommunity' ),       'icon' => '📅' ],
+			'feelings'     => [ 'label' => __( 'Feelings & activity', 'buddycommunity' ), 'desc' => __( 'Add a feeling or activity to a post.', 'buddycommunity' ),             'icon' => '😊' ],
+			'scheduling'   => [ 'label' => __( 'Scheduled posts', 'buddycommunity' ),     'desc' => __( 'Schedule posts to publish later.', 'buddycommunity' ),                'icon' => '⏰' ],
+			'bookmarks'    => [ 'label' => __( 'Bookmarks', 'buddycommunity' ),           'desc' => __( 'Members can save posts and browse them later.', 'buddycommunity' ),   'icon' => '🔖' ],
+			'reshare'      => [ 'label' => __( 'Reshare', 'buddycommunity' ),             'desc' => __( 'Members can reshare posts to their own feed.', 'buddycommunity' ),    'icon' => '🔁' ],
+			'gif'          => [ 'label' => __( 'GIF Picker', 'buddycommunity' ),           'desc' => __( 'Search and attach animated GIFs to posts via Giphy.', 'buddycommunity' ), 'icon' => '🎞️' ],
+			'location'     => [ 'label' => __( 'Location / Check-in', 'buddycommunity' ),  'desc' => __( 'Tag a location on posts with an interactive map popup.', 'buddycommunity' ), 'icon' => '📍' ],
+			'tags'         => [ 'label' => __( 'Tag friends', 'buddycommunity' ),           'desc' => __( 'Mention members with @username autocomplete in posts.', 'buddycommunity' ), 'icon' => '🏷️' ],
+			'forum_pro'    => [ 'label' => __( 'Forum (Pro)', 'buddycommunity' ),         'desc' => __( 'Subscriptions, tags, best answer & sticky topics.', 'buddycommunity' ), 'icon' => '💬' ],
+			'member_types' => [ 'label' => __( 'Member types', 'buddycommunity' ),        'desc' => __( 'Categorise members into custom types.', 'buddycommunity' ),           'icon' => '🏷️' ],
+			'group_types'  => [ 'label' => __( 'Group types', 'buddycommunity' ),         'desc' => __( 'Categorise groups into custom types.', 'buddycommunity' ),            'icon' => '🏷️' ],
+			'woocommerce'  => [ 'label' => __( 'WooCommerce Bridge', 'buddycommunity' ),  'desc' => __( 'Sell group access, badges & point bundles.', 'buddycommunity' ),      'icon' => '🛒' ],
+			'push_notifications' => [ 'label' => __( 'Push Notifications', 'buddycommunity' ), 'desc' => __( 'Browser push for activity, membership, billing, security & admin broadcasts.', 'buddycommunity' ), 'icon' => '🔔' ],
+		];
+
+		/**
+		 * Filter the Pro features catalogue.
+		 *
+		 * Third-party Pro add-ons can append their own features here so they
+		 * appear in the Pro Features list automatically.
+		 *
+		 * @since 1.9.1
+		 * @param array $features id => { label, desc, icon }.
+		 */
+		return (array) apply_filters( 'bc_pro_features', $features );
+	}
+}
+
+if ( ! function_exists( 'bc_is_module_enabled' ) ) {
+	/**
+	 * Whether a feature module is enabled. Defaults to true (opt-out model);
+	 * only ids stored in the `bc_disabled_modules` option are off.
+	 */
+	function bc_is_module_enabled( string $id ): bool {
+		$disabled = (array) get_option( 'bc_disabled_modules', [] );
+		return ! in_array( $id, $disabled, true );
+	}
+}
+
+if ( ! function_exists( 'bc_filter_enabled_modules' ) ) {
+	/**
+	 * Remove disabled modules from a registration list. Hooked onto both the
+	 * free (`bc_registered_modules`) and Pro (`bc_pro_modules`) module filters,
+	 * so a toggle fully prevents a feature from loading.
+	 *
+	 * @param mixed $modules Array of Module instances.
+	 * @return array<int,object>
+	 */
+	function bc_filter_enabled_modules( $modules ): array {
+		if ( ! is_array( $modules ) ) {
+			return [];
+		}
+
+		$disabled = (array) get_option( 'bc_disabled_modules', [] );
+		if ( empty( $disabled ) ) {
+			return $modules;
+		}
+
+		$forum_off = in_array( 'forum', $disabled, true );
+
+		return array_values( array_filter( $modules, static function ( $module ) use ( $disabled, $forum_off ): bool {
+			if ( ! is_object( $module ) || ! method_exists( $module, 'get_id' ) ) {
+				return true;
+			}
+			$id = $module->get_id();
+
+			// Forum extensions follow the main Forum toggle.
+			if ( $forum_off && in_array( $id, [ 'forum_pro', 'forum_group' ], true ) ) {
+				return false;
+			}
+
+			return ! in_array( $id, $disabled, true );
+		} ) );
+	}
+
+	add_filter( 'bc_registered_modules', 'bc_filter_enabled_modules', 5 );
+	add_filter( 'bc_pro_modules',        'bc_filter_enabled_modules', 5 );
+}
+
+if ( ! function_exists( 'bc_reshare_active' ) ) {
+	/**
+	 * Whether resharing is available: a Pro feature that can also be switched
+	 * off from Settings → Modules. Reshare lives inside the (free) Feed module
+	 * rather than as its own Module instance, so it is gated here through its
+	 * filters instead of the module-registration list.
+	 */
+	function bc_reshare_active(): bool {
+		return bc_is_pro() && bc_is_module_enabled( 'reshare' );
+	}
+
+	// Hide the Share button (data-can-reshare) everywhere it is rendered.
+	add_filter( 'bc_reshare_enabled', static function ( $enabled ) {
+		return $enabled && bc_reshare_active();
+	}, 5 );
+
+	// Block the reshare REST endpoint when the feature is unavailable.
+	add_filter( 'bc_can_reshare', static function ( $can ) {
+		return $can && bc_reshare_active();
+	}, 5 );
+}
+
+if ( ! function_exists( 'bc_pin_active' ) ) {
+	/**
+	 * Whether the Pin Posts feature is available: a Pro feature that can also
+	 * be switched off from Settings → Modules. PinModule (Pro plugin) registers
+	 * its logic; this stub provides the gating check and the bc_pin_enabled
+	 * filter so the free plugin's feed template can read the feature state
+	 * without knowing anything about the Pro implementation.
+	 */
+	function bc_pin_active(): bool {
+		return bc_is_pro() && bc_is_module_enabled( 'pin_posts' );
+	}
+
+	// Controls the data-can-pin attribute on the feed component. The Pro
+	// PinModule may add additional checks (e.g. user role) on top of this.
+	add_filter( 'bc_pin_enabled', static function ( bool $enabled ): bool {
+		return $enabled && bc_pin_active();
+	}, 5 );
+}

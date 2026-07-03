@@ -1,0 +1,366 @@
+<?php
+/**
+ * Template: Notifications Page
+ *
+ * Override: {theme}/buddycommunity/notifications/notifications.php
+ *
+ * @package BuddyCommunity
+ */
+
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+if ( ! is_user_logged_in() ) {
+	echo '<div class="bc-wrap bc-login-prompt">';
+	printf( '<a href="%s">%s</a>', esc_url( wp_login_url( get_permalink() ) ), esc_html__( 'Log in to see your notifications.', 'buddycommunity' ) );
+	echo '</div>';
+	return;
+}
+
+$bc_rest_url = rest_url( BC_REST_NS );
+$bc_nonce    = wp_create_nonce( 'wp_rest' );
+?>
+<style>
+.bc-ntabs{display:flex;gap:var(--bc-space-1,4px);align-items:center;overflow-x:auto;border-bottom:1px solid var(--bc-border,#e5e7eb);margin-bottom:var(--bc-space-4,16px);scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.bc-ntab{position:relative;display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:10px 14px;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:var(--bc-text-sm,14px);font-weight:600;color:var(--bc-text-2,#6b7280);cursor:pointer;white-space:nowrap;transition:color .15s ease,border-color .15s ease}
+.bc-ntab:hover{color:var(--bc-text,#111827)}
+.bc-ntab.is-active{color:var(--bc-primary,#b91c1c);border-bottom-color:var(--bc-primary,#b91c1c)}
+.bc-ntab:focus-visible{outline:2px solid var(--bc-primary,#b91c1c);outline-offset:-2px;border-radius:4px}
+.bc-ntab__count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;font-size:12px;font-weight:600;line-height:1;background:var(--bc-surface-alt,#f3f4f6);color:var(--bc-text-2,#6b7280)}
+.bc-ntab__count--alert{background:var(--bc-error-faint,#fee2e2);color:var(--bc-error,#dc2626)}
+.bc-ntab.is-active .bc-ntab__count{background:var(--bc-primary-faint,#fde8e8);color:var(--bc-primary,#b91c1c)}
+</style>
+<div class="bc-wrap" id="bc-notifications-app"
+	x-data="bcNotifications()"
+	x-init="init()">
+
+	<!-- Header -->
+	<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--bc-space-4)">
+		<h2 style="margin:0;font-size:var(--bc-text-xl);font-weight:700">
+			<?php esc_html_e( 'Notifications', 'buddycommunity' ); ?>
+			<span class="bc-badge bc-badge--error" x-show="unreadCount > 0" x-text="unreadCount" style="margin-left:var(--bc-space-2)"></span>
+		</h2>
+		<button class="bc-btn bc-btn--xs bc-btn--ghost"
+			x-show="unreadCount > 0"
+			x-on:click="markAllRead()"
+			:disabled="markingAll">
+			<?php esc_html_e( 'Mark all read', 'buddycommunity' ); ?>
+		</button>
+	</div>
+
+	<!-- Filter tabs -->
+	<div class="bc-ntabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter notifications', 'buddycommunity' ); ?>">
+		<?php
+		$bc_tabs = [
+			'all'       => __( 'All', 'buddycommunity' ),
+			'unread'    => __( 'Unread', 'buddycommunity' ),
+			'comments'  => __( 'Comments', 'buddycommunity' ),
+			'reactions' => __( 'Reactions', 'buddycommunity' ),
+			'social'    => __( 'Social', 'buddycommunity' ),
+		];
+		// Events notifications only exist when the Pro Events module is active.
+		if ( function_exists( 'bc_is_pro' ) && bc_is_pro() ) {
+			$bc_tabs['events'] = __( 'Events', 'buddycommunity' );
+		}
+		$bc_tabs['messages'] = __( 'Messages', 'buddycommunity' );
+
+		/**
+		 * Filter the notification filter tabs shown on the page.
+		 *
+		 * @since 1.1.0
+		 * @param array<string,string> $bc_tabs Tab slug => label.
+		 */
+		$bc_tabs = (array) apply_filters( 'bc_notification_filter_tabs', $bc_tabs );
+		foreach ( $bc_tabs as $bc_key => $bc_label ) :
+			$bc_pill_class = 'unread' === $bc_key ? 'bc-ntab__count bc-ntab__count--alert' : 'bc-ntab__count';
+		?>
+		<button type="button" class="bc-ntab" role="tab"
+			:class="{ 'is-active': filter === '<?php echo esc_attr( $bc_key ); ?>' }"
+			:aria-selected="filter === '<?php echo esc_attr( $bc_key ); ?>'"
+			x-on:click="setFilter('<?php echo esc_js( $bc_key ); ?>')">
+			<?php echo esc_html( $bc_label ); ?>
+			<span class="<?php echo esc_attr( $bc_pill_class ); ?>"
+				x-show="counts['<?php echo esc_js( $bc_key ); ?>'] > 0"
+				x-text="counts['<?php echo esc_js( $bc_key ); ?>']" x-cloak></span>
+		</button>
+		<?php endforeach; ?>
+	</div>
+
+	<!-- Bulk selection bar -->
+	<div class="bc-bulkbar" x-show="notifications.length > 0" x-cloak>
+		<label class="bc-bulkbar__all">
+			<input type="checkbox" :checked="allSelected" x-on:change="toggleSelectAll()">
+			<span x-text="selected.length > 0 ? selected.length + ' <?php echo esc_js( __( 'selected', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Select all', 'buddycommunity' ) ); ?>'"></span>
+		</label>
+		<div class="bc-bulkbar__actions" x-show="selected.length > 0">
+			<button class="bc-btn bc-btn--xs bc-btn--secondary" x-on:click="bulkRead()" :disabled="bulkBusy">
+				<?php bc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Mark read', 'buddycommunity' ); ?>
+			</button>
+			<button class="bc-btn bc-btn--xs bc-btn--danger" x-on:click="bulkDelete()" :disabled="bulkBusy">
+				<?php bc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'buddycommunity' ); ?>
+			</button>
+			<button class="bc-btn bc-btn--xs bc-btn--ghost" x-on:click="clearSelection()"><?php esc_html_e( 'Clear', 'buddycommunity' ); ?></button>
+		</div>
+	</div>
+
+	<!-- Notification list -->
+	<div class="bc-card bc-card--flush">
+		<div class="bc-notification-list" role="list" aria-label="<?php esc_attr_e( 'Notifications', 'buddycommunity' ); ?>">
+
+			<!-- Skeleton loaders -->
+			<template x-if="loading && notifications.length === 0">
+				<div>
+					<?php for ( $i = 0; $i < 5; $i++ ) : ?>
+					<div class="bc-notification-item" aria-hidden="true">
+						<div class="bc-skeleton bc-skeleton__circle" style="width:36px;height:36px;flex-shrink:0"></div>
+						<div class="bc-skeleton__body">
+							<div class="bc-skeleton bc-skeleton__line bc-skeleton__line--title"></div>
+							<div class="bc-skeleton bc-skeleton__line bc-skeleton__line--sub"></div>
+						</div>
+					</div>
+					<?php endfor; ?>
+				</div>
+			</template>
+
+			<!-- Notification items -->
+			<template x-for="notif in notifications" :key="notif.id">
+				<div class="bc-notification-item"
+					:class="{ unread: ! notif.is_read, 'is-selected': isSelected(notif.id) }"
+					role="listitem"
+					tabindex="0"
+					x-on:click="markRead(notif)"
+					x-on:keydown.enter="markRead(notif)"
+					:aria-label="notif.message + (notif.is_read ? '' : ', unread')">
+
+					<!-- Selection checkbox -->
+					<label class="bc-notification-item__check" x-on:click.stop>
+						<input type="checkbox" :checked="isSelected(notif.id)" x-on:change="toggleSelect(notif.id)"
+							:aria-label="'<?php echo esc_js( __( 'Select notification', 'buddycommunity' ) ); ?>'">
+					</label>
+
+					<!-- Icon -->
+					<div class="bc-notification-item__icon" :style="'background:' + iconBg(notif.type)">
+						<span x-html="notifIcon(notif.type)" aria-hidden="true"></span>
+					</div>
+
+					<!-- Content -->
+					<div class="bc-notification-item__text">
+						<div style="display:flex;align-items:flex-start;gap:var(--bc-space-3)">
+							<img x-show="notif.actor_avatar" :src="notif.actor_avatar" :alt="notif.actor_name"
+								class="bc-avatar bc-avatar--sm" loading="lazy" width="32" height="32">
+							<div>
+								<p class="bc-notification-item__message" x-text="notif.message"></p>
+								<time class="bc-notification-item__time" :datetime="notif.created_at" x-text="timeAgo(notif.created_at)"></time>
+							</div>
+						</div>
+					</div>
+
+					<!-- Unread dot -->
+					<div x-show="! notif.is_read" class="bc-dot" aria-label="<?php esc_attr_e( 'Unread', 'buddycommunity' ); ?>"></div>
+				</div>
+			</template>
+
+			<!-- Empty state -->
+			<template x-if="! loading && notifications.length === 0">
+				<div class="bc-empty-state bc-empty-state--flat" role="listitem">
+					<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'bell', '', 40 ); ?></div>
+					<h3><?php esc_html_e( 'You\'re all caught up!', 'buddycommunity' ); ?></h3>
+					<p>
+						<span x-show="filter === 'unread'"><?php esc_html_e( 'No unread notifications.', 'buddycommunity' ); ?></span>
+						<span x-show="filter === 'all'"><?php esc_html_e( 'No notifications yet. Start interacting with the community!', 'buddycommunity' ); ?></span>
+						<span x-show="filter !== 'unread' && filter !== 'all'"><?php esc_html_e( 'Nothing here in this category yet.', 'buddycommunity' ); ?></span>
+					</p>
+				</div>
+			</template>
+		</div>
+	</div>
+
+	<!-- Load more -->
+	<div x-intersect="loadMore()" x-show="nextCursor && ! loading" aria-hidden="true"></div>
+
+	<!-- Loading -->
+	<div x-show="loading && notifications.length > 0" style="text-align:center;padding:var(--bc-space-4)">
+		<div class="bc-spinner" style="margin:0 auto" role="status">
+			<span class="bc-sr-only"><?php esc_html_e( 'Loading…', 'buddycommunity' ); ?></span>
+		</div>
+	</div>
+</div>
+
+<script>
+function bcNotifications() {
+	return {
+		notifications: [],
+		loading:       false,
+		markingAll:    false,
+		nextCursor:    0,
+		unreadCount:   0,
+		filter:        'all',
+		counts:        { all: 0, unread: 0, comments: 0, reactions: 0, social: 0, events: 0, messages: 0 },
+		selected:      [],
+		bulkBusy:      false,
+		restUrl:       '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
+		nonce:         '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
+
+		get allSelected() {
+			return this.notifications.length > 0 && this.selected.length === this.notifications.length;
+		},
+		isSelected( id ) { return this.selected.includes( id ); },
+		toggleSelect( id ) {
+			const i = this.selected.indexOf( id );
+			if ( i === -1 ) this.selected.push( id );
+			else this.selected.splice( i, 1 );
+		},
+		toggleSelectAll() {
+			this.selected = this.allSelected ? [] : this.notifications.map( n => n.id );
+		},
+		clearSelection() { this.selected = []; },
+
+		async bulkRead() {
+			if ( ! this.selected.length || this.bulkBusy ) return;
+			this.bulkBusy = true;
+			const ids = [ ...this.selected ];
+			try {
+				const r = await fetch( `${this.restUrl}/notifications/bulk`, {
+					method:  'POST',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
+					body:    JSON.stringify({ action: 'read', ids }),
+				} );
+				if ( (await r.json()).success ) {
+					this.notifications.forEach( n => { if ( ids.includes( n.id ) ) n.is_read = true; } );
+					await this.loadCounts();
+					this.clearSelection();
+				}
+			} catch(e) {} finally { this.bulkBusy = false; }
+		},
+
+		async bulkDelete() {
+			if ( ! this.selected.length || this.bulkBusy ) return;
+			if ( ! confirm( '<?php echo esc_js( __( 'Delete the selected notifications?', 'buddycommunity' ) ); ?>' ) ) return;
+			this.bulkBusy = true;
+			const ids = [ ...this.selected ];
+			try {
+				const r = await fetch( `${this.restUrl}/notifications/bulk`, {
+					method:  'POST',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
+					body:    JSON.stringify({ action: 'delete', ids }),
+				} );
+				if ( (await r.json()).success ) {
+					this.notifications = this.notifications.filter( n => ! ids.includes( n.id ) );
+					await this.loadCounts();
+					this.clearSelection();
+				}
+			} catch(e) {} finally { this.bulkBusy = false; }
+		},
+
+		async init() {
+			await this.load();
+			await this.loadCounts();
+		},
+
+		setFilter( key ) {
+			if ( this.filter === key ) return;
+			this.filter = key;
+			this.clearSelection();
+			this.reload();
+		},
+
+		async load( append = false ) {
+			if ( this.loading ) return;
+			this.loading = true;
+			try {
+				const params = new URLSearchParams({ per_page: 20, category: this.filter });
+				if ( this.nextCursor ) params.append( 'cursor', this.nextCursor );
+				const r    = await fetch( `${this.restUrl}/notifications?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) {
+					this.notifications = append ? [ ...this.notifications, ...json.data ] : json.data;
+					this.nextCursor    = json.meta?.next_cursor ?? null;
+				}
+			} catch(e) {} finally { this.loading = false; }
+		},
+
+		async loadUnreadCount() {
+			try {
+				const r    = await fetch( `${this.restUrl}/notifications/unread-count`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) this.unreadCount = json.data.count;
+			} catch(e) {}
+		},
+
+		async loadCounts() {
+			try {
+				const r    = await fetch( `${this.restUrl}/notifications/filter-counts`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) {
+					this.counts      = { ...this.counts, ...json.data };
+					this.unreadCount = json.data.unread ?? this.unreadCount;
+				}
+			} catch(e) {}
+		},
+
+		async reload() { this.nextCursor = 0; await this.load(); },
+		async loadMore() { if ( this.nextCursor ) await this.load(true); },
+
+		async markRead( notif ) {
+			if ( notif.is_read ) return;
+			notif.is_read = true;
+			this.unreadCount  = Math.max( 0, this.unreadCount - 1 );
+			this.counts.unread = Math.max( 0, this.counts.unread - 1 );
+			try {
+				fetch( `${this.restUrl}/notifications/${notif.id}/read`, { method: 'PUT', headers: { 'X-WP-Nonce': this.nonce } } );
+			} catch(e) {}
+		},
+
+		async markAllRead() {
+			this.markingAll = true;
+			try {
+				const r    = await fetch( `${this.restUrl}/notifications/read-all`, { method: 'PUT', headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json();
+				if ( json.success ) {
+					this.notifications.forEach( n => n.is_read = true );
+					this.unreadCount   = 0;
+					this.counts.unread = 0;
+				}
+			} catch(e) {} finally { this.markingAll = false; }
+		},
+
+		notifIcon( type ) {
+			const map = {
+				activity_liked:   'heart',   comment_added:   'comment',
+				activity_reshared:'share',
+				friend_request:   'user',    friend_accepted: 'check',
+				group_new_member: 'users',   new_message:     'mail',
+				group_invite:     'users',   group_deleted:   'users',
+				group_removed:    'users',   forum_reply:     'comment',
+				post_removed:     'flag',
+			};
+			// Event types (event_created/rsvp/cancelled/reminder) share the calendar icon.
+			const name = type && type.indexOf( 'event_' ) === 0 ? 'calendar' : ( map[type] || 'bell' );
+			return '<svg class="bc-icon" width="18" height="18" aria-hidden="true" focusable="false"><use href="#bc-icon-' + name + '"></use></svg>';
+		},
+
+		iconBg( type ) {
+			const bgs = {
+				activity_liked:  'var(--bc-error-faint)',
+				comment_added:   'var(--bc-primary-faint)',
+				activity_reshared:'var(--bc-success-faint)',
+				friend_request:  'var(--bc-success-faint)',
+				friend_accepted: 'var(--bc-success-faint)',
+				new_message:     'var(--bc-info-faint)',
+				forum_reply:     'var(--bc-primary-faint)',
+				group_new_member:'var(--bc-success-faint)',
+			};
+			if ( type && type.indexOf( 'event_' ) === 0 ) return 'var(--bc-info-faint)';
+			return bgs[type] || 'var(--bc-surface-alt)';
+		},
+
+		timeAgo( d ) {
+			const s = Math.floor( (Date.now() - new Date(d)) / 1000 );
+			if ( s < 60 )     return '<?php esc_html_e( 'Just now', 'buddycommunity' ); ?>';
+			if ( s < 3600 )   return Math.floor(s/60)   + ' <?php esc_html_e( 'min ago', 'buddycommunity' ); ?>';
+			if ( s < 86400 )  return Math.floor(s/3600)  + ' <?php esc_html_e( 'h ago', 'buddycommunity' ); ?>';
+			if ( s < 604800 ) return Math.floor(s/86400) + ' <?php esc_html_e( 'd ago', 'buddycommunity' ); ?>';
+			return new Date(d).toLocaleDateString();
+		},
+	};
+}
+</script>

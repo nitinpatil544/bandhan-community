@@ -1,0 +1,237 @@
+<?php
+/**
+ * Admin view: Members
+ *
+ * @package BuddyCommunity
+ */
+
+use BuddyCommunity\Modules\Auth\AuthModule;
+
+if ( ! defined( 'ABSPATH' ) ) exit;
+if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied.', 'buddycommunity' ) );
+
+global $wpdb;
+
+$paged    = max( 1, (int) ( $_GET['paged'] ?? 1 ) );
+$per_page = 20;
+$offset   = ( $paged - 1 ) * $per_page;
+$search   = sanitize_text_field( $_GET['s'] ?? '' );
+$status   = sanitize_key( $_GET['status'] ?? 'all' );
+
+$query_args = [
+	'number'  => $per_page,
+	'offset'  => $offset,
+	'orderby' => 'registered',
+	'order'   => 'DESC',
+];
+
+if ( $search ) {
+	$query_args['search']         = '*' . $search . '*';
+	$query_args['search_columns'] = [ 'user_login', 'display_name', 'user_email' ];
+}
+
+// Filter by approval status.
+if ( 'pending' === $status ) {
+	$query_args['meta_key']   = AuthModule::STATUS_META; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+	$query_args['meta_value'] = AuthModule::STATUS_PENDING; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+}
+
+$pending_total = AuthModule::pending_count();
+
+$users       = get_users( $query_args );
+$total_users = count( get_users( array_merge( $query_args, [ 'number' => -1, 'offset' => 0, 'fields' => 'ids' ] ) ) );
+$total_pages = (int) ceil( $total_users / $per_page );
+?>
+<div class="wrap bc-admin-wrap">
+
+	<!-- Page header -->
+	<div class="bc-page-header">
+		<div class="bc-page-header__left">
+			<div class="bc-page-header__icon">
+				<span class="dashicons dashicons-admin-users"></span>
+			</div>
+			<div>
+				<h1 class="bc-page-header__title">
+					<?php esc_html_e( 'Members', 'buddycommunity' ); ?>
+					<span class="bc-pill bc-pill--primary" style="font-size:12px;vertical-align:middle;margin-left:8px"><?php echo esc_html( number_format_i18n( $total_users ) ); ?></span>
+				</h1>
+				<p class="bc-page-header__subtitle"><?php esc_html_e( 'Manage your community members', 'buddycommunity' ); ?></p>
+			</div>
+		</div>
+	</div>
+
+	<?php
+	$bc_done = isset( $_GET['bc_member_action'] ) ? sanitize_key( $_GET['bc_member_action'] ) : '';
+	if ( 'approved' === $bc_done ) : ?>
+		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Member approved. They can now log in.', 'buddycommunity' ); ?></p></div>
+	<?php elseif ( 'rejected' === $bc_done ) : ?>
+		<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Member rejected. They are blocked from logging in.', 'buddycommunity' ); ?></p></div>
+	<?php endif; ?>
+
+	<!-- Status filter -->
+	<?php
+	$bc_base_url   = admin_url( 'admin.php?page=bc-members' );
+	$bc_all_url    = $search ? add_query_arg( 's', $search, $bc_base_url ) : $bc_base_url;
+	$bc_pend_url   = add_query_arg( 'status', 'pending', $bc_all_url );
+	?>
+	<nav class="bc-filter-tabs" style="margin-bottom:16px">
+		<a href="<?php echo esc_url( $bc_all_url ); ?>"
+			class="bc-filter-tab <?php echo 'pending' !== $status ? 'bc-filter-tab--active' : ''; ?>">
+			<?php esc_html_e( 'All members', 'buddycommunity' ); ?>
+		</a>
+		<a href="<?php echo esc_url( $bc_pend_url ); ?>"
+			class="bc-filter-tab <?php echo 'pending' === $status ? 'bc-filter-tab--active' : ''; ?>">
+			<?php esc_html_e( 'Pending approval', 'buddycommunity' ); ?>
+			<?php if ( $pending_total > 0 ) : ?>
+				<span class="bc-pill bc-pill--warning" style="margin-left:6px"><?php echo esc_html( number_format_i18n( $pending_total ) ); ?></span>
+			<?php endif; ?>
+		</a>
+	</nav>
+
+	<!-- Search bar -->
+	<form method="get">
+		<input type="hidden" name="status" value="<?php echo esc_attr( $status ); ?>">
+		<input type="hidden" name="page" value="bc-members">
+		<div class="bc-search-row">
+			<div class="bc-search-bar">
+				<?php bc_icon( 'search', '', 16 ); ?>
+				<input type="search"
+					name="s"
+					value="<?php echo esc_attr( $search ); ?>"
+					placeholder="<?php esc_attr_e( 'Search by name, username, or email…', 'buddycommunity' ); ?>"
+					aria-label="<?php esc_attr_e( 'Search members', 'buddycommunity' ); ?>">
+			</div>
+			<button type="submit" class="bc-action-btn bc-action-btn--primary"><?php esc_html_e( 'Search', 'buddycommunity' ); ?></button>
+			<?php if ( $search ) : ?>
+			<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-members' ) ); ?>" class="bc-action-btn bc-action-btn--ghost">
+				<?php esc_html_e( 'Clear', 'buddycommunity' ); ?>
+			</a>
+			<?php endif; ?>
+		</div>
+	</form>
+
+	<!-- Table -->
+	<div class="bc-card bc-card--flush">
+		<table class="bc-admin-table" id="bc-members-table">
+			<thead>
+				<tr>
+					<th><?php esc_html_e( 'Member', 'buddycommunity' ); ?></th>
+					<th><?php esc_html_e( 'Email', 'buddycommunity' ); ?></th>
+					<th style="text-align:center"><?php esc_html_e( 'Posts', 'buddycommunity' ); ?></th>
+					<th style="text-align:center"><?php esc_html_e( 'Friends', 'buddycommunity' ); ?></th>
+					<th><?php esc_html_e( 'Joined', 'buddycommunity' ); ?></th>
+					<th><?php esc_html_e( 'Status', 'buddycommunity' ); ?></th>
+					<th><?php esc_html_e( 'Actions', 'buddycommunity' ); ?></th>
+				</tr>
+			</thead>
+			<tbody>
+			<?php if ( $users ) : ?>
+				<?php foreach ( $users as $user ) :
+					$post_count   = (int) $wpdb->get_var( $wpdb->prepare(
+						"SELECT COUNT(*) FROM {$wpdb->prefix}bc_activities WHERE user_id = %d AND status='published' AND deleted_at IS NULL",
+						$user->ID
+					) );
+					$friend_count = (int) $wpdb->get_var( $wpdb->prepare(
+						"SELECT COUNT(*) FROM {$wpdb->prefix}bc_friendships WHERE (initiator_id=%d OR friend_id=%d) AND status='accepted'",
+						$user->ID, $user->ID
+					) );
+					$avatar_url   = get_avatar_url( $user->ID, [ 'size' => 34 ] );
+				?>
+				<tr>
+					<td>
+						<div class="bc-member-cell">
+							<img src="<?php echo esc_url( $avatar_url ); ?>"
+								alt="<?php echo esc_attr( $user->display_name ); ?>"
+								class="bc-admin-avatar">
+							<div>
+								<a href="<?php echo esc_url( get_edit_user_link( $user->ID ) ); ?>" class="bc-member-cell__name">
+									<?php echo esc_html( $user->display_name ); ?>
+								</a>
+								<div class="bc-member-cell__username">@<?php echo esc_html( $user->user_login ); ?></div>
+							</div>
+						</div>
+					</td>
+					<td style="color:var(--bc-a-text-3);font-size:12px"><?php echo esc_html( $user->user_email ); ?></td>
+					<td style="text-align:center;font-weight:600;color:var(--bc-a-text)"><?php echo esc_html( number_format_i18n( $post_count ) ); ?></td>
+					<td style="text-align:center;font-weight:600;color:var(--bc-a-text)"><?php echo esc_html( number_format_i18n( $friend_count ) ); ?></td>
+					<td style="font-size:12px;color:var(--bc-a-text-3);white-space:nowrap">
+						<?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( $user->user_registered ) ) ); ?>
+					</td>
+					<?php $bc_status = AuthModule::user_status( $user->ID ); ?>
+					<td>
+						<?php if ( AuthModule::STATUS_PENDING === $bc_status ) : ?>
+							<span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Pending', 'buddycommunity' ); ?></span>
+						<?php elseif ( AuthModule::STATUS_REJECTED === $bc_status ) : ?>
+							<span class="bc-pill bc-pill--error"><?php esc_html_e( 'Rejected', 'buddycommunity' ); ?></span>
+						<?php else : ?>
+							<span class="bc-pill bc-pill--success"><?php esc_html_e( 'Approved', 'buddycommunity' ); ?></span>
+						<?php endif; ?>
+					</td>
+					<td>
+						<div class="bc-btn-group">
+							<?php if ( AuthModule::STATUS_APPROVED !== $bc_status ) : ?>
+								<a href="<?php echo esc_url( AuthModule::action_url( 'approve', $user->ID ) ); ?>"
+									class="bc-action-btn bc-action-btn--primary">
+									<?php esc_html_e( 'Approve', 'buddycommunity' ); ?>
+								</a>
+							<?php endif; ?>
+							<?php if ( AuthModule::STATUS_PENDING === $bc_status ) : ?>
+								<a href="<?php echo esc_url( AuthModule::action_url( 'reject', $user->ID ) ); ?>"
+									class="bc-action-btn bc-action-btn--ghost"
+									onclick="return confirm('<?php echo esc_js( __( 'Reject this registration? The user will be blocked from logging in.', 'buddycommunity' ) ); ?>');">
+									<?php esc_html_e( 'Reject', 'buddycommunity' ); ?>
+								</a>
+							<?php endif; ?>
+							<a href="<?php echo esc_url( bc_member_url( $user->user_login ) ); ?>"
+								target="_blank"
+								class="bc-action-btn bc-action-btn--ghost">
+								<?php esc_html_e( 'Profile', 'buddycommunity' ); ?>
+							</a>
+							<a href="<?php echo esc_url( get_edit_user_link( $user->ID ) ); ?>"
+								class="bc-action-btn bc-action-btn--ghost">
+								<?php esc_html_e( 'Edit', 'buddycommunity' ); ?>
+							</a>
+						</div>
+					</td>
+				</tr>
+				<?php endforeach; ?>
+			<?php else : ?>
+				<tr>
+					<td colspan="7">
+						<div class="bc-empty-state">
+							<span class="bc-empty-state__icon dashicons dashicons-admin-users"></span>
+							<h3><?php esc_html_e( 'No members found', 'buddycommunity' ); ?></h3>
+							<p><?php echo $search ? esc_html__( 'Try a different search term.', 'buddycommunity' ) : esc_html__( 'No community members yet.', 'buddycommunity' ); ?></p>
+						</div>
+					</td>
+				</tr>
+			<?php endif; ?>
+			</tbody>
+		</table>
+	</div>
+
+	<!-- Pagination -->
+	<?php if ( $total_pages > 1 ) : ?>
+	<style>
+	.bc-admin-pagination{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:16px;flex-wrap:wrap}
+	.bc-admin-pagination .page-numbers{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:500;text-decoration:none;line-height:1;border:1px solid #ddd;background:#fff;color:#2271b1;transition:background .15s,color .15s}
+	.bc-admin-pagination .page-numbers:hover{background:#f0f6fc;border-color:#2271b1}
+	.bc-admin-pagination .page-numbers.current{background:#2271b1;color:#fff;border-color:#2271b1;cursor:default}
+	.bc-admin-pagination .page-numbers.dots{border:none;background:none;color:#666;min-width:auto;padding:0 4px}
+	</style>
+	<div class="bc-admin-pagination">
+		<?php
+		echo paginate_links( [
+			'base'      => add_query_arg( 'paged', '%#%' ),
+			'format'    => '',
+			'prev_text' => '&laquo; ' . __( 'Prev', 'buddycommunity' ),
+			'next_text' => __( 'Next', 'buddycommunity' ) . ' &raquo;',
+			'total'     => $total_pages,
+			'current'   => $paged,
+			'type'      => 'plain',
+		] );
+		?>
+	</div>
+	<?php endif; ?>
+
+</div>

@@ -1,0 +1,591 @@
+/*
+ * BuddyCommunity — Dashboard shell (three-column social layout)
+ * Scoped under .bc-dashboard so it never leaks into the theme, and the theme's
+ * styles are reset within it. Colours come from the shared --bc-* tokens, so
+ * light and dark mode work automatically.
+ */
+[x-cloak] { display: none !important; }
+
+/* ============================================================
+   Standalone document reset — when the dashboard renders as its
+   own full HTML page (body.bc-standalone), nothing comes from the
+   theme, so define the document baseline here.
+   ============================================================ */
+body.bc-standalone {
+  margin: 0;
+  padding: 0;
+  background: var(--bc-surface-alt);
+  color: var(--bc-text);
+  font-family: var(--bc-font);
+  font-size: var(--bc-text-base);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+body.bc-standalone * { box-sizing: border-box; }
+body.bc-standalone img,
+body.bc-standalone svg { max-width: 100%; }
+body.bc-standalone a { color: inherit; }
+
+/* In standalone mode the dashboard already fills the document, so it does not
+   need the negative-margin breakout used when embedded inside a theme. */
+body.bc-standalone .bc-dashboard {
+  width: 100%;
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* Full-width breakout even inside a constrained theme container. */
+.bc-dashboard {
+  width: 100vw;
+  max-width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  background: var(--bc-surface-alt);
+  color: var(--bc-text);
+  font-family: var(--bc-font);
+  font-size: var(--bc-text-base);
+  line-height: 1.6;
+  min-height: 86vh;
+  box-sizing: border-box;
+}
+.bc-dashboard *,
+.bc-dashboard *::before,
+.bc-dashboard *::after { box-sizing: border-box; }
+.bc-dashboard a { color: inherit; text-decoration: none; }
+.bc-dashboard h1, .bc-dashboard h2, .bc-dashboard h3 { margin: 0; color: var(--bc-text); }
+
+/* The `a { color: inherit }` reset above out-specifies button colours, so
+   restore inverse text on filled anchor buttons (e.g. Create Post). */
+.bc-dashboard a.bc-btn--primary,
+.bc-dashboard a.bc-btn--danger { color: var(--bc-text-inverse); }
+.bc-dashboard a.bc-btn--secondary,
+.bc-dashboard a.bc-btn--ghost,
+.bc-dashboard a.bc-btn--outline { color: var(--bc-text); }
+
+/* Shared card */
+.bc-dash-card {
+  background: var(--bc-surface);
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+  box-shadow: var(--bc-shadow-xs);
+}
+.bc-dash-card--pad { padding: var(--bc-space-4); }
+
+.bc-dash-eyebrow {
+  margin: var(--bc-space-4) 0 var(--bc-space-2);
+  font-size: var(--bc-text-xs);
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--bc-text-muted);
+}
+.bc-dash-eyebrow:first-child { margin-top: 0; }
+
+/* ============================================================
+   Top bar
+   ============================================================ */
+.bc-dash-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  /* 3 columns: left group | centred nav | right group. The two side columns
+     are equal (1fr), so the middle column is centred in the whole bar. */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--bc-space-4);
+  height: 66px;
+  padding: 0 var(--bc-space-5);
+  background: var(--bc-surface);
+  border-bottom: 1px solid var(--bc-border);
+}
+.bc-dash-topbar__left {
+  display: flex;
+  align-items: center;
+  gap: var(--bc-space-4);
+  min-width: 0;
+}
+
+/* When the WordPress admin bar is showing, push the sticky top bar (and the
+   sticky side columns) down by the admin bar height so they don't sit under it.
+   The admin bar is 32px on desktop and 46px on screens <= 782px. The mobile
+   drawer offset (left column at < 860px) is handled in the responsive block. */
+body.bc-admin-bar .bc-dash-topbar { top: 32px; }
+@media screen and (max-width: 782px) {
+  body.bc-admin-bar .bc-dash-topbar { top: 46px; }
+}
+.bc-dash-burger {
+  display: none;
+  align-items: center; justify-content: center;
+  width: 40px; height: 40px;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-surface); color: var(--bc-text); cursor: pointer;
+}
+.bc-dash-brand {
+  display: flex; align-items: center; gap: var(--bc-space-2);
+  font-weight: 700; font-size: var(--bc-text-lg); white-space: nowrap;
+}
+.bc-dash-brand__mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: var(--bc-radius-md);
+  background: var(--bc-primary); color: #fff;
+}
+.bc-dash-brand__mark .bc-icon { color: #fff; }
+.bc-dash-brand__logo {
+  display: block;
+  height: 38px;
+  width: auto;
+  max-width: 180px;
+  object-fit: contain;
+}
+
+.bc-dash-topnav { display: flex; align-items: center; gap: 6px; }
+.bc-dash-topnav__btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 46px; height: 40px; border-radius: var(--bc-radius-md);
+  color: var(--bc-text-muted);
+  transition: background var(--bc-duration-fast) var(--bc-ease), color var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-dash-topnav__btn:hover { background: var(--bc-surface-alt); color: var(--bc-primary); }
+.bc-dash-topnav__btn.is-active { background: var(--bc-primary-faint); color: var(--bc-primary); }
+
+/* Centre primary navigation — fills the gap between search and the right icons. */
+.bc-dash-centernav {
+  display: flex;
+  align-items: center; justify-content: center;
+  gap: var(--bc-space-1);
+  grid-column: 2;
+}
+.bc-dash-centernav__link {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 40px; padding: 0 16px; border-radius: var(--bc-radius-full);
+  color: var(--bc-text-secondary); font-weight: 600; font-size: var(--bc-text-sm);
+  white-space: nowrap;
+  transition: background var(--bc-duration-fast) var(--bc-ease), color var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-dash-centernav__link:hover { background: var(--bc-surface-alt); color: var(--bc-primary); }
+.bc-dash-centernav__link.is-active { background: var(--bc-primary-faint); color: var(--bc-primary); }
+.bc-dash-centernav__icon { display: inline-flex; }
+
+.bc-dash-search { position: relative; flex: 1; max-width: 420px; }
+.bc-dash-search__icon {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--bc-text-muted); pointer-events: none;
+}
+.bc-dash-search__input {
+  width: 100%; height: 42px; padding: 0 16px 0 42px;
+  border: 1px solid var(--bc-border); border-radius: var(--bc-radius-full);
+  background: var(--bc-surface-alt); color: var(--bc-text);
+  font-size: var(--bc-text-sm); outline: none;
+  transition: border-color var(--bc-duration-base) var(--bc-ease), box-shadow var(--bc-duration-base) var(--bc-ease), background var(--bc-duration-base) var(--bc-ease);
+}
+.bc-dash-search__input:focus { border-color: var(--bc-primary); background: var(--bc-surface); box-shadow: var(--bc-shadow-focus); }
+
+.bc-dash-topbar__right { display: flex; align-items: center; gap: var(--bc-space-2); grid-column: 3; justify-self: end; }
+.bc-dash-iconbtn {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 42px; height: 42px; border-radius: var(--bc-radius-full);
+  border: 0; background: transparent; cursor: pointer;
+  color: var(--bc-text-secondary);
+  transition: background var(--bc-duration-fast) var(--bc-ease), color var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-dash-iconbtn:hover { background: var(--bc-surface-alt); color: var(--bc-primary); }
+
+/* Theme toggle when mounted in the header slot — match the header icon buttons
+   instead of the floating FAB. */
+.bc-dash-theme { display: inline-flex; align-items: center; }
+.bc-theme-toggle.bc-theme-toggle--inline {
+  position: static; right: auto; bottom: auto; z-index: auto;
+  width: 42px; height: 42px;
+  background: transparent; border: 0; box-shadow: none;
+  color: var(--bc-text-secondary);
+}
+.bc-theme-toggle.bc-theme-toggle--inline:hover {
+  transform: none; box-shadow: none;
+  background: var(--bc-surface-alt); color: var(--bc-primary);
+}
+
+/* ---- Header dropdowns (messages / notifications) ---- */
+.bc-dash-menupop { position: relative; }
+
+.bc-dash-badge {
+  position: absolute; top: 4px; right: 4px;
+  min-width: 18px; height: 18px; padding: 0 5px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--bc-radius-full);
+  background: var(--bc-error); color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 1;
+  border: 2px solid var(--bc-surface);
+}
+
+.bc-dash-pop {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  width: 340px; max-width: calc(100vw - 24px);
+  background: var(--bc-surface);
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+  box-shadow: var(--bc-shadow-lg);
+  z-index: 60; overflow: hidden;
+}
+/* User account menu (top-right avatar dropdown). */
+.bc-dash-usermenu .bc-dash-user {
+  background: none; border: 0; cursor: pointer; font: inherit;
+}
+.bc-dash-pop--right { right: 0; left: auto; }
+.bc-dash-pop--menu { width: auto; min-width: 210px; padding: 6px; }
+.bc-dash-pop__link {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: var(--bc-radius-md);
+  color: var(--bc-text); text-decoration: none;
+  font-size: var(--bc-text-sm); font-weight: 500; white-space: nowrap;
+  transition: background var(--bc-duration-fast) var(--bc-ease), color var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-dash-pop__link:hover { background: var(--bc-surface-alt); color: var(--bc-primary); }
+.bc-dash-pop__link .bc-icon { color: var(--bc-text-muted); flex: 0 0 auto; }
+.bc-dash-pop__link:hover .bc-icon { color: var(--bc-primary); }
+.bc-dash-pop__link--danger:hover { background: var(--bc-error-faint, #fdecec); color: var(--bc-error); }
+.bc-dash-pop__link--danger:hover .bc-icon { color: var(--bc-error); }
+.bc-dash-pop__divider { height: 1px; background: var(--bc-border); margin: 6px 4px; }
+.bc-dash-pop__head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--bc-space-3) var(--bc-space-4);
+  border-bottom: 1px solid var(--bc-border);
+}
+.bc-dash-pop__title { font-weight: 700; font-size: var(--bc-text-sm); }
+.bc-dash-pop__action {
+  border: 0; background: none; cursor: pointer;
+  color: var(--bc-primary); font-size: var(--bc-text-xs); font-weight: 600;
+}
+.bc-dash-pop__action:hover { text-decoration: underline; }
+
+.bc-dash-pop__list { max-height: 380px; overflow-y: auto; }
+.bc-dash-pop__item {
+  display: flex; align-items: center; gap: var(--bc-space-3); width: 100%;
+  padding: var(--bc-space-3) var(--bc-space-4);
+  border: 0; background: none; cursor: pointer; text-align: left;
+  border-bottom: 1px solid var(--bc-border);
+  transition: background var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-dash-pop__item:hover { background: var(--bc-surface-alt); }
+.bc-dash-pop__item.is-unread { background: var(--bc-primary-faint); }
+/* A clear white separator between the tinted unread rows. */
+.bc-dash-pop__item.is-unread { border-bottom-color: var(--bc-surface); }
+.bc-dash-pop__avatar {
+  flex: 0 0 auto; width: 38px; height: 38px;
+  border-radius: var(--bc-radius-full); object-fit: cover;
+}
+/* Notification avatar with a per-type icon badge. */
+.bc-dash-pop__avatar-wrap { position: relative; flex: 0 0 auto; width: 38px; height: 38px; }
+.bc-dash-pop__avatar--fallback {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bc-surface-alt); color: var(--bc-text-muted);
+}
+.bc-dash-pop__type {
+  position: absolute; right: -3px; bottom: -3px;
+  width: 18px; height: 18px; border-radius: var(--bc-radius-full);
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bc-primary); color: #fff;
+  border: 2px solid var(--bc-surface);
+}
+.bc-dash-pop__type svg { width: 11px; height: 11px; }
+.bc-dash-pop__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.bc-dash-pop__name {
+  font-size: var(--bc-text-sm); font-weight: 600; color: var(--bc-text);
+  overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.bc-dash-pop__meta { font-size: var(--bc-text-xs); color: var(--bc-text-muted); white-space: nowrap; }
+/* Single-line name (messages): the preview line below carries the overflow. */
+.bc-dash-pop__name--1 { -webkit-line-clamp: 1; }
+/* Last-message preview shown under the conversation name in the dropdown. */
+.bc-dash-pop__preview {
+  font-size: var(--bc-text-xs); color: var(--bc-text-muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.bc-dash-pop__item.is-unread .bc-dash-pop__preview { color: var(--bc-text); font-weight: 600; }
+/* Right column: timestamp on top, unread dot beneath. */
+.bc-dash-pop__aside {
+  display: flex; flex-direction: column; align-items: flex-end;
+  gap: 6px; flex: 0 0 auto;
+}
+.bc-dash-pop__dot {
+  position: relative;
+  flex: 0 0 auto; width: 9px; height: 9px; border-radius: var(--bc-radius-full);
+  background: var(--bc-primary); cursor: help;
+}
+/* Hover tooltip explaining the unread dot (sits to its left to avoid clipping). */
+.bc-dash-pop__dot::after {
+  content: attr(data-tip);
+  position: absolute; right: calc(100% + 8px); top: 50%;
+  transform: translateY(-50%) translateX(4px);
+  background: var(--bc-text); color: var(--bc-surface);
+  font-size: 11px; font-weight: 600; line-height: 1.4;
+  padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+  opacity: 0; pointer-events: none; z-index: 5;
+  transition: opacity var(--bc-duration-fast) var(--bc-ease), transform var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-dash-pop__dot::before {
+  content: ''; position: absolute; right: calc(100% + 3px); top: 50%;
+  transform: translateY(-50%); border: 5px solid transparent;
+  border-left-color: var(--bc-text); opacity: 0; pointer-events: none;
+  transition: opacity var(--bc-duration-fast) var(--bc-ease); z-index: 5;
+}
+.bc-dash-pop__dot:hover::after { opacity: 1; transform: translateY(-50%) translateX(0); }
+.bc-dash-pop__dot:hover::before { opacity: 1; }
+.bc-dash-pop__empty {
+  padding: var(--bc-space-5); text-align: center;
+  color: var(--bc-text-muted); font-size: var(--bc-text-sm);
+}
+.bc-dash-pop__foot {
+  padding: var(--bc-space-2) var(--bc-space-4); text-align: center;
+  border-top: 1px solid var(--bc-border);
+}
+.bc-dash-pop__foot a { font-size: var(--bc-text-xs); color: var(--bc-primary); font-weight: 600; }
+
+@media (max-width: 540px) {
+  /* Drop the panel just below the top bar (where the icon lives), spanning the
+     viewport with small side margins. 66px = top bar height; +8px breathing room. */
+  .bc-dash-pop { position: fixed; top: calc(66px + 8px); right: 12px; left: 12px; width: auto; max-width: none; }
+  /* When the WordPress admin bar is showing it pushes the top bar down (46px on
+     phones), so the panel must clear both. */
+  body.bc-admin-bar .bc-dash-pop { top: calc(66px + 46px + 8px); }
+}
+.bc-dash-user {
+  display: flex; align-items: center; gap: var(--bc-space-2);
+  padding: 4px 10px 4px 4px; border-radius: var(--bc-radius-full);
+  transition: background var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-dash-user:hover { background: var(--bc-surface-alt); }
+.bc-dash-user .bc-avatar { width: 36px; height: 36px; border-radius: var(--bc-radius-full); }
+.bc-dash-user__name { font-size: var(--bc-text-sm); font-weight: 600; }
+
+/* ============================================================
+   Body grid (left | center | right)
+   ============================================================ */
+.bc-dash-body {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr) 320px;
+  gap: var(--bc-space-5);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--bc-space-5);
+  align-items: start;
+}
+/* Side columns stretch to fill the (tall) grid row so their inner sticky
+   wrapper has room to move. */
+.bc-dash-left, .bc-dash-right {
+  align-self: stretch;
+}
+/* The content wrapper inside each column pins to the BOTTOM: it scrolls with
+   the page until its last widget (e.g. the upcoming-events list on the right)
+   reaches the viewport bottom, then sticks just above it and stays in view —
+   so the whole sidebar, including the last widget, is reachable without
+   scrolling to the end of the page. */
+.bc-dash-sticky {
+  position: sticky;
+  top: calc(66px + var(--bc-space-5));
+  display: flex;
+  flex-direction: column;
+  gap: var(--bc-space-4);
+}
+.bc-dash-center { min-width: 0; }
+
+/* ---- Left column ---- */
+.bc-dash-minisearch { position: relative; margin-bottom: var(--bc-space-2); }
+.bc-dash-minisearch__icon {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--bc-text-muted); pointer-events: none;
+}
+.bc-dash-minisearch input {
+  width: 100%; height: 40px; padding: 0 14px 0 38px;
+  border: 1px solid var(--bc-border); border-radius: var(--bc-radius-md);
+  background: var(--bc-surface-alt); color: var(--bc-text);
+  font-size: var(--bc-text-sm); outline: none;
+}
+.bc-dash-minisearch input:focus { border-color: var(--bc-primary); box-shadow: var(--bc-shadow-focus); }
+
+.bc-dash-menu { display: flex; flex-direction: column; gap: 2px; }
+.bc-dash-menu__item {
+  display: flex; align-items: center; gap: var(--bc-space-3);
+  padding: 10px 12px; border-radius: var(--bc-radius-md);
+  font-size: var(--bc-text-sm); font-weight: 600; color: var(--bc-text-secondary);
+  transition: background var(--bc-duration-fast) var(--bc-ease), color var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-dash-menu__item:hover { background: var(--bc-surface-alt); color: var(--bc-text); }
+.bc-dash-menu__item.is-active { background: var(--bc-primary-faint); color: var(--bc-primary); }
+.bc-dash-menu__icon { display: inline-flex; }
+
+/* Sidebar member filters (New / Active / Popular) */
+.bc-dash-members__filters {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 var(--bc-space-2);
+}
+.bc-dash-members__filter {
+  flex: 1;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--bc-radius-full);
+  background: var(--bc-surface-alt);
+  color: var(--bc-text-secondary);
+  font-size: var(--bc-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--bc-duration-fast) var(--bc-ease), color var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-dash-members__filter:hover { background: var(--bc-border); }
+.bc-dash-members__filter.is-active { background: var(--bc-primary); color: var(--bc-text-inverse, #fff); }
+.bc-dash-members--loading { opacity: .5; transition: opacity var(--bc-duration-fast) var(--bc-ease); }
+/* Class-based hide — used instead of x-show because the site's HTML optimiser
+   mangles inline `display:none` into a comment, breaking Alpine's x-show. */
+.bc-hide { display: none !important; }
+.bc-dash-members__empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 18px 12px; margin: 4px 0; border: 1px dashed var(--bc-border); border-radius: var(--bc-radius-md, 12px); background: var(--bc-surface-2, rgba(0,0,0,.02)); }
+.bc-dash-members__empty-icon { color: var(--bc-text-muted); opacity: .7; }
+.bc-dash-members__empty-text { font-size: var(--bc-text-xs); color: var(--bc-text-muted); margin: 0; line-height: 1.4; }
+
+.bc-dash-people { display: flex; flex-direction: column; gap: 2px; }
+.bc-dash-person {
+  display: flex; align-items: center; gap: var(--bc-space-3);
+  padding: 7px 8px; border-radius: var(--bc-radius-md);
+  transition: background var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-dash-person:hover { background: var(--bc-surface-alt); }
+.bc-dash-person .bc-avatar { width: 36px; height: 36px; border-radius: var(--bc-radius-full); flex: 0 0 auto; }
+.bc-dash-person__name { font-size: var(--bc-text-sm); font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc-dash-person__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bc-success); flex: 0 0 auto; }
+
+.bc-dash-logout {
+  display: flex; align-items: center; gap: var(--bc-space-2);
+  padding: 10px 14px; font-size: var(--bc-text-sm); font-weight: 600;
+  color: var(--bc-text-muted);
+}
+.bc-dash-logout:hover { color: var(--bc-error); }
+
+/* ---- Right column ---- */
+.bc-dash-banner {
+  padding: 12px 16px; border-radius: var(--bc-radius-lg);
+  background: var(--bc-primary-faint); color: var(--bc-primary);
+  font-size: var(--bc-text-sm); font-weight: 600; text-align: center;
+  border: 1px solid var(--bc-border);
+}
+
+.bc-dash-profile { overflow: hidden; }
+.bc-dash-profile__cover {
+  height: 84px;
+  background: linear-gradient(120deg, var(--bc-primary) 0%, var(--bc-accent-alt) 100%);
+}
+.bc-dash-profile__avatar { margin-top: -40px; text-align: center; }
+.bc-dash-profile__avatar .bc-avatar {
+  width: 72px; height: 72px; border-radius: var(--bc-radius-full);
+  border: 4px solid var(--bc-surface); background: var(--bc-surface);
+}
+.bc-dash-profile__body { padding: var(--bc-space-2) var(--bc-space-4) var(--bc-space-4); text-align: center; }
+.bc-dash-profile__name { font-size: var(--bc-text-lg); font-weight: 700; }
+.bc-dash-profile__handle { margin: 2px 0 var(--bc-space-3); font-size: var(--bc-text-sm); color: var(--bc-text-muted); }
+.bc-dash-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: var(--bc-space-2); margin-bottom: var(--bc-space-4);
+  padding: var(--bc-space-3) 0; border-top: 1px solid var(--bc-border); border-bottom: 1px solid var(--bc-border);
+}
+.bc-dash-stat { display: flex; flex-direction: column; }
+.bc-dash-stat__n { font-size: var(--bc-text-lg); font-weight: 700; }
+.bc-dash-stat__l { font-size: var(--bc-text-xs); color: var(--bc-text-muted); }
+.bc-dash-profile__cta { width: 100%; justify-content: center; }
+
+.bc-dash-reco { display: flex; flex-direction: column; gap: var(--bc-space-2); }
+.bc-dash-reco__row { display: flex; align-items: center; gap: var(--bc-space-2); }
+.bc-dash-reco__user { display: flex; align-items: center; gap: var(--bc-space-3); flex: 1; min-width: 0; }
+.bc-dash-reco__user .bc-avatar { width: 40px; height: 40px; border-radius: var(--bc-radius-full); flex: 0 0 auto; }
+.bc-dash-reco__meta { display: flex; flex-direction: column; min-width: 0; }
+.bc-dash-reco__name { font-size: var(--bc-text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc-dash-reco__sub { font-size: var(--bc-text-xs); color: var(--bc-text-muted); }
+.bc-dash-reco__add {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: var(--bc-radius-full);
+  border: 1px solid var(--bc-border); color: var(--bc-primary); flex: 0 0 auto;
+  transition: background var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-dash-reco__add:hover { background: var(--bc-primary-faint); }
+
+.bc-dash-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.bc-dash-tag {
+  padding: 5px 12px; border-radius: var(--bc-radius-full);
+  background: var(--bc-surface-alt); border: 1px solid var(--bc-border);
+  font-size: var(--bc-text-xs); font-weight: 600; color: var(--bc-text-secondary);
+}
+
+/* The embedded section views shouldn't repaint their own page background
+   or render their own multi-column grid inside our centre column. */
+.bc-dash-center .bc-page-wrap { background: transparent; min-height: 0; }
+.bc-dash-center .bc-layout { display: block; padding: 0; max-width: none; }
+.bc-dash-center .bc-layout > aside,
+.bc-dash-center .bc-sidebar { display: none; }
+
+/* Make every section fill the centre column to the same width. Each section
+   normally caps and centres itself at a different max-width (feed 680px,
+   directory 1200px, leaderboard 560px, …), which left a different amount of
+   empty space per page. Filling the column means the gap between the three
+   columns is identical on every page. */
+.bc-dash-center > .bc-wrap,
+.bc-dash-center > .bc-feed-container,
+.bc-dash-center .bc-feed-container,
+.bc-dash-center .bc-dir,
+.bc-dash-center .bc-leaderboard {
+  max-width: 100%;
+  width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
+/* Drop section-level side padding so all sections align to the same edges. */
+.bc-dash-center .bc-dir { padding-left: 0; padding-right: 0; }
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+.bc-dash-backdrop { display: none; }
+
+@media (max-width: 1100px) {
+  .bc-dash-body { grid-template-columns: 260px minmax(0, 1fr); }
+  .bc-dash-right { display: none; }
+}
+
+@media (max-width: 860px) {
+  .bc-dash-topnav { display: none; }
+  .bc-dash-centernav { display: none; }
+  .bc-dash-burger { display: inline-flex; }
+  .bc-dash-body { grid-template-columns: minmax(0, 1fr); }
+
+  .bc-dash-left {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: 290px; max-width: 86vw; z-index: 120;
+    max-height: none; /* full-height drawer on mobile */
+    padding: var(--bc-space-4);
+    background: var(--bc-surface-alt);
+    overflow-y: auto;
+    transform: translateX(-100%);
+    transition: transform var(--bc-duration-base) var(--bc-ease);
+  }
+  .bc-dash-left.is-open { transform: translateX(0); }
+  /* In the mobile drawer the content flows normally (no bottom-stick). */
+  .bc-dash-left .bc-dash-sticky { position: static; }
+  .bc-dash-backdrop { display: block; position: fixed; inset: 0; z-index: 110; background: rgba(0,0,0,.45); }
+}
+
+/* Keep the mobile drawer below the admin bar (32px at 783-860px, 46px <= 782px). */
+@media (max-width: 860px) {
+  body.bc-admin-bar .bc-dash-left { top: 32px; }
+}
+@media (max-width: 782px) {
+  body.bc-admin-bar .bc-dash-left { top: 46px; }
+}
+
+@media (max-width: 540px) {
+  .bc-dash-topbar { padding: 0 var(--bc-space-4); gap: var(--bc-space-3); }
+  .bc-dash-search { display: none; }
+  .bc-dash-user__name { display: none; }
+  .bc-dash-body { padding: var(--bc-space-4); }
+}

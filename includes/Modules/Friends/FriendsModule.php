@@ -1,0 +1,278 @@
+<?php
+/**
+ * Friends Module — friend requests, mutual friends, and user blocking.
+ *
+ * @package BuddyCommunity\Modules\Friends
+ */
+declare( strict_types=1 );
+namespace BuddyCommunity\Modules\Friends;
+use BuddyCommunity\Core\Loader;
+use BuddyCommunity\Core\Module;
+use BuddyCommunity\Core\Plugin;
+
+class FriendsModule implements Module {
+
+	private FriendRepository $repository;
+
+	public function __construct( private readonly Plugin $plugin ) {
+		$this->repository = new FriendRepository();
+	}
+
+	public function get_id(): string { return 'friends'; }
+
+	public function register( Loader $loader ): void {
+		// Add a permission gate on messaging: blocked users cannot message.
+		$loader->add_filter( 'bc_user_can_message', $this, 'gate_messaging', 10, 3 );
+		// Feed privacy: only show private posts to friends.
+		$loader->add_filter( 'bc_feed_query_args', $this, 'apply_privacy_filter', 10, 3 );
+
+		$loader->add_action( 'wp_ajax_bc_send_friend_request',   $this, 'ajax_send_request' );
+		$loader->add_action( 'wp_ajax_bc_accept_friend_request', $this, 'ajax_accept_request' );
+		$loader->add_action( 'wp_ajax_bc_reject_friend_request', $this, 'ajax_reject_request' );
+		$loader->add_action( 'wp_ajax_bc_remove_friend',         $this, 'ajax_remove_friend' );
+		$loader->add_action( 'wp_ajax_bc_block_user',            $this, 'ajax_block_user' );
+	}
+
+	public function register_rest_routes(): void {
+		// Friend list.
+		register_rest_route( BC_REST_NS, '/users/(?P<id>\d+)/friends', [
+			[
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'rest_get_friends' ],
+				'permission_callback' => '__return_true',
+			],
+			[
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'rest_send_request' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+		] );
+
+		// Accept / reject / remove.
+		register_rest_route( BC_REST_NS, '/users/(?P<id>\d+)/friends/(?P<fid>\d+)', [
+			[
+				'methods'             => \WP_REST_Server::EDITABLE,
+				'callback'            => [ $this, 'rest_respond_request' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+			[
+				'methods'             => \WP_REST_Server::DELETABLE,
+				'callback'            => [ $this, 'rest_remove_friend' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+		] );
+
+		// Pending requests.
+		register_rest_route( BC_REST_NS, '/friends/requests', [
+			[
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'rest_pending_requests' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+		] );
+
+		// Friendship status between current user and another.
+		register_rest_route( BC_REST_NS, '/friends/status/(?P<id>\d+)', [
+			[
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'rest_friendship_status' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+		] );
+
+		// Block / unblock.
+		register_rest_route( BC_REST_NS, '/users/(?P<id>\d+)/block', [
+			[
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'rest_block_user' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+			[
+				'methods'             => \WP_REST_Server::DELETABLE,
+				'callback'            => [ $this, 'rest_unblock_user' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+		] );
+	}
+
+	// -------------------------------------------------------------------------
+	// REST handlers
+	// -------------------------------------------------------------------------
+
+	public function rest_get_friends( \WP_REST_Request $request ): \WP_REST_Response {
+		$user_id = (int) $request->get_param( 'id' );
+		$friends = $this->repository->get_friends( $user_id );
+		return rest_ensure_response( [ 'success' => true, 'data' => $friends ] );
+	}
+
+	public function rest_send_request( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		$sender_id   = get_current_user_id();
+		$receiver_id = (int) $request->get_param( 'id' );
+
+		if ( $sender_id === $receiver_id )
+			return new \WP_Error( 'bc_invalid', __( 'You cannot send a request to yourself.', 'buddycommunity' ), [ 'status' => 400 ] );
+		if ( ! get_userdata( $receiver_id ) )
+			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+
+		$status = $this->repository->get_friendship_status( $sender_id, $receiver_id );
+		if ( 'accepted' === $status )
+			return new \WP_Error( 'bc_conflict', __( 'You are already friends.', 'buddycommunity' ), [ 'status' => 409 ] );
+		if ( 'blocked' === $status )
+			return new \WP_Error( 'bc_forbidden', __( 'You cannot send a request to this user.', 'buddycommunity' ), [ 'status' => 403 ] );
+		if ( in_array( $status, [ 'request_sent', 'request_received' ], true ) )
+			return new \WP_Error( 'bc_conflict', __( 'A friend request already exists.', 'buddycommunity' ), [ 'status' => 409 ] );
+
+		$this->repository->send_request( $sender_id, $receiver_id );
+
+		/** @since 1.0.0 */
+		do_action( 'bc_friend_request_sent', $sender_id, $receiver_id );
+
+		return rest_ensure_response( [ 'success' => true, 'message' => __( 'Friend request sent!', 'buddycommunity' ) ] );
+	}
+
+	public function rest_respond_request( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		$current_user = get_current_user_id();
+		$sender_id    = (int) $request->get_param( 'fid' );
+		$data         = $request->get_json_params();
+		$action       = sanitize_key( $data['action'] ?? 'accept' );
+
+		if ( 'accept' === $action ) {
+			$this->repository->accept_request( $current_user, $sender_id );
+			do_action( 'bc_friend_request_accepted', $current_user, $sender_id );
+			return rest_ensure_response( [ 'success' => true, 'message' => __( 'Friend request accepted!', 'buddycommunity' ) ] );
+		}
+
+		$this->repository->reject_request( $current_user, $sender_id );
+		do_action( 'bc_friend_request_rejected', $current_user, $sender_id );
+		return rest_ensure_response( [ 'success' => true ] );
+	}
+
+	public function rest_remove_friend( \WP_REST_Request $request ): \WP_REST_Response {
+		$user_id  = get_current_user_id();
+		$friend_id = (int) $request->get_param( 'fid' );
+
+		$this->repository->remove_friendship( $user_id, $friend_id );
+
+		/** @since 1.0.0 */
+		do_action( 'bc_friendship_removed', $user_id, $friend_id );
+
+		return rest_ensure_response( [ 'success' => true ] );
+	}
+
+	public function rest_pending_requests( \WP_REST_Request $request ): \WP_REST_Response {
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => $this->repository->get_pending_requests( get_current_user_id() ),
+		] );
+	}
+
+	public function rest_friendship_status( \WP_REST_Request $request ): \WP_REST_Response {
+		$user_id  = get_current_user_id();
+		$other_id = (int) $request->get_param( 'id' );
+
+		$mutual = $this->repository->get_mutual_friends( $user_id, $other_id );
+
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => [
+				'status'          => $this->repository->get_friendship_status( $user_id, $other_id ),
+				'mutual_friends'  => count( $mutual ),
+				'friend_count'    => $this->repository->count_friends( $other_id ),
+			],
+		] );
+	}
+
+	public function rest_block_user( \WP_REST_Request $request ): \WP_REST_Response {
+		$blocker_id = get_current_user_id();
+		$blocked_id = (int) $request->get_param( 'id' );
+
+		$this->repository->block_user( $blocker_id, $blocked_id );
+
+		/** @since 1.0.0 */
+		do_action( 'bc_user_blocked', $blocker_id, $blocked_id );
+
+		return rest_ensure_response( [ 'success' => true ] );
+	}
+
+	public function rest_unblock_user( \WP_REST_Request $request ): \WP_REST_Response {
+		$this->repository->unblock_user( get_current_user_id(), (int) $request->get_param( 'id' ) );
+		return rest_ensure_response( [ 'success' => true ] );
+	}
+
+	// -------------------------------------------------------------------------
+	// Filters
+	// -------------------------------------------------------------------------
+
+	public function gate_messaging( bool $can_message, int $sender_id, int $recipient_id ): bool {
+		if ( ! $can_message ) return false;
+		// Block if either user has blocked the other.
+		if ( $this->repository->is_blocked( $sender_id, $recipient_id ) ) return false;
+		if ( $this->repository->is_blocked( $recipient_id, $sender_id ) ) return false;
+		return true;
+	}
+
+	public function apply_privacy_filter( array $args, int $user_id, string $context ): array {
+		// If viewing another user's profile, hide their private posts unless friends.
+		if ( ! empty( $args['user_id'] ) && $args['user_id'] !== $user_id ) {
+			$are_friends = $this->repository->are_friends( $user_id, (int) $args['user_id'] );
+			if ( ! $are_friends ) {
+				$args['privacy'] = 'public';
+			}
+		}
+		return $args;
+	}
+
+	// -------------------------------------------------------------------------
+	// Permission + AJAX
+	// -------------------------------------------------------------------------
+
+	public function rest_require_login(): bool|\WP_Error {
+		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+		return true;
+	}
+
+	public function ajax_send_request(): void {
+		check_ajax_referer( 'bc_friends_nonce', 'nonce' );
+		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
+		$receiver_id = (int) ( $_POST['user_id'] ?? 0 );
+		$this->repository->send_request( get_current_user_id(), $receiver_id );
+		do_action( 'bc_friend_request_sent', get_current_user_id(), $receiver_id );
+		wp_send_json_success( [ 'message' => __( 'Friend request sent!', 'buddycommunity' ) ] );
+	}
+
+	public function ajax_accept_request(): void {
+		check_ajax_referer( 'bc_friends_nonce', 'nonce' );
+		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
+		$sender_id = (int) ( $_POST['user_id'] ?? 0 );
+		$this->repository->accept_request( get_current_user_id(), $sender_id );
+		do_action( 'bc_friend_request_accepted', get_current_user_id(), $sender_id );
+		wp_send_json_success( [ 'message' => __( 'Friend request accepted!', 'buddycommunity' ) ] );
+	}
+
+	public function ajax_reject_request(): void {
+		check_ajax_referer( 'bc_friends_nonce', 'nonce' );
+		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
+		$sender_id = (int) ( $_POST['user_id'] ?? 0 );
+		$this->repository->reject_request( get_current_user_id(), $sender_id );
+		do_action( 'bc_friend_request_rejected', get_current_user_id(), $sender_id );
+		wp_send_json_success();
+	}
+
+	public function ajax_remove_friend(): void {
+		check_ajax_referer( 'bc_friends_nonce', 'nonce' );
+		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
+		$friend_id = (int) ( $_POST['user_id'] ?? 0 );
+		$this->repository->remove_friendship( get_current_user_id(), $friend_id );
+		do_action( 'bc_friendship_removed', get_current_user_id(), $friend_id );
+		wp_send_json_success();
+	}
+
+	public function ajax_block_user(): void {
+		check_ajax_referer( 'bc_friends_nonce', 'nonce' );
+		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
+		$blocked_id = (int) ( $_POST['user_id'] ?? 0 );
+		$this->repository->block_user( get_current_user_id(), $blocked_id );
+		do_action( 'bc_user_blocked', get_current_user_id(), $blocked_id );
+		wp_send_json_success();
+	}
+}

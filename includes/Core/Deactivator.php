@@ -1,0 +1,59 @@
+<?php
+/**
+ * Plugin deactivation handler.
+ *
+ * @package BuddyCommunity\Core
+ */
+
+declare( strict_types=1 );
+
+namespace BuddyCommunity\Core;
+
+/**
+ * Class Deactivator
+ *
+ * Note: Data is NOT removed on deactivation — only on uninstall (uninstall.php).
+ * This prevents accidental data loss when a user temporarily deactivates.
+ */
+class Deactivator {
+
+	/**
+	 * Run on plugin deactivation.
+	 */
+	public static function deactivate(): void {
+		self::clear_cron_events();
+		self::flush_rewrite_rules();
+
+		/**
+		 * Fires after BuddyCommunity has been deactivated.
+		 *
+		 * @since 1.0.0
+		 */
+		do_action( 'bc_deactivated' );
+	}
+
+	/**
+	 * Remove all scheduled cron events registered by this plugin.
+	 */
+	private static function clear_cron_events(): void {
+		$hooks = [
+			'bc_send_notification_digest',
+			'bc_cleanup_expired_stories',
+			'bc_refresh_trending_hashtags',
+			'bc_cleanup_read_notifications',
+			'bc_publish_scheduled_activities',
+			'bc_event_reminders',
+		];
+
+		foreach ( $hooks as $hook ) {
+			wp_clear_scheduled_hook( $hook );
+		}
+	}
+
+	/**
+	 * Flush rewrite rules so plugin page slugs are removed cleanly.
+	 */
+	private static function flush_rewrite_rules(): void {
+		flush_rewrite_rules();
+	}
+}

@@ -1,0 +1,321 @@
+/**
+ * BuddyCommunity — auth popup / login wall styles.
+ *
+ * Fully token-driven (--bc-*), so it inherits the plugin's light/dark themes
+ * and admin brand colour automatically. Scoped under .bc-auth.
+ */
+
+[x-cloak] { display: none !important; }
+
+/* ------------------------------------------------------------------ */
+/* Login-wall page background                                          */
+/* ------------------------------------------------------------------ */
+body.bc-auth-wall-body {
+	margin: 0;
+	min-height: 100vh;
+	font-family: var(--bc-font);
+	color: var(--bc-text);
+	background:
+		radial-gradient(1200px 600px at 50% -10%, var(--bc-primary-faint), transparent 60%),
+		var(--bc-surface-alt);
+}
+
+/* ------------------------------------------------------------------ */
+/* Container                                                          */
+/* ------------------------------------------------------------------ */
+.bc-auth {
+	font-family: var(--bc-font);
+	color: var(--bc-text);
+}
+
+.bc-auth__overlay {
+	position: fixed;
+	inset: 0;
+	z-index: var(--bc-z-overlay, 900);
+	background: rgba(15, 23, 42, 0.55);
+	backdrop-filter: blur(3px);
+}
+
+.bc-auth--wall .bc-auth__overlay {
+	background: transparent;
+	backdrop-filter: none;
+}
+
+.bc-auth__dialog {
+	position: fixed;
+	z-index: var(--bc-z-modal, 1000);
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	width: min(420px, calc(100vw - 2rem));
+	max-height: calc(100vh - 2rem);
+	overflow-y: auto;
+	padding: var(--bc-space-6, 1.5rem);
+	background: var(--bc-surface, #fff);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius-xl, 1rem);
+	box-shadow: var(--bc-shadow-xl);
+}
+
+/* On the wall the card sits inside normal flow (no dark overlay). */
+.bc-auth--wall .bc-auth__dialog {
+	position: relative;
+	top: auto;
+	left: auto;
+	transform: none;
+	margin: clamp(2rem, 8vh, 6rem) auto;
+}
+
+/* ------------------------------------------------------------------ */
+/* Header                                                             */
+/* ------------------------------------------------------------------ */
+.bc-auth__close {
+	position: absolute;
+	top: 0.75rem;
+	right: 0.75rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border: 0;
+	border-radius: var(--bc-radius-full, 999px);
+	background: var(--bc-surface-alt);
+	color: var(--bc-text-secondary);
+	cursor: pointer;
+	transition: background var(--bc-duration-fast, 0.15s) var(--bc-ease, ease);
+}
+.bc-auth__close:hover { background: var(--bc-border); color: var(--bc-text); }
+
+.bc-auth__head {
+	text-align: center;
+	margin-bottom: var(--bc-space-5, 1.25rem);
+}
+
+.bc-auth__mark {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 52px;
+	height: 52px;
+	margin-bottom: var(--bc-space-3, 0.75rem);
+	border-radius: var(--bc-radius-lg, 0.75rem);
+	background: var(--bc-primary-faint);
+	color: var(--bc-primary);
+}
+
+.bc-auth__title {
+	margin: 0 0 0.25rem;
+	font-size: var(--bc-text-xl, 1.25rem);
+	font-weight: 700;
+	line-height: 1.25;
+}
+
+.bc-auth__subtitle {
+	margin: 0;
+	color: var(--bc-text-secondary);
+	font-size: var(--bc-text-sm, 0.875rem);
+}
+
+/* ------------------------------------------------------------------ */
+/* Tabs                                                               */
+/* ------------------------------------------------------------------ */
+.bc-auth__tabs {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.25rem;
+	padding: 0.25rem;
+	margin-bottom: var(--bc-space-4, 1rem);
+	background: var(--bc-surface-alt);
+	border-radius: var(--bc-radius-md, 0.5rem);
+}
+.bc-auth__tab {
+	padding: 0.55rem 0.5rem;
+	border: 0;
+	border-radius: var(--bc-radius-sm, 0.375rem);
+	background: transparent;
+	color: var(--bc-text-secondary);
+	font: inherit;
+	font-weight: 600;
+	font-size: var(--bc-text-sm, 0.875rem);
+	cursor: pointer;
+	transition: all var(--bc-duration-fast, 0.15s) var(--bc-ease, ease);
+}
+.bc-auth__tab.is-active {
+	background: var(--bc-surface);
+	color: var(--bc-text);
+	box-shadow: var(--bc-shadow-xs);
+}
+
+/* ------------------------------------------------------------------ */
+/* Alert banner — uses shared .bc-notice component from buddycommunity.css */
+/* ------------------------------------------------------------------ */
+/* bc-auth__alert is kept as an alias so existing markup still works.  */
+.bc-auth__alert { margin-bottom: var(--bc-space-4, 1rem); }
+
+/* ------------------------------------------------------------------ */
+/* Form fields                                                        */
+/* ------------------------------------------------------------------ */
+.bc-auth__form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--bc-space-4, 1rem);
+}
+
+.bc-auth__field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.bc-auth__label {
+	font-size: var(--bc-text-xs, 0.75rem);
+	font-weight: 600;
+	color: var(--bc-text-secondary);
+}
+
+.bc-auth__control {
+	position: relative;
+	display: flex;
+	align-items: center;
+	background: var(--bc-surface-alt);
+	border: 1px solid var(--bc-border);
+	border-radius: var(--bc-radius-md, 0.5rem);
+	transition: border-color var(--bc-duration-fast, 0.15s) var(--bc-ease, ease),
+		box-shadow var(--bc-duration-fast, 0.15s) var(--bc-ease, ease);
+}
+.bc-auth__control:focus-within {
+	border-color: var(--bc-primary);
+	box-shadow: var(--bc-shadow-focus);
+}
+
+.bc-auth__icon {
+	flex: 0 0 auto;
+	margin-left: 0.75rem;
+	color: var(--bc-text-muted);
+}
+
+.bc-auth__control input {
+	flex: 1 1 auto;
+	width: 100%;
+	padding: 0.7rem 0.85rem;
+	border: 0;
+	background: transparent;
+	color: var(--bc-text);
+	font: inherit;
+	font-size: var(--bc-text-base, 1rem);
+	outline: none;
+}
+.bc-auth__control input::placeholder { color: var(--bc-text-muted); }
+
+.bc-auth__reveal {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	margin-right: 0.4rem;
+	padding: 0.4rem;
+	border: 0;
+	background: transparent;
+	color: var(--bc-text-muted);
+	cursor: pointer;
+	border-radius: var(--bc-radius-sm, 0.375rem);
+}
+.bc-auth__reveal:hover { color: var(--bc-text); }
+
+/* ------------------------------------------------------------------ */
+/* Password strength meter (Register form)                            */
+/* ------------------------------------------------------------------ */
+.bc-auth__strength {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	margin-top: 0.5rem;
+}
+.bc-auth__strength-track {
+	flex: 1 1 auto;
+	height: 6px;
+	border-radius: var(--bc-radius-full, 999px);
+	background: var(--bc-surface-alt, var(--bc-border));
+	overflow: hidden;
+}
+.bc-auth__strength-fill {
+	height: 100%;
+	border-radius: inherit;
+	transition: width 0.2s ease, background-color 0.2s ease;
+	background: var(--bc-error, #dc2626);
+}
+.bc-auth__strength-fill.is-weak   { background: var(--bc-error, #dc2626); }
+.bc-auth__strength-fill.is-medium { background: var(--bc-warning, #d97706); }
+.bc-auth__strength-fill.is-strong { background: var(--bc-success, #16a34a); }
+
+.bc-auth__strength-label {
+	flex: 0 0 auto;
+	font-size: var(--bc-text-xs, 0.75rem);
+	font-weight: 600;
+	color: var(--bc-text-muted);
+}
+.bc-auth__strength-label.is-weak   { color: var(--bc-error, #dc2626); }
+.bc-auth__strength-label.is-medium { color: var(--bc-warning, #d97706); }
+.bc-auth__strength-label.is-strong { color: var(--bc-success, #16a34a); }
+
+/* ------------------------------------------------------------------ */
+/* Row: remember + forgot                                             */
+/* ------------------------------------------------------------------ */
+.bc-auth__row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	margin-top: -0.25rem;
+}
+
+.bc-auth__check {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	font-size: var(--bc-text-sm, 0.875rem);
+	color: var(--bc-text-secondary);
+	cursor: pointer;
+}
+.bc-auth__check input { accent-color: var(--bc-primary); width: 16px; height: 16px; }
+
+.bc-auth__link {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--bc-primary);
+	font: inherit;
+	font-size: var(--bc-text-sm, 0.875rem);
+	font-weight: 600;
+	cursor: pointer;
+	text-decoration: none;
+}
+.bc-auth__link:hover { text-decoration: underline; }
+
+/* ------------------------------------------------------------------ */
+/* Footer bits                                                        */
+/* ------------------------------------------------------------------ */
+.bc-auth__switch {
+	margin: 0.25rem 0 0;
+	text-align: center;
+	font-size: var(--bc-text-sm, 0.875rem);
+	color: var(--bc-text-secondary);
+}
+
+.bc-auth__fineprint {
+	margin: 0;
+	text-align: center;
+	font-size: var(--bc-text-xs, 0.75rem);
+	color: var(--bc-text-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Small screens                                                      */
+/* ------------------------------------------------------------------ */
+@media (max-width: 480px) {
+	.bc-auth__dialog {
+		width: calc(100vw - 1.5rem);
+		padding: var(--bc-space-5, 1.25rem);
+	}
+}

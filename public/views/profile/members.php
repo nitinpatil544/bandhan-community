@@ -1,0 +1,358 @@
+<?php
+/**
+ * Template: Members Directory
+ *
+ * Override: {theme}/buddycommunity/profile/members.php
+ *
+ * @package BuddyCommunity
+ */
+
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+$bc_current_user_id = bc_current_user_id();
+?>
+<div class="bc-wrap bc-dir" id="bc-members-app"
+	x-data="bcMembers()"
+	x-init="init()">
+
+	<!-- ── Page Header ──────────────────────────────────────────────────── -->
+	<div class="bc-dir__header">
+		<div class="bc-dir__header-left">
+			<h2 class="bc-dir__title"><?php esc_html_e( 'Members', 'buddycommunity' ); ?></h2>
+			<span class="bc-dir__count" x-show="total > 0">
+				<span x-text="total.toLocaleString()"></span>
+				<?php esc_html_e( 'members', 'buddycommunity' ); ?>
+			</span>
+		</div>
+
+		<!-- Search -->
+		<div class="bc-dir__search-wrap">
+			<svg class="bc-dir__search-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+				<circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.75"/>
+				<path d="M13.5 13.5 18 18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+			</svg>
+			<input
+				type="search"
+				class="bc-dir__search-input"
+				placeholder="<?php esc_attr_e( 'Search members…', 'buddycommunity' ); ?>"
+				x-model.debounce.400ms="query"
+				x-on:input="search()"
+				aria-label="<?php esc_attr_e( 'Search members', 'buddycommunity' ); ?>">
+		</div>
+	</div>
+
+	<!-- ── Filter Tabs ──────────────────────────────────────────────────── -->
+	<div class="bc-dir__tabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter members', 'buddycommunity' ); ?>">
+		<template x-for="tab in tabs" :key="tab.key">
+			<button
+				class="bc-dir__tab"
+				:class="{ 'bc-dir__tab--active': activeTab === tab.key }"
+				role="tab"
+				:aria-selected="activeTab === tab.key"
+				x-on:click="setTab(tab.key)"
+				x-text="tab.label">
+			</button>
+		</template>
+	</div>
+
+	<!-- ── Member Grid ──────────────────────────────────────────────────── -->
+	<div class="bc-member-grid">
+
+		<!-- Skeletons -->
+		<template x-if="loading && members.length === 0">
+			<template x-for="n in 12" :key="'sk-' + n">
+				<div class="bc-member-card bc-member-card--skeleton" aria-hidden="true">
+					<div class="bc-member-card__cover bc-skeleton--block"></div>
+					<div class="bc-member-card__body">
+						<div class="bc-member-card__avatar-wrap">
+							<div class="bc-skeleton bc-skeleton--circle" style="width:68px;height:68px"></div>
+						</div>
+						<div class="bc-skeleton bc-skeleton--line" style="width:60%;margin:10px auto 6px"></div>
+						<div class="bc-skeleton bc-skeleton--line" style="width:40%;margin:0 auto 12px"></div>
+						<div class="bc-skeleton bc-skeleton--line" style="width:80%;margin:0 auto 16px;height:10px"></div>
+						<div class="bc-skeleton bc-skeleton--line" style="width:100%;height:32px;border-radius:6px"></div>
+					</div>
+				</div>
+			</template>
+		</template>
+
+		<!-- Member Cards -->
+		<template x-for="member in members" :key="member.user_id">
+			<div class="bc-member-card">
+
+				<!-- Cover photo -->
+				<div class="bc-member-card__cover"
+					:style="member.cover_url
+						? 'background-image:url(' + member.cover_url + ')'
+						: 'background:' + memberColor(member.name)">
+				</div>
+
+				<!-- Body -->
+				<div class="bc-member-card__body">
+
+					<!-- Avatar + online indicator -->
+					<div class="bc-member-card__avatar-wrap">
+						<a :href="'/members/' + member.username + '/'">
+							<img
+								:src="member.avatar_url"
+								:alt="member.name"
+								class="bc-member-card__avatar"
+								width="68" height="68"
+								loading="lazy">
+						</a>
+						<span
+							class="bc-member-card__online"
+							x-show="member.is_online"
+							:title="'<?php esc_attr_e( 'Online now', 'buddycommunity' ); ?>'">
+						</span>
+					</div>
+
+					<!-- Name -->
+					<a :href="'/members/' + member.username + '/'" class="bc-member-card__name-link">
+						<h3 class="bc-member-card__name" x-text="member.name"></h3>
+					</a>
+
+					<!-- Username -->
+					<div class="bc-member-card__username" x-text="'@' + member.username"></div>
+
+					<!-- Member type badges (Pro, shown when enabled in Settings) -->
+					<?php if ( get_option( 'bc_show_member_types', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) : ?>
+					<div class="bc-member-card__types" x-show="member.member_types && member.member_types.length > 0" x-cloak>
+						<template x-for="mt in (member.member_types || [])" :key="mt.id">
+							<span class="bc-type-badge"
+								:style="'background:' + mt.color + '20;color:' + mt.color + ';border-color:' + mt.color + '60'">
+								<span x-show="mt.icon" x-text="mt.icon + ' '" aria-hidden="true"></span><span x-text="mt.name"></span>
+							</span>
+						</template>
+					</div>
+					<?php endif; ?>
+
+					<!-- Bio -->
+					<p
+						class="bc-member-card__bio"
+						x-text="member.bio || ''"
+						x-show="member.bio"
+						:title="member.bio">
+					</p>
+
+					<!-- Stats -->
+					<div class="bc-member-card__stats">
+						<div class="bc-member-card__stat">
+							<span class="bc-member-card__stat-num" x-text="(member.post_count || 0).toLocaleString()"></span>
+							<span class="bc-member-card__stat-lbl"><?php esc_html_e( 'Posts', 'buddycommunity' ); ?></span>
+						</div>
+						<div class="bc-member-card__stat-divider"></div>
+						<div class="bc-member-card__stat">
+							<span class="bc-member-card__stat-num" x-text="(member.friend_count || 0).toLocaleString()"></span>
+							<span class="bc-member-card__stat-lbl"><?php esc_html_e( 'Friends', 'buddycommunity' ); ?></span>
+						</div>
+						<template x-if="member.mutual_friends > 0">
+							<div style="display:contents">
+								<div class="bc-member-card__stat-divider"></div>
+								<div class="bc-member-card__stat">
+									<span class="bc-member-card__stat-num" x-text="member.mutual_friends"></span>
+									<span class="bc-member-card__stat-lbl"><?php esc_html_e( 'Mutual', 'buddycommunity' ); ?></span>
+								</div>
+							</div>
+						</template>
+					</div>
+
+					<!-- Action buttons -->
+					<div class="bc-member-card__actions"
+						<?php if ( ! is_user_logged_in() ) : ?>style="justify-content:center"<?php endif; ?>
+						:class="{ 'bc-member-card__actions--solo': member.user_id === <?php echo (int) $bc_current_user_id; ?> }">
+						<?php if ( is_user_logged_in() ) : ?>
+						<button
+							class="bc-btn bc-member-card__connect-btn"
+							:class="{
+								'bc-btn--primary':        member.friendship_status === 'none' || ! member.friendship_status,
+								'bc-btn--secondary':      member.friendship_status === 'pending' && ! member._hover,
+								'bc-btn--cancel-pending': member.friendship_status === 'pending' && member._hover,
+								'bc-btn--ghost':          member.friendship_status === 'friends',
+							}"
+							:disabled="member.friendship_status === 'friends' || member._loading"
+							x-on:mouseenter="if (member.friendship_status === 'pending') member._hover = true"
+							x-on:mouseleave="member._hover = false"
+							x-on:click.prevent="toggleFriend(member)"
+							x-show="member.user_id !== <?php echo (int) $bc_current_user_id; ?>">
+							<span x-show="! member._loading">
+								<template x-if="member.friendship_status === 'friends'">
+									<span>
+										<svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10l4 4 8-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+										<?php esc_html_e( 'Friends', 'buddycommunity' ); ?>
+									</span>
+								</template>
+								<template x-if="member.friendship_status === 'pending' && ! member._hover">
+									<span><?php esc_html_e( 'Pending…', 'buddycommunity' ); ?></span>
+								</template>
+								<template x-if="member.friendship_status === 'pending' && member._hover">
+									<span><?php esc_html_e( 'Cancel?', 'buddycommunity' ); ?></span>
+								</template>
+								<template x-if="member.friendship_status !== 'friends' && member.friendship_status !== 'pending'">
+									<span>
+										<svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+										<?php esc_html_e( 'Connect', 'buddycommunity' ); ?>
+									</span>
+								</template>
+							</span>
+							<span x-show="member._loading">
+								<span class="bc-spinner bc-spinner--xs" role="status"></span>
+							</span>
+						</button>
+						<?php endif; ?>
+
+						<a
+							:href="'/members/' + member.username + '/'"
+							class="bc-btn bc-btn--ghost bc-member-card__view-btn"
+							:aria-label="'<?php esc_attr_e( 'View profile', 'buddycommunity' ); ?>'">
+							<?php esc_html_e( 'Profile', 'buddycommunity' ); ?>
+						</a>
+					</div>
+
+				</div><!-- /.bc-member-card__body -->
+			</div><!-- /.bc-member-card -->
+		</template>
+
+	</div><!-- /.bc-member-grid -->
+
+	<!-- ── Infinite Scroll Trigger ──────────────────────────────────────── -->
+	<div
+		x-intersect="loadMore()"
+		x-show="nextPage && ! loading"
+		style="height:1px;margin-top:24px"
+		aria-hidden="true">
+	</div>
+
+	<!-- ── Bottom Loader ────────────────────────────────────────────────── -->
+	<div x-show="loading && members.length > 0" class="bc-dir__loader" role="status">
+		<div class="bc-spinner" style="margin:0 auto"></div>
+		<span class="bc-sr-only"><?php esc_html_e( 'Loading more members…', 'buddycommunity' ); ?></span>
+	</div>
+
+</div><!-- /#bc-members-app -->
+
+<style>
+.bc-member-card__actions--solo{justify-content:center}
+.bc-btn--cancel-pending{background:var(--bc-error-faint,#fef2f2);border-color:var(--bc-error-light,#fca5a5);color:var(--bc-error,#dc2626);transition:background .15s,color .15s,border-color .15s}
+.bc-member-card__types{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:4px 0 6px}
+.bc-type-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid transparent;line-height:1.6;white-space:nowrap}
+</style>
+<script>
+function bcMembers() {
+	return {
+		members:   [],
+		loading:   false,
+		query:     '',
+		nextPage:  1,
+		total:     0,
+		activeTab: 'newest',
+
+		tabs: [
+			{ key: 'newest',       label: '<?php esc_html_e( 'Newest', 'buddycommunity' ); ?>' },
+			{ key: 'active',       label: '<?php esc_html_e( 'Most Active', 'buddycommunity' ); ?>' },
+			{ key: 'online',       label: '<?php esc_html_e( 'Online Now', 'buddycommunity' ); ?>' },
+			{ key: 'alphabetical', label: '<?php esc_html_e( 'A–Z', 'buddycommunity' ); ?>' },
+		],
+
+		restUrl:       '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
+		nonce:         '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
+		currentUserId: <?php echo (int) get_current_user_id(); ?>,
+
+		async init() {
+			await this.load();
+		},
+
+		async load( append = false ) {
+			if ( this.loading ) return;
+			this.loading = true;
+			try {
+				const params = new URLSearchParams({
+					per_page: 20,
+					page:     this.nextPage,
+					orderby:  this.activeTab,
+				});
+				if ( this.query ) params.append( 'q', this.query );
+
+				const r    = await fetch( `${this.restUrl}/search/members?${params}`, {
+					headers: { 'X-WP-Nonce': this.nonce },
+				} );
+				const json = await r.json();
+
+				if ( json.success ) {
+					const fresh      = ( json.data || [] ).map( m => ({ ...m, _loading: false, _hover: false }) );
+					this.members     = append ? [ ...this.members, ...fresh ] : fresh;
+					this.total       = json.meta?.total ?? this.members.length;
+					this.nextPage    = ( json.data?.length ?? 0 ) === 20 ? this.nextPage + 1 : null;
+				}
+			} catch ( err ) {
+				console.error( 'bcMembers load error', err );
+			} finally {
+				this.loading = false;
+			}
+		},
+
+		async search() {
+			this.nextPage = 1;
+			this.members  = [];
+			await this.load();
+		},
+
+		async setTab( key ) {
+			if ( this.activeTab === key ) return;
+			this.activeTab = key;
+			this.nextPage  = 1;
+			this.members   = [];
+			await this.load();
+		},
+
+		async loadMore() {
+			if ( this.nextPage ) await this.load( true );
+		},
+
+		async toggleFriend( member ) {
+			if ( member._loading ) return;
+			member._loading = true;
+			try {
+				if ( member.friendship_status === 'pending' ) {
+					// Cancel outgoing friend request.
+					const res  = await fetch( `${this.restUrl}/users/${this.currentUserId}/friends/${member.user_id}`, {
+						method:  'DELETE',
+						headers: { 'X-WP-Nonce': this.nonce },
+					} );
+					const json = await res.json();
+					if ( json.success ) {
+						member.friendship_status = 'none';
+						member._hover = false;
+						if ( window.bcToast ) bcToast.info( '<?php esc_html_e( 'Friend request cancelled.', 'buddycommunity' ); ?>' );
+					}
+				} else {
+					// Send friend request.
+					const res  = await fetch( `${this.restUrl}/users/${member.user_id}/friends`, {
+						method:  'POST',
+						headers: { 'X-WP-Nonce': this.nonce },
+					} );
+					const json = await res.json();
+					if ( json.success ) {
+						member.friendship_status = 'pending';
+						if ( window.bcToast ) bcToast.success( '<?php esc_html_e( 'Friend request sent!', 'buddycommunity' ); ?>' );
+					} else if ( json.code === 'bc_conflict' ) {
+						member.friendship_status = 'friends';
+					}
+				}
+			} catch ( err ) {
+				if ( window.bcToast ) bcToast.error( '<?php esc_html_e( 'Something went wrong.', 'buddycommunity' ); ?>' );
+			} finally {
+				member._loading = false;
+			}
+		},
+
+		memberColor( name ) {
+			const palette = [ '#7C3AED','#EC4899','#059669','#F59E0B','#2563EB','#0891B2','#DC2626','#D946EF','#0EA5A4','#E11D48','#6366F1','#CA8A04' ];
+			const s = name || '';
+			let h = 0;
+			for ( let i = 0; i < s.length; i++ ) h = ( h * 31 + s.charCodeAt(i) ) >>> 0;
+			return palette[ h % palette.length ];
+		},
+	};
+}
+</script>

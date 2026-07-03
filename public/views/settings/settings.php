@@ -1,0 +1,236 @@
+<?php
+/**
+ * Template: Member Settings
+ *
+ * Self-service preferences for the logged-in user (notifications + privacy).
+ * Backed by the /me/settings REST endpoints.
+ *
+ * Override: {theme}/buddycommunity/settings/settings.php
+ *
+ * @package BuddyCommunity
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! is_user_logged_in() ) {
+	echo '<div class="bc-notice bc-notice--info">'
+		. '<span class="bc-notice__icon" aria-hidden="true">' . bc_icon_html( 'info', '', 18 ) . '</span>'
+		. '<span class="bc-notice__text">' . esc_html__( 'Please log in to manage your settings.', 'buddycommunity' ) . '</span>'
+		. '</div>';
+	return;
+}
+
+$bc_rest_url = esc_url( rest_url( BC_REST_NS ) );
+$bc_nonce    = wp_create_nonce( 'wp_rest' );
+?>
+<div class="bc-wrap bc-settings-app"
+	x-data="bcMemberSettings()"
+	x-init="init()"
+	data-rest="<?php echo $bc_rest_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
+	data-nonce="<?php echo esc_attr( $bc_nonce ); ?>">
+
+	<div class="bc-settings-app__header">
+		<h2 class="bc-settings-app__title"><?php esc_html_e( 'Settings', 'buddycommunity' ); ?></h2>
+		<p class="bc-settings-app__subtitle"><?php esc_html_e( 'Manage your notifications and privacy.', 'buddycommunity' ); ?></p>
+	</div>
+
+	<template x-if="loading">
+		<div class="bc-empty-state">
+			<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'settings', '', 32 ); ?></div>
+			<h3><?php esc_html_e( 'Loading…', 'buddycommunity' ); ?></h3>
+		</div>
+	</template>
+
+	<div x-show="! loading" x-cloak>
+		<!-- Notifications -->
+		<div class="bc-card bc-settings-card">
+			<h3 class="bc-settings-card__title"><?php bc_icon( 'bell', '', 16 ); ?> <?php esc_html_e( 'Notifications', 'buddycommunity' ); ?></h3>
+
+			<label class="bc-setting-row">
+				<span class="bc-setting-row__main">
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Email notifications', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__hint"><?php esc_html_e( 'Receive emails for community activity.', 'buddycommunity' ); ?></span>
+				</span>
+				<input type="checkbox" class="bc-switch" x-model="form.email_notifications">
+			</label>
+
+			<div class="bc-setting-group" :class="{ 'bc-setting-group--off': ! form.email_notifications }">
+				<label class="bc-setting-row">
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Friend requests & accepts', 'buddycommunity' ); ?></span>
+					<input type="checkbox" class="bc-switch" x-model="form.notify_friends">
+				</label>
+				<label class="bc-setting-row">
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Comments on my posts', 'buddycommunity' ); ?></span>
+					<input type="checkbox" class="bc-switch" x-model="form.notify_comments">
+				</label>
+				<label class="bc-setting-row">
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Reactions on my posts', 'buddycommunity' ); ?></span>
+					<input type="checkbox" class="bc-switch" x-model="form.notify_reactions">
+				</label>
+				<label class="bc-setting-row">
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Group invites & activity', 'buddycommunity' ); ?></span>
+					<input type="checkbox" class="bc-switch" x-model="form.notify_groups">
+				</label>
+				<label class="bc-setting-row">
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Direct messages', 'buddycommunity' ); ?></span>
+					<input type="checkbox" class="bc-switch" x-model="form.notify_messages">
+				</label>
+			</div>
+
+			<?php
+			// Sound toggle — only shown when the admin enabled sounds site-wide AND
+			// allows members to control it themselves.
+			$bc_sound_on      = (bool) get_option( 'bc_notification_sound', true );
+			$bc_sound_control = (bool) get_option( 'bc_sound_member_control', true );
+			if ( $bc_sound_on && $bc_sound_control ) :
+			?>
+			<label class="bc-setting-row" style="margin-top:8px">
+				<span class="bc-setting-row__main">
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Notification sound', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__hint"><?php esc_html_e( 'Play a sound when a new notification or message arrives.', 'buddycommunity' ); ?></span>
+				</span>
+				<input type="checkbox" class="bc-switch" x-model="form.notification_sound">
+			</label>
+			<?php endif; ?>
+
+			<?php
+			/**
+			 * Fires inside the Notifications card, after the built-in toggles.
+			 * Used by the Pro Push Notifications module to render its own
+			 * self-contained preferences panel (own markup, own REST calls) —
+			 * a no-op when Pro / Push Notifications is inactive.
+			 *
+			 * @since 1.11.0
+			 */
+			do_action( 'bc_settings_notifications_extra' );
+			?>
+		</div>
+
+		<!-- Privacy -->
+		<div class="bc-card bc-settings-card">
+			<h3 class="bc-settings-card__title"><?php bc_icon( 'lock', '', 16 ); ?> <?php esc_html_e( 'Privacy', 'buddycommunity' ); ?></h3>
+
+			<div class="bc-setting-row">
+				<span class="bc-setting-row__main">
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Default post visibility', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__hint"><?php esc_html_e( 'Who can see new posts you create.', 'buddycommunity' ); ?></span>
+				</span>
+				<select class="bc-select" x-model="form.default_privacy">
+					<option value="public"><?php esc_html_e( 'Public', 'buddycommunity' ); ?></option>
+					<option value="friends"><?php esc_html_e( 'Friends only', 'buddycommunity' ); ?></option>
+					<option value="private"><?php esc_html_e( 'Only me', 'buddycommunity' ); ?></option>
+				</select>
+			</div>
+
+			<div class="bc-setting-row">
+				<span class="bc-setting-row__main">
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Profile visibility', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__hint"><?php esc_html_e( 'Who can view your profile.', 'buddycommunity' ); ?></span>
+				</span>
+				<select class="bc-select" x-model="form.profile_visibility">
+					<option value="everyone"><?php esc_html_e( 'Everyone', 'buddycommunity' ); ?></option>
+					<option value="members"><?php esc_html_e( 'Logged-in members', 'buddycommunity' ); ?></option>
+					<option value="friends"><?php esc_html_e( 'Friends only', 'buddycommunity' ); ?></option>
+				</select>
+			</div>
+
+			<div class="bc-setting-row">
+				<span class="bc-setting-row__main">
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Who can message me', 'buddycommunity' ); ?></span>
+				</span>
+				<select class="bc-select" x-model="form.messages_from">
+					<option value="everyone"><?php esc_html_e( 'Everyone', 'buddycommunity' ); ?></option>
+					<option value="friends"><?php esc_html_e( 'Friends only', 'buddycommunity' ); ?></option>
+				</select>
+			</div>
+
+			<label class="bc-setting-row">
+				<span class="bc-setting-row__main">
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Show when I\'m online', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__hint"><?php esc_html_e( 'Display your online status to others.', 'buddycommunity' ); ?></span>
+				</span>
+				<input type="checkbox" class="bc-switch" x-model="form.show_online">
+			</label>
+		</div>
+
+		<div class="bc-settings-app__actions">
+			<button class="bc-btn bc-btn--primary" :disabled="saving" x-on:click="save()">
+				<span x-show="! saving"><?php esc_html_e( 'Save settings', 'buddycommunity' ); ?></span>
+				<span x-show="saving"><?php esc_html_e( 'Saving…', 'buddycommunity' ); ?></span>
+			</button>
+		</div>
+	</div>
+</div>
+
+<style>
+	[x-cloak] { display:none !important; }
+	.bc-settings-app__header { margin-bottom:var(--bc-space-5,20px); }
+	.bc-settings-app__title { margin:0; font-size:var(--bc-text-xl,1.25rem); font-weight:700; color:var(--bc-text); }
+	.bc-settings-app__subtitle { margin:.25rem 0 0; color:var(--bc-text-muted); font-size:var(--bc-text-sm,.875rem); }
+	.bc-settings-card { padding:var(--bc-space-5,20px); margin-bottom:var(--bc-space-4,16px); }
+	.bc-settings-card__title { display:flex; align-items:center; gap:.5rem; margin:0 0 var(--bc-space-2,8px); font-size:var(--bc-text-base,1rem); font-weight:700; color:var(--bc-text); }
+	.bc-setting-row { display:flex; align-items:center; justify-content:space-between; gap:var(--bc-space-4,16px); padding:var(--bc-space-3,12px) 0; border-bottom:1px solid var(--bc-border); }
+	.bc-setting-row:last-child { border-bottom:0; }
+	.bc-setting-row__main { display:flex; flex-direction:column; gap:2px; min-width:0; }
+	.bc-setting-row__label { font-size:var(--bc-text-sm,.9rem); font-weight:600; color:var(--bc-text); }
+	.bc-setting-row__hint { font-size:var(--bc-text-xs,.75rem); color:var(--bc-text-muted); }
+	.bc-setting-row .bc-select { max-width:200px; }
+	.bc-setting-group { padding-left:var(--bc-space-3,12px); margin-top:.25rem; transition:opacity .15s ease; }
+	.bc-setting-group--off { opacity:.45; pointer-events:none; }
+	.bc-settings-app__actions { display:flex; justify-content:flex-end; }
+	/* Toggle switch */
+	.bc-switch { -webkit-appearance:none; appearance:none; flex:0 0 auto; width:42px; height:24px; border-radius:999px; background:var(--bc-border); position:relative; cursor:pointer; transition:background .15s ease; margin:0; }
+	.bc-switch::after { content:''; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .15s ease; box-shadow:0 1px 2px rgba(0,0,0,.2); }
+	.bc-switch:checked { background:var(--bc-primary); }
+	.bc-switch:checked::after { transform:translateX(18px); }
+</style>
+
+<script>
+function bcMemberSettings() {
+	return {
+		restUrl: '',
+		nonce: '',
+		loading: true,
+		saving: false,
+		form: {},
+
+		init() {
+			this.restUrl = this.$el.dataset.rest;
+			this.nonce   = this.$el.dataset.nonce;
+			this.load();
+		},
+
+		async load() {
+			this.loading = true;
+			try {
+				const res  = await fetch(`${this.restUrl}/me/settings`, { headers: { 'X-WP-Nonce': this.nonce } });
+				const json = await res.json();
+				if (json.success) this.form = json.data;
+			} catch (e) {} finally { this.loading = false; }
+		},
+
+		async save() {
+			this.saving = true;
+			try {
+				const res  = await fetch(`${this.restUrl}/me/settings`, {
+					method:  'POST',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
+					body:    JSON.stringify(this.form),
+				});
+				const json = await res.json();
+				if (json.success) {
+					this.form = json.data;
+					if (window.bcToast) bcToast.success('<?php echo esc_js( __( 'Settings saved.', 'buddycommunity' ) ); ?>');
+				} else if (window.bcToast) {
+					bcToast.error('<?php echo esc_js( __( 'Could not save settings.', 'buddycommunity' ) ); ?>');
+				}
+			} catch (e) {
+				if (window.bcToast) bcToast.error('<?php echo esc_js( __( 'Network error. Please try again.', 'buddycommunity' ) ); ?>');
+			} finally { this.saving = false; }
+		},
+	};
+}
+window.bcMemberSettings = bcMemberSettings;
+</script>

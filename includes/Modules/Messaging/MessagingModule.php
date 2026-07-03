@@ -1,0 +1,219 @@
+<?php
+/**
+ * Messaging Module — 1:1 direct messages and conversation threads.
+ *
+ * @package BuddyCommunity\Modules\Messaging
+ */
+declare( strict_types=1 );
+namespace BuddyCommunity\Modules\Messaging;
+use BuddyCommunity\Core\Loader;
+use BuddyCommunity\Core\Module;
+use BuddyCommunity\Core\Plugin;
+
+class MessagingModule implements Module {
+
+	private MessageRepository $repository;
+
+	public function __construct( private readonly Plugin $plugin ) {
+		$this->repository = new MessageRepository();
+	}
+
+	public function get_id(): string { return 'messaging'; }
+
+	public function register( Loader $loader ): void {
+		$loader->add_action( 'wp_ajax_bc_send_message',      $this, 'ajax_send_message' );
+		$loader->add_action( 'wp_ajax_bc_mark_message_read', $this, 'ajax_mark_read' );
+		$loader->add_action( 'wp_ajax_bc_delete_message',    $this, 'ajax_delete_message' );
+		add_shortcode( 'bc_messages', [ $this, 'render_shortcode' ] );
+	}
+
+	public function register_rest_routes(): void {
+		register_rest_route( BC_REST_NS, '/messages', [
+			[ 'methods' => \WP_REST_Server::READABLE,  'callback' => [ $this, 'rest_list_conversations' ], 'permission_callback' => [ $this, 'rest_require_login' ], 'args' => [ 'per_page' => [ 'default' => 20, 'sanitize_callback' => 'absint' ], 'cursor' => [ 'default' => 0, 'sanitize_callback' => 'absint' ] ] ],
+			[ 'methods' => \WP_REST_Server::CREATABLE,  'callback' => [ $this, 'rest_send_message' ],       'permission_callback' => [ $this, 'rest_require_login' ] ],
+		] );
+		register_rest_route( BC_REST_NS, '/messages/unread-count', [
+			[ 'methods' => \WP_REST_Server::READABLE, 'callback' => [ $this, 'rest_unread_count' ], 'permission_callback' => [ $this, 'rest_require_login' ] ],
+		] );
+		register_rest_route( BC_REST_NS, '/messages/(?P<conversation_id>\d+)', [
+			[ 'methods' => \WP_REST_Server::READABLE,  'callback' => [ $this, 'rest_get_conversation' ],    'permission_callback' => [ $this, 'rest_can_access_conversation' ], 'args' => [ 'per_page' => [ 'default' => 30, 'sanitize_callback' => 'absint' ], 'cursor' => [ 'default' => 0, 'sanitize_callback' => 'absint' ] ] ],
+			[ 'methods' => \WP_REST_Server::DELETABLE, 'callback' => [ $this, 'rest_delete_conversation' ], 'permission_callback' => [ $this, 'rest_can_access_conversation' ] ],
+		] );
+		register_rest_route( BC_REST_NS, '/messages/(?P<conversation_id>\d+)/read', [
+			[ 'methods' => \WP_REST_Server::EDITABLE, 'callback' => [ $this, 'rest_mark_read' ], 'permission_callback' => [ $this, 'rest_can_access_conversation' ] ],
+		] );
+	}
+
+	public function rest_list_conversations( \WP_REST_Request $request ): \WP_REST_Response {
+		$user_id = get_current_user_id();
+		$result  = $this->repository->get_user_conversations( $user_id, (int) $request->get_param( 'per_page' ), (int) $request->get_param( 'cursor' ) );
+		return rest_ensure_response( [ 'success' => true, 'data' => array_map( fn( $c ) => $this->format_conversation( $c, $user_id ), $result['items'] ), 'meta' => [ 'next_cursor' => $result['next_cursor'] ] ] );
+	}
+
+	public function rest_send_message( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		$sender_id    = get_current_user_id();
+		$data         = $request->get_json_params();
+		$recipient_id = (int) ( $data['recipient_id'] ?? 0 );
+		$content      = sanitize_textarea_field( $data['content'] ?? '' );
+
+		if ( ! $recipient_id || ! $content )
+			return new \WP_Error( 'bc_invalid', __( 'Recipient and content are required.', 'buddycommunity' ), [ 'status' => 400 ] );
+		if ( $recipient_id === $sender_id )
+			return new \WP_Error( 'bc_invalid', __( 'You cannot message yourself.', 'buddycommunity' ), [ 'status' => 400 ] );
+		if ( ! get_userdata( $recipient_id ) )
+			return new \WP_Error( 'bc_not_found', __( 'Recipient not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+
+		$can_message = (bool) apply_filters( 'bc_user_can_message', true, $sender_id, $recipient_id );
+		if ( ! $can_message )
+			return new \WP_Error( 'bc_forbidden', __( 'You cannot message this user.', 'buddycommunity' ), [ 'status' => 403 ] );
+
+		$conversation_id = $this->repository->find_or_create_conversation( $sender_id, $recipient_id );
+		if ( ! $conversation_id )
+			return new \WP_Error( 'bc_failed', __( 'Failed to create conversation.', 'buddycommunity' ), [ 'status' => 500 ] );
+
+		$message_id = $this->repository->create_message( [ 'conversation_id' => $conversation_id, 'sender_id' => $sender_id, 'content' => $content, 'type' => 'text' ] );
+		if ( ! $message_id )
+			return new \WP_Error( 'bc_failed', __( 'Failed to send message.', 'buddycommunity' ), [ 'status' => 500 ] );
+
+		$this->repository->touch_conversation( $conversation_id, $message_id );
+
+		/** Fires after a message is sent. @since 1.0.0 @param int $message_id @param int $sender_id @param int $conversation_id */
+		do_action( 'bc_message_sent', $message_id, $sender_id, $conversation_id );
+
+		return rest_ensure_response( [ 'success' => true, 'data' => $this->format_message( $this->repository->get_message( $message_id ) ), 'conversation_id' => $conversation_id ] );
+	}
+
+	public function rest_get_conversation( \WP_REST_Request $request ): \WP_REST_Response {
+		$result = $this->repository->get_conversation_messages( (int) $request->get_param( 'conversation_id' ), (int) $request->get_param( 'per_page' ), (int) $request->get_param( 'cursor' ) );
+		return rest_ensure_response( [ 'success' => true, 'data' => array_map( [ $this, 'format_message' ], $result['items'] ), 'meta' => [ 'next_cursor' => $result['next_cursor'] ] ] );
+	}
+
+	public function rest_delete_conversation( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		$conversation_id = (int) $request->get_param( 'conversation_id' );
+		$user_id         = get_current_user_id();
+
+		if ( ! $this->repository->delete_conversation_for_user( $conversation_id, $user_id ) ) {
+			return new \WP_Error( 'bc_failed', __( 'Failed to delete conversation.', 'buddycommunity' ), [ 'status' => 500 ] );
+		}
+
+		/** Fires after a user deletes a conversation. @since 1.0.0 @param int $conversation_id @param int $user_id */
+		do_action( 'bc_conversation_deleted', $conversation_id, $user_id );
+
+		return rest_ensure_response( [ 'success' => true ] );
+	}
+
+	public function rest_mark_read( \WP_REST_Request $request ): \WP_REST_Response {
+		$cid = (int) $request->get_param( 'conversation_id' );
+		$uid = get_current_user_id();
+		$this->repository->mark_conversation_read( $cid, $uid );
+		do_action( 'bc_message_read', $cid, $uid );
+		return rest_ensure_response( [ 'success' => true ] );
+	}
+
+	public function rest_unread_count( \WP_REST_Request $request ): \WP_REST_Response {
+		return rest_ensure_response( [ 'success' => true, 'data' => [ 'count' => $this->repository->get_unread_count( get_current_user_id() ) ] ] );
+	}
+
+	public function rest_require_login(): bool|\WP_Error {
+		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+		return true;
+	}
+
+	public function rest_can_access_conversation( \WP_REST_Request $request ): bool|\WP_Error {
+		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+		if ( ! $this->repository->is_participant( (int) $request->get_param( 'conversation_id' ), get_current_user_id() ) )
+			return new \WP_Error( 'bc_forbidden', __( 'Access denied.', 'buddycommunity' ), [ 'status' => 403 ] );
+		return true;
+	}
+
+	private function format_message( object $message ): array {
+		$user = get_userdata( (int) $message->sender_id );
+		return [
+			'id'              => (int) $message->id,
+			'conversation_id' => (int) $message->conversation_id,
+			'sender_id'       => (int) $message->sender_id,
+			'sender_name'     => $user ? $user->display_name : '',
+			'sender_avatar'   => get_avatar_url( (int) $message->sender_id, [ 'size' => 32 ] ),
+			'content'         => $message->content,
+			'type'            => $message->type,
+			'status'          => $message->status,
+			'created_at'      => $message->created_at,
+			'is_mine'         => (int) $message->sender_id === get_current_user_id(),
+		];
+	}
+
+	private function format_conversation( object $conv, int $user_id ): array {
+		$other      = $this->repository->get_other_participant( (int) $conv->id, $user_id );
+		$other_user = $other ? get_userdata( $other ) : null;
+
+		// A direct conversation has no stored title, so fall back to the other
+		// participant's name. NOTE: use an empty-string check, not `??` — the
+		// `title` column is often '' (not NULL) for DMs, which `??` would keep,
+		// leaving the conversation showing a blank name.
+		$title = isset( $conv->title ) ? trim( (string) $conv->title ) : '';
+		if ( '' === $title ) {
+			$title = ( $other_user && '' !== trim( (string) $other_user->display_name ) )
+				? $other_user->display_name
+				: __( 'Direct message', 'buddycommunity' );
+		}
+
+		return [
+			'id'               => (int) $conv->id,
+			'type'             => $conv->type,
+			'title'            => $title,
+			'other_user_id'    => $other,
+			'other_avatar'     => get_avatar_url( $other ?: 0, [ 'size' => 40 ] ),
+			'last_activity_at' => $conv->last_activity_at,
+			'last_message'     => $this->format_last_message_preview( $conv, $user_id ),
+			'unread_count'     => $this->repository->get_conversation_unread( (int) $conv->id, $user_id ),
+		];
+	}
+
+	/**
+	 * Build a short, single-line preview of a conversation's last message for the
+	 * messages dropdown / list. Prefixes "You:" when the viewer sent it and
+	 * substitutes a label for non-text messages (photos, videos, attachments).
+	 */
+	private function format_last_message_preview( object $conv, int $user_id ): string {
+		$content = isset( $conv->last_message_content ) ? (string) $conv->last_message_content : '';
+		$type    = isset( $conv->last_message_type ) ? (string) $conv->last_message_type : 'text';
+		$sender  = isset( $conv->last_message_sender_id ) ? (int) $conv->last_message_sender_id : 0;
+
+		$content = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $content ) ) );
+
+		if ( '' === $content && 'text' !== $type ) {
+			$labels  = [
+				'image' => __( '📷 Photo', 'buddycommunity' ),
+				'video' => __( '🎥 Video', 'buddycommunity' ),
+			];
+			$content = $labels[ $type ] ?? __( '📎 Attachment', 'buddycommunity' );
+		}
+
+		if ( '' === $content ) {
+			return __( 'No messages yet', 'buddycommunity' );
+		}
+
+		// Cap length to keep the REST payload small; CSS handles the ellipsis.
+		if ( function_exists( 'mb_strlen' ) && mb_strlen( $content ) > 120 ) {
+			$content = rtrim( mb_substr( $content, 0, 120 ) ) . '…';
+		}
+
+		if ( $sender > 0 && $sender === $user_id ) {
+			/* translators: %s = message preview text */
+			return sprintf( __( 'You: %s', 'buddycommunity' ), $content );
+		}
+
+		return $content;
+	}
+
+	public function ajax_send_message(): void { check_ajax_referer( 'bc_messages_nonce', 'nonce' ); if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 ); wp_send_json_success(); }
+	public function ajax_mark_read(): void    { check_ajax_referer( 'bc_messages_nonce', 'nonce' ); wp_send_json_success(); }
+	public function ajax_delete_message(): void { check_ajax_referer( 'bc_messages_nonce', 'nonce' ); wp_send_json_success(); }
+
+	public function render_shortcode( array $atts ): string {
+		if ( ! is_user_logged_in() ) return sprintf( '<p class="bc-login-prompt"><a href="%s">%s</a></p>', esc_url( wp_login_url( get_permalink() ) ), esc_html__( 'Log in to view messages.', 'buddycommunity' ) );
+		ob_start();
+		bc_get_template( 'messages/messages.php', [ 'atts' => $atts ] );
+		return (string) ob_get_clean();
+	}
+}

@@ -1,0 +1,528 @@
+<?php
+/**
+ * Assets — enqueues plugin CSS and JavaScript for public and admin pages.
+ *
+ * @package BuddyCommunity\Core
+ */
+
+declare( strict_types=1 );
+
+namespace BuddyCommunity\Core;
+
+/**
+ * Class Assets
+ */
+class Assets {
+
+	public function __construct(
+		private readonly string $plugin_url,
+		private readonly string $version
+	) {}
+
+	/**
+	 * Cache-busting version for a plugin asset: its file modification time when
+	 * available (so any edit busts the browser cache), else the plugin version.
+	 *
+	 * @param string $relative_path Path relative to the plugin root, e.g. 'public/assets/css/buddycommunity.css'.
+	 * @return string|int
+	 */
+	private function asset_version( string $relative_path ) {
+		if ( defined( 'BC_PLUGIN_DIR' ) ) {
+			$file = BC_PLUGIN_DIR . ltrim( $relative_path, '/' );
+			if ( is_readable( $file ) ) {
+				return (string) filemtime( $file );
+			}
+		}
+		return $this->version;
+	}
+
+	/**
+	 * Enqueue scripts and styles on the public front-end.
+	 */
+	public function enqueue_public(): void {
+		if ( ! $this->is_plugin_page() ) {
+			return;
+		}
+
+		// Inline SVG sprite (output once in wp_footer so all bc_icon() calls resolve).
+		add_action( 'wp_footer', 'bc_output_icon_sprite', 1 );
+
+		// Main stylesheet.
+		wp_enqueue_style(
+			'buddycommunity',
+			$this->plugin_url . 'public/assets/css/buddycommunity.css',
+			[],
+			$this->asset_version( 'public/assets/css/buddycommunity.css' )
+		);
+
+		// Admin-configurable brand colour (overrides the --bc-primary tokens).
+		$brand_css = $this->brand_inline_css();
+		if ( '' !== $brand_css ) {
+			wp_add_inline_style( 'buddycommunity', $brand_css );
+		}
+
+		/**
+		 * Filter whether to enqueue the default Inter font from Google Fonts.
+		 *
+		 * The Pro Typography module sets this to false when the admin has chosen
+		 * a different font source, so only one font request is ever made per page.
+		 *
+		 * @since 1.5.0
+		 * @param bool $enqueue Whether to enqueue the Inter stylesheet. Default true.
+		 */
+		if ( (bool) apply_filters( 'bc_font_enqueue', true ) ) {
+			wp_enqueue_style(
+				'buddycommunity-inter',
+				'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+				[],
+				null
+			);
+		}
+
+		// Standalone dashboard shell styles (only when [bc_dashboard] is present).
+		if ( $this->is_dashboard_page() ) {
+			wp_enqueue_style(
+				'buddycommunity-dashboard',
+				$this->plugin_url . 'public/assets/css/dashboard.css',
+				[ 'buddycommunity' ],
+				$this->asset_version( 'public/assets/css/dashboard.css' )
+			);
+
+			// Header dropdowns (messages + notifications) with live badge polling.
+			// Only meaningful for logged-in users.
+			if ( is_user_logged_in() ) {
+				wp_enqueue_script(
+					'buddycommunity-header',
+					$this->plugin_url . 'public/assets/js/bc-header.js',
+					[],
+					$this->asset_version( 'public/assets/js/bc-header.js' ),
+					[ 'in_footer' => true ]
+				);
+
+				wp_localize_script(
+					'buddycommunity-header',
+					'bcHeader',
+					$this->get_header_data()
+				);
+			}
+		}
+
+		// Theme toggle (light/dark). Standalone, no build step. Enqueued in the
+		// footer; the initial theme is applied before paint via the inline head
+		// script registered below (print_theme_init) to avoid a flash.
+		wp_enqueue_script(
+			'buddycommunity-theme',
+			$this->plugin_url . 'public/assets/js/theme-toggle.js',
+			[],
+			$this->asset_version( 'public/assets/js/theme-toggle.js' ),
+			[ 'in_footer' => true ]
+		);
+
+		// Default colour mode (light | dark | device) for the toggle script.
+		wp_localize_script(
+			'buddycommunity-theme',
+			'bcTheme',
+			[ 'mode' => $this->theme_mode() ]
+		);
+
+		// Main public bundle. Vite (with @vitejs/plugin-legacy) emits this as an
+		// ES module — it uses `import.meta` / `export` syntax — so it MUST be
+		// served with type="module". Loading it as a classic <script> throws a
+		// SyntaxError in the browser and prevents Alpine.js (and therefore the
+		// feed composer, members directory, and groups list) from running at all.
+		// The type="module" attribute is added in filter_script_tag().
+		wp_enqueue_script(
+			'buddycommunity',
+			$this->plugin_url . 'public/assets/js/buddycommunity.js',
+			[],
+			$this->asset_version( 'public/assets/js/buddycommunity.js' ),
+			[ 'in_footer' => true ]
+		);
+
+		// Pass data to JS. This prints a classic inline script *before* the
+		// module tag, so window.bcData is available inside the module bundle.
+		wp_localize_script(
+			'buddycommunity',
+			'bcData',
+			$this->get_js_data()
+		);
+
+		// Legacy fallback (nomodule) for browsers without ES-module support.
+		// polyfills-legacy.js bundles the SystemJS loader; the SystemJS-format
+		// legacy app is then bootstrapped via System.import() in filter_script_tag().
+		wp_enqueue_script(
+			'buddycommunity-polyfills',
+			$this->plugin_url . 'public/assets/js/polyfills-legacy.js',
+			[],
+			$this->asset_version( 'public/assets/js/polyfills-legacy.js' ),
+			[ 'in_footer' => true ]
+		);
+
+		// Add the module / nomodule attributes to the correct script tags.
+		add_filter( 'script_loader_tag', [ $this, 'filter_script_tag' ], 10, 2 );
+	}
+
+	/**
+	 * Print a tiny inline script in <head> that sets the colour theme on the
+	 * <html> element before the page paints, preventing a flash of the wrong
+	 * theme. Reads the saved choice from localStorage, otherwise leaves it to
+	 * the CSS prefers-color-scheme default.
+	 */
+	public function print_theme_init(): void {
+		if ( ! $this->is_plugin_page() ) {
+			return;
+		}
+		$mode = wp_json_encode( $this->theme_mode() );
+		?>
+<script>(function(){try{var t=localStorage.getItem('bc-theme');var d=<?php echo $mode; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON-encoded scalar. ?>;if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}else if(!t&&(d==='dark'||d==='light')){document.documentElement.setAttribute('data-theme',d);}}catch(e){}})();</script>
+		<?php
+	}
+
+	/**
+	 * The configured default colour mode (light | dark | device).
+	 */
+	private function theme_mode(): string {
+		$mode = (string) get_option( 'bc_theme_mode', 'device' );
+		return in_array( $mode, [ 'light', 'dark', 'device' ], true ) ? $mode : 'device';
+	}
+
+	/**
+	 * Build inline CSS that overrides the brand (--bc-primary*) tokens from the
+	 * admin-configured brand colour, deriving light/dark shades automatically.
+	 */
+	private function brand_inline_css(): string {
+		$hex = sanitize_hex_color( (string) get_option( 'bc_brand_color', '#4F46E5' ) );
+		if ( ! $hex ) {
+			return '';
+		}
+
+		$dark   = $this->shift_color( $hex, -28 );
+		$light  = $this->shift_color( $hex, 40 );
+		$light2 = $this->shift_color( $hex, 70 );
+		$rgb    = $this->hex_to_rgb( $hex );
+		$faint_l = sprintf( 'rgba(%d,%d,%d,.12)', $rgb[0], $rgb[1], $rgb[2] );
+		$faint_d = sprintf( 'rgba(%d,%d,%d,.20)', $rgb[0], $rgb[1], $rgb[2] );
+
+		$light_tokens = sprintf(
+			'--bc-primary:%1$s;--bc-primary-dark:%2$s;--bc-primary-light:%3$s;--bc-primary-faint:%4$s;--bc-accent:%1$s;',
+			$hex,
+			$dark,
+			$light,
+			$faint_l
+		);
+		$dark_tokens = sprintf(
+			'--bc-primary:%1$s;--bc-primary-dark:%2$s;--bc-primary-light:%3$s;--bc-primary-faint:%4$s;--bc-accent:%1$s;',
+			$light,
+			$hex,
+			$light2,
+			$faint_d
+		);
+
+		return sprintf(
+			':root,html[data-theme="light"]{%1$s}html[data-theme="dark"]{%2$s}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){%2$s}}',
+			$light_tokens,
+			$dark_tokens
+		);
+	}
+
+	/**
+	 * Convert a hex colour to an [r, g, b] array.
+	 *
+	 * @return array{0:int,1:int,2:int}
+	 */
+	private function hex_to_rgb( string $hex ): array {
+		$hex = ltrim( $hex, '#' );
+		if ( 3 === strlen( $hex ) ) {
+			$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+		}
+		return [
+			(int) hexdec( substr( $hex, 0, 2 ) ),
+			(int) hexdec( substr( $hex, 2, 2 ) ),
+			(int) hexdec( substr( $hex, 4, 2 ) ),
+		];
+	}
+
+	/**
+	 * Lighten (positive) or darken (negative) a hex colour by $amount (0-255).
+	 */
+	private function shift_color( string $hex, int $amount ): string {
+		[ $r, $g, $b ] = $this->hex_to_rgb( $hex );
+		$r = max( 0, min( 255, $r + $amount ) );
+		$g = max( 0, min( 255, $g + $amount ) );
+		$b = max( 0, min( 255, $b + $amount ) );
+		return sprintf( '#%02x%02x%02x', $r, $g, $b );
+	}
+
+	/**
+	 * Add module / nomodule attributes so the Vite bundles load correctly.
+	 *
+	 * - The modern bundle is an ES module → type="module".
+	 * - The legacy bundle is SystemJS format → loaded via System.import() inside
+	 *   a nomodule script, right after the (nomodule) polyfills.
+	 *
+	 * @param string $tag    The complete <script> tag for the enqueued script.
+	 * @param string $handle The registered script handle.
+	 */
+	public function filter_script_tag( string $tag, string $handle ): string {
+		// Both the public ('buddycommunity') and admin ('buddycommunity-admin')
+		// bundles are Vite ES modules and MUST be served with type="module" —
+		// otherwise the browser throws on `import.meta`/`export` and the whole
+		// script (settings save, bulk actions, moderation actions) never runs.
+		if ( 'buddycommunity' === $handle || 'buddycommunity-admin' === $handle ) {
+			// Drop any pre-existing type attribute, then mark as an ES module.
+			$tag = preg_replace( '/\stype=([\'"])[^\'"]*\1/', '', $tag );
+			return str_replace( '<script ', '<script type="module" ', $tag );
+		}
+
+		if ( 'buddycommunity-polyfills' === $handle ) {
+			$tag    = str_replace( '<script ', '<script nomodule ', $tag );
+			$legacy = $this->plugin_url . 'public/assets/js/buddycommunity-legacy.js';
+			$tag   .= sprintf(
+				'<script nomodule>System.import(%s)</script>' . "\n",
+				wp_json_encode( esc_url_raw( $legacy ) )
+			);
+		}
+
+		return $tag;
+	}
+
+	/**
+	 * Enqueue scripts and styles in the WordPress admin.
+	 *
+	 * @param string $hook_suffix Current admin page hook suffix.
+	 */
+	public function enqueue_admin( string $hook_suffix ): void {
+		if ( ! $this->is_plugin_admin_page( $hook_suffix ) ) {
+			return;
+		}
+
+		// Inject the SVG sprite so bc_icon() <use> references resolve in admin views.
+		add_action( 'admin_footer', 'bc_output_icon_sprite', 1 );
+
+		wp_enqueue_style(
+			'buddycommunity-admin',
+			$this->plugin_url . 'admin/assets/css/admin.css',
+			[],
+			$this->asset_version( 'admin/assets/css/admin.css' )
+		);
+
+		wp_enqueue_script(
+			'buddycommunity-admin',
+			$this->plugin_url . 'admin/assets/js/admin.js',
+			[ 'jquery', 'wp-api-fetch' ],
+			$this->asset_version( 'admin/assets/js/admin.js' ),
+			[ 'in_footer' => true ]
+		);
+
+		wp_localize_script(
+			'buddycommunity-admin',
+			'bcAdminData',
+			[
+				// REST cookie auth requires the 'wp_rest' nonce in the X-WP-Nonce
+				// header — the admin JS sends bcAdminData.nonce there.
+				'nonce'   => wp_create_nonce( 'wp_rest' ),
+				'restUrl' => esc_url_raw( rest_url( BC_REST_NS ) ),
+				'i18n'    => $this->get_admin_i18n(),
+			]
+		);
+
+		// admin.js is a Vite ES module → it must be tagged type="module" or the
+		// browser throws "Cannot use 'import.meta' outside a module". The filter
+		// is also registered on the public side; add it here for admin screens.
+		add_filter( 'script_loader_tag', [ $this, 'filter_script_tag' ], 10, 2 );
+	}
+
+	/**
+	 * Data passed to the public JavaScript bundle.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function get_js_data(): array {
+		return [
+			'restUrl'   => esc_url_raw( rest_url( BC_REST_NS ) ),
+			'nonce'     => wp_create_nonce( 'wp_rest' ),
+			'userId'    => get_current_user_id(),
+			'isLoggedIn'=> is_user_logged_in(),
+			'version'   => BC_VERSION,
+			'i18n'      => $this->get_public_i18n(),
+		];
+	}
+
+	/**
+	 * Data passed to the header dropdowns script (messages + notifications).
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function get_header_data(): array {
+		$feed_base = (int) get_option( 'bc_page_feed' )
+			? (string) get_permalink( (int) get_option( 'bc_page_feed' ) )
+			: home_url( '/' );
+
+		$messages_page      = (int) get_option( 'bc_page_messages' );
+		$notifications_page = (int) get_option( 'bc_page_notifications' );
+
+		$messages_url      = $messages_page ? (string) get_permalink( $messages_page ) : add_query_arg( 'section', 'messages', $feed_base );
+		$notifications_url = $notifications_page ? (string) get_permalink( $notifications_page ) : add_query_arg( 'section', 'notifications', $feed_base );
+
+		/**
+		 * Filter how often (ms) the header badges poll for new activity.
+		 *
+		 * @since 1.2.0
+		 * @param int $interval Default 30000 (30 seconds).
+		 */
+		$interval = (int) apply_filters( 'bc_header_poll_interval', 30000 );
+
+		return [
+			'restUrl'          => esc_url_raw( rest_url( BC_REST_NS ) ),
+			'nonce'            => wp_create_nonce( 'wp_rest' ),
+			'pollInterval'     => $interval,
+			'messagesUrl'      => esc_url_raw( $messages_url ),
+			'notificationsUrl' => esc_url_raw( $notifications_url ),
+			// Whether to play a sound when a new notification/message arrives.
+			'soundEnabled'     => $this->notification_sound_enabled(),
+			'i18n'             => [
+				'now' => __( 'just now', 'buddycommunity' ),
+			],
+		];
+	}
+
+	/**
+	 * Effective notification-sound setting for the current user:
+	 * admin site-wide switch AND (when admins allow member control) the member's
+	 * own preference. Defaults to on.
+	 */
+	private function notification_sound_enabled(): bool {
+		if ( ! (bool) get_option( 'bc_notification_sound', true ) ) {
+			return false; // Site-wide off.
+		}
+
+		// If admins let members control it, honour the member's preference.
+		if ( (bool) get_option( 'bc_sound_member_control', true ) && is_user_logged_in() ) {
+			$prefs = \BuddyCommunity\Modules\MemberSettings\MemberSettingsModule::get( get_current_user_id() );
+			return ! empty( $prefs['notification_sound'] );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Internationalisation strings for the public JS bundle.
+	 *
+	 * @return array<string, string>
+	 */
+	private function get_public_i18n(): array {
+		return [
+			'loading'         => __( 'Loading…', 'buddycommunity' ),
+			'error'           => __( 'Something went wrong. Please try again.', 'buddycommunity' ),
+			'post_placeholder'=> __( "What's on your mind?", 'buddycommunity' ),
+			'post_success'    => __( 'Post published!', 'buddycommunity' ),
+			'confirm_delete'  => __( 'Are you sure you want to delete this?', 'buddycommunity' ),
+			'report_sent'     => __( 'Report submitted. Thank you.', 'buddycommunity' ),
+			'friend_sent'     => __( 'Friend request sent!', 'buddycommunity' ),
+			'friend_accepted' => __( 'Friend request accepted!', 'buddycommunity' ),
+		];
+	}
+
+	/**
+	 * Internationalisation strings for the admin JS bundle.
+	 *
+	 * @return array<string, string>
+	 */
+	private function get_admin_i18n(): array {
+		return [
+			'saved'  => __( 'Settings saved.', 'buddycommunity' ),
+			'error'  => __( 'An error occurred. Please try again.', 'buddycommunity' ),
+			'confirm'=> __( 'Are you sure?', 'buddycommunity' ),
+		];
+	}
+
+	/**
+	 * Check if the current page needs BuddyCommunity assets.
+	 *
+	 * Returns true when:
+	 * - The page is wrapped in the standalone app shell (Dashboard::is_standalone_request()
+	 *   — already dynamic: it recognises every shortcode registered via
+	 *   bc_dashboard_sections, core or Pro, e.g. Membership/Events).
+	 * - Any of the registered community page IDs (bc_community_pages()) is the current page.
+	 * - The bc_member/bc_group rewrite vars are present (profile/group pages).
+	 * - The current post content contains a BuddyCommunity shortcode.
+	 *
+	 * The page-ID and shortcode checks below are a legacy fallback for pages
+	 * that Dashboard::is_standalone_request() wouldn't already catch (e.g. a
+	 * page whose content was hand-edited to remove the shortcode, or a
+	 * login/register shortcode dropped on an arbitrary page) — kept dynamic
+	 * (sourced from bc_community_pages() / Dashboard::sections()) rather than
+	 * a hardcoded list, specifically so a module's new page/shortcode (like
+	 * Membership's) doesn't silently fail to load assets the way it used to.
+	 */
+	private function is_plugin_page(): bool {
+		if ( Dashboard::is_standalone_request() ) {
+			return true;
+		}
+
+		// Registered page IDs — same catalogue Settings → Pages uses.
+		$page_ids = array_filter( array_map( 'intval', array_map( 'get_option', array_keys( bc_community_pages() ) ) ) );
+
+		if ( $page_ids && is_page( $page_ids ) ) {
+			return true;
+		}
+
+		// Profile rewrite URL (/members/{username}/).
+		if ( get_query_var( 'bc_member' ) ) {
+			return true;
+		}
+
+		// Single group rewrite URL (/groups/{slug}/).
+		if ( get_query_var( 'bc_group' ) ) {
+			return true;
+		}
+
+		// Shortcode anywhere in the current post: the dashboard's own section
+		// shortcodes (dynamic, includes Pro-registered ones) plus the handful
+		// that aren't dashboard sections.
+		global $post;
+		if ( $post && is_a( $post, 'WP_Post' ) ) {
+			$bc_shortcodes = array_merge(
+				[ 'bc_dashboard', 'bc_profile', 'bc_notification_bell', 'bc_login', 'bc_register' ],
+				wp_list_pluck( Dashboard::sections(), 'shortcode' )
+			);
+			foreach ( $bc_shortcodes as $sc ) {
+				if ( $sc && has_shortcode( $post->post_content, $sc ) ) {
+					return true;
+				}
+			}
+		}
+
+		/**
+		 * Allow third-party code to force-load BuddyCommunity assets.
+		 *
+		 * @since 1.0.0
+		 * @param bool $load Whether to load assets on the current page.
+		 */
+		return (bool) apply_filters( 'bc_load_assets', false );
+	}
+
+	/**
+	 * Whether the current page renders the standalone dashboard shell.
+	 */
+	private function is_dashboard_page(): bool {
+		// Any standalone plugin page (dashboard, section pages, profile, group).
+		if ( Dashboard::is_standalone_request() ) {
+			return true;
+		}
+		global $post;
+		if ( $post instanceof \WP_Post && has_shortcode( $post->post_content, 'bc_dashboard' ) ) {
+			return true;
+		}
+		return (bool) apply_filters( 'bc_is_dashboard_page', false );
+	}
+
+	/**
+	 * Check if the current admin page belongs to BuddyCommunity.
+	 *
+	 * @param string $hook_suffix Current admin hook.
+	 */
+	private function is_plugin_admin_page( string $hook_suffix ): bool {
+		return str_contains( $hook_suffix, 'buddycommunity' );
+	}
+}

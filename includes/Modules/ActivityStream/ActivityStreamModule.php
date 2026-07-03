@@ -1,0 +1,363 @@
+<?php
+/**
+ * Activity Stream Module — turns real community events into feed activities.
+ *
+ * Listens to events fired by other modules (joining a group, becoming friends,
+ * updating a profile/cover photo, creating a group) and records a feed activity
+ * so the timeline reflects what people are doing — not just manual posts.
+ *
+ * Each auto-activity is stored in bc_activities with a descriptive HTML body.
+ * Recording is throttled per user+type (transient) so repeated photo changes
+ * don't spam the feed, and can be disabled via the bc_activity_stream_enabled
+ * filter.
+ *
+ * @package BuddyCommunity\Modules\ActivityStream
+ */
+
+declare( strict_types=1 );
+
+namespace BuddyCommunity\Modules\ActivityStream;
+
+use BuddyCommunity\Core\Loader;
+use BuddyCommunity\Core\Module;
+use BuddyCommunity\Core\Plugin;
+use BuddyCommunity\Modules\Feed\FeedRepository;
+use BuddyCommunity\Modules\Groups\GroupRepository;
+
+class ActivityStreamModule implements Module {
+
+	/** Separates the phrase from an optional image URL inside the stored content. */
+	private const IMG_SEP = '::bcimg::';
+
+	/** Activity types produced by this module. */
+	private const STREAM_TYPES = [ 'profile_photo', 'cover_photo', 'group_join', 'group_create', 'friendship' ];
+
+	private FeedRepository $feed;
+
+	public function __construct( private readonly Plugin $plugin ) {
+		$this->feed = new FeedRepository();
+	}
+
+	public function get_id(): string {
+		return 'activity_stream';
+	}
+
+	public function register( Loader $loader ): void {
+		$loader->add_action( 'bc_profile_avatar_updated',  $this, 'on_avatar_updated', 10, 2 );
+		$loader->add_action( 'bc_profile_cover_updated',   $this, 'on_cover_updated', 10, 2 );
+		$loader->add_action( 'bc_member_joined_group',     $this, 'on_joined_group', 10, 2 );
+		$loader->add_action( 'bc_group_created',           $this, 'on_group_created', 10, 2 );
+		$loader->add_action( 'bc_friend_request_accepted', $this, 'on_friendship', 10, 2 );
+
+		// When a group is deleted, remove its related "joined / created" activities.
+		$loader->add_action( 'bc_group_deleted', $this, 'on_group_deleted', 10, 1 );
+
+		// Expose structured fields (inline phrase + image) to the feed.
+		$loader->add_filter( 'bc_activity_formatted', $this, 'format_stream_activity', 10, 2 );
+
+		// Diagnostic: `wp buddycommunity activity-test` creates one of each
+		// activity type for the current/first admin (bypassing the throttle).
+		if ( defined( 'WP_CLI' ) && \WP_CLI ) {
+			\WP_CLI::add_command( 'buddycommunity activity-test', [ $this, 'cli_test' ] );
+		}
+	}
+
+	/**
+	 * WP-CLI: generate one sample activity of each type to verify the pipeline.
+	 *
+	 * @param array<int,string>    $args
+	 * @param array<string,string> $assoc_args
+	 */
+	public function cli_test( array $args, array $assoc_args ): void {
+		$user_id = (int) ( $assoc_args['user'] ?? 0 );
+		if ( ! $user_id ) {
+			$admins  = get_users( [ 'role' => 'administrator', 'number' => 1, 'fields' => 'ID' ] );
+			$user_id = $admins ? (int) $admins[0] : 1;
+		}
+
+		$samples = [
+			'profile_photo' => __( 'updated their profile photo.', 'buddycommunity' ),
+			'cover_photo'   => __( 'updated their cover photo.', 'buddycommunity' ),
+			'group_join'    => __( 'joined a group.', 'buddycommunity' ),
+			'group_create'  => __( 'created a new group.', 'buddycommunity' ),
+			'friendship'    => __( 'made a new friend.', 'buddycommunity' ),
+		];
+
+		$count = 0;
+		foreach ( $samples as $type => $content ) {
+			$id = $this->feed->create_activity( [
+				'user_id' => $user_id,
+				'type'    => $type,
+				'content' => $content,
+				'privacy' => 'public',
+			] );
+			if ( $id ) {
+				++$count;
+			}
+		}
+
+		\WP_CLI::success( sprintf( 'Created %d test activities for user #%d.', $count, $user_id ) );
+	}
+
+	public function register_rest_routes(): void {}
+
+	// -------------------------------------------------------------------------
+	// Event handlers
+	// -------------------------------------------------------------------------
+
+	public function on_avatar_updated( int $user_id, int $attachment_id = 0 ): void {
+		$img = $attachment_id ? (string) wp_get_attachment_image_url( $attachment_id, 'medium' ) : '';
+		$this->record( $user_id, 'profile_photo', __( 'updated their profile photo.', 'buddycommunity' ), $img );
+	}
+
+	public function on_cover_updated( int $user_id, int $attachment_id = 0 ): void {
+		$img = $attachment_id ? (string) wp_get_attachment_image_url( $attachment_id, 'large' ) : '';
+		$this->record( $user_id, 'cover_photo', __( 'updated their cover photo.', 'buddycommunity' ), $img );
+	}
+
+	public function on_joined_group( int $user_id, int $group_id ): void {
+		$group = ( new GroupRepository() )->get_group( $group_id );
+		if ( ! $group ) {
+			return;
+		}
+		$content = sprintf(
+			/* translators: %s = group link */
+			__( 'joined the group %s.', 'buddycommunity' ),
+			$this->group_link( $group )
+		);
+		$this->record( $user_id, 'group_join', $content, $this->group_card( $group ), [ 'bc_stream_group' => $group_id ] );
+	}
+
+	public function on_group_created( int $group_id, int $user_id ): void {
+		$group = ( new GroupRepository() )->get_group( $group_id );
+		if ( ! $group ) {
+			return;
+		}
+		$content = sprintf(
+			/* translators: %s = group link */
+			__( 'created a new group %s.', 'buddycommunity' ),
+			$this->group_link( $group )
+		);
+		$this->record( $user_id, 'group_create', $content, $this->group_card( $group ), [ 'bc_stream_group' => $group_id ] );
+	}
+
+	/**
+	 * Build a JSON group card (name, url, cover, avatar) for stream display.
+	 */
+	private function group_card( object $group ): string {
+		return (string) wp_json_encode( [
+			'card'    => 'group',
+			'name'    => (string) $group->name,
+			'url'     => bc_group_url( $group->slug ),
+			'cover'   => (string) ( $group->cover_url ?? '' ),
+			'avatar'  => (string) ( $group->avatar_url ?? '' ),
+			'members' => (int) ( $group->member_count ?? 0 ),
+		] );
+	}
+
+	/**
+	 * Soft-delete the stream activities tied to a group when it is deleted.
+	 */
+	public function on_group_deleted( int $group_id ): void {
+		global $wpdb;
+		$meta_table = $wpdb->prefix . 'bc_activity_meta';
+
+		$activity_ids = $wpdb->get_col( $wpdb->prepare(
+			"SELECT activity_id FROM {$meta_table} WHERE meta_key = 'bc_stream_group' AND meta_value = %s",
+			(string) $group_id
+		) ) ?: [];
+
+		if ( empty( $activity_ids ) ) {
+			return;
+		}
+
+		$activity_ids = array_map( 'intval', $activity_ids );
+		$placeholders = implode( ',', array_fill( 0, count( $activity_ids ), '%d' ) );
+		$activities   = $wpdb->prefix . 'bc_activities';
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( $wpdb->prepare(
+			"UPDATE {$activities} SET deleted_at = %s, status = 'deleted' WHERE id IN ({$placeholders})",
+			current_time( 'mysql', true ),
+			...$activity_ids
+		) );
+
+		// Clean up the meta rows.
+		$wpdb->query( $wpdb->prepare(
+			"DELETE FROM {$meta_table} WHERE meta_key = 'bc_stream_group' AND meta_value = %s",
+			(string) $group_id
+		) );
+	}
+
+	/**
+	 * Friend request accepted: $accepter became friends with $sender.
+	 */
+	public function on_friendship( int $accepter_id, int $sender_id ): void {
+		$content = sprintf(
+			/* translators: %s = member link */
+			__( 'is now friends with %s.', 'buddycommunity' ),
+			$this->member_link( $sender_id )
+		);
+		$this->record( $accepter_id, 'friendship', $content, $this->user_card( $sender_id ) );
+	}
+
+	/**
+	 * Build a JSON user card (name, url, avatar, username) for stream display.
+	 */
+	private function user_card( int $user_id ): string {
+		$user = get_userdata( $user_id );
+		if ( ! $user ) {
+			return '';
+		}
+		return (string) wp_json_encode( [
+			'card'     => 'user',
+			'name'     => (string) $user->display_name,
+			'username' => (string) $user->user_login,
+			'url'      => bc_member_url( $user->user_login ),
+			'avatar'   => (string) get_avatar_url( $user_id, [ 'size' => 96 ] ),
+		] );
+	}
+
+	// -------------------------------------------------------------------------
+	// Recording
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Create an auto-activity, unless disabled or recently recorded.
+	 *
+	 * @param string              $image Optional image URL to display with the activity.
+	 * @param array<string,scalar> $meta  Optional activity meta (e.g. group reference).
+	 */
+	private function record( int $user_id, string $type, string $content, string $image = '', array $meta = [] ): void {
+		if ( $user_id <= 0 || '' === trim( $content ) ) {
+			return;
+		}
+
+		// Stash the image URL alongside the phrase; the feed splits them apart.
+		if ( '' !== $image ) {
+			$content .= self::IMG_SEP . $image;
+		}
+
+		/**
+		 * Filter whether auto-activities are recorded.
+		 *
+		 * @since 1.7.0
+		 * @param bool   $enabled Whether to record (default true).
+		 * @param string $type    The activity type.
+		 * @param int    $user_id The acting user.
+		 */
+		if ( ! apply_filters( 'bc_activity_stream_enabled', true, $type, $user_id ) ) {
+			return;
+		}
+
+		// Throttle only the repetitive photo-update events (changing an avatar or
+		// cover several times in a row). Distinct events like joining different
+		// groups or making new friends are always recorded.
+		if ( in_array( $type, [ 'profile_photo', 'cover_photo' ], true ) ) {
+			$key = 'bc_act_' . $type . '_' . $user_id;
+			if ( get_transient( $key ) ) {
+				return;
+			}
+			set_transient( $key, 1, (int) apply_filters( 'bc_activity_stream_throttle', 2 * MINUTE_IN_SECONDS, $type ) );
+		}
+
+		$activity_id = $this->feed->create_activity( [
+			'user_id' => $user_id,
+			'type'    => $type,
+			'content' => $content,
+			'privacy' => 'public',
+		] );
+
+		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+			error_log( sprintf(
+				'[BC ActivityStream] type=%s user=%d -> %s',
+				$type,
+				$user_id,
+				$activity_id ? 'activity #' . $activity_id : 'INSERT FAILED'
+			) );
+		}
+
+		if ( $activity_id ) {
+			// Persist any meta (e.g. the group this activity refers to) so the
+			// activity can be cleaned up when the referenced object is deleted.
+			if ( $meta ) {
+				global $wpdb;
+				$meta_table = $wpdb->prefix . 'bc_activity_meta';
+				foreach ( $meta as $meta_key => $meta_value ) {
+					$wpdb->insert(
+						$meta_table,
+						[ 'activity_id' => (int) $activity_id, 'meta_key' => (string) $meta_key, 'meta_value' => (string) $meta_value ],
+						[ '%d', '%s', '%s' ]
+					);
+				}
+			}
+
+			/**
+			 * Fires after an auto-activity is recorded.
+			 *
+			 * @since 1.7.0
+			 * @param int    $activity_id New activity ID.
+			 * @param int    $user_id     The acting user.
+			 * @param string $type        The activity type.
+			 */
+			do_action( 'bc_activity_stream_recorded', (int) $activity_id, $user_id, $type );
+		}
+	}
+
+	/**
+	 * Split the stored phrase/image and flag stream activities for the feed.
+	 *
+	 * @param array<string,mixed> $data
+	 * @return array<string,mixed>
+	 */
+	public function format_stream_activity( array $data, object $activity ): array {
+		if ( ! in_array( (string) $activity->type, self::STREAM_TYPES, true ) ) {
+			return $data;
+		}
+
+		$parts = explode( self::IMG_SEP, (string) $activity->content, 2 );
+
+		$data['is_stream'] = true;
+		$data['content']   = $parts[0]; // phrase (may contain a link)
+
+		$payload = isset( $parts[1] ) ? trim( $parts[1] ) : '';
+
+		if ( '' !== $payload && str_starts_with( $payload, '{' ) ) {
+			// Structured card (e.g. a group with cover + avatar).
+			$card = json_decode( $payload, true );
+			if ( is_array( $card ) ) {
+				$data['stream_card'] = [
+					'kind'     => isset( $card['card'] ) ? sanitize_key( $card['card'] ) : 'group',
+					'name'     => isset( $card['name'] ) ? sanitize_text_field( $card['name'] ) : '',
+					'url'      => isset( $card['url'] ) ? esc_url( $card['url'] ) : '',
+					'cover'    => isset( $card['cover'] ) ? esc_url( $card['cover'] ) : '',
+					'avatar'   => isset( $card['avatar'] ) ? esc_url( $card['avatar'] ) : '',
+					'username' => isset( $card['username'] ) ? sanitize_text_field( $card['username'] ) : '',
+					'members'  => isset( $card['members'] ) ? (int) $card['members'] : 0,
+				];
+			}
+		} elseif ( '' !== $payload ) {
+			$data['stream_image'] = esc_url( $payload );
+		}
+
+		return $data;
+	}
+
+	// -------------------------------------------------------------------------
+	// Link helpers (safe HTML)
+	// -------------------------------------------------------------------------
+
+	private function group_link( object $group ): string {
+		$url = bc_group_url( $group->slug );
+		return '<a href="' . esc_url( $url ) . '">' . esc_html( $group->name ) . '</a>';
+	}
+
+	private function member_link( int $user_id ): string {
+		$user = get_userdata( $user_id );
+		if ( ! $user ) {
+			return esc_html__( 'someone', 'buddycommunity' );
+		}
+		$url = bc_member_url( $user->user_login );
+		return '<a href="' . esc_url( $url ) . '">' . esc_html( $user->display_name ) . '</a>';
+	}
+}

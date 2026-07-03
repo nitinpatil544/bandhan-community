@@ -1,0 +1,507 @@
+<?php
+/**
+ * Media Module — photo albums, video posts, and media management.
+ *
+ * @package BuddyCommunity\Modules\Media
+ */
+
+declare( strict_types=1 );
+
+namespace BuddyCommunity\Modules\Media;
+
+use BuddyCommunity\Core\Loader;
+use BuddyCommunity\Core\Module;
+use BuddyCommunity\Core\Plugin;
+
+class MediaModule implements Module {
+
+	private MediaRepository $repository;
+
+	/** Allowed MIME types and their media type mapping. */
+	private const ALLOWED_MIME = [
+		'image/jpeg'  => 'photo',
+		'image/png'   => 'photo',
+		'image/webp'  => 'photo',
+		'image/gif'   => 'gif',
+		'video/mp4'   => 'video',
+		'video/webm'  => 'video',
+		'video/ogg'   => 'video',
+		// Documents.
+		'application/pdf'                                                           => 'document',
+		'application/msword'                                                        => 'document',
+		'application/vnd.openxmlformats-officedocument.wordprocessingml.document'   => 'document',
+		'application/vnd.ms-excel'                                                  => 'document',
+		'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'         => 'document',
+		'application/vnd.ms-powerpoint'                                             => 'document',
+		'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'document',
+		'text/plain'                                                                => 'document',
+		'text/csv'                                                                  => 'document',
+	];
+
+	/**
+	 * Document file extensions allowed as a fallback.
+	 *
+	 * Office Open XML files (docx/xlsx/pptx) are ZIP containers, so finfo often
+	 * reports them as application/zip or application/octet-stream. We accept them
+	 * by extension and let WordPress's own wp_check_filetype_and_ext() validate.
+	 */
+	private const DOC_EXTENSIONS = [ 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv' ];
+
+	/** Max file sizes in bytes per type. */
+	private const MAX_SIZES = [
+		'photo'    => 8 * 1024 * 1024,   //   8 MB
+		'gif'      => 5 * 1024 * 1024,   //   5 MB
+		'video'    => 100 * 1024 * 1024, // 100 MB
+		'document' => 10 * 1024 * 1024,  //  10 MB
+	];
+
+	public function __construct( private readonly Plugin $plugin ) {
+		$this->repository = new MediaRepository();
+	}
+
+	public function get_id(): string {
+		return 'media';
+	}
+
+	public function register( Loader $loader ): void {
+		// AJAX upload handler.
+		$loader->add_action( 'wp_ajax_bc_upload_media', $this, 'handle_upload' );
+
+		// Filter activity content to render media galleries.
+		$loader->add_filter( 'bc_activity_content',  $this, 'inject_media_html', 20, 3 );
+
+		// Clean up media when an activity is deleted.
+		$loader->add_action( 'bc_activity_deleted', $this, 'on_activity_deleted', 10, 2 );
+
+		// Add media type to composer toolbar (JS picks this up via inline data).
+		$loader->add_action( 'bc_composer_toolbar_buttons', $this, 'render_media_button' );
+	}
+
+	public function register_rest_routes(): void {
+		// Upload media (multipart).
+		register_rest_route( BC_REST_NS, '/media', [
+			[
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'rest_upload' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+		] );
+
+		// List media for an activity.
+		register_rest_route( BC_REST_NS, '/media/activity/(?P<activity_id>\d+)', [
+			[
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'rest_get_activity_media' ],
+				'permission_callback' => '__return_true',
+			],
+		] );
+
+		// List all media uploaded by a member.
+		register_rest_route( BC_REST_NS, '/media/user/(?P<user_id>\d+)', [
+			[
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'rest_get_user_media' ],
+				'permission_callback' => '__return_true',
+				'args'                => $this->collection_args(),
+			],
+		] );
+
+		// List all media posted within a group.
+		register_rest_route( BC_REST_NS, '/media/group/(?P<group_id>\d+)', [
+			[
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'rest_get_group_media' ],
+				'permission_callback' => '__return_true',
+				'args'                => $this->collection_args(),
+			],
+		] );
+
+		// Delete a media item.
+		register_rest_route( BC_REST_NS, '/media/(?P<id>\d+)', [
+			[
+				'methods'             => \WP_REST_Server::DELETABLE,
+				'callback'            => [ $this, 'rest_delete' ],
+				'permission_callback' => [ $this, 'rest_can_delete' ],
+			],
+		] );
+	}
+
+	// -------------------------------------------------------------------------
+	// REST handlers
+	// -------------------------------------------------------------------------
+
+	public function rest_upload( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		if ( empty( $_FILES['file'] ) ) {
+			return new \WP_Error( 'bc_no_file', __( 'No file received.', 'buddycommunity' ), [ 'status' => 400 ] );
+		}
+
+		$file = $_FILES['file'];
+		$finfo = new \finfo( FILEINFO_MIME_TYPE );
+		$mime  = (string) $finfo->file( $file['tmp_name'] );
+		$ext   = strtolower( pathinfo( (string) $file['name'], PATHINFO_EXTENSION ) );
+
+		// Resolve the media type: prefer the detected MIME, then fall back to the
+		// file extension for Office documents (docx/xlsx/pptx detect as ZIP).
+		$media_type = self::ALLOWED_MIME[ $mime ] ?? null;
+		if ( null === $media_type && in_array( $ext, self::DOC_EXTENSIONS, true ) ) {
+			$media_type = 'document';
+		}
+
+		if ( null === $media_type ) {
+			return new \WP_Error( 'bc_invalid_type', __( 'File type not allowed.', 'buddycommunity' ), [ 'status' => 415 ] );
+		}
+
+		// Photos and videos are free; document/file attachments require Pro.
+		if ( 'document' === $media_type && ! bc_media_files_enabled() ) {
+			return new \WP_Error(
+				'bc_pro_required',
+				__( 'File attachments are a Pro feature. You can still post photos and videos.', 'buddycommunity' ),
+				[ 'status' => 403 ]
+			);
+		}
+
+		$max_size = self::MAX_SIZES[ $media_type ];
+
+		if ( $file['size'] > $max_size ) {
+			return new \WP_Error( 'bc_file_too_large', sprintf(
+				/* translators: %s = file size limit */
+				__( 'File too large. Maximum size: %s.', 'buddycommunity' ),
+				size_format( $max_size )
+			), [ 'status' => 413 ] );
+		}
+
+		// Upload to WordPress media library.
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+
+		// Community members (subscribers) normally lack the `upload_files`
+		// capability, so a front-end media/story upload would be rejected. Grant
+		// it just for the duration of this authenticated request.
+		$grant_upload = static function ( array $allcaps ): array {
+			$allcaps['upload_files'] = true;
+			return $allcaps;
+		};
+		add_filter( 'user_has_cap', $grant_upload );
+
+		$attachment_id = media_handle_upload( 'file', 0 );
+
+		remove_filter( 'user_has_cap', $grant_upload );
+
+		if ( is_wp_error( $attachment_id ) ) {
+			return new \WP_Error(
+				'bc_upload_failed',
+				$attachment_id->get_error_message(),
+				[ 'status' => 400 ]
+			);
+		}
+
+		$url         = wp_get_attachment_url( $attachment_id );
+		$user_id     = get_current_user_id();
+		$activity_id = (int) $request->get_param( 'activity_id' );
+		$is_bg_image = (bool) $request->get_param( 'is_bg_image' );
+		$is_document = 'document' === $media_type;
+		$alt_text    = sanitize_text_field( (string) ( $request->get_param( 'alt_text' ) ?? '' ) );
+
+		// Background image — store as activity meta, skip bc_media table entry so
+		// it does not appear in the member's Media tab or feed gallery.
+		if ( $is_bg_image && $activity_id ) {
+			bc_set_activity_meta( $activity_id, 'bc_post_bg_image', esc_url_raw( (string) $url ) );
+			return rest_ensure_response( [ 'success' => true, 'url' => $url ] );
+		}
+
+		if ( $is_document ) {
+			// Documents have no visual thumbnail; store the original filename
+			// (used as the display label) and skip image-only metadata.
+			$thumbnail_url     = '';
+			$width             = null;
+			$height            = null;
+			$alt_text          = $alt_text ?: ( get_the_title( $attachment_id ) ?: basename( (string) $url ) );
+		} else {
+			// NOTE: do not call getimagesize() on $file['tmp_name'] here —
+			// media_handle_upload() has already MOVED the temp file, so the path
+			// no longer exists and getimagesize() would emit a PHP warning that
+			// corrupts the JSON response (200 OK with unparseable body). Read the
+			// dimensions from the saved attachment metadata instead.
+			$thumbnail_url = wp_get_attachment_image_url( $attachment_id, 'medium' ) ?: $url;
+			$meta          = wp_get_attachment_metadata( $attachment_id );
+			$width         = isset( $meta['width'] )  ? (int) $meta['width']  : null;
+			$height        = isset( $meta['height'] ) ? (int) $meta['height'] : null;
+		}
+
+		$media_id = $this->repository->create( [
+			'user_id'       => $user_id,
+			'activity_id'   => $activity_id ?: null,
+			'attachment_id' => $attachment_id,
+			'type'          => $media_type,
+			'url'           => $url,
+			'thumbnail_url' => $thumbnail_url,
+			'mime_type'     => $mime,
+			'file_size'     => $file['size'],
+			'width'         => $width,
+			'height'        => $height,
+			'alt_text'      => $alt_text,
+		] );
+
+		/**
+		 * Fires after a media file is uploaded.
+		 *
+		 * @since 1.0.0
+		 * @param int    $media_id      Media record ID.
+		 * @param int    $attachment_id WP attachment ID.
+		 * @param int    $user_id       Uploader user ID.
+		 * @param string $media_type    photo|video|gif.
+		 */
+		do_action( 'bc_media_uploaded', $media_id, $attachment_id, $user_id, $media_type );
+
+		return rest_ensure_response( [
+			'success'  => true,
+			'data'     => [
+				'id'            => $media_id,
+				'attachment_id' => (int) $attachment_id,
+				'url'           => $url,
+				'thumbnail_url' => $thumbnail_url,
+				'type'          => $media_type,
+				'mime_type'     => $mime,
+				'width'         => $width,
+				'height'        => $height,
+				'name'          => $is_document ? $alt_text : '',
+				'ext'           => $is_document ? $ext : '',
+				'file_size'     => (int) $file['size'],
+			],
+		] );
+	}
+
+	public function rest_get_activity_media( \WP_REST_Request $request ): \WP_REST_Response {
+		$items = $this->repository->get_by_activity( (int) $request->get_param( 'activity_id' ) );
+		return rest_ensure_response( [ 'success' => true, 'data' => $items ] );
+	}
+
+	public function rest_get_user_media( \WP_REST_Request $request ): \WP_REST_Response {
+		$result = $this->repository->get_by_user( (int) $request->get_param( 'user_id' ), [
+			'per_page' => (int) $request->get_param( 'per_page' ),
+			'cursor'   => (int) $request->get_param( 'cursor' ),
+			'type'     => (string) $request->get_param( 'type' ),
+		] );
+
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => $result['items'],
+			'meta'    => [ 'next_cursor' => $result['next_cursor'] ],
+		] );
+	}
+
+	public function rest_get_group_media( \WP_REST_Request $request ): \WP_REST_Response {
+		$result = $this->repository->get_by_group( (int) $request->get_param( 'group_id' ), [
+			'per_page' => (int) $request->get_param( 'per_page' ),
+			'cursor'   => (int) $request->get_param( 'cursor' ),
+			'type'     => (string) $request->get_param( 'type' ),
+		] );
+
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => $result['items'],
+			'meta'    => [ 'next_cursor' => $result['next_cursor'] ],
+		] );
+	}
+
+	/**
+	 * Shared collection query args for the media listing endpoints.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function collection_args(): array {
+		return [
+			'per_page' => [ 'default' => 24, 'sanitize_callback' => 'absint' ],
+			'cursor'   => [ 'default' => 0,  'sanitize_callback' => 'absint' ],
+			'type'     => [ 'default' => '', 'sanitize_callback' => 'sanitize_key' ],
+		];
+	}
+
+	public function rest_delete( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		$media = $this->repository->find( (int) $request->get_param( 'id' ) );
+		if ( ! $media ) {
+			return new \WP_Error( 'bc_not_found', __( 'Media not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+		}
+
+		// Remove WP attachment.
+		wp_delete_attachment( (int) $media->attachment_id, true );
+		$this->repository->delete( [ 'id' => (int) $media->id ] );
+
+		do_action( 'bc_media_deleted', (int) $media->id, (int) $media->user_id );
+
+		return rest_ensure_response( [ 'success' => true ] );
+	}
+
+	// -------------------------------------------------------------------------
+	// Permission callbacks
+	// -------------------------------------------------------------------------
+
+	public function rest_require_login(): bool|\WP_Error {
+		if ( ! is_user_logged_in() )
+			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+		return true;
+	}
+
+	public function rest_can_delete( \WP_REST_Request $request ): bool|\WP_Error {
+		if ( ! is_user_logged_in() )
+			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+		$media = $this->repository->find( (int) $request->get_param( 'id' ) );
+		if ( ! $media ) return true; // handled in callback
+		if ( (int) $media->user_id !== get_current_user_id() && ! current_user_can( 'manage_options' ) )
+			return new \WP_Error( 'bc_forbidden', __( 'You cannot delete this media.', 'buddycommunity' ), [ 'status' => 403 ] );
+		return true;
+	}
+
+	// -------------------------------------------------------------------------
+	// Hooks
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Inject media gallery HTML after activity content.
+	 *
+	 * @param string $content     Post content.
+	 * @param int    $activity_id Activity ID.
+	 * @param int    $user_id     Author user ID.
+	 * @return string
+	 */
+	public function inject_media_html( string $content, int $activity_id, int $user_id ): string {
+		$items = $this->repository->get_by_activity( $activity_id );
+		if ( empty( $items ) ) return $content;
+
+		// Separate visual media (rendered as a gallery) from documents/audio
+		// (rendered as downloadable file cards).
+		$visual = array_values( array_filter( $items, static fn( $i ) => in_array( $i['type'], [ 'photo', 'gif', 'video' ], true ) ) );
+		$files  = array_values( array_filter( $items, static fn( $i ) => in_array( $i['type'], [ 'document', 'audio' ], true ) ) );
+
+		$html = '';
+
+		if ( ! empty( $visual ) ) {
+			$count  = count( $visual );
+			$shown  = min( $count, 5 );           // Show up to 5 tiles, Facebook-style.
+			$layout = $count >= 5 ? 5 : $count;   // Layout bucket: 1..5.
+
+			// Full media list (JSON) so the feed lightbox can show every item.
+			$payload = array_map( static function ( array $i ): array {
+				return [
+					'type' => $i['type'],
+					'url'  => $i['url'],
+					'alt'  => (string) ( $i['alt_text'] ?? '' ),
+				];
+			}, $visual );
+
+			$html .= sprintf(
+				'<div class="bc-media-gallery bc-media-gallery--n%d" role="list" data-activity-id="%d" data-bc-media="%s">',
+				$layout,
+				$activity_id,
+				esc_attr( (string) wp_json_encode( $payload ) )
+			);
+
+			foreach ( $visual as $idx => $item ) {
+				if ( $idx >= $shown ) break;
+
+				$is_last_tile = ( $idx === $shown - 1 );
+				$remaining    = $count - $shown;
+				$show_overlay = $remaining > 0 && $is_last_tile;
+
+				if ( 'video' === $item['type'] ) {
+					// Append a media fragment (#t=0.1) so Safari seeks to and paints
+					// the first frame as a poster; without it Safari shows a blank tile.
+					$inner = sprintf(
+						'<video src="%s#t=0.1" preload="metadata" muted playsinline></video><span class="bc-media-gallery__play" aria-hidden="true"></span>',
+						esc_url( $item['url'] )
+					);
+				} else {
+					$inner = sprintf(
+						'<img src="%s" alt="%s" loading="lazy">',
+						esc_url( $item['thumbnail_url'] ?: $item['url'] ),
+						esc_attr( $item['alt_text'] ?: __( 'Photo', 'buddycommunity' ) )
+					);
+				}
+
+				$html .= sprintf(
+					'<div class="bc-media-gallery__item%s" role="listitem" data-index="%d"%s>%s</div>',
+					$show_overlay ? ' bc-media-gallery__item--more' : '',
+					$idx,
+					$show_overlay ? sprintf( ' data-count="+%d"', $remaining ) : '',
+					$inner
+				);
+			}
+
+			$html .= '</div>';
+		}
+
+		if ( ! empty( $files ) ) {
+			$html .= '<div class="bc-media-files" role="list">';
+			foreach ( $files as $item ) {
+				$html .= $this->render_file_card( $item );
+			}
+			$html .= '</div>';
+		}
+
+		return $content . $html;
+	}
+
+	/**
+	 * Render a single downloadable document/audio attachment as a file card.
+	 *
+	 * @param array<string,mixed> $item Media item.
+	 * @return string
+	 */
+	private function render_file_card( array $item ): string {
+		$url  = (string) ( $item['url'] ?? '' );
+		$name = (string) ( $item['alt_text'] ?? '' );
+		if ( '' === $name ) {
+			$name = basename( (string) wp_parse_url( $url, PHP_URL_PATH ) );
+		}
+		$ext  = strtoupper( pathinfo( $name ?: $url, PATHINFO_EXTENSION ) );
+		$meta = $ext;
+		if ( ! empty( $item['file_size'] ) ) {
+			$meta = trim( $ext . ' · ' . size_format( (int) $item['file_size'] ) );
+		}
+
+		return sprintf(
+			'<a class="bc-media-file" role="listitem" href="%s" target="_blank" rel="noopener noreferrer" download>'
+				. '<span class="bc-media-file__icon" data-ext="%s" aria-hidden="true">%s</span>'
+				. '<span class="bc-media-file__meta"><span class="bc-media-file__name">%s</span>'
+				. '<span class="bc-media-file__sub">%s</span></span>'
+				. '<span class="bc-media-file__action">%s</span></a>',
+			esc_url( $url ),
+			esc_attr( strtolower( $ext ) ),
+			esc_html( $ext ?: 'FILE' ),
+			esc_html( $name ),
+			esc_html( $meta ),
+			esc_html__( 'Download', 'buddycommunity' )
+		);
+	}
+
+	public function on_activity_deleted( int $activity_id, int $user_id ): void {
+		$items = $this->repository->get_by_activity( $activity_id );
+		foreach ( $items as $item ) {
+			wp_delete_attachment( (int) $item['attachment_id'], true );
+		}
+		global $wpdb;
+		$wpdb->delete( $wpdb->prefix . 'bc_media', [ 'activity_id' => $activity_id ], [ '%d' ] );
+	}
+
+	public function render_media_button( string $context ): void {
+		$label = bc_media_files_enabled()
+			? __( 'Add a photo, video or document', 'buddycommunity' )
+			: __( 'Add a photo or video', 'buddycommunity' );
+
+		echo '<button type="button" class="bc-composer__tool-btn" id="bc-media-btn"
+			x-on:click="openMediaPicker()"
+			title="' . esc_attr( $label ) . '"
+			aria-label="' . esc_attr( $label ) . '">'
+			. bc_icon_html( 'image', '', 18 )
+			. '<span class="bc-composer__tool-label">' . esc_html__( 'Media', 'buddycommunity' ) . '</span>'
+			. '</button>';
+	}
+
+	/** AJAX fallback upload (non-REST). */
+	public function handle_upload(): void {
+		check_ajax_referer( 'bc_media_nonce', 'nonce' );
+		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
+		wp_send_json_success( [ 'message' => __( 'Use REST API /media endpoint.', 'buddycommunity' ) ] );
+	}
+}

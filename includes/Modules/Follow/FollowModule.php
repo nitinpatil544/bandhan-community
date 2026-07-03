@@ -1,0 +1,209 @@
+<?php
+/**
+ * Follow Module — Facebook-style one-directional follow / following.
+ *
+ * Coexists with the Friends module: following someone does not require their
+ * approval and is independent of friendship status. Can be disabled from
+ * Settings → Users & Groups → "Follow / Following".
+ *
+ * @package BuddyCommunity\Modules\Follow
+ */
+
+declare( strict_types=1 );
+
+namespace BuddyCommunity\Modules\Follow;
+
+use BuddyCommunity\Core\Loader;
+use BuddyCommunity\Core\Module;
+use BuddyCommunity\Core\Plugin;
+
+class FollowModule implements Module {
+
+	private FollowRepository $repository;
+
+	public function __construct( private readonly Plugin $plugin ) {
+		$this->repository = new FollowRepository();
+	}
+
+	public function get_id(): string { return 'follow'; }
+
+	/**
+	 * Whether the follow feature is enabled in admin settings.
+	 */
+	public static function is_enabled(): bool {
+		return (bool) get_option( 'bc_enable_follow', true );
+	}
+
+	public function register( Loader $loader ): void {
+		// Populate the dashboard profile card's Followers / Following counts.
+		$loader->add_filter( 'bc_dashboard_profile_stats', $this, 'inject_dashboard_stats', 10, 2 );
+	}
+
+	public function register_rest_routes(): void {
+		// Follow / unfollow a user.
+		register_rest_route( BC_REST_NS, '/users/(?P<id>\d+)/follow', [
+			[
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'rest_follow' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+			[
+				'methods'             => \WP_REST_Server::DELETABLE,
+				'callback'            => [ $this, 'rest_unfollow' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+		] );
+
+		// Followers / following lists.
+		register_rest_route( BC_REST_NS, '/users/(?P<id>\d+)/followers', [
+			[
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'rest_followers' ],
+				'permission_callback' => '__return_true',
+			],
+		] );
+		register_rest_route( BC_REST_NS, '/users/(?P<id>\d+)/following', [
+			[
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'rest_following' ],
+				'permission_callback' => '__return_true',
+			],
+		] );
+
+		// Follow status + counts between the current user and another user.
+		register_rest_route( BC_REST_NS, '/follow/status/(?P<id>\d+)', [
+			[
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'rest_status' ],
+				'permission_callback' => '__return_true',
+			],
+		] );
+	}
+
+	// -------------------------------------------------------------------------
+	// REST handlers
+	// -------------------------------------------------------------------------
+
+	public function rest_follow( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		if ( ! self::is_enabled() ) {
+			return new \WP_Error( 'bc_disabled', __( 'Following is disabled.', 'buddycommunity' ), [ 'status' => 403 ] );
+		}
+
+		$follower_id  = get_current_user_id();
+		$following_id = (int) $request->get_param( 'id' );
+
+		if ( $follower_id === $following_id ) {
+			return new \WP_Error( 'bc_invalid', __( 'You cannot follow yourself.', 'buddycommunity' ), [ 'status' => 400 ] );
+		}
+		if ( ! get_userdata( $following_id ) ) {
+			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+		}
+
+		$this->repository->follow( $follower_id, $following_id );
+
+		/**
+		 * Fires after a user follows another user.
+		 *
+		 * @since 1.1.0
+		 * @param int $follower_id  The user doing the following.
+		 * @param int $following_id The user being followed.
+		 */
+		do_action( 'bc_user_followed', $follower_id, $following_id );
+
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => [
+				'is_following'    => true,
+				'follower_count'  => $this->repository->count_followers( $following_id ),
+				'following_count' => $this->repository->count_following( $following_id ),
+			],
+		] );
+	}
+
+	public function rest_unfollow( \WP_REST_Request $request ): \WP_REST_Response {
+		$follower_id  = get_current_user_id();
+		$following_id = (int) $request->get_param( 'id' );
+
+		$this->repository->unfollow( $follower_id, $following_id );
+
+		/**
+		 * Fires after a user unfollows another user.
+		 *
+		 * @since 1.1.0
+		 */
+		do_action( 'bc_user_unfollowed', $follower_id, $following_id );
+
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => [
+				'is_following'    => false,
+				'follower_count'  => $this->repository->count_followers( $following_id ),
+				'following_count' => $this->repository->count_following( $following_id ),
+			],
+		] );
+	}
+
+	public function rest_followers( \WP_REST_Request $request ): \WP_REST_Response {
+		$user_id = (int) $request->get_param( 'id' );
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => $this->repository->get_followers( $user_id ),
+		] );
+	}
+
+	public function rest_following( \WP_REST_Request $request ): \WP_REST_Response {
+		$user_id = (int) $request->get_param( 'id' );
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => $this->repository->get_following( $user_id ),
+		] );
+	}
+
+	public function rest_status( \WP_REST_Request $request ): \WP_REST_Response {
+		$other_id = (int) $request->get_param( 'id' );
+		$me       = get_current_user_id();
+
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => [
+				'enabled'         => self::is_enabled(),
+				'is_following'    => $me ? $this->repository->is_following( $me, $other_id ) : false,
+				'follower_count'  => $this->repository->count_followers( $other_id ),
+				'following_count' => $this->repository->count_following( $other_id ),
+			],
+		] );
+	}
+
+	// -------------------------------------------------------------------------
+	// Filters
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Add real follower / following counts to the dashboard profile card stats.
+	 *
+	 * @param array<string,int> $stats   Stat map (posts, followers, following).
+	 * @param int               $user_id The user the card is for.
+	 * @return array<string,int>
+	 */
+	public function inject_dashboard_stats( array $stats, int $user_id ): array {
+		if ( $user_id <= 0 || ! self::is_enabled() ) {
+			return $stats;
+		}
+
+		$stats['followers'] = $this->repository->count_followers( $user_id );
+		$stats['following'] = $this->repository->count_following( $user_id );
+
+		return $stats;
+	}
+
+	// -------------------------------------------------------------------------
+	// Permission
+	// -------------------------------------------------------------------------
+
+	public function rest_require_login(): bool|\WP_Error {
+		if ( ! is_user_logged_in() ) {
+			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+		}
+		return true;
+	}
+}

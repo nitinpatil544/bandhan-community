@@ -1,0 +1,137 @@
+<?php
+/**
+ * MigrationRunner — discovers and runs versioned database migrations.
+ *
+ * Migrations live in includes/Database/Migrations/ and are named:
+ *   0001_create_activities_table.php
+ *   0002_create_friendships_table.php
+ *   ...
+ *
+ * Each file must return an anonymous class implementing Migration.
+ *
+ * @package BuddyCommunity\Database
+ */
+
+declare( strict_types=1 );
+
+namespace BuddyCommunity\Database;
+
+/**
+ * Class MigrationRunner
+ */
+class MigrationRunner {
+
+	private const MIGRATIONS_DIR = BC_PLUGIN_DIR . 'includes/Database/Migrations/';
+
+	/**
+	 * Run all pending migrations.
+	 */
+	public function run(): void {
+		// Ensure the contract class is loaded — migration files use it in a
+		// `use` statement, and this method may run before the autoloader is
+		// available (i.e. during plugin activation).
+		if ( ! interface_exists( MigrationContract::class ) ) {
+			require_once __DIR__ . '/MigrationContract.php';
+		}
+
+		$this->ensure_migrations_table();
+
+		$executed = $this->get_executed_migrations();
+		$pending  = $this->get_pending_migrations( $executed );
+
+		foreach ( $pending as $file ) {
+			$this->run_migration( $file );
+		}
+	}
+
+	/**
+	 * Create the bc_migrations tracking table if it does not exist.
+	 */
+	private function ensure_migrations_table(): void {
+		global $wpdb;
+
+		$table   = $wpdb->prefix . 'bc_migrations';
+		$charset = $wpdb->get_charset_collate();
+
+		$sql = "CREATE TABLE IF NOT EXISTS {$table} (
+			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			migration   VARCHAR(255)    NOT NULL,
+			executed_at DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY (id),
+			UNIQUE KEY migration (migration)
+		) {$charset};";
+
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		dbDelta( $sql );
+	}
+
+	/**
+	 * Return names of already-executed migrations.
+	 *
+	 * @return string[]
+	 */
+	private function get_executed_migrations(): array {
+		global $wpdb;
+
+		$table = $wpdb->prefix . 'bc_migrations';
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_col( "SELECT migration FROM {$table}" );
+
+		return is_array( $rows ) ? $rows : [];
+	}
+
+	/**
+	 * Discover migration files not yet executed, sorted by name.
+	 *
+	 * @param string[] $executed Already-executed migration names.
+	 * @return string[] Absolute file paths, in order.
+	 */
+	private function get_pending_migrations( array $executed ): array {
+		if ( ! is_dir( self::MIGRATIONS_DIR ) ) {
+			return [];
+		}
+
+		$files = glob( self::MIGRATIONS_DIR . '*.php' );
+
+		if ( ! $files ) {
+			return [];
+		}
+
+		sort( $files );
+
+		return array_filter(
+			$files,
+			static function ( string $file ) use ( $executed ): bool {
+				return ! in_array( basename( $file, '.php' ), $executed, true );
+			}
+		);
+	}
+
+	/**
+	 * Load and run a single migration file.
+	 *
+	 * @param string $file Absolute path to the migration file.
+	 */
+	private function run_migration( string $file ): void {
+		global $wpdb;
+
+		// phpcs:ignore WordPressVIPMinimum.Files.IncludingFile.UsingVariable
+		$migration = require $file;
+
+		if ( ! $migration instanceof MigrationContract ) {
+			return;
+		}
+
+		$migration->up();
+
+		$table = $wpdb->prefix . 'bc_migrations';
+		$name  = basename( $file, '.php' );
+
+		$wpdb->insert(
+			$table,
+			[ 'migration' => $name ],
+			[ '%s' ]
+		);
+	}
+}

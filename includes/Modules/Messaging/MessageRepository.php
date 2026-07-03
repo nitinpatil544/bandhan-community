@@ -1,0 +1,339 @@
+<?php
+/**
+ * MessageRepository — database access for conversations and messages.
+ *
+ * @package BuddyCommunity\Modules\Messaging
+ */
+
+declare( strict_types=1 );
+
+namespace BuddyCommunity\Modules\Messaging;
+
+use BuddyCommunity\Database\Repository;
+
+class MessageRepository extends Repository {
+
+	protected function get_table_name(): string {
+		return 'bc_messages';
+	}
+
+	// -------------------------------------------------------------------------
+	// Conversations
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Find an existing direct conversation between two users, or create one.
+	 */
+	public function find_or_create_conversation( int $user_a, int $user_b ): int|false {
+		global $wpdb;
+
+		$conv_table = $wpdb->prefix . 'bc_conversations';
+		$part_table = $wpdb->prefix . 'bc_conversation_participants';
+
+		// Look for an existing direct conversation with exactly these two users.
+		$existing = $wpdb->get_var( $wpdb->prepare(
+			"SELECT p1.conversation_id
+			 FROM {$part_table} p1
+			 JOIN {$part_table} p2 ON p2.conversation_id = p1.conversation_id AND p2.user_id = %d
+			 JOIN {$conv_table} c  ON c.id = p1.conversation_id AND c.type = 'direct'
+			 WHERE p1.user_id = %d
+			 LIMIT 1",
+			$user_b,
+			$user_a
+		) );
+
+		if ( $existing ) {
+			return (int) $existing;
+		}
+
+		// Create new conversation.
+		// Use NOW() (DB server clock) — same timezone as messages.created_at
+		// (CURRENT_TIMESTAMP). current_time('mysql', true) returns UTC which JS
+		// then misreads as local time, producing a timezone-offset "5h" bug.
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$wpdb->query( "INSERT INTO {$conv_table} (type, last_activity_at) VALUES ('direct', NOW())" );
+
+		$conv_id = (int) $wpdb->insert_id;
+		if ( ! $conv_id ) return false;
+
+		// Add both participants.
+		foreach ( [ $user_a, $user_b ] as $uid ) {
+			$wpdb->insert( $part_table, [
+				'conversation_id' => $conv_id,
+				'user_id'         => $uid,
+				'joined_at'       => current_time( 'mysql', true ),
+			], [ '%d', '%d', '%s' ] );
+		}
+
+		/**
+		 * Fires when a new conversation is created.
+		 *
+		 * @since 1.0.0
+		 * @param int   $conv_id      Conversation ID.
+		 * @param int[] $participants Array of participant user IDs.
+		 */
+		do_action( 'bc_conversation_created', $conv_id, [ $user_a, $user_b ] );
+
+		return $conv_id;
+	}
+
+	/** Update last_activity_at and last_message_id. */
+	public function touch_conversation( int $conversation_id, int $message_id ): void {
+		global $wpdb;
+		$table = $wpdb->prefix . 'bc_conversations';
+
+		// Use NOW() (DB server clock) to match messages.created_at timezone.
+		// See mark_conversation_read() for a detailed explanation of why
+		// current_time('mysql', true) causes a timezone-offset display bug.
+		$wpdb->query( $wpdb->prepare(
+			"UPDATE {$table} SET last_message_id = %d, last_activity_at = NOW() WHERE id = %d",
+			$message_id,
+			$conversation_id
+		) );
+	}
+
+	/**
+	 * Get all conversations for a user, newest first.
+	 *
+	 * @return array{items:object[],next_cursor:int|null}
+	 */
+	public function get_user_conversations( int $user_id, int $per_page = 20, int $cursor = 0 ): array {
+		global $wpdb;
+
+		$conv_table = $wpdb->prefix . 'bc_conversations';
+		$part_table = $wpdb->prefix . 'bc_conversation_participants';
+		$msg_table  = $wpdb->prefix . 'bc_messages';
+
+		$cursor_clause = $cursor > 0 ? $wpdb->prepare( 'AND c.id < %d', $cursor ) : '';
+		$limit         = $per_page + 1;
+
+		// Join the conversation's last message so the list can show a preview
+		// without an extra query per conversation.
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results( $wpdb->prepare(
+			"SELECT c.*,
+			        m.content   AS last_message_content,
+			        m.sender_id AS last_message_sender_id,
+			        m.type      AS last_message_type
+			 FROM {$conv_table} c
+			 JOIN {$part_table} p ON p.conversation_id = c.id AND p.user_id = %d
+			 LEFT JOIN {$msg_table} m ON m.id = c.last_message_id AND m.deleted_at IS NULL
+			 WHERE 1=1 {$cursor_clause}
+			 ORDER BY c.last_activity_at DESC
+			 LIMIT %d",
+			$user_id,
+			$limit
+		) ) ?? [];
+
+		$has_more    = count( $rows ) > $per_page;
+		$items       = array_slice( $rows, 0, $per_page );
+		$next_cursor = $has_more && $items ? (int) end( $items )->id : null;
+
+		return [ 'items' => $items, 'next_cursor' => $next_cursor ];
+	}
+
+	public function is_participant( int $conversation_id, int $user_id ): bool {
+		global $wpdb;
+		$table = $wpdb->prefix . 'bc_conversation_participants';
+
+		return (bool) $wpdb->get_var( $wpdb->prepare(
+			"SELECT 1 FROM {$table} WHERE conversation_id = %d AND user_id = %d LIMIT 1",
+			$conversation_id,
+			$user_id
+		) );
+	}
+
+	/** Return the other participant's user_id for a direct conversation. */
+	public function get_other_participant( int $conversation_id, int $current_user_id ): ?int {
+		global $wpdb;
+		$table = $wpdb->prefix . 'bc_conversation_participants';
+
+		$uid = $wpdb->get_var( $wpdb->prepare(
+			"SELECT user_id FROM {$table} WHERE conversation_id = %d AND user_id != %d LIMIT 1",
+			$conversation_id,
+			$current_user_id
+		) );
+
+		return $uid ? (int) $uid : null;
+	}
+
+	public function mark_conversation_read( int $conversation_id, int $user_id ): void {
+		global $wpdb;
+		$table = $wpdb->prefix . 'bc_conversation_participants';
+
+		// Use the database clock (NOW()) so last_read_at is written in the SAME
+		// timezone as messages.created_at, which defaults to CURRENT_TIMESTAMP.
+		// Writing UTC here (current_time mysql gmt) while created_at is in the DB
+		// server's timezone left last_read_at "behind" every message, so the
+		// unread count never cleared after reading on non-UTC database servers.
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$table} SET last_read_at = NOW() WHERE conversation_id = %d AND user_id = %d",
+				$conversation_id,
+				$user_id
+			)
+		);
+	}
+
+	/**
+	 * Number of conversations with unread messages for a user.
+	 *
+	 * A conversation only counts as unread when it has a message from SOMEONE
+	 * ELSE that is newer than the user's last_read_at. Messages the user sent
+	 * themselves must not inflate their own unread count (which previously
+	 * happened because last_activity_at is bumped on every sent message, so a
+	 * conversation stayed "unread" to its own sender forever).
+	 */
+	public function get_unread_count( int $user_id ): int {
+		global $wpdb;
+		$part_table = $wpdb->prefix . 'bc_conversation_participants';
+		$msg_table  = $wpdb->prefix . 'bc_messages';
+
+		return (int) $wpdb->get_var( $wpdb->prepare(
+			"SELECT COUNT(DISTINCT p.conversation_id)
+			 FROM {$part_table} p
+			 JOIN {$msg_table} m ON m.conversation_id = p.conversation_id
+			 WHERE p.user_id = %d
+			   AND m.sender_id != %d
+			   AND m.deleted_at IS NULL
+			   AND ( p.last_read_at IS NULL OR m.created_at > p.last_read_at )",
+			$user_id,
+			$user_id
+		) );
+	}
+
+	/** Unread count for a specific conversation. */
+	public function get_conversation_unread( int $conversation_id, int $user_id ): int {
+		global $wpdb;
+		$part_table = $wpdb->prefix . 'bc_conversation_participants';
+		$msg_table  = $wpdb->prefix . 'bc_messages';
+
+		$last_read = $wpdb->get_var( $wpdb->prepare(
+			"SELECT last_read_at FROM {$part_table} WHERE conversation_id = %d AND user_id = %d",
+			$conversation_id,
+			$user_id
+		) );
+
+		if ( ! $last_read ) {
+			return (int) $wpdb->get_var( $wpdb->prepare(
+				"SELECT COUNT(*) FROM {$msg_table} WHERE conversation_id = %d AND sender_id != %d AND deleted_at IS NULL",
+				$conversation_id,
+				$user_id
+			) );
+		}
+
+		return (int) $wpdb->get_var( $wpdb->prepare(
+			"SELECT COUNT(*) FROM {$msg_table}
+			 WHERE conversation_id = %d AND sender_id != %d AND created_at > %s AND deleted_at IS NULL",
+			$conversation_id,
+			$user_id,
+			$last_read
+		) );
+	}
+
+	// -------------------------------------------------------------------------
+	// Messages
+	// -------------------------------------------------------------------------
+
+	/** @param array{conversation_id:int,sender_id:int,content:string,type:string} $data */
+	public function create_message( array $data ): int|false {
+		return $this->insert( [
+			'conversation_id' => (int) $data['conversation_id'],
+			'sender_id'       => (int) $data['sender_id'],
+			'content'         => $data['content'],
+			'type'            => $data['type'] ?? 'text',
+			'status'          => 'sent',
+		], [ '%d', '%d', '%s', '%s', '%s' ] );
+	}
+
+	public function get_message( int $id ): ?object {
+		global $wpdb;
+		return $wpdb->get_row( $wpdb->prepare(
+			"SELECT * FROM {$this->table} WHERE id = %d AND deleted_at IS NULL LIMIT 1",
+			$id
+		) );
+	}
+
+	/** @return array{items:object[],next_cursor:int|null} */
+	public function get_conversation_messages( int $conversation_id, int $per_page = 30, int $cursor = 0 ): array {
+		global $wpdb;
+
+		$cursor_clause = $cursor > 0 ? $wpdb->prepare( 'AND id < %d', $cursor ) : '';
+		$limit         = $per_page + 1;
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results( $wpdb->prepare(
+			"SELECT * FROM {$this->table}
+			 WHERE conversation_id = %d AND deleted_at IS NULL {$cursor_clause}
+			 ORDER BY id DESC LIMIT %d",
+			$conversation_id,
+			$limit
+		) ) ?? [];
+
+		// Return in chronological order for display.
+		$rows        = array_reverse( $rows );
+		$has_more    = count( $rows ) > $per_page;
+		$items       = array_slice( $rows, 0, $per_page );
+		$next_cursor = $has_more && $items ? (int) $items[0]->id : null;
+
+		return [ 'items' => $items, 'next_cursor' => $next_cursor ];
+	}
+
+	public function soft_delete_message( int $message_id, int $user_id ): bool {
+		global $wpdb;
+
+		$msg = $this->get_message( $message_id );
+		if ( ! $msg || (int) $msg->sender_id !== $user_id ) return false;
+
+		return false !== $wpdb->update(
+			$this->table,
+			[ 'deleted_at' => current_time( 'mysql', true ) ],
+			[ 'id' => $message_id ],
+			[ '%s' ],
+			[ '%d' ]
+		);
+	}
+
+	/**
+	 * Delete a conversation for the current user only.
+	 *
+	 * Removes the user's participant row so the conversation no longer
+	 * appears in their inbox. If no participants remain after removal,
+	 * the conversation record and all its messages are also purged.
+	 *
+	 * @param int $conversation_id Conversation to delete.
+	 * @param int $user_id         User performing the deletion.
+	 * @return bool True on success, false if the user is not a participant.
+	 */
+	public function delete_conversation_for_user( int $conversation_id, int $user_id ): bool {
+		global $wpdb;
+
+		$part_table = $wpdb->prefix . 'bc_conversation_participants';
+		$conv_table = $wpdb->prefix . 'bc_conversations';
+
+		if ( ! $this->is_participant( $conversation_id, $user_id ) ) {
+			return false;
+		}
+
+		// Remove this user from the conversation.
+		$wpdb->delete(
+			$part_table,
+			[ 'conversation_id' => $conversation_id, 'user_id' => $user_id ],
+			[ '%d', '%d' ]
+		);
+
+		// If no participants remain, prune the conversation and all messages.
+		$remaining = (int) $wpdb->get_var( $wpdb->prepare(
+			"SELECT COUNT(*) FROM {$part_table} WHERE conversation_id = %d",
+			$conversation_id
+		) );
+
+		if ( 0 === $remaining ) {
+			$wpdb->delete( $this->table, [ 'conversation_id' => $conversation_id ], [ '%d' ] );
+			$wpdb->delete( $conv_table,  [ 'id' => $conversation_id ],              [ '%d' ] );
+		}
+
+		return true;
+	}
+}

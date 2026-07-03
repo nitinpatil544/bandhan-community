@@ -1,0 +1,778 @@
+<?php
+/**
+ * Auth module — styled login / register popup + optional login wall.
+ *
+ * Provides a self-contained, theme-independent authentication experience that
+ * matches the BuddyCommunity dashboard:
+ *
+ *  - A login / register popup (Alpine.js modal) injected on the community pages.
+ *  - An optional "login wall": logged-out visitors are shown the auth screen
+ *    instead of the community content (controlled by the `bc_auth_login_wall`
+ *    option / filter).
+ *  - AJAX handlers for login (wp_signon) and self-registration (wp_create_user)
+ *    that work over admin-ajax with nonce protection.
+ *
+ * @package BuddyCommunity\Modules\Auth
+ */
+
+declare( strict_types=1 );
+
+namespace BuddyCommunity\Modules\Auth;
+
+use BuddyCommunity\Core\Dashboard;
+use BuddyCommunity\Core\Loader;
+use BuddyCommunity\Core\Module;
+use BuddyCommunity\Core\Plugin;
+
+/**
+ * Class AuthModule
+ */
+final class AuthModule implements Module {
+
+	/**
+	 * Nonce action / AJAX namespace.
+	 */
+	private const NONCE = 'bc_auth';
+
+	/**
+	 * User meta key that stores the approval status.
+	 */
+	public const STATUS_META = 'bc_auth_status';
+
+	/**
+	 * Status values.
+	 */
+	public const STATUS_PENDING  = 'pending';
+	public const STATUS_APPROVED = 'approved';
+	public const STATUS_REJECTED = 'rejected';
+
+	/**
+	 * The plugin instance (kept for parity with other modules).
+	 *
+	 * @var Plugin
+	 */
+	private Plugin $plugin;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param Plugin $plugin The plugin instance.
+	 */
+	public function __construct( Plugin $plugin ) {
+		$this->plugin = $plugin;
+	}
+
+	/**
+	 * Unique module identifier.
+	 */
+	public function get_id(): string {
+		return 'auth';
+	}
+
+	/**
+	 * Register all WordPress hooks for this module.
+	 *
+	 * @param Loader $loader The hook loader.
+	 */
+	public function register( Loader $loader ): void {
+		// AJAX endpoints (logged-out visitors → the *_nopriv_* variants).
+		$loader->add_action( 'wp_ajax_nopriv_bc_login',    $this, 'ajax_login' );
+		$loader->add_action( 'wp_ajax_bc_login',           $this, 'ajax_login' );
+		$loader->add_action( 'wp_ajax_nopriv_bc_register', $this, 'ajax_register' );
+		$loader->add_action( 'wp_ajax_bc_register',        $this, 'ajax_register' );
+
+		// Front-end assets for the popup (only on community pages, logged out).
+		$loader->add_action( 'wp_enqueue_scripts', $this, 'enqueue', 20 );
+
+		// Inject the modal markup into the footer of community pages.
+		$loader->add_action( 'wp_footer', $this, 'render_modal_in_footer', 20 );
+
+		// Login wall — swap the whole page for the auth screen when logged out.
+		// Priority 100 runs *after* Dashboard's standalone template (99) so we
+		// can override it for guests.
+		$loader->add_filter( 'template_include', $this, 'maybe_login_wall', 100 );
+
+		// Register shortcodes for embedding the forms on a normal page too.
+		add_shortcode( 'bc_login', [ $this, 'render_login_shortcode' ] );
+		add_shortcode( 'bc_register', [ $this, 'render_register_shortcode' ] );
+
+		// Block login for users who are still awaiting approval (or rejected).
+		// Runs for both the popup (wp_signon) and the default wp-login.php form.
+		$loader->add_filter( 'wp_authenticate_user', $this, 'block_unapproved_login' );
+
+		// Admin actions: approve / reject a pending member.
+		$loader->add_action( 'admin_post_bc_approve_user', $this, 'handle_approve_user' );
+		$loader->add_action( 'admin_post_bc_reject_user', $this, 'handle_reject_user' );
+
+		// Globally exclude pending/rejected users from every WP_User_Query on
+		// the frontend — covers get_users(), member lists, search, suggestions,
+		// group invite candidates, @mention search, and any future query.
+		// The admin panel is exempted so the Members approval screen still works.
+		add_action( 'pre_get_users', [ $this, 'exclude_unapproved_from_user_queries' ] );
+	}
+
+	/**
+	 * No REST routes for this module (auth runs over admin-ajax).
+	 */
+	public function register_rest_routes(): void {}
+
+	// -------------------------------------------------------------------------
+	// Settings helpers
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Whether the login wall is enabled (guests are blocked from the community).
+	 */
+	public static function login_wall_enabled(): bool {
+		$enabled = (bool) get_option( 'bc_auth_login_wall', true );
+
+		/**
+		 * Filter whether the login wall blocks logged-out visitors.
+		 *
+		 * @since 1.2.0
+		 * @param bool $enabled Default from the bc_auth_login_wall option.
+		 */
+		return (bool) apply_filters( 'bc_auth_login_wall', $enabled );
+	}
+
+	/**
+	 * Whether self-registration is allowed (independent of users_can_register).
+	 */
+	public static function registration_enabled(): bool {
+		// Reuse the plugin's existing "Allow registration" setting.
+		$enabled = (bool) get_option( 'bc_allow_registration', true );
+
+		/**
+		 * Filter whether the register form / endpoint is available.
+		 *
+		 * @since 1.2.0
+		 * @param bool $enabled Default from the bc_allow_registration option.
+		 */
+		return (bool) apply_filters( 'bc_auth_allow_register', $enabled );
+	}
+
+	/**
+	 * Whether new registrations must be approved by an admin before they can
+	 * log in.
+	 */
+	public static function approval_required(): bool {
+		$required = (bool) get_option( 'bc_auth_require_approval', true );
+
+		/**
+		 * Filter whether admin approval is required for new registrations.
+		 *
+		 * @since 1.2.0
+		 * @param bool $required Default from the bc_auth_require_approval option.
+		 */
+		return (bool) apply_filters( 'bc_auth_require_approval', $required );
+	}
+
+	/**
+	 * The approval status for a user. Users with no stored status are treated
+	 * as approved (e.g. the admin and anyone who existed before this feature).
+	 *
+	 * @param int $user_id User ID.
+	 */
+	public static function user_status( int $user_id ): string {
+		$status = (string) get_user_meta( $user_id, self::STATUS_META, true );
+		return '' === $status ? self::STATUS_APPROVED : $status;
+	}
+
+	/**
+	 * Whether a user is awaiting approval.
+	 *
+	 * @param int $user_id User ID.
+	 */
+	public static function is_pending( int $user_id ): bool {
+		return self::STATUS_PENDING === self::user_status( $user_id );
+	}
+
+	/**
+	 * Whether a user's registration was rejected.
+	 *
+	 * @param int $user_id User ID.
+	 */
+	public static function is_rejected( int $user_id ): bool {
+		return self::STATUS_REJECTED === self::user_status( $user_id );
+	}
+
+	/**
+	 * Count the users currently awaiting approval.
+	 */
+	public static function pending_count(): int {
+		$ids = get_users(
+			[
+				'meta_key'   => self::STATUS_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value' => self::STATUS_PENDING, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+				'fields'     => 'ids',
+				'number'     => -1,
+			]
+		);
+		return count( $ids );
+	}
+
+	/**
+	 * Mark a user approved and (optionally) email them.
+	 *
+	 * @param int $user_id User ID.
+	 */
+	public static function approve_user( int $user_id ): void {
+		update_user_meta( $user_id, self::STATUS_META, self::STATUS_APPROVED );
+
+		/**
+		 * Fires after a pending user has been approved.
+		 *
+		 * @since 1.2.0
+		 * @param int $user_id The approved user ID.
+		 */
+		do_action( 'bc_auth_user_approved', $user_id );
+
+		$user = get_userdata( $user_id );
+		if ( ! $user instanceof \WP_User ) {
+			return;
+		}
+
+		/**
+		 * Whether to email the user when their account is approved.
+		 *
+		 * @since 1.2.0
+		 * @param bool $send    Default true.
+		 * @param int  $user_id The user ID.
+		 */
+		if ( ! apply_filters( 'bc_auth_send_approval_email', true, $user_id ) ) {
+			return;
+		}
+
+		$site    = get_bloginfo( 'name' );
+		$subject = sprintf(
+			/* translators: %s: site name */
+			__( 'Your %s account has been approved', 'buddycommunity' ),
+			$site
+		);
+		$message = sprintf(
+			/* translators: 1: display name, 2: site name, 3: login URL */
+			__( "Hi %1\$s,\n\nGood news — your account on %2\$s has been approved. You can now log in and join the community:\n%3\$s\n\nSee you there!", 'buddycommunity' ),
+			$user->display_name,
+			$site,
+			self::redirect_url()
+		);
+
+		wp_mail( $user->user_email, $subject, $message );
+	}
+
+	/**
+	 * Mark a user rejected (they remain blocked from logging in).
+	 *
+	 * @param int $user_id User ID.
+	 */
+	public static function reject_user( int $user_id ): void {
+		update_user_meta( $user_id, self::STATUS_META, self::STATUS_REJECTED );
+
+		/**
+		 * Fires after a pending user has been rejected.
+		 *
+		 * @since 1.2.0
+		 * @param int $user_id The rejected user ID.
+		 */
+		do_action( 'bc_auth_user_rejected', $user_id );
+	}
+
+	/**
+	 * Block authentication for users who are pending or rejected.
+	 *
+	 * Hooked on `wp_authenticate_user`, so it covers the popup (wp_signon) and
+	 * the default wp-login.php form.
+	 *
+	 * @param \WP_User|\WP_Error $user The authenticating user (or an error).
+	 * @return \WP_User|\WP_Error
+	 */
+	public function block_unapproved_login( $user ) {
+		if ( ! $user instanceof \WP_User ) {
+			return $user;
+		}
+
+		if ( self::is_pending( $user->ID ) ) {
+			return new \WP_Error(
+				'bc_pending_approval',
+				__( 'Your account is awaiting administrator approval. You will be able to log in once it is approved.', 'buddycommunity' )
+			);
+		}
+
+		if ( self::is_rejected( $user->ID ) ) {
+			return new \WP_Error(
+				'bc_rejected',
+				__( 'Your account registration was not approved. Please contact the site administrator.', 'buddycommunity' )
+			);
+		}
+
+		return $user;
+	}
+
+	/**
+	 * Exclude pending and rejected users from every frontend WP_User_Query.
+	 *
+	 * Hooked on `pre_get_users` (fires before the query runs). Injects a
+	 * meta_query clause so that users whose bc_auth_status is 'pending' or
+	 * 'rejected' are invisible everywhere on the frontend — member lists,
+	 * search results, "People You May Know", group invite search, @mention
+	 * autocomplete, and any other query that calls get_users() or WP_User_Query.
+	 *
+	 * Users with NO status meta (site admin, legacy accounts created before this
+	 * feature) are treated as approved and remain visible.
+	 *
+	 * Admin screens and WP-Cron are exempted so the Members approval panel and
+	 * background processes continue to work normally.
+	 *
+	 * @param \WP_User_Query $query The user query about to run.
+	 */
+	public function exclude_unapproved_from_user_queries( \WP_User_Query $query ): void {
+		// Admin screens need to see all users (e.g. the pending-members table).
+		if ( is_admin() ) {
+			return;
+		}
+
+		// WP-Cron / internal background processes should not be filtered.
+		if ( defined( 'DOING_CRON' ) && DOING_CRON ) {
+			return;
+		}
+
+		$status_clause = [
+			'relation' => 'OR',
+			// Users with no status meta (admin, legacy) → treat as approved.
+			[
+				'key'     => self::STATUS_META,
+				'compare' => 'NOT EXISTS',
+			],
+			// Users whose status is explicitly NOT pending/rejected.
+			[
+				'key'     => self::STATUS_META,
+				'value'   => [ self::STATUS_PENDING, self::STATUS_REJECTED ],
+				'compare' => 'NOT IN',
+			],
+		];
+
+		$existing = $query->get( 'meta_query' );
+		if ( ! empty( $existing ) ) {
+			$query->set( 'meta_query', [
+				'relation' => 'AND',
+				$status_clause,
+				...(array) $existing,
+			] );
+		} else {
+			$query->set( 'meta_query', $status_clause );
+		}
+	}
+
+	/**
+	 * The URL to send the user to after a successful login / registration.
+	 *
+	 * Prefers an explicit `redirect_to` in the request, then the admin option,
+	 * then the current page, then the community feed page.
+	 */
+	public static function redirect_url(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only, validated below.
+		$requested = isset( $_REQUEST['redirect_to'] ) ? esc_url_raw( wp_unslash( (string) $_REQUEST['redirect_to'] ) ) : '';
+		if ( '' !== $requested ) {
+			return wp_validate_redirect( $requested, home_url( '/' ) );
+		}
+
+		$option = (string) get_option( 'bc_auth_redirect', '' );
+		if ( '' !== $option ) {
+			return $option;
+		}
+
+		$feed = (int) get_option( 'bc_page_feed' );
+		if ( $feed ) {
+			$link = get_permalink( $feed );
+			if ( $link ) {
+				return (string) $link;
+			}
+		}
+
+		return home_url( '/' );
+	}
+
+	// -------------------------------------------------------------------------
+	// Assets
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Whether the auth UI should load on the current request.
+	 *
+	 * True on any standalone community page when the visitor is logged out.
+	 */
+	private function should_load(): bool {
+		if ( is_user_logged_in() || is_admin() ) {
+			return false;
+		}
+
+		if ( Dashboard::is_standalone_request() ) {
+			return true;
+		}
+
+		// Embedded [bc_login] / [bc_register] shortcode on a normal page.
+		$post = get_post();
+		if ( $post instanceof \WP_Post ) {
+			if ( has_shortcode( (string) $post->post_content, 'bc_login' )
+				|| has_shortcode( (string) $post->post_content, 'bc_register' ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Enqueue the auth stylesheet + script and pass config to JavaScript.
+	 */
+	public function enqueue(): void {
+		if ( ! $this->should_load() ) {
+			return;
+		}
+
+		wp_enqueue_style(
+			'buddycommunity-auth',
+			BC_PLUGIN_URL . 'public/assets/css/auth.css',
+			[ 'buddycommunity' ],
+			BC_VERSION
+		);
+
+		wp_enqueue_script(
+			'buddycommunity-auth',
+			BC_PLUGIN_URL . 'public/assets/js/bc-auth.js',
+			[],
+			BC_VERSION,
+			[ 'in_footer' => true ]
+		);
+
+		wp_localize_script(
+			'buddycommunity-auth',
+			'bcAuth',
+			[
+				'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
+				'nonce'    => wp_create_nonce( self::NONCE ),
+				'redirect' => self::redirect_url(),
+				'wall'     => self::login_wall_enabled(),
+				'canRegister' => self::registration_enabled(),
+				'i18n'     => [
+					'genericError'   => __( 'Something went wrong. Please try again.', 'buddycommunity' ),
+					'fillFields'     => __( 'Please fill in all required fields.', 'buddycommunity' ),
+					'working'        => __( 'Please wait…', 'buddycommunity' ),
+					'passwordWeak'    => __( 'Weak', 'buddycommunity' ),
+					'passwordMedium'  => __( 'Medium', 'buddycommunity' ),
+					'passwordStrong'  => __( 'Strong', 'buddycommunity' ),
+					'passwordTooWeak' => __( 'Your password is too weak. Try adding numbers, symbols, or uppercase letters.', 'buddycommunity' ),
+				],
+			]
+		);
+	}
+
+	// -------------------------------------------------------------------------
+	// Rendering
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Inject the modal markup into the footer of community pages (popup mode).
+	 *
+	 * Skipped when the login wall is active, because the wall template already
+	 * renders the auth card full-screen.
+	 */
+	public function render_modal_in_footer(): void {
+		if ( ! $this->should_load() ) {
+			return;
+		}
+		if ( self::login_wall_enabled() ) {
+			return;
+		}
+		$this->render_modal( false );
+	}
+
+	/**
+	 * Render the auth modal partial.
+	 *
+	 * @param bool $wall Whether it is rendered as a full-screen login wall.
+	 */
+	public function render_modal( bool $wall = false ): void {
+		bc_get_template(
+			'auth/auth-modal.php',
+			[
+				'bc_auth_wall'        => $wall,
+				'bc_auth_can_register'=> self::registration_enabled(),
+				'bc_auth_redirect'    => self::redirect_url(),
+			]
+		);
+	}
+
+	/**
+	 * Swap the page for the standalone login-wall document when a guest hits a
+	 * community page and the wall is enabled.
+	 *
+	 * @param string $template The template WordPress (or Dashboard) resolved.
+	 * @return string
+	 */
+	public function maybe_login_wall( string $template ): string {
+		if ( is_user_logged_in() || is_admin() ) {
+			return $template;
+		}
+		if ( ! self::login_wall_enabled() ) {
+			return $template;
+		}
+		if ( ! Dashboard::is_standalone_request() ) {
+			return $template;
+		}
+
+		$override = locate_template( 'buddycommunity/auth/auth-wall.php' );
+		if ( $override ) {
+			return $override;
+		}
+
+		$wall = BC_PLUGIN_DIR . 'public/views/auth/auth-wall.php';
+		return file_exists( $wall ) ? $wall : $template;
+	}
+
+	/**
+	 * [bc_login] — render just the login card (for embedding on a normal page).
+	 */
+	public function render_login_shortcode(): string {
+		if ( is_user_logged_in() ) {
+			return '';
+		}
+		ob_start();
+		$this->render_modal( false );
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * [bc_register] — alias of the login card opened on the register tab.
+	 */
+	public function render_register_shortcode(): string {
+		return $this->render_login_shortcode();
+	}
+
+	// -------------------------------------------------------------------------
+	// AJAX handlers
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Handle a login request (admin-ajax action: bc_login).
+	 */
+	public function ajax_login(): void {
+		check_ajax_referer( self::NONCE, 'nonce' );
+
+		if ( is_user_logged_in() ) {
+			wp_send_json_success( [ 'redirect' => self::redirect_url() ] );
+		}
+
+		$login    = isset( $_POST['log'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['log'] ) ) : '';
+		$password = isset( $_POST['pwd'] ) ? (string) wp_unslash( $_POST['pwd'] ) : '';
+		$remember = ! empty( $_POST['rememberme'] );
+
+		if ( '' === $login || '' === $password ) {
+			wp_send_json_error( [ 'message' => __( 'Please enter your username and password.', 'buddycommunity' ) ], 400 );
+		}
+
+		$user = wp_signon(
+			[
+				'user_login'    => $login,
+				'user_password' => $password,
+				'remember'      => $remember,
+			],
+			is_ssl()
+		);
+
+		if ( is_wp_error( $user ) ) {
+			$code = $user->get_error_code();
+
+			// Surface the real reason when the account is held for approval.
+			if ( in_array( $code, [ 'bc_pending_approval', 'bc_rejected' ], true ) ) {
+				wp_send_json_error( [ 'message' => $user->get_error_message() ], 403 );
+			}
+
+			wp_send_json_error(
+				[ 'message' => __( 'Invalid username or password. Please try again.', 'buddycommunity' ) ],
+				401
+			);
+		}
+
+		wp_set_current_user( $user->ID );
+
+		wp_send_json_success(
+			[
+				'message'  => __( 'Welcome back! Redirecting…', 'buddycommunity' ),
+				'redirect' => self::redirect_url(),
+			]
+		);
+	}
+
+	/**
+	 * Handle a registration request (admin-ajax action: bc_register).
+	 */
+	public function ajax_register(): void {
+		check_ajax_referer( self::NONCE, 'nonce' );
+
+		if ( ! self::registration_enabled() ) {
+			wp_send_json_error( [ 'message' => __( 'Registration is currently disabled.', 'buddycommunity' ) ], 403 );
+		}
+
+		if ( is_user_logged_in() ) {
+			wp_send_json_success( [ 'redirect' => self::redirect_url() ] );
+		}
+
+		$username = isset( $_POST['user_login'] ) ? sanitize_user( wp_unslash( (string) $_POST['user_login'] ), true ) : '';
+		$email    = isset( $_POST['user_email'] ) ? sanitize_email( wp_unslash( (string) $_POST['user_email'] ) ) : '';
+		$password = isset( $_POST['user_pass'] ) ? (string) wp_unslash( $_POST['user_pass'] ) : '';
+
+		// Basic validation.
+		if ( '' === $username || '' === $email || '' === $password ) {
+			wp_send_json_error( [ 'message' => __( 'Please fill in all fields.', 'buddycommunity' ) ], 400 );
+		}
+		if ( ! validate_username( $username ) ) {
+			wp_send_json_error( [ 'message' => __( 'That username is not valid. Use letters and numbers only.', 'buddycommunity' ) ], 400 );
+		}
+		if ( username_exists( $username ) ) {
+			wp_send_json_error( [ 'message' => __( 'That username is already taken.', 'buddycommunity' ) ], 409 );
+		}
+		if ( ! is_email( $email ) ) {
+			wp_send_json_error( [ 'message' => __( 'Please enter a valid email address.', 'buddycommunity' ) ], 400 );
+		}
+		if ( email_exists( $email ) ) {
+			wp_send_json_error( [ 'message' => __( 'An account already exists with that email.', 'buddycommunity' ) ], 409 );
+		}
+		if ( strlen( $password ) < 6 ) {
+			wp_send_json_error( [ 'message' => __( 'Password must be at least 6 characters.', 'buddycommunity' ) ], 400 );
+		}
+
+		$user_id = wp_create_user( $username, $password, $email );
+		if ( is_wp_error( $user_id ) ) {
+			wp_send_json_error(
+				[ 'message' => __( 'Could not create your account. Please try again.', 'buddycommunity' ) ],
+				500
+			);
+		}
+
+		// Default role.
+		$role = (string) apply_filters( 'bc_auth_default_role', get_option( 'default_role', 'subscriber' ) );
+		$user = new \WP_User( $user_id );
+		$user->set_role( $role );
+
+		/**
+		 * Fires after a user registers through the BuddyCommunity auth popup.
+		 *
+		 * @since 1.2.0
+		 * @param int $user_id The new user ID.
+		 */
+		do_action( 'bc_auth_user_registered', $user_id );
+
+		// Always notify the admin a new account was created.
+		wp_new_user_notification( $user_id, null, 'admin' );
+
+		// Approval workflow: hold the account until an admin approves it. The
+		// user is NOT logged in and cannot authenticate until approved.
+		if ( self::approval_required() ) {
+			update_user_meta( $user_id, self::STATUS_META, self::STATUS_PENDING );
+
+			/**
+			 * Fires when a new registration is placed in the pending queue.
+			 *
+			 * @since 1.2.0
+			 * @param int $user_id The pending user ID.
+			 */
+			do_action( 'bc_auth_user_pending', $user_id );
+
+			wp_send_json_success(
+				[
+					'pending' => true,
+					'message' => __( 'Thanks for registering! Your account is awaiting administrator approval. You will be able to log in once it is approved.', 'buddycommunity' ),
+				]
+			);
+		}
+
+		// No approval needed — mark approved and log the new user straight in.
+		update_user_meta( $user_id, self::STATUS_META, self::STATUS_APPROVED );
+		wp_set_current_user( $user_id );
+		wp_set_auth_cookie( $user_id, true, is_ssl() );
+
+		wp_send_json_success(
+			[
+				'message'  => __( 'Account created! Redirecting…', 'buddycommunity' ),
+				'redirect' => self::redirect_url(),
+			]
+		);
+	}
+
+	// -------------------------------------------------------------------------
+	// Admin approve / reject handlers (admin-post.php)
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Approve a pending member (admin-post action: bc_approve_user).
+	 */
+	public function handle_approve_user(): void {
+		$user_id = $this->verify_member_action( 'bc_approve_user' );
+		self::approve_user( $user_id );
+		$this->redirect_after_member_action( 'approved' );
+	}
+
+	/**
+	 * Reject a pending member (admin-post action: bc_reject_user).
+	 */
+	public function handle_reject_user(): void {
+		$user_id = $this->verify_member_action( 'bc_reject_user' );
+		self::reject_user( $user_id );
+		$this->redirect_after_member_action( 'rejected' );
+	}
+
+	/**
+	 * Validate capability + nonce for an approve/reject request and return the
+	 * target user ID.
+	 *
+	 * @param string $action The nonce / form action name.
+	 * @return int The target user ID.
+	 */
+	private function verify_member_action( string $action ): int {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You are not allowed to do that.', 'buddycommunity' ), 403 );
+		}
+
+		$user_id = isset( $_GET['user'] ) ? absint( wp_unslash( $_GET['user'] ) ) : 0;
+		check_admin_referer( $action . '_' . $user_id );
+
+		if ( ! $user_id || ! get_userdata( $user_id ) ) {
+			wp_die( esc_html__( 'That user could not be found.', 'buddycommunity' ), 404 );
+		}
+
+		return $user_id;
+	}
+
+	/**
+	 * Redirect back to the Members screen after an approve/reject action.
+	 *
+	 * @param string $result Result key for the admin notice.
+	 */
+	private function redirect_after_member_action( string $result ): void {
+		$back = wp_get_referer();
+		if ( ! $back ) {
+			$back = admin_url( 'admin.php?page=bc-members' );
+		}
+		wp_safe_redirect( add_query_arg( 'bc_member_action', $result, $back ) );
+		exit;
+	}
+
+	/**
+	 * Build a nonced approve / reject action URL for a user.
+	 *
+	 * @param string $action  Either 'approve' or 'reject'.
+	 * @param int    $user_id Target user ID.
+	 */
+	public static function action_url( string $action, int $user_id ): string {
+		$slug = 'reject' === $action ? 'bc_reject_user' : 'bc_approve_user';
+		$url  = add_query_arg(
+			[
+				'action' => $slug,
+				'user'   => $user_id,
+			],
+			admin_url( 'admin-post.php' )
+		);
+		return wp_nonce_url( $url, $slug . '_' . $user_id );
+	}
+}

@@ -1,0 +1,767 @@
+<?php
+/**
+ * Admin — registers the BuddyCommunity admin menus and settings pages.
+ *
+ * @package BuddyCommunity
+ */
+
+declare( strict_types=1 );
+
+namespace BuddyCommunity\Admin;
+
+use BuddyCommunity\Core\Options;
+use BuddyCommunity\Core\DemoData\DemoDataManager;
+
+class Admin {
+
+	public function __construct( private readonly Options $options ) {}
+
+	public function register(): void {
+		add_action( 'admin_menu',            [ $this, 'register_menus' ] );
+		add_action( 'admin_init',            [ $this, 'register_settings' ] );
+		// Process settings-page form posts on admin_init (before any output) so
+		// the redirect doesn't trigger "headers already sent" warnings.
+		add_action( 'admin_init',            [ $this, 'handle_settings_forms' ] );
+		add_action( 'admin_notices',         [ $this, 'show_welcome_notice' ] );
+		add_action( 'wp_ajax_bc_dismiss_welcome', [ $this, 'ajax_dismiss_welcome' ] );
+		// Keep BuddyCommunity admin screens clean: hide notices that other
+		// plugins and themes (e.g. theme "recommended plugins" prompts) inject.
+		add_action( 'admin_head', [ $this, 'hide_foreign_admin_notices' ], 1 );
+	}
+
+	// -------------------------------------------------------------------------
+	// Settings-page form handling (runs on admin_init, before any output)
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Process the BuddyCommunity settings-page form submissions. Handled here on
+	 * admin_init so the wp_redirect() runs before WordPress sends page output —
+	 * otherwise "headers already sent" warnings appear.
+	 */
+	public function handle_settings_forms(): void {
+		if ( empty( $_POST ) || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		// Module enable/disable toggles.
+		if ( isset( $_POST['bc_save_modules'] ) && check_admin_referer( 'bc_save_modules' ) ) {
+			$all_ids  = array_keys( bc_toggleable_modules() );
+			$enabled  = array_map( 'sanitize_key', (array) ( $_POST['bc_modules'] ?? [] ) );
+			$disabled = array_values( array_diff( $all_ids, $enabled ) );
+			update_option( 'bc_disabled_modules', $disabled );
+			$this->redirect_settings( 'modules', 'settings-updated' );
+		}
+
+		// Auto-create community pages — catalogue (including any Pro modules'
+		// own pages) comes from bc_community_pages(), the single source of
+		// truth shared with the "Save page assignments" handler below and
+		// the Pages tab view.
+		if ( isset( $_POST['bc_create_pages'] ) && check_admin_referer( 'bc_create_pages' ) ) {
+			foreach ( bc_community_pages() as $option => $page_data ) {
+				if ( (int) get_option( $option ) > 0 ) {
+					continue;
+				}
+				$this->create_community_page( $option, $page_data );
+			}
+			$this->redirect_settings( 'pages', 'pages-created' );
+		}
+
+		// Save page assignments. The same form also carries a per-row "Create"
+		// button (name="bc_create_single_page") for a module whose page hasn't
+		// been created yet, so that's checked first — it deliberately reuses
+		// this form's own nonce ('bc_page_assignments') rather than a second
+		// one, since a nested <form> per row isn't valid inside this table.
+		if ( isset( $_POST['bc_create_single_page'] ) && check_admin_referer( 'bc_page_assignments' ) ) {
+			$option = sanitize_key( wp_unslash( $_POST['bc_create_single_page'] ) );
+			$pages  = bc_community_pages();
+			if ( isset( $pages[ $option ] ) && ! (int) get_option( $option ) ) {
+				$this->create_community_page( $option, $pages[ $option ] );
+			}
+			$this->redirect_settings( 'pages', 'pages-created' );
+		}
+
+		if ( isset( $_POST['bc_save_page_assignments'] ) && check_admin_referer( 'bc_page_assignments' ) ) {
+			foreach ( array_keys( bc_community_pages() ) as $opt ) {
+				update_option( $opt, absint( $_POST[ $opt ] ?? 0 ) );
+			}
+			$this->redirect_settings( 'pages', 'settings-updated' );
+		}
+
+		// Demo data — install / reinstall.
+		if ( isset( $_POST['bc_install_demo_data'] ) && check_admin_referer( 'bc_install_demo_data' ) ) {
+			$force      = ! empty( $_POST['bc_demo_force'] );
+			$categories = array_map( 'sanitize_key', (array) ( $_POST['bc_demo_categories'] ?? [] ) );
+			$result     = ( new DemoDataManager() )->install( $categories, $force );
+			if ( is_wp_error( $result ) ) {
+				set_transient( 'bc_demo_data_error', $result->get_error_message(), MINUTE_IN_SECONDS );
+			}
+			$this->redirect_settings( 'demo-data', is_wp_error( $result ) ? 'demo-data-error' : 'demo-data-installed' );
+		}
+
+		// Demo data — remove.
+		if ( isset( $_POST['bc_uninstall_demo_data'] ) && check_admin_referer( 'bc_uninstall_demo_data' ) ) {
+			( new DemoDataManager() )->uninstall();
+			$this->redirect_settings( 'demo-data', 'demo-data-removed' );
+		}
+	}
+
+	private function redirect_settings( string $tab, string $flag ): void {
+		wp_safe_redirect( add_query_arg(
+			[ 'page' => 'bc-settings', 'tab' => $tab, $flag => '1' ],
+			admin_url( 'admin.php' )
+		) );
+		exit;
+	}
+
+	/**
+	 * Create one community page and store its ID in the given option.
+	 * Shared by the bulk "Create all pages automatically" action and the
+	 * per-row "Create" button, so both stay in sync with a single insert.
+	 *
+	 * @param array{title:string,shortcode:string,slug?:string} $page_data
+	 *        Optional 'slug' overrides the auto-generated-from-title slug —
+	 *        e.g. Forum uses 'forums' so the page lands on /forums/ instead
+	 *        of the title-derived /forum/.
+	 * @return int The new page ID, or 0 on failure.
+	 */
+	private function create_community_page( string $option, array $page_data ): int {
+		$page_id = wp_insert_post( [
+			'post_title'   => $page_data['title'],
+			'post_name'    => $page_data['slug'] ?? '',
+			'post_content' => $page_data['shortcode'],
+			'post_status'  => 'publish',
+			'post_type'    => 'page',
+		] );
+		if ( ! $page_id || is_wp_error( $page_id ) ) {
+			return 0;
+		}
+		update_option( $option, (int) $page_id );
+		return (int) $page_id;
+	}
+
+	// -------------------------------------------------------------------------
+	// Menu
+	// -------------------------------------------------------------------------
+
+	public function register_menus(): void {
+		add_menu_page(
+			__( 'BuddyCommunity', 'buddycommunity' ),
+			__( 'BuddyCommunity', 'buddycommunity' ),
+			'manage_options',
+			'buddycommunity',
+			[ $this, 'render_dashboard' ],
+			'dashicons-groups',
+			30
+		);
+
+		add_submenu_page(
+			'buddycommunity',
+			__( 'Dashboard', 'buddycommunity' ),
+			__( 'Dashboard', 'buddycommunity' ),
+			'manage_options',
+			'buddycommunity',
+			[ $this, 'render_dashboard' ]
+		);
+
+		add_submenu_page(
+			'buddycommunity',
+			__( 'Settings', 'buddycommunity' ),
+			__( 'Settings', 'buddycommunity' ),
+			'manage_options',
+			'bc-settings',
+			[ $this, 'render_settings' ]
+		);
+
+		add_submenu_page(
+			'buddycommunity',
+			__( 'Members', 'buddycommunity' ),
+			__( 'Members', 'buddycommunity' ),
+			'manage_options',
+			'bc-members',
+			[ $this, 'render_members' ]
+		);
+
+		// Types page — Pro only.
+		if ( bc_is_pro() ) {
+			add_submenu_page(
+				'buddycommunity',
+				__( 'Types', 'buddycommunity' ),
+				__( 'Types', 'buddycommunity' ),
+				'manage_options',
+				'bc-types',
+				[ $this, 'render_types' ]
+			);
+		}
+
+		// Pending-report count badge on the Moderation menu.
+		$pending = ( new \BuddyCommunity\Modules\Moderation\ModerationRepository() )->count_pending_reports();
+		$badge   = $pending > 0 ? sprintf( ' <span class="awaiting-mod">%d</span>', (int) $pending ) : '';
+
+		add_submenu_page(
+			'buddycommunity',
+			__( 'Moderation', 'buddycommunity' ),
+			__( 'Moderation', 'buddycommunity' ) . $badge,
+			'manage_options',
+			'bc-reports',
+			[ $this, 'render_reports' ]
+		);
+	}
+
+	// -------------------------------------------------------------------------
+	// Settings registration — one group per tab so saving one tab never clears another
+	// -------------------------------------------------------------------------
+
+	public function register_settings(): void {
+
+		// ── Feed ─────────────────────────────────────────────────────────────
+		register_setting( 'bc_settings_feed', 'bc_feed_posts_per_page', [ 'type' => 'integer', 'default' => 20 ] );
+		register_setting( 'bc_settings_feed', 'bc_max_post_length',     [ 'type' => 'integer', 'default' => 5000 ] );
+
+		add_settings_section( 'bc_section_feed', '', '__return_empty_string', 'bc-settings-feed' );
+		add_settings_field( 'bc_feed_posts_per_page', __( 'Posts per page',  'buddycommunity' ), [ $this, 'field_posts_per_page' ],  'bc-settings-feed', 'bc_section_feed' );
+		add_settings_field( 'bc_max_post_length',     __( 'Max post length', 'buddycommunity' ), [ $this, 'field_max_post_length' ], 'bc-settings-feed', 'bc_section_feed' );
+
+		// ── Users & Groups ────────────────────────────────────────────────────
+		register_setting( 'bc_settings_users_groups', 'bc_allow_registration',   [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_users_groups', 'bc_auth_login_wall',      [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_users_groups', 'bc_auth_require_approval', [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_users_groups', 'bc_profile_bio_limit',    [ 'type' => 'integer', 'default' => 200 ] );
+		register_setting( 'bc_settings_users_groups', 'bc_avatar_max_size_kb',   [ 'type' => 'integer', 'default' => 2048 ] );
+		register_setting( 'bc_settings_users_groups', 'bc_default_privacy',      [ 'type' => 'string',  'default' => 'public' ] );
+		register_setting( 'bc_settings_users_groups', 'bc_enable_follow',        [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_users_groups', 'bc_free_group_limit',     [ 'type' => 'integer', 'default' => 3 ] );
+		register_setting( 'bc_settings_users_groups', 'bc_group_max_members',    [ 'type' => 'integer', 'default' => 0 ] );
+		register_setting( 'bc_settings_users_groups', 'bc_allow_private_groups', [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_users_groups', 'bc_show_member_types',    [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_users_groups', 'bc_show_group_types',     [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+
+		add_settings_section( 'bc_section_users',  '', '__return_empty_string', 'bc-settings-users-groups' );
+		add_settings_section( 'bc_section_groups', '', '__return_empty_string', 'bc-settings-users-groups' );
+
+		add_settings_field( 'bc_allow_registration',   __( 'Allow registration',         'buddycommunity' ), [ $this, 'field_allow_registration' ],   'bc-settings-users-groups', 'bc_section_users' );
+		add_settings_field( 'bc_auth_login_wall',      __( 'Login wall',                 'buddycommunity' ), [ $this, 'field_login_wall' ],          'bc-settings-users-groups', 'bc_section_users' );
+		add_settings_field( 'bc_auth_require_approval', __( 'Approve new members',       'buddycommunity' ), [ $this, 'field_require_approval' ],     'bc-settings-users-groups', 'bc_section_users' );
+		add_settings_field( 'bc_profile_bio_limit',    __( 'Bio character limit',         'buddycommunity' ), [ $this, 'field_profile_bio_limit' ],    'bc-settings-users-groups', 'bc_section_users' );
+		add_settings_field( 'bc_avatar_max_size_kb',   __( 'Avatar max size',             'buddycommunity' ), [ $this, 'field_avatar_max_size' ],       'bc-settings-users-groups', 'bc_section_users' );
+		add_settings_field( 'bc_default_privacy',      __( 'Default profile visibility',  'buddycommunity' ), [ $this, 'field_default_privacy' ],      'bc-settings-users-groups', 'bc_section_users' );
+		add_settings_field( 'bc_enable_follow',        __( 'Follow / Following',          'buddycommunity' ), [ $this, 'field_enable_follow' ],       'bc-settings-users-groups', 'bc_section_users' );
+		add_settings_field( 'bc_show_member_types',    __( 'Show member type badges',     'buddycommunity' ), [ $this, 'field_show_member_types' ],    'bc-settings-users-groups', 'bc_section_users' );
+		add_settings_field( 'bc_free_group_limit',     __( 'Free group limit',            'buddycommunity' ), [ $this, 'field_free_group_limit' ],     'bc-settings-users-groups', 'bc_section_groups' );
+		add_settings_field( 'bc_group_max_members',    __( 'Max members per group',       'buddycommunity' ), [ $this, 'field_group_max_members' ],    'bc-settings-users-groups', 'bc_section_groups' );
+		add_settings_field( 'bc_allow_private_groups', __( 'Private & hidden groups',     'buddycommunity' ), [ $this, 'field_allow_private_groups' ], 'bc-settings-users-groups', 'bc_section_groups' );
+		add_settings_field( 'bc_show_group_types',     __( 'Show group type badges',      'buddycommunity' ), [ $this, 'field_show_group_types' ],     'bc-settings-users-groups', 'bc_section_groups' );
+
+		// ── Search ───────────────────────────────────────────────────────────
+		register_setting( 'bc_settings_search', 'bc_search_enable_members', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_search', 'bc_search_enable_groups',  [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_search', 'bc_search_enable_forum',   [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_search', 'bc_search_enable_feed',    [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_search', 'bc_search_results_per_type', [ 'type' => 'integer', 'default' => 10 ] );
+
+		add_settings_section( 'bc_section_search', '', '__return_empty_string', 'bc-settings-search' );
+		add_settings_field( 'bc_search_enable_members',    __( 'Members',           'buddycommunity' ), [ $this, 'field_search_enable_members' ],    'bc-settings-search', 'bc_section_search' );
+		add_settings_field( 'bc_search_enable_groups',     __( 'Groups',            'buddycommunity' ), [ $this, 'field_search_enable_groups' ],      'bc-settings-search', 'bc_section_search' );
+		add_settings_field( 'bc_search_enable_forum',      __( 'Forum topics',      'buddycommunity' ), [ $this, 'field_search_enable_forum' ],       'bc-settings-search', 'bc_section_search' );
+		add_settings_field( 'bc_search_enable_feed',       __( 'Feed posts',        'buddycommunity' ), [ $this, 'field_search_enable_feed' ],        'bc-settings-search', 'bc_section_search' );
+		add_settings_field( 'bc_search_results_per_type',  __( 'Results per section', 'buddycommunity' ), [ $this, 'field_search_results_per_type' ], 'bc-settings-search', 'bc_section_search' );
+		add_settings_field( 'bc_search_events_pro',        __( 'Events',            'buddycommunity' ), [ $this, 'field_search_events_pro' ],         'bc-settings-search', 'bc_section_search' );
+
+		// ── Moderation ────────────────────────────────────────────────────────
+		register_setting( 'bc_settings_moderation', 'bc_profanity_filter_enabled', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+
+		add_settings_section( 'bc_section_moderation', '', '__return_empty_string', 'bc-settings-moderation' );
+		add_settings_field( 'bc_profanity_filter_enabled', __( 'Profanity filter', 'buddycommunity' ), [ $this, 'field_profanity_filter' ], 'bc-settings-moderation', 'bc_section_moderation' );
+
+		// Notifications
+		register_setting( 'bc_settings_notifications', 'bc_email_notifications',  [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_notifications', 'bc_notification_sound',   [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_notifications', 'bc_sound_member_control', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+
+		add_settings_section( 'bc_section_notifications', '', '__return_empty_string', 'bc-settings-notifications' );
+		add_settings_field( 'bc_email_notifications',  __( 'Email notifications', 'buddycommunity' ), [ $this, 'field_email_notifications' ],  'bc-settings-notifications', 'bc_section_notifications' );
+		add_settings_field( 'bc_notification_sound',   __( 'Notification sound',  'buddycommunity' ), [ $this, 'field_notification_sound' ],    'bc-settings-notifications', 'bc_section_notifications' );
+		add_settings_field( 'bc_sound_member_control', __( 'Member sound control','buddycommunity' ), [ $this, 'field_sound_member_control' ],  'bc-settings-notifications', 'bc_section_notifications' );
+
+		// ── Appearance ────────────────────────────────────────────────────────
+		register_setting( 'bc_settings_appearance', 'bc_brand_color', [ 'type' => 'string', 'default' => '#4F46E5', 'sanitize_callback' => [ $this, 'sanitize_hex' ] ] );
+		register_setting( 'bc_settings_appearance', 'bc_theme_mode',  [ 'type' => 'string', 'default' => 'device', 'sanitize_callback' => [ $this, 'sanitize_theme_mode' ] ] );
+		register_setting( 'bc_settings_appearance', 'bc_enable_gamification', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_appearance', 'bc_dashboard_banner_enabled', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_appearance', 'bc_dashboard_banner_text',    [ 'type' => 'string',  'default' => '',   'sanitize_callback' => 'sanitize_text_field' ] );
+
+		add_settings_section( 'bc_section_appearance', '', '__return_empty_string', 'bc-settings-appearance' );
+		add_settings_field( 'bc_brand_color', __( 'Brand color', 'buddycommunity' ), [ $this, 'field_brand_color' ], 'bc-settings-appearance', 'bc_section_appearance' );
+		add_settings_field( 'bc_theme_mode',  __( 'Color mode',  'buddycommunity' ), [ $this, 'field_theme_mode' ],  'bc-settings-appearance', 'bc_section_appearance' );
+		add_settings_field( 'bc_enable_gamification', __( 'Gamification', 'buddycommunity' ), [ $this, 'field_enable_gamification' ], 'bc-settings-appearance', 'bc_section_appearance' );
+		add_settings_field( 'bc_dashboard_banner_enabled', __( 'Welcome banner', 'buddycommunity' ), [ $this, 'field_dashboard_banner_enabled' ], 'bc-settings-appearance', 'bc_section_appearance' );
+		add_settings_field( 'bc_dashboard_banner_text',    __( 'Banner text',    'buddycommunity' ), [ $this, 'field_dashboard_banner_text' ],    'bc-settings-appearance', 'bc_section_appearance' );
+
+		// ── Advanced ──────────────────────────────────────────────────────────
+		register_setting( 'bc_settings_advanced', 'bc_remove_data_on_uninstall', [ 'type' => 'boolean', 'default' => false, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+
+		add_settings_section( 'bc_section_advanced', '', '__return_empty_string', 'bc-settings-advanced' );
+		add_settings_field( 'bc_remove_data_on_uninstall', __( 'Remove data on uninstall', 'buddycommunity' ), [ $this, 'field_remove_data' ], 'bc-settings-advanced', 'bc_section_advanced' );
+	}
+
+	// -------------------------------------------------------------------------
+	// Sanitize helpers
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Sanitize a boolean option coming from a checkbox (absent = false).
+	 */
+	public function sanitize_bool( mixed $value ): bool {
+		return (bool) $value;
+	}
+
+	/**
+	 * Sanitize a hex colour, falling back to the brand default.
+	 */
+	public function sanitize_hex( mixed $value ): string {
+		$color = sanitize_hex_color( is_string( $value ) ? $value : '' );
+		return $color ?: '#4F46E5';
+	}
+
+	/**
+	 * Sanitize the colour-mode option (light | dark | device).
+	 */
+	public function sanitize_theme_mode( mixed $value ): string {
+		$value = is_string( $value ) ? $value : '';
+		return in_array( $value, [ 'light', 'dark', 'device' ], true ) ? $value : 'device';
+	}
+
+	// -------------------------------------------------------------------------
+	// Settings field renderers — Appearance
+	// -------------------------------------------------------------------------
+
+	public function field_brand_color(): void {
+		$value = strtoupper( $this->options->get_string( 'brand_color', '#4F46E5' ) );
+		?>
+		<div style="display:flex;align-items:center;gap:8px">
+			<input type="color"
+			       id="bc_brand_color_swatch"
+			       value="<?php echo esc_attr( $value ); ?>"
+			       style="width:48px;height:34px;padding:2px;border:1px solid #ccc;border-radius:6px;cursor:pointer;flex-shrink:0"
+			       oninput="var t=document.getElementById('bc_brand_color_text');t.value=this.value.toUpperCase();">
+			<input type="text"
+			       id="bc_brand_color_text"
+			       name="bc_brand_color"
+			       value="<?php echo esc_attr( $value ); ?>"
+			       maxlength="7"
+			       class="regular-text"
+			       style="max-width:110px;font-family:monospace;text-transform:uppercase;letter-spacing:.04em"
+			       placeholder="#4F46E5"
+			       oninput="var v=this.value.trim();if(/^#[0-9A-Fa-f]{6}$/.test(v)){document.getElementById('bc_brand_color_swatch').value=v;this.style.borderColor='';}else{this.style.borderColor=v.length>1?'#d63638':'';}">
+		</div>
+		<p class="description" style="margin-top:6px"><?php esc_html_e( 'Primary accent colour used across the community (buttons, links, highlights). Light and dark shades are derived automatically.', 'buddycommunity' ); ?></p>
+		<?php
+	}
+
+	public function field_theme_mode(): void {
+		$value = $this->options->get_string( 'theme_mode', 'device' );
+		?>
+		<select name="bc_theme_mode">
+			<option value="device" <?php selected( $value, 'device' ); ?>><?php esc_html_e( 'Device — follow the visitor’s browser/OS setting', 'buddycommunity' ); ?></option>
+			<option value="light"  <?php selected( $value, 'light' ); ?>><?php esc_html_e( 'Light', 'buddycommunity' ); ?></option>
+			<option value="dark"   <?php selected( $value, 'dark' ); ?>><?php esc_html_e( 'Dark', 'buddycommunity' ); ?></option>
+		</select>
+		<p class="description"><?php esc_html_e( 'Default colour mode. Visitors can still switch using the floating toggle; their choice is remembered.', 'buddycommunity' ); ?></p>
+		<?php
+	}
+
+	/**
+	 * Render the "Gamification" show/hide toggle.
+	 */
+	public function field_enable_gamification(): void {
+		$value = $this->options->get_bool( 'enable_gamification', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_enable_gamification" value="0">';
+		echo '<input type="checkbox" name="bc_enable_gamification" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Show gamification on the site (points, levels, badges, and the leaderboard). When off, the [bc_leaderboard], [bc_my_points], and [bc_my_badges] outputs and the profile badges are hidden.', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	/**
+	 * Render the "Welcome banner" show/hide toggle.
+	 */
+	public function field_dashboard_banner_enabled(): void {
+		$value = $this->options->get_bool( 'dashboard_banner_enabled', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_dashboard_banner_enabled" value="0">';
+		echo '<input type="checkbox" name="bc_dashboard_banner_enabled" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Show the welcome banner at the top of the community sidebar', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	/**
+	 * Render the dashboard welcome banner text field.
+	 */
+	public function field_dashboard_banner_text(): void {
+		$value   = $this->options->get_string( 'dashboard_banner_text', '' );
+		$default = sprintf(
+			/* translators: %s: site name */
+			__( 'Welcome to the %s community', 'buddycommunity' ),
+			get_bloginfo( 'name' )
+		);
+		echo '<input type="text" name="bc_dashboard_banner_text" value="' . esc_attr( $value ) . '" class="regular-text" placeholder="' . esc_attr( $default ) . '">';
+		echo '<p class="description">' . sprintf(
+			/* translators: %s: the default banner text */
+			esc_html__( 'Custom text for the welcome banner. Leave empty to use the default: “%s”.', 'buddycommunity' ),
+			esc_html( $default )
+		) . '</p>';
+	}
+
+	// -------------------------------------------------------------------------
+	// Settings field renderers — Feed
+	// -------------------------------------------------------------------------
+
+	public function field_posts_per_page(): void {
+		$value = $this->options->get_int( 'feed_posts_per_page', 20 );
+		echo '<input type="number" name="bc_feed_posts_per_page" value="' . esc_attr( $value ) . '" min="5" max="100" class="small-text"> ';
+		echo '<p class="description">' . esc_html__( 'Number of posts loaded per page in the community feed.', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_max_post_length(): void {
+		$value = $this->options->get_int( 'max_post_length', 5000 );
+		echo '<input type="number" name="bc_max_post_length" value="' . esc_attr( $value ) . '" min="100" max="50000" class="small-text"> ';
+		echo '<p class="description">' . esc_html__( 'Maximum number of characters allowed in a post.', 'buddycommunity' ) . '</p>';
+	}
+
+	// -------------------------------------------------------------------------
+	// Settings field renderers — Users
+	// -------------------------------------------------------------------------
+
+	public function field_allow_registration(): void {
+		$value = $this->options->get_bool( 'allow_registration', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_allow_registration" value="0">';
+		echo '<input type="checkbox" name="bc_allow_registration" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Allow new users to register a community account', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	/**
+	 * Render the "Login wall" toggle.
+	 */
+	public function field_login_wall(): void {
+		$value = $this->options->get_bool( 'auth_login_wall', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_auth_login_wall" value="0">';
+		echo '<input type="checkbox" name="bc_auth_login_wall" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Require visitors to log in before viewing the community (shows the login/register popup instead)', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	/**
+	 * Render the "Approve new members" toggle.
+	 */
+	public function field_require_approval(): void {
+		$value = $this->options->get_bool( 'auth_require_approval', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_auth_require_approval" value="0">';
+		echo '<input type="checkbox" name="bc_auth_require_approval" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Hold new registrations for admin approval before they can log in. Review them under Members → Pending approval.', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	public function field_profile_bio_limit(): void {
+		$value = $this->options->get_int( 'profile_bio_limit', 200 );
+		echo '<input type="number" name="bc_profile_bio_limit" value="' . esc_attr( $value ) . '" min="50" max="2000" class="small-text"> ';
+		echo '<p class="description">' . esc_html__( 'Maximum characters allowed in a user bio.', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_avatar_max_size(): void {
+		$value = $this->options->get_int( 'avatar_max_size_kb', 2048 );
+		echo '<input type="number" name="bc_avatar_max_size_kb" value="' . esc_attr( $value ) . '" min="128" max="10240" class="small-text"> KB';
+		echo '<p class="description">' . esc_html__( 'Maximum file size for uploaded avatars.', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_default_privacy(): void {
+		$value = $this->options->get_string( 'default_privacy', 'public' );
+		?>
+		<select name="bc_default_privacy">
+			<option value="public"  <?php selected( $value, 'public' ); ?>><?php esc_html_e( 'Public — visible to everyone', 'buddycommunity' ); ?></option>
+			<option value="friends" <?php selected( $value, 'friends' ); ?>><?php esc_html_e( 'Friends only', 'buddycommunity' ); ?></option>
+		</select>
+		<p class="description"><?php esc_html_e( 'Default visibility for new user profiles.', 'buddycommunity' ); ?></p>
+		<?php
+	}
+
+	public function field_enable_follow(): void {
+		$value = $this->options->get_bool( 'enable_follow', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_enable_follow" value="0">';
+		echo '<input type="checkbox" name="bc_enable_follow" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Enable Facebook-style follow / following (a one-way connection, separate from Friends). Shows a Follow button on member profiles and follower/following counts.', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	// -------------------------------------------------------------------------
+	// Settings field renderers — Groups
+	// -------------------------------------------------------------------------
+
+	public function field_free_group_limit(): void {
+		$value = $this->options->get_int( 'free_group_limit', 3 );
+		echo '<input type="number" name="bc_free_group_limit" value="' . esc_attr( $value ) . '" min="0" max="100" class="small-text"> ';
+		echo '<p class="description">' . esc_html__( 'Maximum groups a free-tier user can create (0 = no limit).', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_group_max_members(): void {
+		$value = $this->options->get_int( 'group_max_members', 0 );
+		echo '<input type="number" name="bc_group_max_members" value="' . esc_attr( $value ) . '" min="0" max="100000" class="small-text"> ';
+		echo '<p class="description">' . esc_html__( 'Maximum members allowed per group (0 = unlimited).', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_allow_private_groups(): void {
+		$value = $this->options->get_bool( 'allow_private_groups', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_allow_private_groups" value="0">';
+		echo '<input type="checkbox" name="bc_allow_private_groups" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Allow group creators to set groups as private or hidden', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	public function field_show_member_types(): void {
+		$value = (bool) get_option( 'bc_show_member_types', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_show_member_types" value="0">';
+		echo '<input type="checkbox" name="bc_show_member_types" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Display member type badges on member cards and single profile pages (Pro)', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	public function field_show_group_types(): void {
+		$value = (bool) get_option( 'bc_show_group_types', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_show_group_types" value="0">';
+		echo '<input type="checkbox" name="bc_show_group_types" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Display group type badges on group cards and single group pages (Pro)', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	// -------------------------------------------------------------------------
+	// Settings field renderers — Moderation
+	// -------------------------------------------------------------------------
+
+	public function field_email_notifications(): void {
+		$value = $this->options->get_bool( 'email_notifications', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_email_notifications" value="0">';
+		echo '<input type="checkbox" name="bc_email_notifications" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Send email notifications to users when they have activity (likes, comments, friend requests)', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	// -------------------------------------------------------------------------
+	// Settings field renderers — Search
+	// -------------------------------------------------------------------------
+
+	public function field_search_enable_members(): void {
+		$value = $this->options->get_bool( 'search_enable_members', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_search_enable_members" value="0">';
+		echo '<input type="checkbox" name="bc_search_enable_members" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Include members in global search results', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	public function field_search_enable_groups(): void {
+		$value = $this->options->get_bool( 'search_enable_groups', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_search_enable_groups" value="0">';
+		echo '<input type="checkbox" name="bc_search_enable_groups" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Include groups in global search results', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	public function field_search_enable_forum(): void {
+		$value = $this->options->get_bool( 'search_enable_forum', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_search_enable_forum" value="0">';
+		echo '<input type="checkbox" name="bc_search_enable_forum" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Include public forum topics in global search results', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	public function field_search_enable_feed(): void {
+		$value = $this->options->get_bool( 'search_enable_feed', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_search_enable_feed" value="0">';
+		echo '<input type="checkbox" name="bc_search_enable_feed" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Include activity feed posts in global search results', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	public function field_search_results_per_type(): void {
+		$value = $this->options->get_int( 'search_results_per_type', 10 );
+		echo '<input type="number" name="bc_search_results_per_type" value="' . esc_attr( $value ) . '" min="3" max="50" class="small-text"> ';
+		echo '<p class="description">' . esc_html__( 'Maximum number of results shown per section (Members, Groups, Forum, Feed, Events).', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_search_events_pro(): void {
+		echo '<p class="description" style="margin:6px 0 0">';
+		if ( function_exists( 'bc_is_pro' ) && bc_is_pro() ) {
+			echo esc_html__( 'BuddyCommunity Pro is active — public events are included in global search automatically.', 'buddycommunity' );
+		} else {
+			echo esc_html__( 'Upgrade to BuddyCommunity Pro to include public events in global search results.', 'buddycommunity' );
+		}
+		echo '</p>';
+	}
+
+	public function field_profanity_filter(): void {
+		$value = $this->options->get_bool( 'profanity_filter_enabled', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_profanity_filter_enabled" value="0">';
+		echo '<input type="checkbox" name="bc_profanity_filter_enabled" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Automatically filter profanity in posts and comments', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	public function field_notification_sound(): void {
+		$value = $this->options->get_bool( 'notification_sound', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_notification_sound" value="0">';
+		echo '<input type="checkbox" name="bc_notification_sound" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Play a sound when a member receives a new notification or message', 'buddycommunity' );
+		echo '</label></fieldset>';
+	}
+
+	public function field_sound_member_control(): void {
+		$value = $this->options->get_bool( 'sound_member_control', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_sound_member_control" value="0">';
+		echo '<input type="checkbox" name="bc_sound_member_control" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Let members turn the sound on or off in their own settings', 'buddycommunity' );
+		echo '</label>';
+		echo '<p class="description">' . esc_html__( 'When off, the sound setting is hidden from members and the site-wide choice above always applies.', 'buddycommunity' ) . '</p>';
+		echo '</fieldset>';
+	}
+
+	// -------------------------------------------------------------------------
+	// Settings field renderers — Advanced
+	// -------------------------------------------------------------------------
+
+	public function field_remove_data(): void {
+		$value = $this->options->get_bool( 'remove_data_on_uninstall', false );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_remove_data_on_uninstall" value="0">';
+		echo '<input type="checkbox" name="bc_remove_data_on_uninstall" value="1" ' . checked( $value, true, false ) . '> ';
+		echo '<strong>' . esc_html__( 'Delete ALL BuddyCommunity data when the plugin is uninstalled.', 'buddycommunity' ) . '</strong>';
+		echo '</label></fieldset>';
+		echo '<p class="description" style="color:#d63638">' . esc_html__( 'Warning: This action cannot be undone. All community posts, groups, messages, and member data will be permanently deleted.', 'buddycommunity' ) . '</p>';
+	}
+
+	// -------------------------------------------------------------------------
+	// Page renderers
+	// -------------------------------------------------------------------------
+
+	public function render_dashboard(): void {
+		require_once BC_PLUGIN_DIR . 'admin/views/dashboard.php';
+	}
+
+	public function render_settings(): void {
+		require_once BC_PLUGIN_DIR . 'admin/views/settings.php';
+	}
+
+	public function render_members(): void {
+		require_once BC_PLUGIN_DIR . 'admin/views/members.php';
+	}
+
+	public function render_reports(): void {
+		require_once BC_PLUGIN_DIR . 'admin/views/reports.php';
+	}
+
+	public function render_types(): void {
+		require_once BC_PLUGIN_DIR . 'admin/views/types.php';
+	}
+
+	// -------------------------------------------------------------------------
+	// Notices
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Remove admin notices queued by other plugins and themes on BuddyCommunity
+	 * screens, so the plugin's own pages stay free of unrelated clutter (such as
+	 * theme "recommended plugins" prompts). BuddyCommunity's own notices are kept.
+	 *
+	 * Runs on `admin_head` (before notices are printed in the page body) so the
+	 * foreign callbacks are unhooked in time.
+	 */
+	public function hide_foreign_admin_notices(): void {
+		if ( ! $this->is_bc_admin_screen() ) {
+			return;
+		}
+
+		/**
+		 * Allow disabling the notice cleanup on BuddyCommunity admin screens.
+		 *
+		 * @since 1.1.0
+		 * @param bool $hide Whether to strip foreign admin notices. Default true.
+		 */
+		if ( ! apply_filters( 'bc_hide_foreign_admin_notices', true ) ) {
+			return;
+		}
+
+		remove_all_actions( 'admin_notices' );
+		remove_all_actions( 'all_admin_notices' );
+		remove_all_actions( 'user_admin_notices' );
+		remove_all_actions( 'network_admin_notices' );
+
+		// Re-attach BuddyCommunity's own welcome notice after the purge.
+		add_action( 'admin_notices', [ $this, 'show_welcome_notice' ] );
+	}
+
+	/**
+	 * Whether the current admin screen belongs to BuddyCommunity (the top-level
+	 * page or any of its submenus).
+	 */
+	private function is_bc_admin_screen(): bool {
+		if ( ! function_exists( 'get_current_screen' ) ) {
+			return false;
+		}
+
+		$screen = get_current_screen();
+		if ( ! $screen instanceof \WP_Screen ) {
+			return false;
+		}
+
+		// Top-level: "toplevel_page_buddycommunity"; submenus:
+		// "buddycommunity_page_bc-settings", "…_bc-members", "…_bc-reports".
+		return false !== strpos( $screen->id, 'buddycommunity' )
+			|| false !== strpos( $screen->id, '_page_bc-' );
+	}
+
+	public function show_welcome_notice(): void {
+		if ( ! get_transient( 'bc_show_welcome_notice' ) ) return;
+		if ( ! current_user_can( 'manage_options' ) ) return;
+
+		$dashboard_url = admin_url( 'admin.php?page=buddycommunity' );
+		?>
+		<div class="notice notice-success is-dismissible" id="bc-welcome-notice">
+			<p>
+				<strong><?php esc_html_e( 'BuddyCommunity is now active!', 'buddycommunity' ); ?></strong>
+				<?php printf(
+					/* translators: Dashboard link */
+					esc_html__( 'Visit the %s to get started.', 'buddycommunity' ),
+					'<a href="' . esc_url( $dashboard_url ) . '">' . esc_html__( 'dashboard', 'buddycommunity' ) . '</a>'
+				); ?>
+			</p>
+		</div>
+		<script>
+		document.getElementById('bc-welcome-notice')?.querySelector('.notice-dismiss')?.addEventListener('click', function() {
+			fetch('<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+				body: 'action=bc_dismiss_welcome&nonce=<?php echo esc_js( wp_create_nonce( 'bc_dismiss_welcome' ) ); ?>'
+			});
+		});
+		</script>
+		<?php
+	}
+
+	public function ajax_dismiss_welcome(): void {
+		check_ajax_referer( 'bc_dismiss_welcome', 'nonce' );
+		delete_transient( 'bc_show_welcome_notice' );
+		wp_send_json_success();
+	}
+}

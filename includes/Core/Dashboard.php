@@ -1,0 +1,693 @@
+<?php
+/**
+ * Dashboard — a standalone, theme-independent front-end "app shell".
+ *
+ * Renders the whole community inside one self-contained dashboard layout (its
+ * own top bar + sidebar menu) that looks the same on any WordPress theme.
+ *
+ * Implemented as the [bc_dashboard] shortcode so it works reliably regardless
+ * of the site's permalink settings — no custom rewrite rules, no 404 risk.
+ * Sections are switched with a ?section= query argument on the same page:
+ *
+ *   /community/                 → Feed (default)
+ *   /community/?section=groups  → Groups
+ *   /community/?section=messages→ Messages
+ *
+ * On top of that, any section can have its own dedicated WordPress page
+ * (Settings → Pages, e.g. bc_page_members holding [bc_members]) — a page that
+ * already renders through this exact same dashboard shell, just addressed by
+ * its own permalink instead of a query arg. `Dashboard::url()` prefers that
+ * dedicated page's clean URL whenever one is assigned and published:
+ *
+ *   /members/                   → Members (dedicated page, if assigned)
+ *   /community/?section=members → Members (fallback, no dedicated page)
+ *
+ * This is still not a new rewrite-rule system — a "dedicated page" is just an
+ * ordinary WordPress page the admin already creates/assigns via
+ * Settings → Pages, so there is no additional 404 risk. Legacy ?section=
+ * links to a section that now has a dedicated page are 301-redirected to the
+ * clean URL (see `maybe_redirect_legacy_section_url()`), preserving any other
+ * query args (bc_post, bc_topic, q, event, …), so bookmarks/search engines
+ * converge on one canonical URL without breaking existing links.
+ *
+ * The dashboard body is visually isolated from the theme via scoped CSS
+ * (public/assets/css/dashboard.css), and colours come from the shared design
+ * tokens so light/dark mode work automatically.
+ *
+ * @package BuddyCommunity\Core
+ */
+
+declare( strict_types=1 );
+
+namespace BuddyCommunity\Core;
+
+/**
+ * Class Dashboard
+ */
+class Dashboard {
+
+	/**
+	 * The shortcode tag that renders the dashboard.
+	 */
+	public const SHORTCODE = 'bc_dashboard';
+
+	/**
+	 * Option used to run one-time setup (clear stale rewrites + wire the page).
+	 */
+	private const SETUP_OPTION = 'bc_dashboard_setup_version';
+
+	/**
+	 * Bump this when the setup routine below should run again.
+	 */
+	private const SETUP_VERSION = '2';
+
+	/**
+	 * Register WordPress hooks.
+	 *
+	 * @param Loader $loader The hook loader.
+	 */
+	public function register( Loader $loader ): void {
+		add_shortcode( self::SHORTCODE, [ $this, 'render_shortcode' ] );
+		$loader->add_action( 'init', $this, 'maybe_setup', 11 );
+
+		// Standalone, theme-independent rendering of the dashboard page.
+		$loader->add_filter( 'template_include', $this, 'maybe_standalone_template', 99 );
+		$loader->add_action( 'wp_enqueue_scripts', $this, 'dequeue_theme_styles', 9999 );
+		$loader->add_filter( 'body_class', $this, 'filter_body_class' );
+
+		// Canonicalise legacy ?section= deep links to a dedicated page's clean
+		// URL, when one exists (see class docblock).
+		$loader->add_action( 'template_redirect', $this, 'maybe_redirect_legacy_section_url' );
+	}
+
+	/**
+	 * Whether the current request is a BuddyCommunity front-end page that should
+	 * be rendered standalone (its own HTML document, no theme header/footer).
+	 *
+	 * Covers every plugin page — the dashboard, any page containing a section
+	 * shortcode ([bc_feed], [bc_members], [bc_groups], …), and the member /
+	 * single-group rewrite URLs. No custom rewrite rules, so it works with any
+	 * permalink setting.
+	 */
+	public static function is_standalone_request(): bool {
+		if ( is_admin() ) {
+			return false;
+		}
+
+		$is_app = false;
+
+		// Member profile or single group rewrite URLs.
+		if ( get_query_var( 'bc_member' ) || get_query_var( 'bc_group' ) ) {
+			$is_app = true;
+		} elseif ( is_singular() ) {
+			$post = get_post();
+			if ( $post instanceof \WP_Post && self::post_has_app_shortcode( $post ) ) {
+				$is_app = true;
+			}
+		}
+
+		if ( ! $is_app ) {
+			return false;
+		}
+
+		/**
+		 * Toggle the standalone (theme-independent) renderer for plugin pages.
+		 *
+		 * Return false to render inside the active theme instead.
+		 *
+		 * @since 1.1.0
+		 * @param bool          $standalone Default true.
+		 * @param \WP_Post|null $post       The queried page (null on rewrite URLs).
+		 */
+		return (bool) apply_filters( 'bc_dashboard_standalone', true, get_post() );
+	}
+
+	/**
+	 * Whether a page's content contains the dashboard or any section shortcode.
+	 *
+	 * @param \WP_Post $post The page.
+	 */
+	private static function post_has_app_shortcode( \WP_Post $post ): bool {
+		$content = (string) $post->post_content;
+		if ( has_shortcode( $content, self::SHORTCODE ) ) {
+			return true;
+		}
+		foreach ( self::sections() as $section ) {
+			if ( ! empty( $section['shortcode'] ) && has_shortcode( $content, (string) $section['shortcode'] ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Resolve which section to show: an explicit ?section wins; otherwise the
+	 * section is inferred from the shortcode on the current page; default feed.
+	 */
+	public static function resolve_section(): string {
+		$sections = self::sections();
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation.
+		$raw = isset( $_GET['section'] ) ? sanitize_key( wp_unslash( (string) $_GET['section'] ) ) : '';
+		if ( array_key_exists( $raw, $sections ) ) {
+			return $raw;
+		}
+
+		if ( is_singular() ) {
+			$post = get_post();
+			if ( $post instanceof \WP_Post ) {
+				$content = (string) $post->post_content;
+				if ( has_shortcode( $content, self::SHORTCODE ) ) {
+					return 'feed';
+				}
+				foreach ( $sections as $key => $section ) {
+					if ( ! empty( $section['shortcode'] ) && has_shortcode( $content, (string) $section['shortcode'] ) ) {
+						return $key;
+					}
+				}
+			}
+		}
+
+		return 'feed';
+	}
+
+	/**
+	 * The base URL the app should anchor its navigation links to: the current
+	 * page when it is a real page, otherwise the community/feed page.
+	 */
+	public static function app_base_url(): string {
+		if ( is_singular() ) {
+			$id = get_queried_object_id();
+			if ( $id ) {
+				$link = get_permalink( $id );
+				if ( $link ) {
+					return (string) $link;
+				}
+			}
+		}
+
+		$feed = (int) get_option( 'bc_page_feed' );
+		if ( $feed ) {
+			$link = get_permalink( $feed );
+			if ( $link ) {
+				return (string) $link;
+			}
+		}
+
+		return home_url( '/' );
+	}
+
+	/**
+	 * Swap in the standalone document template for the dashboard page.
+	 *
+	 * @param string $template The template WordPress resolved.
+	 * @return string
+	 */
+	public function maybe_standalone_template( string $template ): string {
+		if ( ! self::is_standalone_request() ) {
+			return $template;
+		}
+
+		$override = locate_template( 'buddycommunity/dashboard/standalone.php' );
+		if ( $override ) {
+			return $override;
+		}
+
+		$standalone = BC_PLUGIN_DIR . 'public/views/dashboard/standalone.php';
+		return file_exists( $standalone ) ? $standalone : $template;
+	}
+
+	/**
+	 * Remove the active theme's stylesheets on the dashboard page so the theme
+	 * cannot override the dashboard's fonts, colours, or layout. Plugin and
+	 * block styles are kept.
+	 */
+	public function dequeue_theme_styles(): void {
+		if ( ! self::is_standalone_request() ) {
+			return;
+		}
+
+		$styles = wp_styles();
+		if ( ! $styles instanceof \WP_Styles ) {
+			return;
+		}
+
+		$theme_dirs = array_unique(
+			[
+				trailingslashit( get_template_directory_uri() ),
+				trailingslashit( get_stylesheet_directory_uri() ),
+			]
+		);
+
+		foreach ( $styles->registered as $handle => $dep ) {
+			$src = is_string( $dep->src ?? null ) ? $dep->src : '';
+			if ( '' === $src ) {
+				continue;
+			}
+			foreach ( $theme_dirs as $dir ) {
+				if ( false !== strpos( $src, $dir ) ) {
+					wp_dequeue_style( $handle );
+					break;
+				}
+			}
+		}
+
+		/**
+		 * Fires after theme styles are dequeued on the standalone dashboard,
+		 * so integrations can dequeue additional handles (e.g. theme fonts).
+		 *
+		 * @since 1.1.0
+		 * @param \WP_Styles $styles The styles registry.
+		 */
+		do_action( 'bc_dashboard_dequeue_styles', $styles );
+	}
+
+	/**
+	 * Add a body class on the standalone dashboard page.
+	 *
+	 * @param string[] $classes Existing body classes.
+	 * @return string[]
+	 */
+	public function filter_body_class( array $classes ): array {
+		if ( self::is_standalone_request() ) {
+			$classes[] = 'bc-standalone';
+		}
+		return $classes;
+	}
+
+	/**
+	 * 301-redirect a legacy/non-canonical `?section=X` deep link to whatever
+	 * `Dashboard::url()` says is canonical for that section — its own
+	 * dedicated page when one is assigned, otherwise the single feed-anchored
+	 * fallback URL (never the page the link happened to be clicked from) —
+	 * so bookmarks/search-engine links always converge on ONE URL per section
+	 * instead of a different `?section=` combination per source page (e.g.
+	 * `/messages/?section=forum` vs. `/groups/?section=forum`).
+	 *
+	 * Deliberately conservative: only runs on requests the app already
+	 * recognises as one of its own pages (`is_standalone_request()`), skips
+	 * the member/group profile rewrite URLs (not section switches), only for
+	 * a section key that's actually registered, and never when we're already
+	 * on the canonical URL's page — so a fresh single-shared-page install
+	 * (nothing dedicated yet, one page for everything) never redirects at
+	 * all. Every other query arg (bc_post, bc_topic, q, event, …) is carried
+	 * over to the new URL so deep links keep working.
+	 */
+	public function maybe_redirect_legacy_section_url(): void {
+		if ( is_admin() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return;
+		}
+		if ( 'GET' !== ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) ) {
+			return;
+		}
+		if ( ! self::is_standalone_request() ) {
+			return;
+		}
+		// Member/group rewrite URLs (/members/user/, /groups/slug/) aren't
+		// section switches — leave any stray ?section= on them alone.
+		if ( get_query_var( 'bc_member' ) || get_query_var( 'bc_group' ) ) {
+			return;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation; value is validated against the section allowlist below before use.
+		if ( ! isset( $_GET['section'] ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation; sanitized immediately below.
+		$section = sanitize_key( wp_unslash( (string) $_GET['section'] ) );
+		if ( ! array_key_exists( $section, self::sections() ) ) {
+			return;
+		}
+
+		// Same resolver used to build every link in the app, so the redirect
+		// target always matches what's actually rendered on the page.
+		$target = self::url( $section, self::app_base_url() );
+
+		// Already on the canonical URL's page — nothing to redirect. Covers a
+		// dedicated page's own redundant explicit ?section=, and the
+		// single-shared-page setup where the feed-anchored fallback IS the
+		// current page.
+		$target_id = url_to_postid( (string) strtok( $target, '?#' ) );
+		if ( $target_id && $target_id === get_queried_object_id() ) {
+			return;
+		}
+
+		// Carry every other query arg along so deep-link params aren't lost.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- values are re-encoded via add_query_arg (never echoed), used only to build a redirect Location.
+		$remaining = wp_unslash( $_GET );
+		unset( $remaining['section'] );
+
+		$redirect_url = $remaining ? add_query_arg( $remaining, $target ) : $target;
+
+		wp_safe_redirect( esc_url_raw( $redirect_url ), 301 );
+		exit;
+	}
+
+	// -------------------------------------------------------------------------
+	// Public helpers
+	// -------------------------------------------------------------------------
+
+	/**
+	 * The sidebar sections.
+	 *
+	 * @return array<string, array{label:string, icon:string, shortcode:string}>
+	 */
+	public static function sections(): array {
+		$sections = [
+			'feed'          => [
+				'label'     => __( 'Feed', 'buddycommunity' ),
+				'icon'      => 'home',
+				'shortcode' => 'bc_feed',
+			],
+			'members'       => [
+				'label'     => __( 'Members', 'buddycommunity' ),
+				'icon'      => 'user',
+				'shortcode' => 'bc_members',
+			],
+			'groups'        => [
+				'label'     => __( 'Groups', 'buddycommunity' ),
+				'icon'      => 'users',
+				'shortcode' => 'bc_groups',
+			],
+			'messages'      => [
+				'label'     => __( 'Messages', 'buddycommunity' ),
+				'icon'      => 'mail',
+				'shortcode' => 'bc_messages',
+			],
+			'notifications' => [
+				'label'     => __( 'Notifications', 'buddycommunity' ),
+				'icon'      => 'bell',
+				'shortcode' => 'bc_notifications',
+			],
+			'search'        => [
+				'label'     => __( 'Search', 'buddycommunity' ),
+				'icon'      => 'search',
+				'shortcode' => 'bc_search',
+			],
+		];
+
+		// Drop sections whose feature module is switched off in Settings → Modules.
+		if ( function_exists( 'bc_is_module_enabled' ) ) {
+			$section_module = [ 'groups' => 'groups', 'messages' => 'messaging' ];
+			foreach ( $section_module as $section_key => $module_id ) {
+				if ( isset( $sections[ $section_key ] ) && ! bc_is_module_enabled( $module_id ) ) {
+					unset( $sections[ $section_key ] );
+				}
+			}
+		}
+
+		/**
+		 * Filter the dashboard sidebar sections.
+		 *
+		 * @since 1.1.0
+		 * @param array $sections The default sections.
+		 */
+		$filtered = (array) apply_filters( 'bc_dashboard_sections', $sections );
+
+		// Never allow an empty menu — fall back to the defaults.
+		return $filtered ?: $sections;
+	}
+
+	/**
+	 * The section currently being viewed (validated; defaults to "feed").
+	 */
+	public static function current_section(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation, no state change.
+		$raw = isset( $_GET['section'] ) ? sanitize_key( wp_unslash( (string) $_GET['section'] ) ) : '';
+		return array_key_exists( $raw, self::sections() ) ? $raw : 'feed';
+	}
+
+	/**
+	 * Build the URL for a section.
+	 *
+	 * Prefers that section's own dedicated page (Settings → Pages) when one is
+	 * assigned and published — e.g. /members/ — so navigation converges on
+	 * clean, canonical URLs wherever the admin has set them up. Falls back to
+	 * a ?section= query arg anchored to $base when no dedicated page exists,
+	 * exactly as before — so this is fully backward compatible for every
+	 * section that doesn't have (or doesn't need) its own page.
+	 *
+	 * @param string $section Section key.
+	 * @param string $base    Permalink of the dashboard page (used as the
+	 *                        fallback anchor when there is no dedicated page).
+	 */
+	public static function url( string $section, string $base ): string {
+		if ( '' === $section ) {
+			$section = 'feed';
+		}
+
+		$dedicated = self::section_page_url( $section );
+		if ( '' !== $dedicated ) {
+			return $dedicated;
+		}
+
+		// No dedicated page for this section — anchor to the app's single
+		// "home" (the feed page) instead of whichever page happens to be
+		// current. Without this, a section with no page of its own resolves
+		// to a DIFFERENT URL depending on where it's linked from — e.g.
+		// /messages/?section=forum from the Messages page vs.
+		// /groups/?section=forum from the Groups page — since dedicated pages
+		// for other sections now exist and $base varies by page. Anchoring to
+		// one fixed home keeps every non-dedicated section at one consistent
+		// URL, exactly like before dedicated pages were introduced.
+		$anchor = self::canonical_home_url( $base );
+
+		if ( 'feed' === $section ) {
+			// Feed is the default section, so the canonical dashboard page shows
+			// it with a clean URL (no ?section). But on a dedicated section page
+			// — e.g. a standalone [bc_search] or [bc_members] page — a clean URL
+			// would make resolve_section() re-infer THAT page's own section, so
+			// the feed would never load. There the feed link must be explicit.
+			if ( self::base_is_feed_page( $anchor ) ) {
+				return remove_query_arg( 'section', $anchor );
+			}
+			return add_query_arg( 'section', 'feed', $anchor );
+		}
+		return add_query_arg( 'section', $section, $anchor );
+	}
+
+	/**
+	 * The app's single consistent "home" URL used to anchor sections that
+	 * don't have their own dedicated page, so a section without a page of its
+	 * own always resolves to the SAME URL no matter which page the link is
+	 * rendered from. Resolved in two tiers so it works even on installs where
+	 * Settings → Pages was never filled in for the feed page:
+	 *
+	 *   1. The configured, published `bc_page_feed` — the normal case.
+	 *   2. Whichever published page's content actually contains
+	 *      [bc_dashboard] — covers sites where the app's host page (however
+	 *      it's named/slugged) was never explicitly assigned to bc_page_feed.
+	 *
+	 * Only falls back to $fallback (the page currently rendering the link —
+	 * the pre-refactor behaviour) when neither tier finds anything, so this
+	 * never produces a dead link.
+	 *
+	 * @param string $fallback Anchor to use when no app host page is found.
+	 */
+	private static function canonical_home_url( string $fallback ): string {
+		static $home = null; // null = not resolved yet; '' = nothing found.
+		if ( null === $home ) {
+			$home    = '';
+			$feed_id = (int) get_option( 'bc_page_feed' );
+			if ( $feed_id ) {
+				$page = get_post( $feed_id );
+				if ( $page instanceof \WP_Post && 'publish' === $page->post_status ) {
+					$link = get_permalink( $feed_id );
+					if ( $link ) {
+						$home = (string) $link;
+					}
+				}
+			}
+
+			if ( '' === $home ) {
+				$dashboard_id = self::find_dashboard_page_id();
+				if ( $dashboard_id ) {
+					$link = get_permalink( $dashboard_id );
+					if ( $link ) {
+						$home = (string) $link;
+					}
+				}
+			}
+		}
+		return '' !== $home ? $home : $fallback;
+	}
+
+	/**
+	 * The ID of a published page whose content contains the [bc_dashboard]
+	 * shortcode — i.e. the page actually hosting the app shell, regardless of
+	 * whether it was ever assigned to the bc_page_feed option. Used only as a
+	 * fallback when that option is missing/unpublished (see
+	 * `canonical_home_url()`); a direct query rather than `WP_Query`/`s`
+	 * search because it needs an exact substring match, not a tokenised
+	 * fuzzy search.
+	 */
+	private static function find_dashboard_page_id(): int {
+		static $id = null;
+		if ( null === $id ) {
+			global $wpdb;
+			$id = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT ID FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status = 'publish' AND post_content LIKE %s ORDER BY ID ASC LIMIT 1",
+					'%' . $wpdb->esc_like( '[' . self::SHORTCODE . ']' ) . '%'
+				)
+			);
+		}
+		return $id;
+	}
+
+	/**
+	 * The canonical URL for a section's own dedicated page, when the admin has
+	 * created/assigned one via Settings → Pages (bc_community_pages()) —
+	 * matched to the section by comparing shortcodes, the single source of
+	 * truth both registries already share. Returns '' when no page is
+	 * assigned, isn't published, or the section has no matching entry at all
+	 * (e.g. most Pro sections, which is fine — they simply keep using
+	 * ?section= until/unless a module registers a dedicated page for them).
+	 *
+	 * That dedicated page renders through the exact same dashboard shell as
+	 * ?section= does (is_standalone_request() + resolve_section() already
+	 * recognise any page carrying a section's shortcode), so switching to it
+	 * changes only the URL — never the UI.
+	 *
+	 * @param string $section Section key.
+	 */
+	private static function section_page_url( string $section ): string {
+		static $cache = [];
+		if ( array_key_exists( $section, $cache ) ) {
+			return $cache[ $section ];
+		}
+
+		$shortcode = (string) ( self::sections()[ $section ]['shortcode'] ?? '' );
+		if ( '' === $shortcode || ! function_exists( 'bc_community_pages' ) ) {
+			return $cache[ $section ] = '';
+		}
+
+		$url = '';
+		foreach ( bc_community_pages() as $option => $page_data ) {
+			$page_shortcode = trim( (string) ( $page_data['shortcode'] ?? '' ), '[]' );
+			if ( $page_shortcode !== $shortcode ) {
+				continue;
+			}
+
+			$page_id = (int) get_option( $option );
+			if ( $page_id ) {
+				$page = get_post( $page_id );
+				if ( $page instanceof \WP_Post && 'publish' === $page->post_status ) {
+					$link = get_permalink( $page_id );
+					if ( $link ) {
+						$url = (string) $link;
+					}
+				}
+			}
+			break;
+		}
+
+		return $cache[ $section ] = $url;
+	}
+
+	/**
+	 * Whether a base URL points at the registered feed/dashboard page.
+	 *
+	 * Used to decide if the "Feed" link can stay clean (no ?section) or must be
+	 * explicit so the feed loads from a different host page.
+	 *
+	 * @param string $base The base URL the dashboard anchors its links to.
+	 */
+	private static function base_is_feed_page( string $base ): bool {
+		static $cache = [];
+		if ( array_key_exists( $base, $cache ) ) {
+			return $cache[ $base ];
+		}
+
+		$feed_id = (int) get_option( 'bc_page_feed' );
+		if ( ! $feed_id ) {
+			return $cache[ $base ] = false;
+		}
+
+		// Strip any query/fragment before resolving the page id.
+		$clean   = (string) strtok( $base, '?#' );
+		$base_id = (int) url_to_postid( $clean );
+
+		return $cache[ $base ] = ( $base_id === $feed_id );
+	}
+
+	// -------------------------------------------------------------------------
+	// Rendering
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Render the [bc_dashboard] shortcode.
+	 *
+	 * @param array<string,mixed>|string $atts Shortcode attributes.
+	 * @return string
+	 */
+	public function render_shortcode( $atts = [] ): string {
+		$atts = shortcode_atts(
+			[ 'section' => '' ],
+			is_array( $atts ) ? $atts : [],
+			self::SHORTCODE
+		);
+
+		$section = self::current_section();
+		if ( '' !== $atts['section'] && array_key_exists( $atts['section'], self::sections() ) ) {
+			$section = $atts['section'];
+		}
+
+		// Anchor links to the current page (falls back to the feed page).
+		$base = get_permalink();
+		if ( ! $base ) {
+			$feed_page = (int) get_option( 'bc_page_feed' );
+			$base      = $feed_page ? (string) get_permalink( $feed_page ) : home_url( '/' );
+		}
+
+		ob_start();
+		bc_get_template(
+			'dashboard/dashboard.php',
+			[
+				'bc_sections' => self::sections(),
+				'bc_current'  => $section,
+				'bc_base'     => (string) $base,
+			]
+		);
+		return (string) ob_get_clean();
+	}
+
+	// -------------------------------------------------------------------------
+	// One-time setup / migration
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Run once after upgrade: drop the old conflicting /community rewrite rules
+	 * (added by a previous version) and point the auto-created community page at
+	 * the dashboard so it works out of the box — but only if the page content
+	 * has not been customised by the site owner.
+	 */
+	public function maybe_setup(): void {
+		if ( get_option( self::SETUP_OPTION ) === self::SETUP_VERSION ) {
+			return;
+		}
+
+		// Regenerate rewrite rules so any stale custom rules are removed.
+		flush_rewrite_rules( false );
+
+		// Upgrade the plugin's own feed page to the full dashboard, only when
+		// its content is still the default single shortcode (untouched).
+		$feed_page_id = (int) get_option( 'bc_page_feed' );
+		if ( $feed_page_id ) {
+			$page = get_post( $feed_page_id );
+			if ( $page && 'trash' !== $page->post_status ) {
+				$content = trim( (string) $page->post_content );
+				if ( '[bc_feed]' === $content ) {
+					wp_update_post(
+						[
+							'ID'           => $feed_page_id,
+							'post_content' => '[bc_dashboard]',
+						]
+					);
+				}
+			}
+		}
+
+		update_option( self::SETUP_OPTION, self::SETUP_VERSION );
+	}
+}

@@ -1,0 +1,268 @@
+<?php
+/**
+ * Abstract base Repository — provides safe, reusable database helpers.
+ *
+ * All module repositories extend this class. Direct $wpdb usage lives here
+ * only — business logic classes never touch $wpdb directly.
+ *
+ * @package BuddyCommunity\Database
+ */
+
+declare( strict_types=1 );
+
+namespace BuddyCommunity\Database;
+
+/**
+ * Abstract class Repository
+ */
+abstract class Repository {
+
+	/**
+	 * Full table name including WordPress prefix.
+	 */
+	protected string $table;
+
+	public function __construct() {
+		global $wpdb;
+		$this->table = $wpdb->prefix . $this->get_table_name();
+	}
+
+	/**
+	 * Return the table name without WordPress prefix (e.g. 'bc_activities').
+	 */
+	abstract protected function get_table_name(): string;
+
+	// -------------------------------------------------------------------------
+	// Core CRUD
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Insert a row and return the new ID.
+	 *
+	 * @param array<string, mixed>        $data    Column → value map.
+	 * @param array<int, string>|string[] $formats printf-style format strings.
+	 * @return int|false New row ID, or false on failure.
+	 */
+	protected function insert( array $data, array $formats = [] ): int|false {
+		global $wpdb;
+
+		$result = $wpdb->insert( $this->table, $data, $formats ?: null );
+
+		if ( false === $result ) {
+			return false;
+		}
+
+		return (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * Update rows matching $where.
+	 *
+	 * @param array<string, mixed> $data         New values.
+	 * @param array<string, mixed> $where        Conditions.
+	 * @param array<int, string>   $data_formats Format strings for $data.
+	 * @param array<int, string>   $where_formats Format strings for $where.
+	 * @return int|false Number of rows updated, or false on failure.
+	 */
+	protected function update(
+		array $data,
+		array $where,
+		array $data_formats = [],
+		array $where_formats = []
+	): int|false {
+		global $wpdb;
+
+		return $wpdb->update(
+			$this->table,
+			$data,
+			$where,
+			$data_formats ?: null,
+			$where_formats ?: null
+		);
+	}
+
+	/**
+	 * Soft-delete a row by setting deleted_at.
+	 *
+	 * @param int $id Row ID.
+	 */
+	protected function soft_delete( int $id ): bool {
+		return false !== $this->update(
+			[ 'deleted_at' => current_time( 'mysql', true ) ],
+			[ 'id' => $id ],
+			[ '%s' ],
+			[ '%d' ]
+		);
+	}
+
+	/**
+	 * Hard-delete rows matching $where.
+	 *
+	 * @param array<string, mixed> $where Conditions.
+	 */
+	protected function delete( array $where ): int|false {
+		global $wpdb;
+		return $wpdb->delete( $this->table, $where );
+	}
+
+	/**
+	 * Find a single row by ID.
+	 *
+	 * @param int $id Row ID.
+	 * @return object|null Row as stdClass, or null if not found.
+	 */
+	protected function find( int $id ): ?object {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->table} WHERE id = %d LIMIT 1", $id ) );
+	}
+
+	/**
+	 * Find all rows matching simple $where conditions.
+	 *
+	 * @param array<string, mixed> $where   Conditions (column => value, AND-joined).
+	 * @param string               $orderby Column to order by.
+	 * @param string               $order   ASC or DESC.
+	 * @param int                  $limit   Max rows (0 = no limit).
+	 * @return object[] Array of stdClass rows.
+	 */
+	protected function find_where(
+		array $where = [],
+		string $orderby = 'id',
+		string $order = 'DESC',
+		int $limit = 0
+	): array {
+		global $wpdb;
+
+		$sql    = "SELECT * FROM {$this->table}";
+		$values = [];
+
+		if ( $where ) {
+			$conditions = [];
+			foreach ( $where as $col => $val ) {
+				$conditions[] = "`{$col}` = %s";
+				$values[]     = $val;
+			}
+			$sql .= ' WHERE ' . implode( ' AND ', $conditions );
+		}
+
+		$order   = 'ASC' === strtoupper( $order ) ? 'ASC' : 'DESC';
+		$orderby = preg_replace( '/[^a-z0-9_]/i', '', $orderby );
+		$sql    .= " ORDER BY `{$orderby}` {$order}";
+
+		if ( $limit > 0 ) {
+			$sql    .= ' LIMIT %d';
+			$values[] = $limit;
+		}
+
+		if ( $values ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			$sql = $wpdb->prepare( $sql, ...$values );
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$results = $wpdb->get_results( $sql );
+
+		return is_array( $results ) ? $results : [];
+	}
+
+	/**
+	 * Count rows matching optional conditions.
+	 *
+	 * @param array<string, mixed> $where Conditions (column => value).
+	 */
+	protected function count( array $where = [] ): int {
+		global $wpdb;
+
+		$sql    = "SELECT COUNT(*) FROM {$this->table}";
+		$values = [];
+
+		if ( $where ) {
+			$conditions = [];
+			foreach ( $where as $col => $val ) {
+				$conditions[] = "`{$col}` = %s";
+				$values[]     = $val;
+			}
+			$sql .= ' WHERE ' . implode( ' AND ', $conditions );
+		}
+
+		if ( $values ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			$sql = $wpdb->prepare( $sql, ...$values );
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		return (int) $wpdb->get_var( $sql );
+	}
+
+	/**
+	 * Batch-load rows by an array of IDs — avoids N+1 queries.
+	 *
+	 * @param int[]  $ids    Array of row IDs.
+	 * @param string $column Column to match against (default 'id').
+	 * @return object[]
+	 */
+	protected function find_by_ids( array $ids, string $column = 'id' ): array {
+		if ( empty( $ids ) ) {
+			return [];
+		}
+
+		global $wpdb;
+
+		$ids       = array_map( 'intval', $ids );
+		$ids       = array_unique( $ids );
+		$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+		$column    = preg_replace( '/[^a-z0-9_]/i', '', $column );
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$sql     = $wpdb->prepare( "SELECT * FROM {$this->table} WHERE `{$column}` IN ({$placeholders})", ...$ids );
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$results = $wpdb->get_results( $sql );
+
+		return is_array( $results ) ? $results : [];
+	}
+
+	/**
+	 * Cursor-based pagination helper.
+	 *
+	 * Returns $per_page rows where id < $cursor (descending), plus
+	 * the next cursor value for the following page.
+	 *
+	 * @param int    $per_page Items per page.
+	 * @param int    $cursor   Last seen ID (0 = start from latest).
+	 * @param string $extra_where Additional WHERE clause (use $wpdb->prepare before passing).
+	 * @return array{items: object[], next_cursor: int|null}
+	 */
+	protected function paginate_cursor(
+		int $per_page = 20,
+		int $cursor = 0,
+		string $extra_where = ''
+	): array {
+		global $wpdb;
+
+		$where = $cursor > 0
+			? $wpdb->prepare( 'id < %d', $cursor )
+			: '1=1';
+
+		if ( $extra_where ) {
+			$where .= ' AND ' . $extra_where;
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$sql  = $wpdb->prepare(
+			"SELECT * FROM {$this->table} WHERE {$where} AND deleted_at IS NULL ORDER BY id DESC LIMIT %d",
+			$per_page + 1
+		);
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$rows = $wpdb->get_results( $sql );
+		$rows = is_array( $rows ) ? $rows : [];
+
+		$has_more    = count( $rows ) > $per_page;
+		$items       = array_slice( $rows, 0, $per_page );
+		$next_cursor = $has_more && $items ? (int) end( $items )->id : null;
+
+		return [ 'items' => $items, 'next_cursor' => $next_cursor ];
+	}
+}
