@@ -328,6 +328,18 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				?>
 				<?php endif; ?>
 
+				<?php if ( get_option( 'bc_feed_filter_tabs', true ) && get_option( 'bc_feed_tab_media', true ) ) : ?>
+				<!-- Feed filter tabs (parity with the main feed; group scope: All / Media) -->
+				<div class="bc-feed-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter posts', 'buddycommunity' ); ?>">
+					<button type="button" class="bc-feed-tabs__tab" role="tab"
+						:class="{ 'is-active': ! feedFilter }" :aria-selected="! feedFilter"
+						x-on:click="setFeedFilter('')"><?php esc_html_e( 'All', 'buddycommunity' ); ?></button>
+					<button type="button" class="bc-feed-tabs__tab" role="tab"
+						:class="{ 'is-active': feedFilter === 'media' }" :aria-selected="feedFilter === 'media'"
+						x-on:click="setFeedFilter('media')"><?php esc_html_e( 'Media', 'buddycommunity' ); ?></button>
+				</div>
+				<?php endif; ?>
+
 				<div class="bc-feed" role="feed" :aria-busy="loadingFeed">
 					<template x-if="loadingFeed && feed.length === 0">
 						<div>
@@ -483,6 +495,20 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								</div>
 							</template>
 
+							<!-- Link preview card (Pro) -->
+							<template x-if="item.link_preview">
+								<a class="bc-link-preview" :href="item.link_preview.url" target="_blank" rel="noopener noreferrer nofollow" x-on:click.stop>
+									<template x-if="item.link_preview.image">
+										<img class="bc-link-preview__image" :src="item.link_preview.image" alt="" loading="lazy">
+									</template>
+									<span class="bc-link-preview__body">
+										<span class="bc-link-preview__site" x-text="item.link_preview.site"></span>
+										<span class="bc-link-preview__title" x-text="item.link_preview.title"></span>
+										<span class="bc-link-preview__desc" x-show="item.link_preview.description" x-text="item.link_preview.description"></span>
+									</span>
+								</a>
+							</template>
+
 							<!-- Inline map card (Pro) -->
 							<template x-if="item.location && item.location.embed_url">
 								<div class="bc-activity-map-card" x-data="{ mapLoaded: false }">
@@ -635,7 +661,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 													<span style="font-size:var(--bc-text-xs);color:var(--bc-text-muted)"
 														x-text="timeAgo(comment.created_at)"></span>
 												</div>
-												<p class="bc-comment__text" x-text="comment.content"></p>
+												<p class="bc-comment__text" x-html="comment.content_html" x-show="comment.content_html"></p><p class="bc-comment__text" x-text="comment.content" x-show="! comment.content_html"></p>
 											</div>
 										</div>
 									</template>
@@ -672,7 +698,13 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						</div>
 					</template>
 
+					<?php if ( 'button' === get_option( 'bc_feed_pagination', 'infinite' ) ) : ?>
+					<div class="bc-load-more bc-load-more--button" x-show="feedCursor && ! loadingFeed">
+						<button type="button" class="bc-btn bc-btn--secondary" x-on:click="loadMoreFeed()"><?php esc_html_e( 'Load more posts', 'buddycommunity' ); ?></button>
+					</div>
+					<?php else : ?>
 					<div x-intersect="loadMoreFeed()" x-show="feedCursor && ! loadingFeed" style="height:1px" aria-hidden="true"></div>
+					<?php endif; ?>
 					<div x-show="loadingFeed && feed.length > 0" style="text-align:center;padding:var(--bc-space-4)">
 						<div class="bc-spinner" style="margin:0 auto" role="status">
 							<span class="bc-sr-only"><?php esc_html_e( 'Loading…', 'buddycommunity' ); ?></span>
@@ -1097,6 +1129,7 @@ function bcGroupSingle() {
 		loadingFeed:    false,
 		loadingMembers: false,
 		feedCursor:     null,
+		feedFilter:     '',
 		newPost:        '',
 		composerOpen:   false,
 		posting:        false,
@@ -1200,12 +1233,21 @@ function bcGroupSingle() {
 		prevMedia() { this.lightboxIndex = ( this.lightboxIndex - 1 + this.media.length ) % this.media.length; },
 		nextMedia() { this.lightboxIndex = ( this.lightboxIndex + 1 ) % this.media.length; },
 
+		// Filter tab: '' (All) | 'media' — parity with the main feed tabs.
+		async setFeedFilter( filter ) {
+			if ( this.loadingFeed || filter === this.feedFilter ) return;
+			this.feedFilter = filter;
+			this.feedCursor = null;
+			await this.loadFeed();
+		},
+
 		async loadFeed( append = false ) {
 			if ( this.loadingFeed ) return;
 			this.loadingFeed = true;
 			try {
 				const params = new URLSearchParams({ per_page: 10, group_id: this.groupId });
 				if ( append && this.feedCursor ) params.append( 'cursor', this.feedCursor );
+				if ( this.feedFilter ) params.append( 'filter', this.feedFilter );
 				const r    = await fetch( `${this.restUrl}/feed?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {

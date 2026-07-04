@@ -462,6 +462,7 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 			'gif'        => [ 'label' => __( 'GIF Picker', 'buddycommunity' ),          'desc' => __( 'Search and attach animated GIFs to posts (Giphy).', 'buddycommunity' ),       'pro' => true,  'icon' => '🎞️' ],
 			'location'   => [ 'label' => __( 'Location / Check-in', 'buddycommunity' ), 'desc' => __( 'Tag a location on posts with an interactive map.', 'buddycommunity' ),         'pro' => true,  'icon' => '📍' ],
 			'tags'       => [ 'label' => __( 'Tag friends', 'buddycommunity' ),          'desc' => __( 'Mention members with @username autocomplete.', 'buddycommunity' ),              'pro' => true,  'icon' => '🏷️' ],
+			'link_preview' => [ 'label' => __( 'Link previews', 'buddycommunity' ),      'desc' => __( 'Show a title/image preview card for links shared in posts.', 'buddycommunity' ), 'pro' => true,  'icon' => '🔗' ],
 			'push_notifications' => [ 'label' => __( 'Push Notifications', 'buddycommunity' ), 'desc' => __( 'Browser push notifications for activity, membership events, and admin broadcasts.', 'buddycommunity' ), 'pro' => true, 'icon' => '🔔' ],
 		];
 

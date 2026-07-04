@@ -412,9 +412,14 @@ class MediaModule implements Module {
 						esc_url( $item['url'] )
 					);
 				} else {
+					// Single-photo posts render at full card width, so use the
+					// original image; multi-photo mosaics use the smaller thumbnail.
+					$src = ( 1 === $count )
+						? $item['url']
+						: ( $item['thumbnail_url'] ?: $item['url'] );
 					$inner = sprintf(
 						'<img src="%s" alt="%s" loading="lazy">',
-						esc_url( $item['thumbnail_url'] ?: $item['url'] ),
+						esc_url( $src ),
 						esc_attr( $item['alt_text'] ?: __( 'Photo', 'buddycommunity' ) )
 					);
 				}

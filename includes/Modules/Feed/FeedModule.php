@@ -213,6 +213,22 @@ class FeedModule implements Module {
 		}
 	}
 
+	/**
+	 * Validate the feed filter tab value.
+	 *
+	 * `following` requires a logged-in user (guests fall back to All);
+	 * unknown values fall back to '' (All).
+	 */
+	private function sanitize_feed_filter( string $filter ): string {
+		if ( ! in_array( $filter, [ 'following', 'trending', 'media' ], true ) ) {
+			return '';
+		}
+		if ( 'following' === $filter && ! is_user_logged_in() ) {
+			return '';
+		}
+		return $filter;
+	}
+
 	private function build_feed_response( \WP_REST_Request $request ): \WP_REST_Response {
 		$args = [
 			'per_page' => min( max( 1, (int) ( $request->get_param( 'per_page' ) ?? 20 ) ), 50 ),
@@ -221,6 +237,7 @@ class FeedModule implements Module {
 			'group_id' => max( 0, (int) ( $request->get_param( 'group_id' ) ?? 0 ) ),
 			'type'     => sanitize_key( (string) ( $request->get_param( 'type' ) ?? '' ) ),
 			'hashtag'  => sanitize_title( (string) ( $request->get_param( 'hashtag' ) ?? '' ) ),
+			'filter'   => $this->sanitize_feed_filter( (string) ( $request->get_param( 'filter' ) ?? '' ) ),
 		];
 
 		/**
@@ -930,8 +947,8 @@ class FeedModule implements Module {
 	}
 
 	private function format_comment( object $comment ): array {
-		$user = get_userdata( (int) $comment->user_id );
-		return [
+		$user    = get_userdata( (int) $comment->user_id );
+		$payload = [
 			'id'              => (int) $comment->id,
 			'activity_id'     => (int) $comment->activity_id,
 			'user_id'         => (int) $comment->user_id,
@@ -941,8 +958,23 @@ class FeedModule implements Module {
 			'author_username' => $user ? $user->user_login : '',
 			'author_avatar'   => get_avatar_url( (int) $comment->user_id, [ 'size' => 32 ] ),
 			'content'         => $comment->content,
+			// Pre-escaped HTML rendering of the comment. Filters below may add
+			// safe markup (e.g. Pro Tags linkifies @mentions); templates render
+			// this with x-html, so it MUST stay escaped/safe HTML only.
+			'content_html'    => esc_html( (string) $comment->content ),
 			'created_at'      => $comment->created_at,
 		];
+
+		/**
+		 * Filter the formatted comment payload.
+		 *
+		 * The Pro TagsModule hooks here to linkify @mentions in content_html.
+		 *
+		 * @since 1.12.0
+		 * @param array  $payload Formatted comment payload.
+		 * @param object $comment Raw comment row.
+		 */
+		return (array) apply_filters( 'bc_comment_formatted', $payload, $comment );
 	}
 
 	public function ajax_add_comment(): void {

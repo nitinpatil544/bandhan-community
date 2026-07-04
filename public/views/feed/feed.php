@@ -521,6 +521,37 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 		</div>
 	</template>
 
+	<?php
+	// Feed filter tabs (Settings → Feed). Hidden in Saved and single-post views.
+	$bc_tabs_enabled = (bool) get_option( 'bc_feed_filter_tabs', true );
+	$bc_tabs         = [];
+	if ( $bc_tabs_enabled ) {
+		if ( get_option( 'bc_feed_tab_following', true ) && is_user_logged_in() && get_option( 'bc_enable_follow', true ) ) {
+			$bc_tabs['following'] = __( 'Following', 'buddycommunity' );
+		}
+		if ( get_option( 'bc_feed_tab_trending', true ) ) {
+			$bc_tabs['trending'] = __( 'Trending', 'buddycommunity' );
+		}
+		if ( get_option( 'bc_feed_tab_media', true ) ) {
+			$bc_tabs['media'] = __( 'Media', 'buddycommunity' );
+		}
+	}
+	?>
+	<?php if ( $bc_tabs ) : ?>
+	<div class="bc-feed-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter feed', 'buddycommunity' ); ?>"
+		x-show="! bookmarksView && ! singlePostId && ! hashtag" x-cloak>
+		<button type="button" class="bc-feed-tabs__tab" role="tab"
+			:class="{ 'is-active': ! feedFilter }" :aria-selected="! feedFilter"
+			x-on:click="setFeedFilter('')"><?php esc_html_e( 'All', 'buddycommunity' ); ?></button>
+		<?php foreach ( $bc_tabs as $bc_tab_key => $bc_tab_label ) : ?>
+		<button type="button" class="bc-feed-tabs__tab" role="tab"
+			:class="{ 'is-active': feedFilter === '<?php echo esc_js( $bc_tab_key ); ?>' }"
+			:aria-selected="feedFilter === '<?php echo esc_js( $bc_tab_key ); ?>'"
+			x-on:click="setFeedFilter('<?php echo esc_js( $bc_tab_key ); ?>')"><?php echo esc_html( $bc_tab_label ); ?></button>
+		<?php endforeach; ?>
+	</div>
+	<?php endif; ?>
+
 	<!-- Feed items -->
 	<div class="bc-feed" role="feed" aria-label="<?php esc_attr_e( 'Community feed', 'buddycommunity' ); ?>">
 
@@ -724,6 +755,20 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							class="bc-activity-gif__img"
 							loading="lazy">
 					</div>
+				</template>
+
+				<!-- Link preview card (Pro) — shown when the post contains a URL and no media -->
+				<template x-if="activity.link_preview">
+					<a class="bc-link-preview" :href="activity.link_preview.url" target="_blank" rel="noopener noreferrer nofollow" x-on:click.stop>
+						<template x-if="activity.link_preview.image">
+							<img class="bc-link-preview__image" :src="activity.link_preview.image" alt="" loading="lazy">
+						</template>
+						<span class="bc-link-preview__body">
+							<span class="bc-link-preview__site" x-text="activity.link_preview.site"></span>
+							<span class="bc-link-preview__title" x-text="activity.link_preview.title"></span>
+							<span class="bc-link-preview__desc" x-show="activity.link_preview.description" x-text="activity.link_preview.description"></span>
+						</span>
+					</a>
 				</template>
 
 				<!-- Inline map card (Pro) — shown when post has location with embed URL -->
@@ -994,7 +1039,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 												<span class="bc-comment__time"
 													x-text="timeAgo(comment.created_at)"></span>
 											</div>
-											<p class="bc-comment__text" x-text="comment.content"></p>
+											<p class="bc-comment__text" x-html="comment.content_html" x-show="comment.content_html"></p><p class="bc-comment__text" x-text="comment.content" x-show="! comment.content_html"></p>
 										</div>
 										<div class="bc-comment__actions">
 											<?php if ( is_user_logged_in() ) : ?>
@@ -1053,7 +1098,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 															<span class="bc-comment__time"
 																x-text="timeAgo(reply.created_at)"></span>
 														</div>
-														<p class="bc-comment__text" x-text="reply.content"></p>
+														<p class="bc-comment__text" x-html="reply.content_html" x-show="reply.content_html"></p><p class="bc-comment__text" x-text="reply.content" x-show="! reply.content_html"></p>
 													</div>
 													<div class="bc-comment__actions">
 														<button class="bc-comment__action bc-comment__action--delete"
@@ -1129,8 +1174,14 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 			</div>
 		</template>
 
-		<!-- Load more -->
+		<!-- Load more (admin setting: infinite scroll or button) -->
+		<?php if ( 'button' === get_option( 'bc_feed_pagination', 'infinite' ) ) : ?>
+		<div class="bc-load-more bc-load-more--button" x-show="nextCursor && ! loading">
+			<button type="button" class="bc-btn bc-btn--secondary" x-on:click="loadMore()"><?php esc_html_e( 'Load more posts', 'buddycommunity' ); ?></button>
+		</div>
+		<?php else : ?>
 		<div class="bc-load-more" x-intersect="loadMore()" x-show="nextCursor && ! loading"></div>
+		<?php endif; ?>
 
 		<!-- Loading indicator -->
 		<div class="bc-feed__loading" x-show="loading && activities.length > 0" aria-live="polite">
@@ -1326,7 +1377,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 										<img :src="comment.author_avatar" :alt="comment.author_name" class="bc-lb-comment__avatar" width="32" height="32">
 										<div class="bc-lb-comment__bubble">
 											<span class="bc-lb-comment__name" x-text="comment.author_name"></span>
-											<span x-text="comment.content"></span>
+											<span x-html="comment.content_html" x-show="comment.content_html"></span><span x-text="comment.content" x-show="! comment.content_html"></span>
 										</div>
 									</div>
 									<!-- Replies to this comment -->
@@ -1337,7 +1388,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 													<img :src="reply.author_avatar" :alt="reply.author_name" class="bc-lb-comment__avatar bc-lb-comment__avatar--sm" width="24" height="24">
 													<div class="bc-lb-comment__bubble">
 														<span class="bc-lb-comment__name" x-text="reply.author_name"></span>
-														<span x-text="reply.content"></span>
+														<span x-html="reply.content_html" x-show="reply.content_html"></span><span x-text="reply.content" x-show="! reply.content_html"></span>
 													</div>
 												</div>
 											</template>
@@ -1428,6 +1479,7 @@ function bcFeed() {
 	return {
 		activities:      [],
 		newPosts:        [],
+		feedFilter:      '',      // Filter tab: '' (All) | following | trending | media.
 		loading:         false,
 		nextCursor:      0,
 		hashtag:         '',
@@ -1590,6 +1642,10 @@ function bcFeed() {
 			const urlParams = new URLSearchParams( window.location.search );
 			this.singlePostId = parseInt( urlParams.get( 'bc_post' ) || '0', 10 ) || 0;
 
+			// Filter tab from the URL (?filter=), validated against known values.
+			const urlFilter = urlParams.get( 'filter' ) || '';
+			this.feedFilter = [ 'following', 'trending', 'media' ].includes( urlFilter ) ? urlFilter : '';
+
 			if ( this.singlePostId ) {
 				await this.loadSinglePost();
 				this._initPollVoting();
@@ -1598,8 +1654,11 @@ function bcFeed() {
 
 			await this.loadFeed();
 			this._initPollVoting();
-			// Auto-check for new activity every 20s (paused when tab hidden).
-			setInterval( () => this.pollNew(), 20000 );
+			<?php $bc_poll_interval = max( 0, min( 600, (int) get_option( 'bc_feed_poll_interval', 20 ) ) ); ?>
+			<?php if ( $bc_poll_interval > 0 ) : ?>
+			// Auto-check for new activity (admin-configurable; paused when tab hidden).
+			setInterval( () => this.pollNew(), <?php echo (int) $bc_poll_interval * 1000; ?> );
+			<?php endif; ?>
 
 			// Pro module init hooks (e.g. register bc-post-created listeners, bind events).
 			<?php do_action( 'bc_feed_init_tail' ); ?>
@@ -1994,6 +2053,7 @@ function bcFeed() {
 				if ( this.nextCursor ) params.append( 'cursor', this.nextCursor );
 				if ( this.hashtag ) params.append( 'hashtag', this.hashtag );
 				if ( this.bookmarksView ) params.append( 'bookmarks', '1' );
+				if ( this.feedFilter ) params.append( 'filter', this.feedFilter );
 
 				const res  = await fetch( `${this.restUrl}/feed?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await res.json();
@@ -2037,7 +2097,12 @@ function bcFeed() {
 		// Poll for activity newer than what's shown, buffering it behind a banner
 		// so the user's scroll position isn't disrupted.
 		async pollNew() {
-			if ( document.hidden || this.loading ) return;
+			// No polling in the Saved (bookmarks) view or on filter tabs:
+			// Saved only changes through the user's own actions, and the
+			// Following/Trending/Media tabs have different membership and
+			// ordering semantics — polling the general feed would inject
+			// posts that don't belong to the current view.
+			if ( document.hidden || this.loading || this.bookmarksView || this.feedFilter ) return;
 			const topId = this.activities.length ? Math.max( ...this.activities.map( a => a.id ) ) : 0;
 			try {
 				const pollParams = new URLSearchParams({ per_page: 20 });
@@ -2052,6 +2117,22 @@ function bcFeed() {
 					this.newPosts = [ ...fresh.sort( ( a, b ) => b.id - a.id ), ...this.newPosts ];
 				}
 			} catch (e) {}
+		},
+
+		// Switch feed filter tab and reload the list from the top.
+		async setFeedFilter( filter ) {
+			if ( this.loading || filter === this.feedFilter ) return;
+			this.feedFilter = filter;
+			this.nextCursor = null;
+			this.newPosts   = [];
+
+			// Keep the URL shareable/reload-safe (same pattern as ?hashtag=).
+			const url = new URL( window.location.href );
+			if ( filter ) url.searchParams.set( 'filter', filter );
+			else url.searchParams.delete( 'filter' );
+			window.history.replaceState( {}, '', url );
+
+			await this.loadFeed();
 		},
 
 		// Reveal buffered new posts at the top of the feed.

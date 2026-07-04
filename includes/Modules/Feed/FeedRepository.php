@@ -67,6 +67,28 @@ class FeedRepository extends Repository {
 			$join         .= " INNER JOIN {$wpdb->prefix}bc_bookmarks bm ON bm.activity_id = a.id AND bm.user_id = {$bookmark_uid}";
 		}
 
+		// Feed filter tabs: following | trending | media ('' = All).
+		$filter      = (string) ( $args['filter'] ?? '' );
+		$is_trending = ( 'trending' === $filter );
+
+		// Following — only posts authored by users the current user follows.
+		// The user id is cast to int and inlined (same reasoning as bookmarks above).
+		if ( 'following' === $filter && $current_uid > 0 ) {
+			$join .= " INNER JOIN {$wpdb->prefix}bc_follows fl ON fl.following_id = a.user_id AND fl.follower_id = {$current_uid}";
+		}
+
+		// Media — only posts with at least one visual attachment.
+		if ( 'media' === $filter ) {
+			$where_parts[] = "EXISTS ( SELECT 1 FROM {$wpdb->prefix}bc_media md
+				WHERE md.activity_id = a.id AND md.type IN ('photo','gif','video') )";
+		}
+
+		// Trending — posts from the last 7 days, ordered by engagement below.
+		if ( $is_trending ) {
+			$where_parts[] = 'a.created_at >= %s';
+			$values[]      = gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS );
+		}
+
 		// Privacy filter: public always visible; friends/private only for author or friends.
 		if ( $current_uid > 0 ) {
 			$friend_ids = $this->get_friend_ids( $current_uid );
@@ -84,7 +106,9 @@ class FeedRepository extends Repository {
 			$where_parts[] = "a.privacy = 'public'";
 		}
 
-		if ( $cursor > 0 ) {
+		// Trending uses engagement ordering, so id-based cursors don't apply;
+		// the `cursor` value is reused as a row OFFSET there (capped below).
+		if ( $cursor > 0 && ! $is_trending ) {
 			$where_parts[] = 'a.id < %d';
 			$values[]      = $cursor;
 		}
@@ -132,9 +156,15 @@ class FeedRepository extends Repository {
 
 		$where    = implode( ' AND ', $where_parts );
 		$limit    = $per_page + 1;
+		$offset   = $is_trending ? min( max( 0, $cursor ), 200 ) : 0;
 		$values[] = $limit;
+		$values[] = $offset;
 
-		$sql = "SELECT a.* FROM {$this->table} a {$join} WHERE {$where} ORDER BY a.id DESC LIMIT %d";
+		$order = $is_trending
+			? 'ORDER BY (a.reaction_count + a.comment_count + a.share_count) DESC, a.id DESC'
+			: 'ORDER BY a.id DESC';
+
+		$sql = "SELECT a.* FROM {$this->table} a {$join} WHERE {$where} {$order} LIMIT %d OFFSET %d";
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$sql  = $wpdb->prepare( $sql, ...$values );
@@ -142,9 +172,15 @@ class FeedRepository extends Repository {
 		$rows = $wpdb->get_results( $sql );
 		$rows = is_array( $rows ) ? $rows : [];
 
-		$has_more    = count( $rows ) > $per_page;
-		$items       = array_slice( $rows, 0, $per_page );
-		$next_cursor = $has_more && $items ? (int) end( $items )->id : null;
+		$has_more = count( $rows ) > $per_page;
+		$items    = array_slice( $rows, 0, $per_page );
+
+		// Trending paginates by offset; everything else by id cursor.
+		if ( $is_trending ) {
+			$next_cursor = ( $has_more && $offset + $per_page <= 200 ) ? $offset + $per_page : null;
+		} else {
+			$next_cursor = $has_more && $items ? (int) end( $items )->id : null;
+		}
 
 		return [ 'items' => $items, 'next_cursor' => $next_cursor ];
 	}

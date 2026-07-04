@@ -207,4 +207,186 @@
 	// bcFeed + bcComposerKit: state + methods are injected via PHP.
 	// bcProfile: PHP injection unreliable in inline <script> context — use JS mixin.
 	document.addEventListener( 'alpine:init', () => patchTarget( 'bcProfile' ) );
+
+	// ── Comment-box @mention autocomplete (delegated) ─────────────────────────
+	//
+	// Comment and reply inputs are rendered inside Alpine x-for loops, so the
+	// $refs-based composer approach above can't reach them. This controller is
+	// pure DOM instead: one floating dropdown appended to <body>, event
+	// delegation on the document, and insertion via input.value + a synthetic
+	// 'input' event so Alpine's x-model stays in sync. It never touches the
+	// composer flow.
+	function initCommentMentions() {
+		const cfg = window.bcTagsConfig || {};
+		if ( ! cfg.searchUrl || ! cfg.commentsEnabled ) return;
+
+		// Comment + reply inputs (feed, profile, group) and the lightbox form.
+		const SELECTOR = '.bc-comment-composer .bc-input, .bc-lb-comment-form .bc-input';
+
+		let dd       = null;  // dropdown element (lazy-created)
+		let active   = null;  // input the dropdown is attached to
+		let results  = [];
+		let index    = 0;
+		let start    = -1;    // index of the '@' that opened the dropdown
+		let query    = '';
+		let debounce = null;
+
+		const escHtml = ( s ) => String( s ?? '' )
+			.replace( /&/g, '&amp;' ).replace( /</g, '&lt;' ).replace( />/g, '&gt;' )
+			.replace( /"/g, '&quot;' ).replace( /'/g, '&#39;' );
+
+		function ensureDropdown() {
+			if ( dd ) return dd;
+			dd = document.createElement( 'div' );
+			dd.className = 'bc-mention-dropdown bc-mention-dropdown--comments';
+			dd.setAttribute( 'role', 'listbox' );
+			dd.style.display = 'none';
+			document.body.appendChild( dd );
+			// mousedown (not click) so selection happens before the input blurs.
+			dd.addEventListener( 'mousedown', ( e ) => {
+				const btn = e.target.closest( '[data-idx]' );
+				if ( btn ) {
+					e.preventDefault();
+					select( results[ Number( btn.dataset.idx ) ] );
+				}
+			} );
+			return dd;
+		}
+
+		function render() {
+			ensureDropdown().innerHTML = results.map( ( u, i ) =>
+				'<button type="button" class="bc-mention-item' + ( i === index ? ' is-active' : '' ) + '"' +
+					' data-idx="' + i + '" role="option" aria-selected="' + ( i === index ) + '">' +
+					'<img src="' + escHtml( u.avatar ) + '" alt="" class="bc-mention-item__avatar" width="28" height="28" loading="lazy">' +
+					'<span class="bc-mention-item__name">' + escHtml( u.name ) + '</span>' +
+					'<span class="bc-mention-item__username">@' + escHtml( u.username ) + '</span>' +
+				'</button>'
+			).join( '' );
+		}
+
+		function position() {
+			if ( ! active || ! dd ) return;
+			const r = active.getBoundingClientRect();
+			dd.style.left     = r.left + 'px';
+			dd.style.top      = ( r.bottom + 4 ) + 'px';
+			dd.style.minWidth = Math.min( r.width, 320 ) + 'px';
+			// Flip above the input when there's no room below.
+			requestAnimationFrame( () => {
+				const h = dd.offsetHeight;
+				if ( r.bottom + 4 + h > window.innerHeight ) {
+					dd.style.top = Math.max( 4, r.top - h - 4 ) + 'px';
+				}
+			} );
+		}
+
+		const isOpen = () => dd && dd.style.display !== 'none';
+
+		function open() {
+			ensureDropdown().style.display = 'block';
+			position();
+		}
+
+		function close() {
+			if ( dd ) dd.style.display = 'none';
+			results = [];
+			index   = 0;
+			query   = '';
+			active  = null;
+		}
+
+		function detect( input ) {
+			const text  = input.value.slice( 0, input.selectionStart );
+			const match = text.match( MENTION_PATTERN );
+			if ( ! match ) { close(); return; }
+
+			start = input.selectionStart - match[0].length;
+			const q = match[1];
+			if ( q.length < MIN_CHARS ) { close(); return; }
+			if ( q === query && isOpen() && input === active ) return;
+
+			query = q;
+			if ( debounce ) clearTimeout( debounce );
+			debounce = setTimeout( async () => {
+				try {
+					const res  = await fetch(
+						cfg.searchUrl + '?q=' + encodeURIComponent( q ) + '&limit=8',
+						{ headers: { 'X-WP-Nonce': cfg.nonce } }
+					);
+					const json = await res.json();
+					// Only show if the user is still in the same input.
+					if ( json.success && json.data.length && document.activeElement === input ) {
+						results = json.data;
+						index   = 0;
+						active  = input;
+						render();
+						open();
+					} else {
+						close();
+					}
+				} catch ( err ) {
+					close();
+				}
+			}, DEBOUNCE_MS );
+		}
+
+		function select( user ) {
+			if ( ! user || ! active ) return;
+			const input  = active;
+			const before = input.value.slice( 0, start );
+			const after  = input.value.slice( input.selectionStart );
+			const insert = '@' + user.username + ' ';
+
+			input.value = before + insert + after;
+			// Sync Alpine's x-model binding.
+			input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+
+			const pos = ( before + insert ).length;
+			input.focus();
+			input.setSelectionRange( pos, pos );
+			close();
+		}
+
+		document.addEventListener( 'input', ( e ) => {
+			const t = e.target;
+			if ( t && t.matches && t.matches( SELECTOR ) ) detect( t );
+		} );
+
+		// Capture phase: runs BEFORE Alpine's own keydown handlers on the input,
+		// so Enter selects the highlighted member instead of submitting the comment.
+		document.addEventListener( 'keydown', ( e ) => {
+			if ( ! isOpen() || e.target !== active ) return;
+			if ( e.key === 'ArrowDown' ) {
+				e.preventDefault(); e.stopPropagation();
+				index = ( index + 1 ) % results.length;
+				render();
+			} else if ( e.key === 'ArrowUp' ) {
+				e.preventDefault(); e.stopPropagation();
+				index = ( index - 1 + results.length ) % results.length;
+				render();
+			} else if ( e.key === 'Enter' || e.key === 'Tab' ) {
+				e.preventDefault(); e.stopPropagation();
+				select( results[ index ] );
+			} else if ( e.key === 'Escape' ) {
+				e.stopPropagation();
+				close();
+			}
+		}, true );
+
+		// Close when the input loses focus (delay lets dropdown mousedown land first).
+		document.addEventListener( 'focusout', ( e ) => {
+			if ( e.target === active ) {
+				setTimeout( () => { if ( document.activeElement !== active ) close(); }, 150 );
+			}
+		} );
+
+		// Keep the dropdown glued to the input while scrolling/resizing.
+		window.addEventListener( 'scroll', () => { if ( isOpen() ) position(); }, true );
+		window.addEventListener( 'resize', () => { if ( isOpen() ) position(); } );
+	}
+
+	if ( document.readyState === 'loading' ) {
+		document.addEventListener( 'DOMContentLoaded', initCommentMentions );
+	} else {
+		initCommentMentions();
+	}
 } )();

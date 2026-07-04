@@ -216,10 +216,19 @@ class Admin {
 		// ── Feed ─────────────────────────────────────────────────────────────
 		register_setting( 'bc_settings_feed', 'bc_feed_posts_per_page', [ 'type' => 'integer', 'default' => 20 ] );
 		register_setting( 'bc_settings_feed', 'bc_max_post_length',     [ 'type' => 'integer', 'default' => 5000 ] );
+		register_setting( 'bc_settings_feed', 'bc_feed_poll_interval',  [ 'type' => 'integer', 'default' => 20,        'sanitize_callback' => [ $this, 'sanitize_poll_interval' ] ] );
+		register_setting( 'bc_settings_feed', 'bc_feed_pagination',     [ 'type' => 'string',  'default' => 'infinite', 'sanitize_callback' => [ $this, 'sanitize_feed_pagination' ] ] );
+		register_setting( 'bc_settings_feed', 'bc_feed_filter_tabs',   [ 'type' => 'boolean', 'default' => true,       'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_feed', 'bc_feed_tab_following', [ 'type' => 'boolean', 'default' => true,       'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_feed', 'bc_feed_tab_trending',  [ 'type' => 'boolean', 'default' => true,       'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_feed', 'bc_feed_tab_media',     [ 'type' => 'boolean', 'default' => true,       'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 
 		add_settings_section( 'bc_section_feed', '', '__return_empty_string', 'bc-settings-feed' );
-		add_settings_field( 'bc_feed_posts_per_page', __( 'Posts per page',  'buddycommunity' ), [ $this, 'field_posts_per_page' ],  'bc-settings-feed', 'bc_section_feed' );
-		add_settings_field( 'bc_max_post_length',     __( 'Max post length', 'buddycommunity' ), [ $this, 'field_max_post_length' ], 'bc-settings-feed', 'bc_section_feed' );
+		add_settings_field( 'bc_feed_posts_per_page', __( 'Posts per page',          'buddycommunity' ), [ $this, 'field_posts_per_page' ],   'bc-settings-feed', 'bc_section_feed' );
+		add_settings_field( 'bc_max_post_length',     __( 'Max post length',         'buddycommunity' ), [ $this, 'field_max_post_length' ],  'bc-settings-feed', 'bc_section_feed' );
+		add_settings_field( 'bc_feed_poll_interval',  __( 'New-post check interval', 'buddycommunity' ), [ $this, 'field_poll_interval' ],    'bc-settings-feed', 'bc_section_feed' );
+		add_settings_field( 'bc_feed_pagination',     __( 'Feed pagination',         'buddycommunity' ), [ $this, 'field_feed_pagination' ],  'bc-settings-feed', 'bc_section_feed' );
+		add_settings_field( 'bc_feed_filter_tabs',    __( 'Feed filter tabs',        'buddycommunity' ), [ $this, 'field_feed_filter_tabs' ], 'bc-settings-feed', 'bc_section_feed' );
 
 		// ── Users & Groups ────────────────────────────────────────────────────
 		register_setting( 'bc_settings_users_groups', 'bc_allow_registration',   [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
@@ -425,6 +434,62 @@ class Admin {
 		$value = $this->options->get_int( 'max_post_length', 5000 );
 		echo '<input type="number" name="bc_max_post_length" value="' . esc_attr( $value ) . '" min="100" max="50000" class="small-text"> ';
 		echo '<p class="description">' . esc_html__( 'Maximum number of characters allowed in a post.', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_poll_interval(): void {
+		$value = $this->options->get_int( 'feed_poll_interval', 20 );
+		echo '<input type="number" name="bc_feed_poll_interval" value="' . esc_attr( $value ) . '" min="0" max="600" step="5" class="small-text"> ';
+		echo esc_html__( 'seconds', 'buddycommunity' );
+		echo '<p class="description">' . esc_html__( 'How often the feed checks for new posts and shows the "Show new posts" banner. Set to 0 to disable automatic checking.', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_feed_pagination(): void {
+		$value = $this->options->get_string( 'feed_pagination', 'infinite' );
+		?>
+		<select name="bc_feed_pagination">
+			<option value="infinite" <?php selected( $value, 'infinite' ); ?>><?php esc_html_e( 'Infinite scroll — load automatically while scrolling', 'buddycommunity' ); ?></option>
+			<option value="button"   <?php selected( $value, 'button' ); ?>><?php esc_html_e( '"Load more" button — load only when clicked', 'buddycommunity' ); ?></option>
+		</select>
+		<p class="description"><?php esc_html_e( 'Applies to the community feed, member profiles, and group feeds.', 'buddycommunity' ); ?></p>
+		<?php
+	}
+
+	public function field_feed_filter_tabs(): void {
+		$enabled = $this->options->get_bool( 'feed_filter_tabs', true );
+		$tabs    = [
+			'following' => [ 'label' => __( 'Following', 'buddycommunity' ), 'on' => $this->options->get_bool( 'feed_tab_following', true ) ],
+			'trending'  => [ 'label' => __( 'Trending', 'buddycommunity' ),  'on' => $this->options->get_bool( 'feed_tab_trending', true ) ],
+			'media'     => [ 'label' => __( 'Media', 'buddycommunity' ),     'on' => $this->options->get_bool( 'feed_tab_media', true ) ],
+		];
+
+		echo '<fieldset class="bc-check-stack">';
+		echo '<label class="bc-check"><input type="hidden" name="bc_feed_filter_tabs" value="0">';
+		echo '<input type="checkbox" name="bc_feed_filter_tabs" value="1" ' . checked( $enabled, true, false ) . '> ';
+		echo '<span>' . esc_html__( 'Show filter tabs above the community feed', 'buddycommunity' ) . '</span></label>';
+
+		echo '<p class="description">' . esc_html__( 'Tabs to show — "All" is always visible:', 'buddycommunity' ) . '</p>';
+		echo '<div class="bc-check-group">';
+		foreach ( $tabs as $key => $tab ) {
+			echo '<label class="bc-check bc-check--pill"><input type="hidden" name="bc_feed_tab_' . esc_attr( $key ) . '" value="0">';
+			echo '<input type="checkbox" name="bc_feed_tab_' . esc_attr( $key ) . '" value="1" ' . checked( $tab['on'], true, false ) . '> ';
+			echo '<span>' . esc_html( $tab['label'] ) . '</span></label>';
+		}
+		echo '</div>';
+		echo '</fieldset>';
+	}
+
+	/**
+	 * Sanitize the poll interval: 0 (disabled) to 600 seconds.
+	 */
+	public function sanitize_poll_interval( $value ): int {
+		return max( 0, min( 600, (int) $value ) );
+	}
+
+	/**
+	 * Sanitize the pagination mode against the allowed list.
+	 */
+	public function sanitize_feed_pagination( $value ): string {
+		return in_array( $value, [ 'infinite', 'button' ], true ) ? (string) $value : 'infinite';
 	}
 
 	// -------------------------------------------------------------------------

@@ -392,6 +392,18 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				?>
 				<?php endif; ?>
 
+				<?php if ( get_option( 'bc_feed_filter_tabs', true ) && get_option( 'bc_feed_tab_media', true ) ) : ?>
+				<!-- Feed filter tabs (parity with the main feed; profile scope: All / Media) -->
+				<div class="bc-feed-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter posts', 'buddycommunity' ); ?>">
+					<button type="button" class="bc-feed-tabs__tab" role="tab"
+						:class="{ 'is-active': ! feedFilter }" :aria-selected="! feedFilter"
+						x-on:click="setFeedFilter('')"><?php esc_html_e( 'All', 'buddycommunity' ); ?></button>
+					<button type="button" class="bc-feed-tabs__tab" role="tab"
+						:class="{ 'is-active': feedFilter === 'media' }" :aria-selected="feedFilter === 'media'"
+						x-on:click="setFeedFilter('media')"><?php esc_html_e( 'Media', 'buddycommunity' ); ?></button>
+				</div>
+				<?php endif; ?>
+
 				<div class="bc-feed" role="feed" :aria-busy="loadingPosts">
 					<!-- Skeleton loaders -->
 					<template x-if="loadingPosts && posts.length === 0">
@@ -551,6 +563,20 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 										class="bc-activity-gif__img"
 										loading="lazy">
 								</div>
+							</template>
+
+							<!-- Link preview card (Pro) -->
+							<template x-if="post.link_preview">
+								<a class="bc-link-preview" :href="post.link_preview.url" target="_blank" rel="noopener noreferrer nofollow" x-on:click.stop>
+									<template x-if="post.link_preview.image">
+										<img class="bc-link-preview__image" :src="post.link_preview.image" alt="" loading="lazy">
+									</template>
+									<span class="bc-link-preview__body">
+										<span class="bc-link-preview__site" x-text="post.link_preview.site"></span>
+										<span class="bc-link-preview__title" x-text="post.link_preview.title"></span>
+										<span class="bc-link-preview__desc" x-show="post.link_preview.description" x-text="post.link_preview.description"></span>
+									</span>
+								</a>
 							</template>
 
 							<!-- Inline map card (Pro) -->
@@ -714,7 +740,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 															<span class="bc-comment__time"
 																x-text="timeAgo(comment.created_at)"></span>
 														</div>
-														<p class="bc-comment__text" x-text="comment.content"></p>
+														<p class="bc-comment__text" x-html="comment.content_html" x-show="comment.content_html"></p><p class="bc-comment__text" x-text="comment.content" x-show="! comment.content_html"></p>
 													</div>
 													<div class="bc-comment__actions">
 														<?php if ( is_user_logged_in() ) : ?>
@@ -762,7 +788,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 																		<span class="bc-comment__time"
 																			x-text="timeAgo(reply.created_at)"></span>
 																	</div>
-																	<p class="bc-comment__text" x-text="reply.content"></p>
+																	<p class="bc-comment__text" x-html="reply.content_html" x-show="reply.content_html"></p><p class="bc-comment__text" x-text="reply.content" x-show="! reply.content_html"></p>
 																</div>
 															</div>
 														</div>
@@ -808,8 +834,14 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						</div>
 					</template>
 
-					<!-- Load more -->
+					<!-- Load more (admin setting: infinite scroll or button) -->
+					<?php if ( 'button' === get_option( 'bc_feed_pagination', 'infinite' ) ) : ?>
+					<div class="bc-load-more bc-load-more--button" x-show="nextCursor && ! loadingPosts">
+						<button type="button" class="bc-btn bc-btn--secondary" x-on:click="loadMorePosts()"><?php esc_html_e( 'Load more posts', 'buddycommunity' ); ?></button>
+					</div>
+					<?php else : ?>
 					<div x-intersect="loadMorePosts()" x-show="nextCursor && ! loadingPosts" aria-hidden="true"></div>
+					<?php endif; ?>
 
 					<!-- Loading more -->
 					<div x-show="loadingPosts && posts.length > 0" style="text-align:center;padding:var(--bc-space-4)">
@@ -1217,6 +1249,7 @@ function bcProfile() {
 		lightboxIndex:   0,
 		galleryLb: { open: false, items: [], index: 0 },
 		loadingPosts:   false,
+		feedFilter:     '',
 		loadingFriends: false,
 		loadingGroups:  false,
 		nextCursor:    0,
@@ -1372,12 +1405,21 @@ function bcProfile() {
 			return '<?php echo esc_js( __( 'is feeling', 'buddycommunity' ) ); ?> ' + f.label;
 		},
 
+		// Filter tab: '' (All) | 'media' — parity with the main feed tabs.
+		async setFeedFilter( filter ) {
+			if ( this.loadingPosts || filter === this.feedFilter ) return;
+			this.feedFilter = filter;
+			this.nextCursor = null;
+			await this.loadPosts();
+		},
+
 		async loadPosts() {
 			if ( this.loadingPosts ) return;
 			this.loadingPosts = true;
 			try {
 				const params = new URLSearchParams({ per_page: 10, user_id: this.userId });
 				if ( this.nextCursor ) params.append( 'cursor', this.nextCursor );
+				if ( this.feedFilter ) params.append( 'filter', this.feedFilter );
 				const r    = await fetch( `${this.restUrl}/feed?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {

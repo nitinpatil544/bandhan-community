@@ -2932,6 +2932,34 @@
 
 .bc-load-more { height: 1px; } /* Intersection trigger */
 
+/* Feed filter tabs (All / Following / Trending / Media) */
+.bc-feed-tabs {
+  display: flex;
+  gap: var(--bc-space-2);
+  margin: 0 0 var(--bc-space-3);
+}
+.bc-feed-tabs__tab {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--bc-radius-full);
+  background: var(--bc-surface);
+  color: var(--bc-text-secondary);
+  font-size: var(--bc-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--bc-duration-fast) var(--bc-ease), color var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-feed-tabs__tab:hover { background: var(--bc-border); }
+.bc-feed-tabs__tab.is-active { background: var(--bc-primary); color: var(--bc-text-inverse, #fff); }
+
+/* "Load more" button mode (Settings → Feed → Feed pagination). */
+.bc-load-more--button {
+  height: auto;
+  display: flex;
+  justify-content: center;
+  padding: var(--bc-space-3) 0 var(--bc-space-4);
+}
+
 /* Infinite-scroll loading spinner — centre it under the activity list
    (it was unstyled, so the spinner defaulted to the left edge). */
 .bc-feed__loading {
@@ -3405,8 +3433,18 @@
   cursor: pointer;
 }
 
+/* Single image/video: keep the natural aspect ratio (no 16:10 crop), capped so
+   very tall portrait shots don't take over the feed. */
 .bc-media-gallery--1col .bc-media-gallery__item,
-.bc-media-gallery--n1 .bc-media-gallery__item { aspect-ratio: 16/10; }
+.bc-media-gallery--n1 .bc-media-gallery__item { aspect-ratio: auto; }
+.bc-media-gallery--1col .bc-media-gallery__item img,
+.bc-media-gallery--n1 .bc-media-gallery__item img,
+.bc-media-gallery--1col .bc-media-gallery__item video,
+.bc-media-gallery--n1 .bc-media-gallery__item video {
+  height: auto;
+  max-height: 640px;
+  object-fit: cover;
+}
 
 /* n3: first tile spans the full width, the other two sit below as squares. */
 .bc-media-gallery--n3 .bc-media-gallery__item:first-child { grid-column: span 2; aspect-ratio: 16/9; }
@@ -3699,11 +3737,12 @@
 .bc-dir__search-input::placeholder { color: var(--bc-text-muted); }
 
 /* Filter tabs */
+/* Directory filter tabs — pill style, matching the feed filter tabs
+   (.bc-feed-tabs) for UI consistency across Feed / Members / Groups. */
 .bc-dir__tabs {
   display: flex;
-  gap: 4px;
+  gap: var(--bc-space-2);
   margin-bottom: var(--bc-space-5);
-  border-bottom: 2px solid var(--bc-border);
   overflow-x: auto;
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -3712,32 +3751,26 @@
 .bc-dir__tabs::-webkit-scrollbar { display: none; }
 
 .bc-dir__tab {
-  padding: 9px 18px;
+  padding: 6px 14px;
   font-size: var(--bc-text-sm);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--bc-text-secondary);
-  background: none;
-  border: none;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
+  background: var(--bc-surface);
+  border: 0;
+  border-radius: var(--bc-radius-full);
   cursor: pointer;
   white-space: nowrap;
-  border-radius: var(--bc-radius-sm) var(--bc-radius-sm) 0 0;
-  transition: color var(--bc-duration-fast) var(--bc-ease),
-              border-color var(--bc-duration-fast) var(--bc-ease),
-              background var(--bc-duration-fast) var(--bc-ease);
+  transition: background var(--bc-duration-fast) var(--bc-ease),
+              color var(--bc-duration-fast) var(--bc-ease);
 }
 
-.bc-dir__tab:hover {
-  color: var(--bc-primary);
-  background: var(--bc-primary-faint);
-}
+.bc-dir__tab:hover { background: var(--bc-border); }
 
 .bc-dir__tab--active {
-  color: var(--bc-primary);
-  border-bottom-color: var(--bc-primary);
-  font-weight: 600;
+  background: var(--bc-primary);
+  color: var(--bc-text-inverse, #fff);
 }
+.bc-dir__tab--active:hover { background: var(--bc-primary); }
 
 /* Create button */
 .bc-dir__create-btn {
@@ -6146,6 +6179,14 @@ html[data-theme="dark"] {
   z-index: 40;
   margin-top: 4px;
 }
+/* Floating variant attached to comment/reply inputs (positioned via JS). */
+.bc-mention-dropdown--comments {
+  position: fixed;
+  margin-top: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  z-index: 99999;
+}
 .bc-mention-item {
   display: flex;
   align-items: center;
@@ -6374,6 +6415,50 @@ html[data-theme="dark"] {
 @media (max-width: 500px) {
   .bc-popup-enter-start, .bc-popup-leave-end { transform: translateY(-4px); }
   .bc-popup-enter-end, .bc-popup-leave-start { transform: translateY(0); }
+}
+
+/* ── Link preview card (Pro) ───────────────────────────────────────────────── */
+.bc-link-preview {
+  display: block;
+  margin-top: var(--bc-space-3);
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius);
+  overflow: hidden;
+  text-decoration: none;
+  background: var(--bc-surface-alt, #f4f5f7);
+  transition: background var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-link-preview:hover { background: var(--bc-border); }
+.bc-link-preview__image {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+}
+.bc-link-preview__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--bc-space-3) var(--bc-space-4);
+}
+.bc-link-preview__site {
+  font-size: var(--bc-text-xs, 11px);
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  color: var(--bc-text-muted);
+}
+.bc-link-preview__title {
+  font-weight: 600;
+  font-size: var(--bc-text-sm);
+  color: var(--bc-text);
+}
+.bc-link-preview__desc {
+  font-size: var(--bc-text-sm);
+  color: var(--bc-text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* ── Inline map card (Pro) ─────────────────────────────────────────────────── */
