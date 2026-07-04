@@ -78,7 +78,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 	<?php if ( is_user_logged_in() ) : ?>
 	<!-- Composer trigger — opens the create-post modal (Facebook style). Hidden in the Saved and single-post views. -->
 	<div class="bc-composer-trigger bc-card" x-show="! bookmarksView && ! singlePostId">
-		<?php bc_avatar( $current_user_id, 40, 'bc-composer-trigger__avatar' ); ?>
+		<?php bc_avatar( $current_user_id, 44, 'bc-composer-trigger__avatar' ); ?>
 		<button type="button" class="bc-composer-trigger__input" x-on:click="openComposer()">
 			<?php esc_html_e( "What's on your mind?", 'buddycommunity' ); ?>
 		</button>
@@ -312,6 +312,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						<!-- Emoji picker -->
 						<div class="bc-emoji-wrap" x-on:click.outside="showEmoji = false">
 							<button type="button" id="bc-emoji-btn" class="bc-composer__tool-btn" x-on:click="toggleEmoji()"
+								:class="{ 'is-active': showEmoji }"
 								:aria-expanded="showEmoji ? 'true' : 'false'" aria-label="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>">
 								<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
 								<span class="bc-composer__tool-label"><?php esc_html_e( 'Emoji', 'buddycommunity' ); ?></span>
@@ -970,18 +971,20 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							:class="{ 'bc-btn--reacted': activity.user_reacted }"
 							:style="activity.user_reacted && activity.user_reaction ? ('color:' + ((reactionBySlug(activity.user_reaction)||{}).color || '')) : ''"
 							x-on:click="primaryReaction(activity)"
-							:aria-pressed="activity.user_reacted">
+							:aria-pressed="activity.user_reacted"
+							:aria-label="reactionLabel(activity)">
 							<span x-show="! activity.user_reacted"><?php bc_icon( 'heart' ); ?></span>
-							<span x-text="reactionLabel(activity)"></span>
+							<span class="bc-btn__label" x-text="reactionLabel(activity)"></span>
 						</button>
 					</div>
 
 					<button
 						class="bc-btn bc-btn--ghost"
 						x-on:click="activity.showComments = ! activity.showComments; if(activity.showComments) loadComments(activity)"
-						:aria-expanded="String(activity.showComments)">
+						:aria-expanded="String(activity.showComments)"
+						aria-label="<?php esc_attr_e( 'Comment', 'buddycommunity' ); ?>">
 						<?php bc_icon( 'comment' ); ?>
-						<?php esc_html_e( 'Comment', 'buddycommunity' ); ?>
+						<span class="bc-btn__label"><?php esc_html_e( 'Comment', 'buddycommunity' ); ?></span>
 					</button>
 
 					<?php if ( is_user_logged_in() ) : ?>
@@ -990,9 +993,10 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						x-show="canReshare"
 						:class="{ 'bc-btn--reacted': activity.user_shared }"
 						x-on:click="openShare(activity)"
-						:aria-pressed="activity.user_shared">
+						:aria-pressed="activity.user_shared"
+						aria-label="<?php esc_attr_e( 'Share', 'buddycommunity' ); ?>">
 						<?php bc_icon( 'share' ); ?>
-						<?php esc_html_e( 'Share', 'buddycommunity' ); ?>
+						<span class="bc-btn__label"><?php esc_html_e( 'Share', 'buddycommunity' ); ?></span>
 					</button>
 					<?php endif; ?>
 

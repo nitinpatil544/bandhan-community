@@ -110,20 +110,26 @@ class Assets {
 		// Theme toggle (light/dark). Standalone, no build step. Enqueued in the
 		// footer; the initial theme is applied before paint via the inline head
 		// script registered below (print_theme_init) to avoid a flash.
-		wp_enqueue_script(
-			'buddycommunity-theme',
-			$this->plugin_url . 'public/assets/js/theme-toggle.js',
-			[],
-			$this->asset_version( 'public/assets/js/theme-toggle.js' ),
-			[ 'in_footer' => true ]
-		);
+		//
+		// Gated by Settings → Appearance → "Theme switcher" — when off, the
+		// button is never built (desktop icon or mobile menu row), but
+		// print_theme_init() below still applies the configured default mode.
+		if ( (bool) get_option( 'bc_show_theme_toggle', true ) ) {
+			wp_enqueue_script(
+				'buddycommunity-theme',
+				$this->plugin_url . 'public/assets/js/theme-toggle.js',
+				[],
+				$this->asset_version( 'public/assets/js/theme-toggle.js' ),
+				[ 'in_footer' => true ]
+			);
 
-		// Default colour mode (light | dark | device) for the toggle script.
-		wp_localize_script(
-			'buddycommunity-theme',
-			'bcTheme',
-			[ 'mode' => $this->theme_mode() ]
-		);
+			// Default colour mode (light | dark | device) for the toggle script.
+			wp_localize_script(
+				'buddycommunity-theme',
+				'bcTheme',
+				[ 'mode' => $this->theme_mode() ]
+			);
+		}
 
 		// Main public bundle. Vite (with @vitejs/plugin-legacy) emits this as an
 		// ES module — it uses `import.meta` / `export` syntax — so it MUST be

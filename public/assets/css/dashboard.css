@@ -116,6 +116,15 @@ body.bc-admin-bar .bc-dash-topbar { top: 32px; }
 @media screen and (max-width: 782px) {
   body.bc-admin-bar .bc-dash-topbar { top: 46px; }
 }
+/* WordPress core switches #wpadminbar from position:fixed to position:absolute
+   at <= 600px (see wp-includes/css/admin-bar.min.css), so on small phones it
+   scrolls away with the page instead of staying pinned. If we keep reserving
+   46px of top offset for it here, the sticky top bar leaves a permanent blank
+   gap above itself as soon as the page scrolls. Reset to 0 (no admin bar
+   present in the fixed/sticky layer) at this breakpoint. */
+@media screen and (max-width: 600px) {
+  body.bc-admin-bar .bc-dash-topbar { top: 0; }
+}
 .bc-dash-burger {
   display: none;
   align-items: center; justify-content: center;
@@ -127,19 +136,55 @@ body.bc-admin-bar .bc-dash-topbar { top: 32px; }
 .bc-dash-brand {
   display: flex; align-items: center; gap: var(--bc-space-2);
   font-weight: 700; font-size: var(--bc-text-lg); white-space: nowrap;
+  /* The site name (Settings -> General -> Site Title) is admin-editable and
+     can be arbitrarily long. Without min-width:0 a flex child can't shrink
+     below its content's natural width, so a long title would push past the
+     left grid column and overlap the mail/bell/avatar icons on the right —
+     .bc-dash-brand__name below does the actual truncating. */
+  min-width: 0;
 }
-.bc-dash-brand__mark {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 34px; height: 34px; border-radius: var(--bc-radius-md);
-  background: var(--bc-primary); color: #fff;
-}
-.bc-dash-brand__mark .bc-icon { color: #fff; }
 .bc-dash-brand__logo {
   display: block;
   height: 38px;
   width: auto;
   max-width: 180px;
   object-fit: contain;
+}
+/* Truncate a long site title with an ellipsis instead of letting it overflow
+   into the topbar's right-hand icons. */
+.bc-dash-brand__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* Community Light/Dark logo slots (Settings → Appearance). Mirrors the same
+   [data-theme] / prefers-color-scheme selectors used for the design-token
+   overrides above, so the logo always matches whatever theme is actually
+   showing. --v-dark is hidden by default (light is the default theme). */
+.bc-dash-brand__v-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .bc-dash-brand__v-light { display: none; }
+  html:not([data-theme="light"]) .bc-dash-brand__v-dark  { display: block; }
+}
+html[data-theme="dark"] .bc-dash-brand__v-light { display: none; }
+html[data-theme="dark"] .bc-dash-brand__v-dark  { display: block; }
+
+/* Community Mobile logo (optional override for narrow screens). Only
+   affects layout when one is actually configured: .bc-dash-brand__logo--mobile
+   only exists in the markup when a mobile logo is set, and
+   .bc-dash-brand__v-hide-mobile is only added to the light/dark slot(s) in
+   that same case — so sites without a mobile logo are completely unaffected
+   by this block at any width. */
+.bc-dash-brand__logo--mobile { display: none; }
+@media (max-width: 540px) {
+  .bc-dash-brand__logo--mobile { display: block; }
+  /* !important: html[data-theme="dark"] .bc-dash-brand__v-dark (two levels of
+     specificity) otherwise beats this single-class rule and keeps the dark
+     logo showing next to the mobile logo whenever dark mode is active — this
+     forces the hide regardless of which theme is active. */
+  .bc-dash-brand__v-hide-mobile { display: none !important; }
 }
 
 .bc-dash-topnav { display: flex; align-items: center; gap: 6px; }
@@ -250,6 +295,22 @@ body.bc-admin-bar .bc-dash-topbar { top: 32px; }
 .bc-dash-pop__link--danger:hover { background: var(--bc-error-faint, #fdecec); color: var(--bc-error); }
 .bc-dash-pop__link--danger:hover .bc-icon { color: var(--bc-error); }
 .bc-dash-pop__divider { height: 1px; background: var(--bc-border); margin: 6px 4px; }
+
+/* "Appearance" row in the user menu — only shown on narrow screens, where the
+   header theme toggle relocates here (see theme-toggle.js) to save space.
+   The icon leads the label (same layout as the other menu rows above), and
+   the whole row is clickable — not just the small icon — so it behaves like
+   every other item in this menu. */
+.bc-dash-pop__link--theme { display: none; cursor: pointer; }
+.bc-dash-theme--menu .bc-theme-toggle.bc-theme-toggle--inline {
+  width: 16px; height: 16px; padding: 0; box-sizing: border-box;
+  color: var(--bc-text-muted);
+}
+.bc-dash-theme--menu .bc-theme-toggle.bc-theme-toggle--inline svg { width: 16px; height: 16px; }
+.bc-dash-theme--menu .bc-theme-toggle.bc-theme-toggle--inline:hover {
+  background: transparent; color: var(--bc-text-muted);
+}
+.bc-dash-pop__link--theme:hover .bc-theme-toggle.bc-theme-toggle--inline { color: var(--bc-primary); }
 .bc-dash-pop__head {
   display: flex; align-items: center; justify-content: space-between;
   padding: var(--bc-space-3) var(--bc-space-4);
@@ -346,12 +407,29 @@ body.bc-admin-bar .bc-dash-topbar { top: 32px; }
 }
 .bc-dash-pop__foot a { font-size: var(--bc-text-xs); color: var(--bc-primary); font-weight: 600; }
 
-@media (max-width: 540px) {
-  /* Drop the panel just below the top bar (where the icon lives), spanning the
-     viewport with small side margins. 66px = top bar height; +8px breathing room. */
+/* Below 860px (the same breakpoint the mobile hamburger/drawer chrome uses),
+   pin every dropdown panel (messages, notifications, user menu) with
+   position:fixed instead of the desktop position:absolute anchored to its
+   trigger button. The default absolute anchor sits on a position:relative
+   wrapper (.bc-dash-menupop) nested inside the sticky top bar — opening the
+   panel, then scrolling, could leave the panel's containing-block
+   calculation stale and detached from the bar, showing a gap underneath it.
+   position:fixed removes that dependency entirely: its offset is always
+   measured straight from the viewport, so it can never drift on scroll. */
+@media (max-width: 860px) {
+  /* 66px = top bar height; +8px breathing room. */
   .bc-dash-pop { position: fixed; top: calc(66px + 8px); right: 12px; left: 12px; width: auto; max-width: none; }
-  /* When the WordPress admin bar is showing it pushes the top bar down (46px on
-     phones), so the panel must clear both. */
+  /* When the WordPress admin bar is showing it pushes the top bar down (32px
+     at 783-860px, 46px <= 782px — same tiers as .bc-dash-topbar/.bc-dash-left
+     above), so the panel must clear both. This panel is position:fixed and
+     can be opened at any scroll position (including scroll 0, where
+     #wpadminbar — even though position:absolute at <= 600px — is still
+     visible at the very top of the page), so it must keep reserving the
+     admin-bar's height regardless of scroll; do not "fix" this the same way
+     as .bc-dash-topbar or the panel will render under the bar. */
+  body.bc-admin-bar .bc-dash-pop { top: calc(66px + 32px + 8px); }
+}
+@media (max-width: 782px) {
   body.bc-admin-bar .bc-dash-pop { top: calc(66px + 46px + 8px); }
 }
 .bc-dash-user {
@@ -559,6 +637,12 @@ body.bc-admin-bar .bc-dash-topbar { top: 32px; }
   .bc-dash-burger { display: inline-flex; }
   .bc-dash-body { grid-template-columns: minmax(0, 1fr); }
 
+  /* The side drawer (with its own "Search people or group" box) is reachable
+     via the burger button from this width down, so the header's full search
+     bar is just removed here — no replacement icon, the drawer's own search
+     already covers it. */
+  .bc-dash-search { display: none; }
+
   .bc-dash-left {
     position: fixed; top: 0; left: 0; bottom: 0;
     width: 290px; max-width: 86vw; z-index: 120;
@@ -582,10 +666,20 @@ body.bc-admin-bar .bc-dash-topbar { top: 32px; }
 @media (max-width: 782px) {
   body.bc-admin-bar .bc-dash-left { top: 46px; }
 }
+/* NOTE: below 600px WP renders #wpadminbar as position:absolute rather than
+   fixed, but this drawer is opened via a toggle (any scroll position) and is
+   itself position:fixed — it does not track scroll the way the sticky top
+   bar does. At scroll 0 the admin bar is still visible up top, so the drawer
+   must keep reserving its height at every mobile width, otherwise the admin
+   bar renders over the drawer's search box. Do not reset this to 0. */
 
 @media (max-width: 540px) {
   .bc-dash-topbar { padding: 0 var(--bc-space-4); gap: var(--bc-space-3); }
-  .bc-dash-search { display: none; }
   .bc-dash-user__name { display: none; }
+  .bc-dash-user { padding: 4px; }
   .bc-dash-body { padding: var(--bc-space-4); }
+  /* Theme toggle relocates from the header into the user menu (theme-toggle.js
+     moves the real button; this just hides the now-empty header slot). */
+  .bc-dash-theme:not(.bc-dash-theme--menu) { display: none; }
+  .bc-dash-pop__link--theme { display: flex; }
 }

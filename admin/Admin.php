@@ -294,13 +294,21 @@ class Admin {
 		// ── Appearance ────────────────────────────────────────────────────────
 		register_setting( 'bc_settings_appearance', 'bc_brand_color', [ 'type' => 'string', 'default' => '#4F46E5', 'sanitize_callback' => [ $this, 'sanitize_hex' ] ] );
 		register_setting( 'bc_settings_appearance', 'bc_theme_mode',  [ 'type' => 'string', 'default' => 'device', 'sanitize_callback' => [ $this, 'sanitize_theme_mode' ] ] );
+		register_setting( 'bc_settings_appearance', 'bc_show_theme_toggle', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_appearance', 'bc_enable_gamification', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_appearance', 'bc_dashboard_banner_enabled', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_appearance', 'bc_dashboard_banner_text',    [ 'type' => 'string',  'default' => '',   'sanitize_callback' => 'sanitize_text_field' ] );
+		register_setting( 'bc_settings_appearance', 'bc_logo_light',  [ 'type' => 'integer', 'default' => 0, 'sanitize_callback' => [ $this, 'sanitize_logo_attachment' ] ] );
+		register_setting( 'bc_settings_appearance', 'bc_logo_dark',   [ 'type' => 'integer', 'default' => 0, 'sanitize_callback' => [ $this, 'sanitize_logo_attachment' ] ] );
+		register_setting( 'bc_settings_appearance', 'bc_logo_mobile', [ 'type' => 'integer', 'default' => 0, 'sanitize_callback' => [ $this, 'sanitize_logo_attachment' ] ] );
 
 		add_settings_section( 'bc_section_appearance', '', '__return_empty_string', 'bc-settings-appearance' );
 		add_settings_field( 'bc_brand_color', __( 'Brand color', 'buddycommunity' ), [ $this, 'field_brand_color' ], 'bc-settings-appearance', 'bc_section_appearance' );
 		add_settings_field( 'bc_theme_mode',  __( 'Color mode',  'buddycommunity' ), [ $this, 'field_theme_mode' ],  'bc-settings-appearance', 'bc_section_appearance' );
+		add_settings_field( 'bc_show_theme_toggle', __( 'Theme switcher', 'buddycommunity' ), [ $this, 'field_show_theme_toggle' ], 'bc-settings-appearance', 'bc_section_appearance' );
+		add_settings_field( 'bc_logo_light',  __( 'Logo — Light mode', 'buddycommunity' ), [ $this, 'field_logo_light' ],  'bc-settings-appearance', 'bc_section_appearance' );
+		add_settings_field( 'bc_logo_dark',   __( 'Logo — Dark mode',  'buddycommunity' ), [ $this, 'field_logo_dark' ],   'bc-settings-appearance', 'bc_section_appearance' );
+		add_settings_field( 'bc_logo_mobile', __( 'Logo — Mobile',     'buddycommunity' ), [ $this, 'field_logo_mobile' ], 'bc-settings-appearance', 'bc_section_appearance' );
 		add_settings_field( 'bc_enable_gamification', __( 'Gamification', 'buddycommunity' ), [ $this, 'field_enable_gamification' ], 'bc-settings-appearance', 'bc_section_appearance' );
 		add_settings_field( 'bc_dashboard_banner_enabled', __( 'Welcome banner', 'buddycommunity' ), [ $this, 'field_dashboard_banner_enabled' ], 'bc-settings-appearance', 'bc_section_appearance' );
 		add_settings_field( 'bc_dashboard_banner_text',    __( 'Banner text',    'buddycommunity' ), [ $this, 'field_dashboard_banner_text' ],    'bc-settings-appearance', 'bc_section_appearance' );
@@ -339,6 +347,16 @@ class Admin {
 		return in_array( $value, [ 'light', 'dark', 'device' ], true ) ? $value : 'device';
 	}
 
+	/**
+	 * Sanitize a community-logo attachment ID (Light/Dark/Mobile). Anything
+	 * that isn't a valid image attachment id is stored as 0 (not set), which
+	 * makes the front end fall back to the WordPress custom logo / site title.
+	 */
+	public function sanitize_logo_attachment( mixed $value ): int {
+		$id = absint( $value );
+		return ( $id && wp_attachment_is_image( $id ) ) ? $id : 0;
+	}
+
 	// -------------------------------------------------------------------------
 	// Settings field renderers — Appearance
 	// -------------------------------------------------------------------------
@@ -375,6 +393,116 @@ class Admin {
 			<option value="dark"   <?php selected( $value, 'dark' ); ?>><?php esc_html_e( 'Dark', 'buddycommunity' ); ?></option>
 		</select>
 		<p class="description"><?php esc_html_e( 'Default colour mode. Visitors can still switch using the floating toggle; their choice is remembered.', 'buddycommunity' ); ?></p>
+		<?php
+	}
+
+	public function field_show_theme_toggle(): void {
+		$value = $this->options->get_bool( 'show_theme_toggle', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_show_theme_toggle" value="0">';
+		echo '<input type="checkbox" name="bc_show_theme_toggle" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Let members switch between light and dark mode themselves', 'buddycommunity' );
+		echo '</label></fieldset>';
+		echo '<p class="description">' . esc_html__( 'Shown as an icon in the header on desktop, and as an "Appearance" row in the account menu on mobile. Turning this off still applies the default colour mode above — it just removes the switcher.', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_logo_light(): void {
+		$this->render_logo_field(
+			'bc_logo_light',
+			__( 'Shown in the dashboard header when the community is in light mode. Falls back to the WordPress custom logo (Appearance → Customize → Site Identity), then the site title, if not set.', 'buddycommunity' )
+		);
+	}
+
+	public function field_logo_dark(): void {
+		$this->render_logo_field(
+			'bc_logo_dark',
+			__( 'Shown in the dashboard header when the community is in dark mode. Falls back to the light-mode logo above, then the WordPress custom logo, then the site title, if not set.', 'buddycommunity' )
+		);
+	}
+
+	public function field_logo_mobile(): void {
+		$this->render_logo_field(
+			'bc_logo_mobile',
+			__( 'Shown instead of the logo above on narrow screens (e.g. a compact mark instead of a full wordmark). Optional — falls back to the light/dark logo if not set.', 'buddycommunity' )
+		);
+	}
+
+	/**
+	 * Render a single logo-upload field: preview + WP media-library picker.
+	 * Shared by the Light/Dark/Mobile logo fields above.
+	 *
+	 * @param string $option_key  Option name, e.g. 'bc_logo_light'.
+	 * @param string $description Help text printed under the field.
+	 */
+	private function render_logo_field( string $option_key, string $description ): void {
+		$attachment_id = (int) get_option( $option_key, 0 );
+		$image_url     = $attachment_id ? wp_get_attachment_image_url( $attachment_id, 'medium' ) : false;
+
+		// The media picker script is shared by all three fields but only
+		// needs printing once per page load.
+		static $bc_logo_script_printed = false;
+		if ( ! $bc_logo_script_printed ) {
+			wp_enqueue_media();
+			$bc_logo_script_printed = true;
+			$this->print_logo_picker_script();
+		}
+		?>
+		<div class="bc-logo-field" data-option="<?php echo esc_attr( $option_key ); ?>">
+			<div class="bc-logo-field__preview" style="margin-bottom:8px;min-height:40px;display:flex;align-items:center">
+				<?php if ( $image_url ) : ?>
+					<img src="<?php echo esc_url( $image_url ); ?>" alt="" style="max-height:40px;max-width:200px;display:block;object-fit:contain">
+				<?php else : ?>
+					<span class="description"><?php esc_html_e( 'No logo set — falls back automatically.', 'buddycommunity' ); ?></span>
+				<?php endif; ?>
+			</div>
+			<input type="hidden" name="<?php echo esc_attr( $option_key ); ?>" value="<?php echo esc_attr( $attachment_id ); ?>">
+			<button type="button" class="button bc-logo-field__select"><?php esc_html_e( 'Select image', 'buddycommunity' ); ?></button>
+			<button type="button" class="button bc-logo-field__remove" <?php echo $attachment_id ? '' : 'style="display:none"'; ?>><?php esc_html_e( 'Remove', 'buddycommunity' ); ?></button>
+		</div>
+		<p class="description" style="margin-top:6px"><?php echo esc_html( $description ); ?></p>
+		<?php
+	}
+
+	/**
+	 * Inline media-picker script for the logo fields above. Uses event
+	 * delegation on .bc-logo-field so one listener handles Light/Dark/Mobile.
+	 */
+	private function print_logo_picker_script(): void {
+		?>
+		<script>
+		(function () {
+			var noLogoText = <?php echo wp_json_encode( __( 'No logo set — falls back automatically.', 'buddycommunity' ) ); ?>;
+			document.addEventListener('click', function (e) {
+				var selectBtn = e.target.closest('.bc-logo-field__select');
+				var removeBtn = e.target.closest('.bc-logo-field__remove');
+
+				if (selectBtn) {
+					e.preventDefault();
+					var field = selectBtn.closest('.bc-logo-field');
+					var frame = wp.media({
+						title: <?php echo wp_json_encode( __( 'Select logo image', 'buddycommunity' ) ); ?>,
+						multiple: false,
+						library: { type: 'image' }
+					});
+					frame.on('select', function () {
+						var att = frame.state().get('selection').first().toJSON();
+						field.querySelector('input[type=hidden]').value = att.id;
+						field.querySelector('.bc-logo-field__preview').innerHTML =
+							'<img src="' + att.url + '" alt="" style="max-height:40px;max-width:200px;display:block;object-fit:contain">';
+						field.querySelector('.bc-logo-field__remove').style.display = '';
+					});
+					frame.open();
+				} else if (removeBtn) {
+					e.preventDefault();
+					var field2 = removeBtn.closest('.bc-logo-field');
+					field2.querySelector('input[type=hidden]').value = '0';
+					field2.querySelector('.bc-logo-field__preview').innerHTML = '<span class="description"></span>';
+					field2.querySelector('.bc-logo-field__preview span').textContent = noLogoText;
+					removeBtn.style.display = 'none';
+				}
+			});
+		})();
+		</script>
 		<?php
 	}
 

@@ -348,6 +348,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 						<!-- Emoji picker -->
 						<div class="bc-emoji-wrap" x-on:click.outside="showEmoji = false">
 							<button type="button" id="bc-emoji-btn" class="bc-composer__tool-btn" x-on:click="toggleEmoji()"
+								:class="{ 'is-active': showEmoji }"
 								:aria-expanded="showEmoji ? 'true' : 'false'" aria-label="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>">
 								<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
 								<span class="bc-composer__tool-label"><?php esc_html_e( 'Emoji', 'buddycommunity' ); ?></span>

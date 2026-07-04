@@ -19,6 +19,35 @@
 	var root = document.documentElement;
 	var MODES = [ 'light', 'dark', 'device' ];
 
+	// Matches the dashboard's own mobile breakpoint (dashboard.css), where the
+	// header hides the toggle and the "Appearance" row in the user menu takes
+	// over instead.
+	var MOBILE_QUERY = '(max-width: 540px)';
+
+	/** Pick which mount point the toggle button should live in right now. */
+	function pickSlot() {
+		var isMobile = window.matchMedia && window.matchMedia( MOBILE_QUERY ).matches;
+		var menuSlot   = document.querySelector( '[data-bc-theme-slot="menu"]' );
+		var topbarSlot = document.querySelector( '[data-bc-theme-slot="topbar"]' );
+		if ( isMobile && menuSlot ) {
+			return menuSlot;
+		}
+		return topbarSlot || menuSlot || null;
+	}
+
+	/** Re-parent the (single) toggle button into whichever slot applies now. */
+	function relocate() {
+		var btn = document.querySelector( '.bc-theme-toggle' );
+		if ( ! btn ) {
+			return;
+		}
+		var slot = pickSlot();
+		if ( slot && btn.parentElement !== slot ) {
+			btn.classList.add( 'bc-theme-toggle--inline' );
+			slot.appendChild( btn );
+		}
+	}
+
 	function siteDefault() {
 		return ( window.bcTheme && window.bcTheme.mode ) || 'device';
 	}
@@ -112,8 +141,9 @@
 		btn.addEventListener( 'click', cycle );
 
 		// Prefer a header slot (e.g. the dashboard top bar) so the toggle lives
-		// in the header; otherwise fall back to a floating button on the body.
-		var slot = document.querySelector( '[data-bc-theme-slot]' );
+		// in the header; on narrow screens pickSlot() prefers the user-menu slot
+		// instead. Falls back to a floating button on the body if neither exists.
+		var slot = pickSlot();
 		if ( slot ) {
 			btn.classList.add( 'bc-theme-toggle--inline' );
 			slot.appendChild( btn );
@@ -145,7 +175,31 @@
 		} else if ( mq.addListener ) {
 			mq.addListener( onChange );
 		}
+
+		// Move the toggle between the header and the user menu when crossing
+		// the mobile breakpoint (e.g. resizing the browser or rotating).
+		var mqMobile = window.matchMedia( MOBILE_QUERY );
+		if ( mqMobile.addEventListener ) {
+			mqMobile.addEventListener( 'change', relocate );
+		} else if ( mqMobile.addListener ) {
+			mqMobile.addListener( relocate );
+		}
 	}
+
+	// The mobile "Appearance" menu row wraps the small icon button with a
+	// label. Clicking the label (or anywhere else in the row) should cycle
+	// the theme too, not just the icon itself — otherwise the row looks
+	// clickable (it highlights on hover/tap) but does nothing when tapped
+	// outside the tiny icon.
+	document.addEventListener( 'click', function ( e ) {
+		var row = e.target.closest && e.target.closest( '.bc-dash-pop__link--theme' );
+		if ( ! row || e.target.closest( '.bc-theme-toggle' ) ) {
+			// Not the row, or the click already landed on the real button
+			// (its own listener above already handled it — avoid a double toggle).
+			return;
+		}
+		cycle();
+	} );
 
 	if ( document.readyState === 'loading' ) {
 		document.addEventListener( 'DOMContentLoaded', build );

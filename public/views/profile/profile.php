@@ -236,9 +236,12 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 					<?php if ( $bc_bio ) : ?>
 					<p class="bc-profile__bio" id="bc-profile-bio" x-show="! editingBio"><?php echo esc_html( $bc_bio ); ?></p>
-					<?php else : ?>
+					<?php elseif ( $bc_is_own ) : ?>
+					<!-- Only the profile owner sees the "add a bio" prompt; other visitors
+					     get nothing here instead of an empty <p> (which still renders a
+					     blank line via its default margin). -->
 					<p class="bc-profile__bio bc-text-muted" id="bc-profile-bio" x-show="! editingBio">
-						<?php if ( $bc_is_own ) esc_html_e( 'Add a bio to tell people about yourself.', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Add a bio to tell people about yourself.', 'buddycommunity' ); ?>
 					</p>
 					<?php endif; ?>
 
@@ -373,7 +376,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				<?php if ( $bc_is_own ) : ?>
 				<!-- Composer trigger — opens the shared create-post modal. -->
 				<div class="bc-composer-trigger bc-card">
-					<?php bc_avatar( $bc_current_uid, 40, 'bc-composer-trigger__avatar' ); ?>
+					<?php bc_avatar( $bc_current_uid, 44, 'bc-composer-trigger__avatar' ); ?>
 					<button type="button" class="bc-composer-trigger__input"
 						x-on:click="window.dispatchEvent( new CustomEvent('bc-open-composer') )">
 						<?php esc_html_e( "What's on your mind?", 'buddycommunity' ); ?>
@@ -683,16 +686,18 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 										:class="{ 'bc-btn--reacted': post.user_reacted }"
 										:style="post.user_reacted && post.user_reaction ? ('color:' + ((reactionBySlug(post.user_reaction)||{}).color || '')) : ''"
 										x-on:click="primaryReaction(post)"
-										:aria-pressed="String(post.user_reacted)">
+										:aria-pressed="String(post.user_reacted)"
+										:aria-label="reactionLabel(post)">
 										<span x-show="! post.user_reacted"><?php bc_icon( 'heart' ); ?></span>
-										<span x-text="reactionLabel(post)"></span>
+										<span class="bc-btn__label" x-text="reactionLabel(post)"></span>
 									</button>
 								</div>
 								<button class="bc-btn bc-btn--ghost"
 									x-on:click="post.showComments = ! post.showComments; if(post.showComments) loadComments(post)"
-									:aria-expanded="String(post.showComments)">
+									:aria-expanded="String(post.showComments)"
+									aria-label="<?php esc_attr_e( 'Comment', 'buddycommunity' ); ?>">
 									<?php bc_icon( 'comment' ); ?>
-									<?php esc_html_e( 'Comment', 'buddycommunity' ); ?>
+									<span class="bc-btn__label"><?php esc_html_e( 'Comment', 'buddycommunity' ); ?></span>
 								</button>
 
 								<?php if ( is_user_logged_in() ) : ?>
@@ -700,9 +705,10 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									x-show="canReshare"
 									:class="{ 'bc-btn--reacted': post.user_shared }"
 									x-on:click="openShare(post)"
-									:aria-pressed="String(post.user_shared)">
+									:aria-pressed="String(post.user_shared)"
+									aria-label="<?php esc_attr_e( 'Share', 'buddycommunity' ); ?>">
 									<?php bc_icon( 'share' ); ?>
-									<?php esc_html_e( 'Share', 'buddycommunity' ); ?>
+									<span class="bc-btn__label"><?php esc_html_e( 'Share', 'buddycommunity' ); ?></span>
 								</button>
 								<?php endif; ?>
 

@@ -247,4 +247,68 @@
 		window.Alpine.data('bcNotificationsMenu', notificationsMenu);
 		window.Alpine.data('bcMessagesMenu', messagesMenu);
 	});
+
+	// ---- Mobile popover positioning ----------------------------------------
+	// Below 860px, .bc-dash-pop (messages / notifications / the account menu)
+	// switches to position:fixed with a static top offset based on the
+	// topbar's assumed height, plus extra space reserved for the WP admin bar
+	// when logged in (see dashboard.css). That static reservation is correct
+	// at scroll position 0, but WordPress renders #wpadminbar as
+	// position:absolute below 600px, so it scrolls away with the page —
+	// once the user has scrolled past it, the CSS is still holding open a
+	// gap for a bar that's no longer on screen, and the dropdown appears
+	// too far below the header.
+	//
+	// Measuring the topbar's *live* bottom edge instead of assuming a height
+	// sidesteps this entirely: .bc-dash-topbar is position:sticky, so its
+	// on-screen bottom edge is always correct — admin bar visible or
+	// scrolled away, logged in or not — without needing to know why.
+	var MOBILE_POP_QUERY = '(max-width: 860px)';
+
+	function positionOpenPopovers() {
+		if (!window.matchMedia || !window.matchMedia(MOBILE_POP_QUERY).matches) {
+			return;
+		}
+		var topbar = document.querySelector('.bc-dash-topbar');
+		if (!topbar) { return; }
+		var top = topbar.getBoundingClientRect().bottom + 8;
+		document.querySelectorAll('.bc-dash-pop').forEach(function (pop) {
+			if (getComputedStyle(pop).display !== 'none') {
+				pop.style.top = top + 'px';
+			}
+		});
+	}
+
+	// A click is what opens/closes every .bc-dash-pop (Alpine's x-show runs
+	// synchronously on click), so re-measuring right after — on the next
+	// frame, once Alpine has updated `display` — catches every open/close
+	// without hooking into each menu's own Alpine component individually.
+	document.addEventListener('click', function () {
+		requestAnimationFrame(positionOpenPopovers);
+	});
+	window.addEventListener('resize', positionOpenPopovers);
+	window.addEventListener('orientationchange', positionOpenPopovers);
+
+	// Also re-measure while actively scrolling with the panel still open:
+	// mobile browsers resize their *visual* viewport as the address bar
+	// collapses/expands during scroll (position:fixed is anchored to that
+	// visual viewport), so a value measured once at open-time can drift a
+	// few pixels until the scroll settles. rAF-throttled so this stays cheap
+	// even on fast momentum scrolling.
+	var scrollQueued = false;
+	window.addEventListener('scroll', function () {
+		if (scrollQueued) { return; }
+		scrollQueued = true;
+		requestAnimationFrame(function () {
+			scrollQueued = false;
+			positionOpenPopovers();
+		});
+	}, { passive: true });
+
+	// iOS/Android also fire this as the address bar animates, independent of
+	// a scroll event actually being dispatched.
+	if (window.visualViewport) {
+		window.visualViewport.addEventListener('resize', positionOpenPopovers);
+		window.visualViewport.addEventListener('scroll', positionOpenPopovers);
+	}
 })();

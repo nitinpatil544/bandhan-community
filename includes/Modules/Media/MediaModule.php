@@ -496,6 +496,7 @@ class MediaModule implements Module {
 
 		echo '<button type="button" class="bc-composer__tool-btn" id="bc-media-btn"
 			x-on:click="openMediaPicker()"
+			:class="{ \'is-active\': (typeof attachedMedia !== \'undefined\' && attachedMedia.length > 0) }"
 			title="' . esc_attr( $label ) . '"
 			aria-label="' . esc_attr( $label ) . '">'
 			. bc_icon_html( 'image', '', 18 )

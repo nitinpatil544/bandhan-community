@@ -310,7 +310,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				<?php if ( $bc_is_member ) : ?>
 				<!-- Composer trigger — opens the shared composer (media/poll/feeling/emoji). -->
 				<div class="bc-composer-trigger bc-card">
-					<?php bc_avatar( $bc_current_uid, 40, 'bc-composer-trigger__avatar' ); ?>
+					<?php bc_avatar( $bc_current_uid, 44, 'bc-composer-trigger__avatar' ); ?>
 					<button type="button" class="bc-composer-trigger__input"
 						x-on:click="window.dispatchEvent( new CustomEvent('bc-open-composer') )">
 						<?php esc_html_e( 'Share something with the group…', 'buddycommunity' ); ?>
@@ -613,16 +613,18 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 										:class="{ 'bc-btn--reacted': item.user_reacted }"
 										:style="item.user_reacted && item.user_reaction ? ('color:' + ((reactionBySlug(item.user_reaction)||{}).color || '')) : ''"
 										x-on:click="primaryReaction(item)"
-										:aria-pressed="String(item.user_reacted)">
+										:aria-pressed="String(item.user_reacted)"
+										:aria-label="reactionLabel(item)">
 										<span x-show="! item.user_reacted"><?php bc_icon( 'heart' ); ?></span>
-										<span x-text="reactionLabel(item)"></span>
+										<span class="bc-btn__label" x-text="reactionLabel(item)"></span>
 									</button>
 								</div>
 								<button class="bc-btn bc-btn--ghost"
 									x-on:click="item.showComments = ! item.showComments; if(item.showComments) loadComments(item)"
-									:aria-expanded="String(item.showComments)">
+									:aria-expanded="String(item.showComments)"
+									aria-label="<?php esc_attr_e( 'Comment', 'buddycommunity' ); ?>">
 									<?php bc_icon( 'comment' ); ?>
-									<?php esc_html_e( 'Comment', 'buddycommunity' ); ?>
+									<span class="bc-btn__label"><?php esc_html_e( 'Comment', 'buddycommunity' ); ?></span>
 								</button>
 
 								<?php if ( is_user_logged_in() && $bc_is_member ) : ?>
@@ -630,9 +632,10 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									x-show="canReshare"
 									:class="{ 'bc-btn--reacted': item.user_shared }"
 									x-on:click="openShare(item)"
-									:aria-pressed="String(item.user_shared)">
+									:aria-pressed="String(item.user_shared)"
+									aria-label="<?php esc_attr_e( 'Share', 'buddycommunity' ); ?>">
 									<?php bc_icon( 'share' ); ?>
-									<?php esc_html_e( 'Share', 'buddycommunity' ); ?>
+									<span class="bc-btn__label"><?php esc_html_e( 'Share', 'buddycommunity' ); ?></span>
 								</button>
 								<?php endif; ?>
 

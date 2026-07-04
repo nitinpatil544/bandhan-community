@@ -691,16 +691,21 @@
 }
 
 /* ── Facebook-style composer: trigger bar + create-post modal ─────────────── */
-.bc-composer-trigger { display: flex; align-items: center; gap: var(--bc-space-3); padding: var(--bc-space-4); margin-bottom: var(--bc-space-4); }
-.bc-composer-trigger__avatar { flex: 0 0 auto; }
+.bc-composer-trigger { display: flex; align-items: center; gap: var(--bc-space-4); padding: var(--bc-space-4); margin-bottom: var(--bc-space-4); }
+.bc-composer-trigger__avatar { flex: 0 0 auto; width: 44px; height: 44px; }
 .bc-composer-trigger__input {
-  flex: 1 1 auto; text-align: left; cursor: pointer; border: 0;
-  background: var(--bc-surface-alt); color: var(--bc-text-muted);
-  font: inherit; font-size: var(--bc-text-base);
-  padding: .7rem 1rem; border-radius: var(--bc-radius-full);
-  transition: background var(--bc-duration-fast) var(--bc-ease);
+  flex: 1 1 auto; text-align: left; cursor: pointer;
+  background: var(--bc-surface-alt); color: var(--bc-text-secondary);
+  border: 1.5px solid var(--bc-border);
+  font: inherit; font-size: var(--bc-text-base); font-weight: 500;
+  padding: .8rem 1.15rem; border-radius: var(--bc-radius-full);
+  transition: background var(--bc-duration-fast) var(--bc-ease),
+              border-color var(--bc-duration-fast) var(--bc-ease);
 }
-.bc-composer-trigger__input:hover { background: var(--bc-border); }
+.bc-composer-trigger__input:hover {
+  background: var(--bc-surface);
+  border-color: var(--bc-primary-light);
+}
 .bc-composer-modal { max-width: 540px; }
 /* Tighten the body's stacked vertical padding so the modal isn't airy. */
 .bc-composer-modal .bc-modal__body { padding-top: var(--bc-space-4); padding-bottom: var(--bc-space-4); }
@@ -1385,6 +1390,27 @@
 .bc-activity-item__actions .bc-btn--reacted {
   color:       var(--bc-error);
   font-weight: 700;
+}
+
+/* Safety net at every width: if a label is ever too long for its share of
+   the row (e.g. a longer translation of "Comment"/"Share"), ellipsise it
+   instead of the previous behaviour of hard-clipping mid-word with no
+   indication ("Comment" -> "Comm", "Share" -> "Shar"). Requires min-width:0
+   so the flex item is actually allowed to shrink below its content size. */
+.bc-activity-item__actions .bc-btn__label {
+  overflow:      hidden;
+  text-overflow: ellipsis;
+  white-space:   nowrap;
+  min-width:     0;
+}
+
+/* Icon-only action buttons on narrow phones — four equal-width buttons
+   (Like/Comment/Share/Save) simply don't have room for icon + label at
+   this width without the label shrinking to 1-2 letters. Hide the text
+   and rely on the icon plus an aria-label for accessibility. */
+@media (max-width: 480px) {
+  .bc-activity-item__actions .bc-btn__label { display: none; }
+  .bc-activity-item__actions .bc-btn--ghost { gap: 0; padding: 9px 6px; }
 }
 
 /* Pinned indicator */
@@ -2932,12 +2958,19 @@
 
 .bc-load-more { height: 1px; } /* Intersection trigger */
 
-/* Feed filter tabs (All / Following / Trending / Media) */
+/* Feed filter tabs (All / Following / Trending / Media). Horizontally
+   scrollable on narrow screens instead of clipping/wrapping — same pattern
+   as the Members/Groups directory tabs (.bc-dir__tabs) below, for UI
+   consistency across Feed / Members / Groups. */
 .bc-feed-tabs {
   display: flex;
   gap: var(--bc-space-2);
   margin: 0 0 var(--bc-space-3);
+  overflow-x: auto;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
+.bc-feed-tabs::-webkit-scrollbar { display: none; }
 .bc-feed-tabs__tab {
   padding: 6px 14px;
   border: 0;
@@ -2947,6 +2980,8 @@
   font-size: var(--bc-text-sm);
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background var(--bc-duration-fast) var(--bc-ease), color var(--bc-duration-fast) var(--bc-ease);
 }
 .bc-feed-tabs__tab:hover { background: var(--bc-border); }
@@ -4616,9 +4651,13 @@ html[data-theme="dark"] {
 .bc-composer__tool-btn:hover { background: var(--bc-surface-alt); color: var(--bc-primary); }
 .bc-composer__tool-label { display: inline; }
 
-/* ── Modal toolbar: icon-only pills, label slides in on hover ───────────────
-   Default: compact square-ish pill (icon only).
-   Hover:   pill expands to show the label inline. */
+/* ── Modal toolbar: icon-only pills, label reveals on hover or while active ──
+   Default:      compact icon-only pill.
+   Hover:         label slides in temporarily (mouse users).
+   .is-active:    label stays shown — panel open or something attached
+                  (a GIF, a location, a poll draft, a feeling, a schedule…) —
+                  and keeps showing even after you open a different tool,
+                  since the attached content is still there underneath. */
 .bc-composer__toolbar--modal {
   flex-wrap: wrap;
   justify-content: flex-start !important;
@@ -4632,7 +4671,7 @@ html[data-theme="dark"] {
   border-radius:   var(--bc-radius-full) !important;
   justify-content: center !important;
   flex-shrink:     0 !important;
-  gap:             0 !important;          /* gap grows on hover */
+  gap:             0 !important;          /* gap grows on hover / active */
   font-size:       13px !important;
   font-weight:     600 !important;
   color:           var(--bc-text-secondary) !important;
@@ -4640,7 +4679,8 @@ html[data-theme="dark"] {
   overflow:        hidden !important;
   transition:      background .18s ease, color .18s ease, gap .18s ease, padding .18s ease !important;
 }
-.bc-composer__toolbar--modal .bc-composer__tool-btn:hover {
+.bc-composer__toolbar--modal .bc-composer__tool-btn:hover,
+.bc-composer__toolbar--modal .bc-composer__tool-btn.is-active {
   background: color-mix(in srgb, var(--bc-primary) 12%, var(--bc-surface)) !important;
   color:      var(--bc-primary) !important;
   gap:        6px !important;
@@ -4648,13 +4688,12 @@ html[data-theme="dark"] {
 }
 .bc-composer__toolbar--modal .bc-composer__tool-btn.is-active {
   background: color-mix(in srgb, var(--bc-primary) 15%, var(--bc-surface)) !important;
-  color:      var(--bc-primary) !important;
 }
 .bc-composer__toolbar--modal .bc-emoji-wrap {
   flex-shrink: 0 !important;
   position:    relative;
 }
-/* Label: hidden by default, fades + slides in on hover */
+/* Label: hidden by default, fades + slides in on hover, stays put while active. */
 .bc-composer__toolbar--modal .bc-composer__tool-label {
   display:         inline-block !important;
   position:        static !important;
@@ -4672,6 +4711,7 @@ html[data-theme="dark"] {
   transition:      max-width .18s ease, opacity .18s ease !important;
 }
 .bc-composer__toolbar--modal .bc-composer__tool-btn:hover .bc-composer__tool-label,
+.bc-composer__toolbar--modal .bc-composer__tool-btn.is-active .bc-composer__tool-label,
 .bc-composer__toolbar--modal .bc-emoji-wrap:hover .bc-composer__tool-label {
   max-width:  120px !important;
   opacity:    1 !important;
@@ -6510,15 +6550,16 @@ html[data-theme="dark"] {
 /* Scheduled-entry button on composer trigger */
 .bc-composer-trigger__scheduled {
 	position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
-	width: 40px; height: 40px; border: 0; cursor: pointer; color: var(--bc-text-muted);
+	width: 44px; height: 44px; border: 1.5px solid var(--bc-border); cursor: pointer; color: var(--bc-text-secondary);
 	background: var(--bc-surface-alt); border-radius: var(--bc-radius-full, 999px);
-	transition: background .12s ease, color .12s ease;
+	transition: background .12s ease, color .12s ease, border-color .12s ease;
 }
-.bc-composer-trigger__scheduled:hover { background: var(--bc-border); color: var(--bc-text); }
+.bc-composer-trigger__scheduled:hover { background: var(--bc-surface); border-color: var(--bc-primary-light); color: var(--bc-primary); }
 .bc-composer-trigger__badge {
-	position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; padding: 0 5px;
+	position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px;
 	display: inline-flex; align-items: center; justify-content: center;
 	background: var(--bc-primary, #2563eb); color: var(--bc-text-inverse, #fff);
+	border: 2px solid var(--bc-surface);
 	font-size: 11px; font-weight: 700; line-height: 1; border-radius: 999px;
 }
 

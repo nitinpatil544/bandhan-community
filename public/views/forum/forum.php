@@ -366,6 +366,23 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 	.bc-forum__icon-btn:hover { color:var(--bc-error); }
 	.bc-forum__link-btn { background:none; border:0; padding:0; cursor:pointer; color:var(--bc-text-muted); font:inherit; font-size:var(--bc-text-sm,.85rem); }
 	.bc-forum__link-btn:hover { color:var(--bc-primary); }
+
+	/* Mobile: the forum/topic row has no room for a fixed right-hand stats
+	   column once the avatar + title share the same line — the title gets
+	   squeezed into 2-3 cramped lines. Below 540px (same phone breakpoint
+	   used across the dashboard shell), wrap the stats onto their own
+	   full-width row underneath instead, laid out horizontally like the
+	   tags row already does. */
+	@media (max-width: 540px) {
+		.bc-forum__row, .bc-forum__topic { flex-wrap: wrap; }
+		.bc-forum__row-stats, .bc-forum__topic-stats {
+			flex: 1 0 100%;
+			flex-direction: row;
+			align-items: center;
+			gap: .6rem;
+			margin-top: .3rem;
+		}
+	}
 </style>
 
 <script>

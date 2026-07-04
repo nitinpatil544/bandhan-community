@@ -88,16 +88,73 @@ $bc_topnav = [ 'feed', 'members', 'groups' ];
 
 		<a class="bc-dash-brand" href="<?php echo esc_url( home_url( '/' ) ); ?>">
 			<?php
-			// Use the site's custom logo (Appearance → Customize → Site Identity)
-			// when one is set; otherwise fall back to the icon mark + site title.
-			$bc_logo_id  = (int) get_theme_mod( 'custom_logo' );
-			$bc_logo_src = $bc_logo_id ? wp_get_attachment_image_src( $bc_logo_id, 'full' ) : false;
-			if ( $bc_logo_src ) :
-				?>
-				<img class="bc-dash-brand__logo" src="<?php echo esc_url( $bc_logo_src[0] ); ?>" alt="<?php echo esc_attr( get_bloginfo( 'name' ) ); ?>">
+			/**
+			 * Community logo fallback chain (Settings → Appearance):
+			 *   1. Community Light/Dark/Mobile logo, if configured.
+			 *   2. The WordPress custom logo (Appearance → Customize → Site Identity).
+			 *   3. The plain site title.
+			 *
+			 * Dark falls back to whatever Light resolved to (step 1 or 2) rather
+			 * than skipping straight to the site title, so setting only a Light
+			 * logo (the common case) still looks right in dark mode. The Mobile
+			 * logo is a pure override for narrow screens — it doesn't affect the
+			 * Light/Dark cascade for wider screens at all.
+			 */
+			$bc_site_name = get_bloginfo( 'name' );
+
+			$bc_wp_logo_id  = (int) get_theme_mod( 'custom_logo' );
+			$bc_wp_logo_src = $bc_wp_logo_id ? wp_get_attachment_image_src( $bc_wp_logo_id, 'full' ) : false;
+			$bc_wp_logo_url = $bc_wp_logo_src ? $bc_wp_logo_src[0] : '';
+
+			$bc_light_id  = (int) get_option( 'bc_logo_light', 0 );
+			$bc_dark_id   = (int) get_option( 'bc_logo_dark', 0 );
+			$bc_mobile_id = (int) get_option( 'bc_logo_mobile', 0 );
+
+			// The Elvis operator (?:) here also covers a stale attachment id
+			// (e.g. the chosen image was deleted from the media library):
+			// wp_get_attachment_image_url() then returns false/'', so it falls
+			// through to the next step in the chain instead of rendering blank.
+			$bc_light_url  = ( $bc_light_id ? (string) wp_get_attachment_image_url( $bc_light_id, 'full' ) : '' ) ?: $bc_wp_logo_url;
+			$bc_dark_url   = ( $bc_dark_id ? (string) wp_get_attachment_image_url( $bc_dark_id, 'full' ) : '' ) ?: $bc_light_url;
+			$bc_mobile_url = $bc_mobile_id ? (string) wp_get_attachment_image_url( $bc_mobile_id, 'full' ) : '';
+
+			// A dedicated mobile logo only needs to hide the desktop slot(s) below
+			// — when none is configured, the light/dark slot(s) just keep showing
+			// at every width, exactly like before this feature existed.
+			$bc_hide_mobile_class = $bc_mobile_url ? ' bc-dash-brand__v-hide-mobile' : '';
+
+			/**
+			 * Print one light/dark "slot": an <img> if a URL resolved for it,
+			 * otherwise the site title text — both wearing the same visibility
+			 * class so the light/dark CSS toggle applies uniformly either way.
+			 */
+			$bc_print_brand_slot = static function ( string $url, string $variant_class ) use ( $bc_site_name, $bc_hide_mobile_class ) {
+				$class = trim( $variant_class . $bc_hide_mobile_class );
+				if ( $url ) {
+					printf(
+						'<img class="bc-dash-brand__logo %s" src="%s" alt="%s">',
+						esc_attr( $class ),
+						esc_url( $url ),
+						esc_attr( $bc_site_name )
+					);
+				} else {
+					printf(
+						'<span class="bc-dash-brand__name %s">%s</span>',
+						esc_attr( $class ),
+						esc_html( $bc_site_name )
+					);
+				}
+			};
+			?>
+			<?php if ( $bc_mobile_url ) : ?>
+				<img class="bc-dash-brand__logo bc-dash-brand__logo--mobile" src="<?php echo esc_url( $bc_mobile_url ); ?>" alt="<?php echo esc_attr( $bc_site_name ); ?>">
+			<?php endif; ?>
+
+			<?php if ( $bc_light_url === $bc_dark_url ) : ?>
+				<?php $bc_print_brand_slot( $bc_light_url, '' ); ?>
 			<?php else : ?>
-				<span class="bc-dash-brand__mark"><?php bc_icon( 'users', '', 20 ); ?></span>
-				<span class="bc-dash-brand__name"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></span>
+				<?php $bc_print_brand_slot( $bc_light_url, 'bc-dash-brand__v-light' ); ?>
+				<?php $bc_print_brand_slot( $bc_dark_url, 'bc-dash-brand__v-dark' ); ?>
 			<?php endif; ?>
 		</a>
 
@@ -143,8 +200,11 @@ $bc_topnav = [ 'feed', 'members', 'groups' ];
 		</nav>
 
 		<div class="bc-dash-topbar__right">
-			<!-- Theme toggle mounts here (theme-toggle.js); falls back to floating. -->
-			<div class="bc-dash-theme" data-bc-theme-slot></div>
+			<!-- Theme toggle mounts here (theme-toggle.js); falls back to floating.
+			     On narrow screens theme-toggle.js relocates the same button into
+			     the user menu's "Appearance" row instead (data-bc-theme-slot="menu")
+			     to save header space. -->
+			<div class="bc-dash-theme" data-bc-theme-slot="topbar"></div>
 
 			<?php if ( $bc_logged ) : ?>
 				<?php
@@ -252,6 +312,15 @@ $bc_topnav = [ 'feed', 'members', 'groups' ];
 						<a class="bc-dash-pop__link" role="menuitem" href="<?php echo esc_url( Dashboard::url( 'settings', $bc_base ) ); ?>">
 							<?php bc_icon( 'settings', '', 16 ); ?> <span><?php esc_html_e( 'Settings', 'buddycommunity' ); ?></span>
 						</a>
+						<?php if ( get_option( 'bc_show_theme_toggle', true ) ) : ?>
+						<!-- Mobile-only: the header theme toggle relocates here (theme-toggle.js)
+						     below (max-width: 540px) to save top-bar space. Hidden on desktop.
+						     Whole row is skipped when Settings → Appearance → Theme switcher is off. -->
+						<div class="bc-dash-pop__link bc-dash-pop__link--theme" role="menuitem">
+							<span class="bc-dash-theme bc-dash-theme--menu" data-bc-theme-slot="menu"></span>
+							<span><?php esc_html_e( 'Appearance', 'buddycommunity' ); ?></span>
+						</div>
+						<?php endif; ?>
 						<?php if ( current_user_can( 'read' ) ) : ?>
 						<a class="bc-dash-pop__link" role="menuitem" href="<?php echo esc_url( admin_url( 'profile.php' ) ); ?>">
 							<?php bc_icon( 'pencil', '', 16 ); ?> <span><?php esc_html_e( 'Account', 'buddycommunity' ); ?></span>
