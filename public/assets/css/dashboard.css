@@ -50,6 +50,19 @@ body.bc-standalone .bc-dashboard {
   min-height: 86vh;
   box-sizing: border-box;
 }
+
+/* Settings → Appearance → "Container width" off. Cancel the full-bleed
+   break-out above so the app stays boxed within the theme's own content
+   column instead of stretching edge-to-edge. Capped at 1440px to match
+   .bc-dash-body's own max-width, so the boxed edges line up with the
+   3-column layout inside it. */
+.bc-dashboard--boxed {
+  width: 100%;
+  max-width: 1440px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .bc-dashboard *,
 .bc-dashboard *::before,
 .bc-dashboard *::after { box-sizing: border-box; }
@@ -453,6 +466,16 @@ html[data-theme="dark"] .bc-dash-brand__v-dark  { display: block; }
   padding: var(--bc-space-5);
   align-items: start;
 }
+
+/* Settings → Appearance → "Container width". The 1440px cap above is what the
+   boxed (off) state actually wants — but it was previously unconditional, so
+   turning the setting ON (full width, the default) had no visible effect: the
+   outer .bc-dashboard wrapper went edge-to-edge, but this inner grid stayed
+   capped at 1440px regardless. Removing the cap only when NOT boxed is what
+   makes the toggle actually change the content width. */
+.bc-dashboard:not(.bc-dashboard--boxed) .bc-dash-body {
+  max-width: none;
+}
 /* Side columns stretch to fill the (tall) grid row so their inner sticky
    wrapper has room to move. */
 .bc-dash-left, .bc-dash-right {
@@ -602,6 +625,38 @@ html[data-theme="dark"] .bc-dash-brand__v-dark  { display: block; }
 .bc-dash-center .bc-layout { display: block; padding: 0; max-width: none; }
 .bc-dash-center .bc-layout > aside,
 .bc-dash-center .bc-sidebar { display: none; }
+
+/* Profile/group "full page" wrappers (profile-page.php, groups/single-page.php)
+   — used for their real permalinks (/members/{user}/, /groups/{slug}/). Capped
+   at 1200px by default for that standalone context. When the same markup ends
+   up embedded in the dashboard's centre column instead, drop the cap so it
+   fills the column like every other section — otherwise it stayed pinned to
+   1200px regardless of how wide the (Container width setting-controlled)
+   centre column actually is, leaving large empty gaps on either side. */
+.bc-page-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--bc-space-5) var(--bc-space-4);
+}
+.bc-dash-center .bc-page-inner {
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* .bc-profile (buddycommunity.css) is the shared "profile header" component —
+   used for both the member profile (profile.php) and the group header
+   (groups/single.php), always as .bc-profile.bc-profile--side in this app.
+   It has its own unconditional max-width:900px there for any standalone use,
+   which was the actual remaining cause of the gap: even after .bc-page-inner
+   above stopped capping the wrapper around it, .bc-profile itself still
+   capped the header content underneath. Same fix, same reasoning — only
+   remove the cap when it's actually inside the dashboard centre column. */
+.bc-dash-center .bc-profile {
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+}
 
 /* Make every section fill the centre column to the same width. Each section
    normally caps and centres itself at a different max-width (feed 680px,

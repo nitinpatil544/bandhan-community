@@ -459,15 +459,20 @@
   color:        var(--bc-primary);
 }
 
-.bc-btn--cancel-pending {
-  background:   var(--bc-error-faint, #fef2f2);
-  border-color: var(--bc-error-light, #fca5a5);
-  color:        var(--bc-error, #dc2626);
+/* Pending friend request ("Request sent" / "Pending…"): a plain secondary
+   button whose colour tints red on hover as a "click to cancel" affordance.
+   Deliberately pure CSS :hover — no JS-driven text/state swap — so the label
+   and box size never change on hover and there's no risk of a resize/flicker
+   loop. Clicking still asks for confirmation before actually cancelling. */
+.bc-btn--pending {
+  background:   var(--bc-surface-alt);
+  color:        var(--bc-text);
+  border-color: var(--bc-border);
   transition:   background .15s, color .15s, border-color .15s;
 }
-.bc-btn--cancel-pending:hover {
-  background:   #fee2e2;
-  border-color: var(--bc-error, #dc2626);
+.bc-btn--pending:hover {
+  background:   var(--bc-error-faint, #fef2f2);
+  border-color: var(--bc-error-light, #fca5a5);
   color:        var(--bc-error, #dc2626);
 }
 
@@ -2285,18 +2290,24 @@
 }
 
 .bc-notification-item {
-  display:     flex;
-  align-items: flex-start;
-  gap:         var(--bc-space-3);
-  padding:     var(--bc-space-3) var(--bc-space-4);
-  border-bottom: 1px solid var(--bc-border);
-  transition:  background var(--bc-duration-fast) var(--bc-ease);
-  cursor:      pointer;
-  position:    relative;
+  display:       flex;
+  align-items:   flex-start;
+  gap:           var(--bc-space-3);
+  padding:       var(--bc-space-3) var(--bc-space-4);
+  margin:        2px var(--bc-space-2);
+  border-radius: var(--bc-radius-md);
+  transition:    background var(--bc-duration-fast) var(--bc-ease),
+                 box-shadow var(--bc-duration-fast) var(--bc-ease);
+  cursor:        pointer;
+  position:      relative;
 }
-.bc-notification-item:last-child { border-bottom: none; }
-.bc-notification-item:hover      { background: var(--bc-surface-alt); }
+/* Rows sit inside a flush card, so a hairline separates them instead of a
+   full-bleed border — keeps the "card list" feel minimal. */
+.bc-notification-item + .bc-notification-item { border-top: 1px solid var(--bc-border); }
+.bc-notification-item:hover      { background: var(--bc-surface-alt); box-shadow: var(--bc-shadow-xs); border-top-color: transparent; }
+.bc-notification-item:hover + .bc-notification-item { border-top-color: transparent; }
 .bc-notification-item.unread     { background: var(--bc-primary-faint); }
+.bc-notification-item:focus-visible { outline: 2px solid var(--bc-primary); outline-offset: -2px; }
 /* The unread state already shows a labelled dot on the right (.bc-dot in the
    markup), so no extra left ::before dot is needed. */
 
@@ -2317,17 +2328,60 @@
   min-width:     0;
 }
 
+.bc-notification-item__head {
+  display:         flex;
+  align-items:     center;
+  flex-wrap:       wrap;
+  gap:             var(--bc-space-2);
+}
+
 .bc-notification-item__message {
-  font-size:  var(--bc-text-sm);
-  color:      var(--bc-text);
-  margin:     0;
+  font-size:   var(--bc-text-sm);
+  font-weight: 600;
+  color:       var(--bc-text);
+  margin:      0;
   line-height: 1.4;
+}
+.bc-notification-item.unread .bc-notification-item__message { font-weight: 700; }
+
+/* Priority badges reuse .bc-badge — keep them small so they don't compete
+   with the message text. */
+.bc-notification-item__priority {
+  padding:     1px 8px;
+  font-size:   10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+}
+
+.bc-notification-item__preview {
+  font-size:   var(--bc-text-sm);
+  color:       var(--bc-text-muted);
+  margin:      2px 0 0;
+  line-height: 1.4;
+  overflow:      hidden;
+  text-overflow: ellipsis;
+  white-space:   nowrap;
 }
 
 .bc-notification-item__time {
   font-size: var(--bc-text-xs);
   color:     var(--bc-text-muted);
-  margin-top: 2px;
+  margin-top: 4px;
+}
+
+/* Toolbar: search box next to the "mark all read" action. */
+.bc-notification-toolbar {
+  display:       flex;
+  align-items:   center;
+  gap:           var(--bc-space-3);
+  margin-bottom: var(--bc-space-3);
+}
+.bc-notification-toolbar .bc-search-wrap { flex: 1; max-width: 320px; }
+
+@media (max-width: 640px) {
+  .bc-notification-toolbar { flex-wrap: wrap; }
+  .bc-notification-toolbar .bc-search-wrap { max-width: none; flex-basis: 100%; }
 }
 
 /* Notification bell with count */
@@ -3663,7 +3717,8 @@
 
 .bc-notif-bell__item {
   display: flex;
-  gap: var(--bc-space-3);
+  flex-direction: column;
+  gap: 2px;
   padding: var(--bc-space-3) var(--bc-space-4);
   cursor: pointer;
   transition: background var(--bc-duration-fast) var(--bc-ease);
@@ -3676,6 +3731,15 @@
   font-size: var(--bc-text-sm);
   color: var(--bc-text);
   flex: 1;
+}
+.bc-notif-bell__item.unread .bc-notif-bell__item-text { font-weight: 600; }
+
+.bc-notif-bell__item-preview {
+  font-size: var(--bc-text-xs);
+  color: var(--bc-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .bc-notif-bell__item-time {

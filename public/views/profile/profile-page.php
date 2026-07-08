@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 get_header();
 ?>
 <div class="bc-page-wrap">
-	<div style="max-width:1200px;margin:0 auto;padding:var(--bc-space-5,20px) var(--bc-space-4,16px)">
+	<div class="bc-page-inner">
 		<?php bc_get_template( 'profile/profile.php' ); ?>
 	</div>
 </div>

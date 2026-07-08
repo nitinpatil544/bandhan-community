@@ -74,8 +74,13 @@ $bc_topics = (array) apply_filters( 'bc_dashboard_topics', [], $bc_logged ? $bc_
 // right side of the bar, so they are intentionally excluded here to avoid
 // duplicate icons.
 $bc_topnav = [ 'feed', 'members', 'groups' ];
+
+// Settings → Appearance → "Container width". Default (on) breaks the app out
+// of the theme's content column to fill the full browser width; off keeps it
+// boxed within a max width like a normal page — see .bc-dashboard--boxed.
+$bc_full_width_class = get_option( 'bc_dashboard_full_width', true ) ? '' : ' bc-dashboard--boxed';
 ?>
-<div class="bc-dashboard bc-wrap" data-section="<?php echo esc_attr( $bc_current ); ?>" x-data="{ navOpen: false }">
+<div class="bc-dashboard bc-wrap<?php echo esc_attr( $bc_full_width_class ); ?>" data-section="<?php echo esc_attr( $bc_current ); ?>" x-data="{ navOpen: false }">
 
 	<?php do_action( 'bc_dashboard_before', $bc_current ); ?>
 
