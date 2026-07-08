@@ -57,6 +57,28 @@ $bc_social     = [
 // Follow / following feature toggle (Settings → Users & Groups).
 $bc_follow_enabled = (bool) get_option( 'bc_enable_follow', true );
 
+// Friend/follow status is computed server-side (instead of only fetched via
+// REST after page load) so the "Add friend"/"Follow" buttons render in their
+// correct state on the very first paint. Previously they always started in
+// the default state and flipped to the real one once the REST call resolved
+// — a visible flash of the wrong button on every profile load.
+$bc_friend_status   = 'none';
+$bc_is_following    = false;
+$bc_follower_count  = 0;
+$bc_following_count = 0;
+
+if ( ! $bc_is_own && $bc_current_uid ) {
+	$bc_friend_repo   = new \BuddyCommunity\Modules\Friends\FriendRepository();
+	$bc_friend_status = $bc_friend_repo->get_friendship_status( $bc_current_uid, $bc_uid );
+
+	if ( $bc_follow_enabled ) {
+		$bc_follow_repo     = new \BuddyCommunity\Modules\Follow\FollowRepository();
+		$bc_is_following    = $bc_follow_repo->is_following( $bc_current_uid, $bc_uid );
+		$bc_follower_count  = $bc_follow_repo->count_followers( $bc_uid );
+		$bc_following_count = $bc_follow_repo->count_following( $bc_uid );
+	}
+}
+
 // Stats (populated via REST on page load).
 $bc_rest_url = esc_url( rest_url( BC_REST_NS ) );
 $bc_nonce    = wp_create_nonce( 'wp_rest' );
@@ -284,21 +306,18 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					<?php if ( ! $bc_is_own && is_user_logged_in() ) : ?>
 						<button class="bc-btn bc-btn--sm"
 							:class="{
-								'bc-btn--primary':        friendStatus === 'none',
-								'bc-btn--secondary':      (friendStatus === 'request_sent' && ! friendHover) || friendStatus === 'accepted',
-								'bc-btn--cancel-pending': friendStatus === 'request_sent' && friendHover,
-								'bc-btn--primary':        friendStatus === 'request_received',
+								'bc-btn--primary':   friendStatus === 'none' || friendStatus === 'request_received',
+								'bc-btn--secondary': friendStatus === 'accepted',
+								'bc-btn--pending':    friendStatus === 'request_sent',
 							}"
-							x-on:mouseenter="if (friendStatus === 'request_sent') friendHover = true"
-							x-on:mouseleave="friendHover = false"
+							:title="friendStatus === 'request_sent' ? '<?php echo esc_js( __( 'Click to cancel this friend request', 'buddycommunity' ) ); ?>' : null"
 							x-on:click="toggleFriend()"
 							:disabled="friendLoading">
 							<span x-show="friendStatus === 'none'" style="display:flex;align-items:center;gap:4px">
 								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
 								<?php esc_html_e( 'Add friend', 'buddycommunity' ); ?>
 							</span>
-							<span x-show="friendStatus === 'request_sent' && ! friendHover" style="display:flex;align-items:center;gap:4px"><?php bc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Request sent', 'buddycommunity' ); ?></span>
-							<span x-show="friendStatus === 'request_sent' && friendHover" style="display:flex;align-items:center;gap:4px"><?php esc_html_e( 'Cancel?', 'buddycommunity' ); ?></span>
+							<span x-show="friendStatus === 'request_sent'" style="display:flex;align-items:center;gap:4px"><?php bc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Request sent', 'buddycommunity' ); ?></span>
 							<span x-show="friendStatus === 'request_received'" style="display:flex;align-items:center;gap:4px">
 								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
 								<?php esc_html_e( 'Accept', 'buddycommunity' ); ?>
@@ -1273,14 +1292,16 @@ function bcProfile() {
 		ajaxUrl:        '<?php echo esc_js( admin_url( 'admin-ajax.php' ) ); ?>',
 		avatarNonce:    '<?php echo esc_js( wp_create_nonce( 'bc_avatar_nonce' ) ); ?>',
 		coverNonce:     '<?php echo esc_js( wp_create_nonce( 'bc_cover_nonce' ) ); ?>',
-		friendStatus:   'none',
+		// Seeded server-side (see $bc_friend_status / $bc_is_following above) so
+		// the buttons render correctly on first paint — no flash of "Add
+		// friend"/"Follow" before flipping to the real state.
+		friendStatus:   '<?php echo esc_js( $bc_friend_status ); ?>',
 		friendLoading:  false,
-		friendHover:    false,
 		followEnabled:  <?php echo $bc_follow_enabled ? 'true' : 'false'; ?>,
-		isFollowing:    false,
+		isFollowing:    <?php echo $bc_is_following ? 'true' : 'false'; ?>,
 		followLoading:  false,
-		followerCount:  0,
-		followingCount: 0,
+		followerCount:  <?php echo (int) $bc_follower_count; ?>,
+		followingCount: <?php echo (int) $bc_following_count; ?>,
 		userId:        <?php echo (int) $bc_uid; ?>,
 		restUrl:       '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
 		nonce:         '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
@@ -1336,12 +1357,17 @@ function bcProfile() {
 			} catch ( e ) { this.reactionTypes = []; }
 			this.canReshare = this.$el.dataset.canReshare === '1';
 			this.canPin     = this.$el.dataset.canPin     === '1';
-			await this.loadProfile();
-			await this.loadPosts();
-			if ( ! this.isOwn ) {
-				await this.loadFriendStatus();
-				if ( this.followEnabled ) await this.loadFollowStatus();
-			}
+			// friendStatus/isFollowing are already correct from the server-rendered
+			// initial state above, so these are just a quiet background revalidation
+			// (e.g. a friend request accepted from another tab) — they no longer
+			// block the buttons from rendering correctly, and don't need to block
+			// the rest of init() either, so they run alongside loadProfile/loadPosts
+			// instead of after them.
+			const bcRevalidate = ( ! this.isOwn )
+				? Promise.all( [ this.loadFriendStatus(), this.followEnabled ? this.loadFollowStatus() : null ] )
+				: Promise.resolve();
+
+			await Promise.all( [ this.loadProfile(), this.loadPosts(), bcRevalidate ] );
 			// Pre-load data if the page was opened directly on a non-posts tab.
 			if ( this.currentTab === 'groups'  ) this.loadGroups();
 			if ( this.currentTab === 'friends' ) this.loadFriends();

@@ -165,14 +165,12 @@ $bc_current_user_id = bc_current_user_id();
 						<button
 							class="bc-btn bc-member-card__connect-btn"
 							:class="{
-								'bc-btn--primary':        member.friendship_status === 'none' || ! member.friendship_status,
-								'bc-btn--secondary':      member.friendship_status === 'pending' && ! member._hover,
-								'bc-btn--cancel-pending': member.friendship_status === 'pending' && member._hover,
-								'bc-btn--ghost':          member.friendship_status === 'friends',
+								'bc-btn--primary':   member.friendship_status === 'none' || ! member.friendship_status,
+								'bc-btn--pending':    member.friendship_status === 'pending',
+								'bc-btn--ghost':      member.friendship_status === 'friends',
 							}"
 							:disabled="member.friendship_status === 'friends' || member._loading"
-							x-on:mouseenter="if (member.friendship_status === 'pending') member._hover = true"
-							x-on:mouseleave="member._hover = false"
+							:title="member.friendship_status === 'pending' ? '<?php echo esc_js( __( 'Click to cancel this friend request', 'buddycommunity' ) ); ?>' : null"
 							x-on:click.prevent="toggleFriend(member)"
 							x-show="member.user_id !== <?php echo (int) $bc_current_user_id; ?>">
 							<span x-show="! member._loading">
@@ -182,11 +180,8 @@ $bc_current_user_id = bc_current_user_id();
 										<?php esc_html_e( 'Friends', 'buddycommunity' ); ?>
 									</span>
 								</template>
-								<template x-if="member.friendship_status === 'pending' && ! member._hover">
+								<template x-if="member.friendship_status === 'pending'">
 									<span><?php esc_html_e( 'Pending…', 'buddycommunity' ); ?></span>
-								</template>
-								<template x-if="member.friendship_status === 'pending' && member._hover">
-									<span><?php esc_html_e( 'Cancel?', 'buddycommunity' ); ?></span>
 								</template>
 								<template x-if="member.friendship_status !== 'friends' && member.friendship_status !== 'pending'">
 									<span>
@@ -233,7 +228,6 @@ $bc_current_user_id = bc_current_user_id();
 
 <style>
 .bc-member-card__actions--solo{justify-content:center}
-.bc-btn--cancel-pending{background:var(--bc-error-faint,#fef2f2);border-color:var(--bc-error-light,#fca5a5);color:var(--bc-error,#dc2626);transition:background .15s,color .15s,border-color .15s}
 .bc-member-card__types{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:4px 0 6px}
 .bc-type-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid transparent;line-height:1.6;white-space:nowrap}
 </style>
@@ -279,7 +273,7 @@ function bcMembers() {
 				const json = await r.json();
 
 				if ( json.success ) {
-					const fresh      = ( json.data || [] ).map( m => ({ ...m, _loading: false, _hover: false }) );
+					const fresh      = ( json.data || [] ).map( m => ({ ...m, _loading: false }) );
 					this.members     = append ? [ ...this.members, ...fresh ] : fresh;
 					this.total       = json.meta?.total ?? this.members.length;
 					this.nextPage    = ( json.data?.length ?? 0 ) === 20 ? this.nextPage + 1 : null;
@@ -314,7 +308,10 @@ function bcMembers() {
 			member._loading = true;
 			try {
 				if ( member.friendship_status === 'pending' ) {
-					// Cancel outgoing friend request.
+					// Cancel outgoing friend request — confirm first, same as the profile page.
+					if ( ! confirm( '<?php echo esc_js( __( 'Cancel this friend request?', 'buddycommunity' ) ); ?>' ) ) {
+						return; // `finally` below still resets member._loading.
+					}
 					const res  = await fetch( `${this.restUrl}/users/${this.currentUserId}/friends/${member.user_id}`, {
 						method:  'DELETE',
 						headers: { 'X-WP-Nonce': this.nonce },
@@ -322,7 +319,6 @@ function bcMembers() {
 					const json = await res.json();
 					if ( json.success ) {
 						member.friendship_status = 'none';
-						member._hover = false;
 						if ( window.bcToast ) bcToast.info( '<?php esc_html_e( 'Friend request cancelled.', 'buddycommunity' ); ?>' );
 					}
 				} else {
