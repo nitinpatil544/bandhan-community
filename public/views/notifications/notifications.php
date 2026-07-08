@@ -47,6 +47,19 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 		</button>
 	</div>
 
+	<!-- Search -->
+	<div class="bc-notification-toolbar">
+		<div class="bc-search-wrap">
+			<span class="bc-search-icon" aria-hidden="true"><?php bc_icon( 'search', '', 16 ); ?></span>
+			<input type="search"
+				class="bc-input bc-search-input bc-input--sm"
+				placeholder="<?php esc_attr_e( 'Search notifications…', 'buddycommunity' ); ?>"
+				x-model="searchQuery"
+				x-on:input.debounce.400ms="reload()"
+				aria-label="<?php esc_attr_e( 'Search notifications', 'buddycommunity' ); ?>">
+		</div>
+	</div>
+
 	<!-- Filter tabs -->
 	<div class="bc-ntabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter notifications', 'buddycommunity' ); ?>">
 		<?php
@@ -147,8 +160,17 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 						<div style="display:flex;align-items:flex-start;gap:var(--bc-space-3)">
 							<img x-show="notif.actor_avatar" :src="notif.actor_avatar" :alt="notif.actor_name"
 								class="bc-avatar bc-avatar--sm" loading="lazy" width="32" height="32">
-							<div>
-								<p class="bc-notification-item__message" x-text="notif.message"></p>
+							<div style="min-width:0;flex:1">
+								<div class="bc-notification-item__head">
+									<p class="bc-notification-item__message" x-text="notif.message"></p>
+									<span class="bc-badge bc-badge--error bc-notification-item__priority" x-show="notif.priority === 'high'">
+										<?php esc_html_e( 'Important', 'buddycommunity' ); ?>
+									</span>
+									<span class="bc-badge bc-badge--neutral bc-notification-item__priority" x-show="notif.priority === 'low'">
+										<?php esc_html_e( 'Low', 'buddycommunity' ); ?>
+									</span>
+								</div>
+								<p class="bc-notification-item__preview" x-show="notif.preview" x-text="notif.preview"></p>
 								<time class="bc-notification-item__time" :datetime="notif.created_at" x-text="timeAgo(notif.created_at)"></time>
 							</div>
 						</div>
@@ -163,11 +185,13 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			<template x-if="! loading && notifications.length === 0">
 				<div class="bc-empty-state bc-empty-state--flat" role="listitem">
 					<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'bell', '', 40 ); ?></div>
-					<h3><?php esc_html_e( 'You\'re all caught up!', 'buddycommunity' ); ?></h3>
+					<h3 x-show="! searchQuery"><?php esc_html_e( 'You\'re all caught up!', 'buddycommunity' ); ?></h3>
+					<h3 x-show="searchQuery"><?php esc_html_e( 'No matching notifications', 'buddycommunity' ); ?></h3>
 					<p>
-						<span x-show="filter === 'unread'"><?php esc_html_e( 'No unread notifications.', 'buddycommunity' ); ?></span>
-						<span x-show="filter === 'all'"><?php esc_html_e( 'No notifications yet. Start interacting with the community!', 'buddycommunity' ); ?></span>
-						<span x-show="filter !== 'unread' && filter !== 'all'"><?php esc_html_e( 'Nothing here in this category yet.', 'buddycommunity' ); ?></span>
+						<span x-show="searchQuery" x-text="'<?php echo esc_js( __( 'No results for “%s”.', 'buddycommunity' ) ); ?>'.replace('%s', searchQuery)"></span>
+						<span x-show="! searchQuery && filter === 'unread'"><?php esc_html_e( 'No unread notifications.', 'buddycommunity' ); ?></span>
+						<span x-show="! searchQuery && filter === 'all'"><?php esc_html_e( 'No notifications yet. Start interacting with the community!', 'buddycommunity' ); ?></span>
+						<span x-show="! searchQuery && filter !== 'unread' && filter !== 'all'"><?php esc_html_e( 'Nothing here in this category yet.', 'buddycommunity' ); ?></span>
 					</p>
 				</div>
 			</template>
@@ -194,6 +218,7 @@ function bcNotifications() {
 		nextCursor:    0,
 		unreadCount:   0,
 		filter:        'all',
+		searchQuery:   '',
 		counts:        { all: 0, unread: 0, comments: 0, reactions: 0, social: 0, events: 0, messages: 0 },
 		selected:      [],
 		bulkBusy:      false,
@@ -268,6 +293,7 @@ function bcNotifications() {
 			this.loading = true;
 			try {
 				const params = new URLSearchParams({ per_page: 20, category: this.filter });
+				if ( this.searchQuery.trim() ) params.append( 'search', this.searchQuery.trim() );
 				if ( this.nextCursor ) params.append( 'cursor', this.nextCursor );
 				const r    = await fetch( `${this.restUrl}/notifications?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();

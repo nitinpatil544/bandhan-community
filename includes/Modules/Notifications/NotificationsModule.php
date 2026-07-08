@@ -47,7 +47,7 @@ class NotificationsModule implements Module {
 
 	public function register_rest_routes(): void {
 		register_rest_route( BC_REST_NS, '/notifications', [
-			[ 'methods' => \WP_REST_Server::READABLE, 'callback' => [ $this, 'rest_list' ], 'permission_callback' => [ $this, 'rest_require_login' ], 'args' => [ 'per_page' => [ 'default' => 20, 'sanitize_callback' => 'absint' ], 'cursor' => [ 'default' => 0, 'sanitize_callback' => 'absint' ], 'unread_only' => [ 'default' => false, 'sanitize_callback' => 'rest_sanitize_boolean' ], 'category' => [ 'default' => 'all', 'sanitize_callback' => 'sanitize_key' ] ] ],
+			[ 'methods' => \WP_REST_Server::READABLE, 'callback' => [ $this, 'rest_list' ], 'permission_callback' => [ $this, 'rest_require_login' ], 'args' => [ 'per_page' => [ 'default' => 20, 'sanitize_callback' => 'absint' ], 'cursor' => [ 'default' => 0, 'sanitize_callback' => 'absint' ], 'unread_only' => [ 'default' => false, 'sanitize_callback' => 'rest_sanitize_boolean' ], 'category' => [ 'default' => 'all', 'sanitize_callback' => 'sanitize_key' ], 'search' => [ 'default' => '', 'sanitize_callback' => 'sanitize_text_field' ] ] ],
 		] );
 		register_rest_route( BC_REST_NS, '/notifications/filter-counts', [
 			[ 'methods' => \WP_REST_Server::READABLE, 'callback' => [ $this, 'rest_filter_counts' ], 'permission_callback' => [ $this, 'rest_require_login' ] ],
@@ -133,6 +133,7 @@ class NotificationsModule implements Module {
 		$cursor      = (int) $request->get_param( 'cursor' );
 		$unread_only = (bool) $request->get_param( 'unread_only' );
 		$category    = (string) $request->get_param( 'category' );
+		$search      = (string) $request->get_param( 'search' );
 
 		// 'unread' is a read-state filter; everything else may be a type category.
 		if ( 'unread' === $category ) {
@@ -140,7 +141,7 @@ class NotificationsModule implements Module {
 		}
 		$types = $this->filter_category_types()[ $category ] ?? [];
 
-		$result = $this->repository->get_notifications( $user_id, $per_page, $cursor, $unread_only, $types );
+		$result = $this->repository->get_notifications( $user_id, $per_page, $cursor, $unread_only, $types, $search );
 
 		return rest_ensure_response( [
 			'success' => true,
@@ -450,6 +451,8 @@ class NotificationsModule implements Module {
 			'id'          => (int) $n->id,
 			'type'        => $n->type,
 			'message'     => $message,
+			'preview'     => NotificationFormatter::preview( $n->type, (int) ( $n->object_id ?? 0 ), $data ),
+			'priority'    => NotificationFormatter::priority( $n->type ),
 			'actor_id'    => $n->actor_id ? (int) $n->actor_id : null,
 			'actor_name'  => $actor ? $actor->display_name : '',
 			'actor_avatar'=> $n->actor_id ? get_avatar_url( (int) $n->actor_id, [ 'size' => 32 ] ) : '',
@@ -460,6 +463,10 @@ class NotificationsModule implements Module {
 			'link'        => $this->build_link( $n ),
 		];
 	}
+
+	// Priority tiers and preview snippets live in NotificationFormatter so the
+	// REST API here and the transactional/digest emails in NotificationSender
+	// stay in sync from one source of truth.
 
 	private function build_message( string $type, ?\WP_User $actor, array $data ): string {
 		$name = $actor ? esc_html( $actor->display_name ) : __( 'Someone', 'buddycommunity' );
@@ -594,7 +601,11 @@ class NotificationsModule implements Module {
 							tabindex="0"
 							x-on:keydown.enter="markRead(notif)"
 							:aria-label="notif.message">
-							<div class="bc-notif-bell__item-text" x-text="notif.message"></div>
+							<div style="display:flex;align-items:center;gap:6px">
+								<div class="bc-notif-bell__item-text" x-text="notif.message" style="flex:1"></div>
+								<span class="bc-dot" x-show="notif.priority === 'high' && ! notif.is_read" aria-label="<?php esc_attr_e( 'Important', 'buddycommunity' ); ?>"></span>
+							</div>
+							<div class="bc-notif-bell__item-preview" x-show="notif.preview" x-text="notif.preview"></div>
 							<div class="bc-notif-bell__item-time" x-text="timeAgo(notif.created_at)"></div>
 						</div>
 					</template>

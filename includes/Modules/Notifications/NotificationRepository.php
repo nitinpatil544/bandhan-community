@@ -59,29 +59,39 @@ class NotificationRepository extends Repository {
 	}
 
 	/**
-	 * @param string[] $types Restrict to these notification types (empty = all types).
+	 * @param string[] $types  Restrict to these notification types (empty = all types).
+	 * @param string   $search Free-text search, matched against the actor's display name
+	 *                         (e.g. searching "puja" finds notifications from that member).
 	 * @return array{items:object[],next_cursor:int|null}
 	 */
-	public function get_notifications( int $user_id, int $per_page = 20, int $cursor = 0, bool $unread_only = false, array $types = [] ): array {
+	public function get_notifications( int $user_id, int $per_page = 20, int $cursor = 0, bool $unread_only = false, array $types = [], string $search = '' ): array {
 		global $wpdb;
 
-		$where  = [ 'user_id = %d' ];
+		$where  = [ 'n.user_id = %d' ];
 		$values = [ $user_id ];
+		$joins  = '';
 
 		if ( $cursor > 0 ) {
-			$where[]  = 'id < %d';
+			$where[]  = 'n.id < %d';
 			$values[] = $cursor;
 		}
 
 		if ( $unread_only ) {
-			$where[] = 'is_read = 0';
+			$where[] = 'n.is_read = 0';
 		}
 
 		$types = array_values( array_filter( array_map( 'strval', $types ) ) );
 		if ( $types ) {
 			$placeholders = implode( ',', array_fill( 0, count( $types ), '%s' ) );
-			$where[]      = "type IN ($placeholders)";
+			$where[]      = "n.type IN ($placeholders)";
 			array_push( $values, ...$types );
+		}
+
+		$search = trim( $search );
+		if ( '' !== $search ) {
+			$joins    = "LEFT JOIN {$wpdb->users} u ON u.ID = n.actor_id";
+			$where[]  = 'u.display_name LIKE %s';
+			$values[] = '%' . $wpdb->esc_like( $search ) . '%';
 		}
 
 		$where_sql = implode( ' AND ', $where );
@@ -90,7 +100,7 @@ class NotificationRepository extends Repository {
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$rows = $wpdb->get_results( $wpdb->prepare(
-			"SELECT * FROM {$this->table} WHERE {$where_sql} ORDER BY id DESC LIMIT %d",
+			"SELECT n.* FROM {$this->table} n {$joins} WHERE {$where_sql} ORDER BY n.id DESC LIMIT %d",
 			...$values
 		) ) ?? [];
 
