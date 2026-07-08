@@ -76,6 +76,18 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 						</div>
 					</div>
 
+					<?php if ( bc_rich_text_enabled() ) : ?>
+					<!-- Rich-text formatting toolbar -->
+					<div class="bc-rt-toolbar" role="toolbar" aria-label="<?php esc_attr_e( 'Text formatting', 'buddycommunity' ); ?>">
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Bold (Ctrl+B)', 'buddycommunity' ); ?>" x-on:click="rtWrap('**')"><strong>B</strong></button>
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Italic (Ctrl+I)', 'buddycommunity' ); ?>" x-on:click="rtWrap('*')"><em>I</em></button>
+						<button type="button" class="bc-rt-btn bc-rt-btn--code" title="<?php esc_attr_e( 'Code', 'buddycommunity' ); ?>" x-on:click="rtWrap('`')">&lt;/&gt;</button>
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Strikethrough', 'buddycommunity' ); ?>" x-on:click="rtWrap('~~')"><s>S</s></button>
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Bulleted list', 'buddycommunity' ); ?>" x-on:click="rtList(false)">&bull;&#8211;</button>
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Numbered list', 'buddycommunity' ); ?>" x-on:click="rtList(true)">1.</button>
+					</div>
+					<?php endif; ?>
+
 					<textarea
 						class="bc-composer__input bc-composer__input--modal"
 						:class="{ 'bc-composer__input--bg': postBg || postBgImage }"
@@ -84,7 +96,8 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 						x-model="newPostContent"
 						placeholder="<?php esc_attr_e( "What's on your mind?", 'buddycommunity' ); ?>"
 						rows="5"
-						maxlength="<?php echo esc_attr( get_option( 'bc_max_post_length', 5000 ) ); ?>"></textarea>
+						maxlength="<?php echo esc_attr( get_option( 'bc_max_post_length', 5000 ) ); ?>"
+						<?php if ( bc_rich_text_enabled() ) : ?>x-on:keydown="rtKeydown($event)"<?php endif; ?>></textarea>
 
 					<!-- @Mention autocomplete dropdown (Pro: Tag Friends). -->
 					<div class="bc-mention-dropdown" x-show="mentionOpen" x-cloak
@@ -523,6 +536,51 @@ window.bcComposerKit = function () {
 			this.$nextTick( () => { this.$refs.composerText && this.$refs.composerText.focus(); } );
 		},
 		closeComposer() { this.composerOpen = false; this.showPollComposer = false; },
+
+		// ── Rich-text formatting toolbar ──
+		// A ` marker on a multi-line selection upgrades to a ``` code fence.
+		rtWrap( marker ) {
+			const ta = this.$refs && this.$refs.composerText;
+			if ( ! ta ) return;
+			const s   = ta.selectionStart ?? 0;
+			const e   = ta.selectionEnd ?? s;
+			const val = ta.value;
+			const sel = val.slice( s, e );
+			let pre   = marker;
+			let post  = marker;
+			if ( marker === '`' && sel.includes( '\n' ) ) {
+				pre  = '```\n';
+				post = '\n```';
+			}
+			this.newPostContent = val.slice( 0, s ) + pre + sel + post + val.slice( e );
+			this.$nextTick( () => {
+				ta.focus();
+				ta.setSelectionRange( s + pre.length, e + pre.length );
+			} );
+		},
+		rtKeydown( e ) {
+			if ( ! ( e.ctrlKey || e.metaKey ) ) return;
+			const key = e.key.toLowerCase();
+			if ( key === 'b' ) { e.preventDefault(); this.rtWrap( '**' ); }
+			else if ( key === 'i' ) { e.preventDefault(); this.rtWrap( '*' ); }
+		},
+		// Prefix each selected line with a list marker ("- " or "1. ").
+		rtList( ordered ) {
+			const ta = this.$refs && this.$refs.composerText;
+			if ( ! ta ) return;
+			const s   = ta.selectionStart ?? 0;
+			const e   = ta.selectionEnd ?? s;
+			const val = ta.value;
+			const ls  = val.lastIndexOf( '\n', s - 1 ) + 1;
+			let le    = val.indexOf( '\n', e );
+			if ( le === -1 ) le = val.length;
+			let n = 0;
+			const block = val.slice( ls, le ).split( '\n' )
+				.map( ( l ) => l.trim() === '' ? l : ( ordered ? ( ++n ) + '. ' : '- ' ) + l )
+				.join( '\n' );
+			this.newPostContent = val.slice( 0, ls ) + block + val.slice( le );
+			this.$nextTick( () => { ta.focus(); ta.setSelectionRange( ls, ls + block.length ); } );
+		},
 
 		// ── Media ──
 		openMediaPicker() { if ( this.$refs.mediaInput ) this.$refs.mediaInput.click(); },

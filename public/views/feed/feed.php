@@ -121,6 +121,18 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						</div>
 					</div>
 
+					<?php if ( bc_rich_text_enabled() ) : ?>
+					<!-- Rich-text formatting toolbar -->
+					<div class="bc-rt-toolbar" role="toolbar" aria-label="<?php esc_attr_e( 'Text formatting', 'buddycommunity' ); ?>">
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Bold (Ctrl+B)', 'buddycommunity' ); ?>" x-on:click="rtWrap('**')"><strong>B</strong></button>
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Italic (Ctrl+I)', 'buddycommunity' ); ?>" x-on:click="rtWrap('*')"><em>I</em></button>
+						<button type="button" class="bc-rt-btn bc-rt-btn--code" title="<?php esc_attr_e( 'Code', 'buddycommunity' ); ?>" x-on:click="rtWrap('`')">&lt;/&gt;</button>
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Strikethrough', 'buddycommunity' ); ?>" x-on:click="rtWrap('~~')"><s>S</s></button>
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Bulleted list', 'buddycommunity' ); ?>" x-on:click="rtList(false)">&bull;&#8211;</button>
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Numbered list', 'buddycommunity' ); ?>" x-on:click="rtList(true)">1.</button>
+					</div>
+					<?php endif; ?>
+
 					<textarea
 						class="bc-composer__input bc-composer__input--modal"
 						:class="{ 'bc-composer__input--bg': postBg || postBgImage }"
@@ -129,7 +141,8 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						x-model="newPostContent"
 						placeholder="<?php esc_attr_e( "What's on your mind?", 'buddycommunity' ); ?>"
 						rows="5"
-						maxlength="<?php echo esc_attr( get_option( 'bc_max_post_length', 5000 ) ); ?>"></textarea>
+						maxlength="<?php echo esc_attr( get_option( 'bc_max_post_length', 5000 ) ); ?>"
+						<?php if ( bc_rich_text_enabled() ) : ?>x-on:keydown="rtKeydown($event)"<?php endif; ?>></textarea>
 
 					<!-- Background ("status card") swatches — text-only short posts. -->
 					<div class="bc-bg-swatches" x-show="attachedMedia.length === 0 && ! showPollComposer" x-cloak>
@@ -620,6 +633,12 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							</span>
 							<div class="bc-activity-item__byline">
 							<a class="bc-activity-item__time" :href="postUrl(activity.id)" title="<?php esc_attr_e( 'Open this post', 'buddycommunity' ); ?>" x-text="timeAgo(activity.created_at)"></a>
+							<template x-if="activity.is_edited">
+								<span style="display:contents">
+									<span class="bc-activity-item__dot" aria-hidden="true">·</span>
+									<span class="bc-activity-item__edited"><?php esc_html_e( 'Edited', 'buddycommunity' ); ?></span>
+								</span>
+							</template>
 							<!-- Location badge (Pro) — click to open map popup -->
 							<template x-if="activity.location && activity.location.name">
 								<span>
@@ -909,6 +928,16 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 				<!-- Content (edit mode) -->
 				<div class="bc-activity-item__edit" x-show="activity.editing" x-cloak style="margin-bottom:var(--bc-space-4)">
+					<?php if ( bc_rich_text_enabled() ) : ?>
+					<div class="bc-rt-toolbar" role="toolbar" aria-label="<?php esc_attr_e( 'Text formatting', 'buddycommunity' ); ?>">
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Bold', 'buddycommunity' ); ?>" x-on:click="rtWrapEdit(activity, $event, '**')"><strong>B</strong></button>
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Italic', 'buddycommunity' ); ?>" x-on:click="rtWrapEdit(activity, $event, '*')"><em>I</em></button>
+						<button type="button" class="bc-rt-btn bc-rt-btn--code" title="<?php esc_attr_e( 'Code', 'buddycommunity' ); ?>" x-on:click="rtWrapEdit(activity, $event, '`')">&lt;/&gt;</button>
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Strikethrough', 'buddycommunity' ); ?>" x-on:click="rtWrapEdit(activity, $event, '~~')"><s>S</s></button>
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Bulleted list', 'buddycommunity' ); ?>" x-on:click="rtListEdit(activity, $event, false)">&bull;&#8211;</button>
+						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Numbered list', 'buddycommunity' ); ?>" x-on:click="rtListEdit(activity, $event, true)">1.</button>
+					</div>
+					<?php endif; ?>
 					<textarea class="bc-textarea" x-model="activity.editContent" rows="3"
 						maxlength="<?php echo (int) get_option( 'bc_max_post_length', 5000 ); ?>"></textarea>
 					<div style="display:flex;gap:var(--bc-space-2);justify-content:flex-end;margin-top:var(--bc-space-2)">
@@ -2123,6 +2152,87 @@ function bcFeed() {
 			} catch (e) {}
 		},
 
+		// ── Rich-text formatting (composer + edit form) ─────────────────────
+		// Wrap the selection in `ta` with marker pairs; returns the new value
+		// and caret positions so callers can sync their own x-model.
+		// A ` marker on a multi-line selection upgrades to a ``` code fence.
+		_rtApply( ta, marker ) {
+			const s   = ta.selectionStart ?? 0;
+			const e   = ta.selectionEnd ?? s;
+			const val = ta.value;
+			const sel = val.slice( s, e );
+			let pre   = marker;
+			let post  = marker;
+			if ( marker === '`' && sel.includes( '\n' ) ) {
+				pre  = '```\n';
+				post = '\n```';
+			}
+			return {
+				value: val.slice( 0, s ) + pre + sel + post + val.slice( e ),
+				start: s + pre.length,
+				end:   e + pre.length,
+			};
+		},
+
+		// Toolbar buttons in the create-post modal.
+		rtWrap( marker ) {
+			const ta = this.$refs && this.$refs.composerText;
+			if ( ! ta ) return;
+			const r = this._rtApply( ta, marker );
+			this.newPostContent = r.value;
+			this.$nextTick( () => { ta.focus(); ta.setSelectionRange( r.start, r.end ); } );
+		},
+
+		// Ctrl/Cmd+B → bold, Ctrl/Cmd+I → italic (composer textarea).
+		rtKeydown( e ) {
+			if ( ! ( e.ctrlKey || e.metaKey ) ) return;
+			const key = e.key.toLowerCase();
+			if ( key === 'b' ) { e.preventDefault(); this.rtWrap( '**' ); }
+			else if ( key === 'i' ) { e.preventDefault(); this.rtWrap( '*' ); }
+		},
+
+		// Toolbar buttons in the inline edit form (textarea found relative to
+		// the clicked button, since edit forms live inside the x-for loop).
+		rtWrapEdit( activity, ev, marker ) {
+			const ta = ev.target.closest( '.bc-activity-item__edit' )?.querySelector( 'textarea' );
+			if ( ! ta ) return;
+			const r = this._rtApply( ta, marker );
+			activity.editContent = r.value;
+			this.$nextTick( () => { ta.focus(); ta.setSelectionRange( r.start, r.end ); } );
+		},
+
+		// Prefix each selected line with a list marker ("- " or "1. ").
+		_rtListApply( ta, ordered ) {
+			const s   = ta.selectionStart ?? 0;
+			const e   = ta.selectionEnd ?? s;
+			const val = ta.value;
+			// Expand the selection to whole lines.
+			const ls  = val.lastIndexOf( '\n', s - 1 ) + 1;
+			let le    = val.indexOf( '\n', e );
+			if ( le === -1 ) le = val.length;
+			let n = 0;
+			const block = val.slice( ls, le ).split( '\n' )
+				.map( ( l ) => l.trim() === '' ? l : ( ordered ? ( ++n ) + '. ' : '- ' ) + l )
+				.join( '\n' );
+			return { value: val.slice( 0, ls ) + block + val.slice( le ), start: ls, end: ls + block.length };
+		},
+
+		rtList( ordered ) {
+			const ta = this.$refs && this.$refs.composerText;
+			if ( ! ta ) return;
+			const r = this._rtListApply( ta, ordered );
+			this.newPostContent = r.value;
+			this.$nextTick( () => { ta.focus(); ta.setSelectionRange( r.start, r.end ); } );
+		},
+
+		rtListEdit( activity, ev, ordered ) {
+			const ta = ev.target.closest( '.bc-activity-item__edit' )?.querySelector( 'textarea' );
+			if ( ! ta ) return;
+			const r = this._rtListApply( ta, ordered );
+			activity.editContent = r.value;
+			this.$nextTick( () => { ta.focus(); ta.setSelectionRange( r.start, r.end ); } );
+		},
+
 		// Switch feed filter tab and reload the list from the top.
 		async setFeedFilter( filter ) {
 			if ( this.loading || filter === this.feedFilter ) return;
@@ -2598,6 +2708,7 @@ function bcFeed() {
 						if ( j2.success ) {
 							activity.content     = j2.data.content;
 							activity.raw_content = j2.data.raw_content;
+							activity.is_edited   = !! j2.data.is_edited;
 						}
 					} catch (e) { activity.content = text; }
 					activity.editing = false;

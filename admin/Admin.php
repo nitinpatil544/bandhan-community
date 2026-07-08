@@ -218,6 +218,7 @@ class Admin {
 		register_setting( 'bc_settings_feed', 'bc_max_post_length',     [ 'type' => 'integer', 'default' => 5000 ] );
 		register_setting( 'bc_settings_feed', 'bc_feed_poll_interval',  [ 'type' => 'integer', 'default' => 20,        'sanitize_callback' => [ $this, 'sanitize_poll_interval' ] ] );
 		register_setting( 'bc_settings_feed', 'bc_feed_pagination',     [ 'type' => 'string',  'default' => 'infinite', 'sanitize_callback' => [ $this, 'sanitize_feed_pagination' ] ] );
+		register_setting( 'bc_settings_feed', 'bc_rich_text_enabled', [ 'type' => 'boolean', 'default' => true,       'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_feed', 'bc_feed_filter_tabs',   [ 'type' => 'boolean', 'default' => true,       'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_feed', 'bc_feed_tab_following', [ 'type' => 'boolean', 'default' => true,       'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_feed', 'bc_feed_tab_trending',  [ 'type' => 'boolean', 'default' => true,       'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
@@ -228,6 +229,7 @@ class Admin {
 		add_settings_field( 'bc_max_post_length',     __( 'Max post length',         'buddycommunity' ), [ $this, 'field_max_post_length' ],  'bc-settings-feed', 'bc_section_feed' );
 		add_settings_field( 'bc_feed_poll_interval',  __( 'New-post check interval', 'buddycommunity' ), [ $this, 'field_poll_interval' ],    'bc-settings-feed', 'bc_section_feed' );
 		add_settings_field( 'bc_feed_pagination',     __( 'Feed pagination',         'buddycommunity' ), [ $this, 'field_feed_pagination' ],  'bc-settings-feed', 'bc_section_feed' );
+		add_settings_field( 'bc_rich_text_enabled',   __( 'Text formatting',         'buddycommunity' ), [ $this, 'field_rich_text' ],        'bc-settings-feed', 'bc_section_feed' );
 		add_settings_field( 'bc_feed_filter_tabs',    __( 'Feed filter tabs',        'buddycommunity' ), [ $this, 'field_feed_filter_tabs' ], 'bc-settings-feed', 'bc_section_feed' );
 
 		// ── Users & Groups ────────────────────────────────────────────────────
@@ -592,6 +594,16 @@ class Admin {
 		</select>
 		<p class="description"><?php esc_html_e( 'Applies to the community feed, member profiles, and group feeds.', 'buddycommunity' ); ?></p>
 		<?php
+	}
+
+	public function field_rich_text(): void {
+		$value = $this->options->get_bool( 'rich_text_enabled', true );
+		echo '<fieldset><label class="bc-check">';
+		echo '<input type="hidden" name="bc_rich_text_enabled" value="0">';
+		echo '<input type="checkbox" name="bc_rich_text_enabled" value="1" ' . checked( $value, true, false ) . '> ';
+		echo '<span>' . esc_html__( 'Allow bold, italic, code, and strikethrough in posts', 'buddycommunity' ) . '</span></label>';
+		echo '<p class="description">' . esc_html__( 'Adds a formatting toolbar to the post composer. Members can also type markers directly: **bold**, *italic*, `code`, ~~strikethrough~~.', 'buddycommunity' ) . '</p>';
+		echo '</fieldset>';
 	}
 
 	public function field_feed_filter_tabs(): void {

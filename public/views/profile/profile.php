@@ -469,6 +469,12 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									</span>
 									<div class="bc-activity-item__byline">
 										<time class="bc-activity-item__time" :datetime="post.created_at" x-text="timeAgo(post.created_at)"></time>
+									<template x-if="post.is_edited">
+										<span style="display:contents">
+											<span class="bc-activity-item__dot" aria-hidden="true">·</span>
+											<span class="bc-activity-item__edited"><?php esc_html_e( 'Edited', 'buddycommunity' ); ?></span>
+										</span>
+									</template>
 										<span class="bc-activity-item__dot" aria-hidden="true">·</span>
 										<span class="bc-activity-item__privacy" x-cloak x-show="(post.privacy || 'public') === 'public'" title="<?php esc_attr_e( 'Public', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Public', 'buddycommunity' ); ?>" role="img"><?php bc_icon( 'globe', '', 12 ); ?></span>
 										<span class="bc-activity-item__privacy" x-cloak x-show="post.privacy === 'friends'" title="<?php esc_attr_e( 'Friends', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Friends', 'buddycommunity' ); ?>" role="img"><?php bc_icon( 'users', '', 12 ); ?></span>

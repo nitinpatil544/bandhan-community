@@ -436,6 +436,186 @@ if ( ! function_exists( 'bc_set_activity_meta' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_render_rich_text' ) ) {
+	/**
+	 * Convert lightweight inline formatting markers to HTML (render time only).
+	 *
+	 *   **bold**  → <strong>   *italic* → <em>
+	 *   `code`    → <code>     ~~strike~~ → <del>
+	 *
+	 * Rules (deliberately conservative):
+	 *  - Content is stored as plain text; this runs at render time only, so
+	 *    old posts (no markers) pass through byte-for-byte unchanged.
+	 *  - Asterisk-only emphasis — no underscore syntax, so @user_names and
+	 *    URLs containing underscores can never trigger italics.
+	 *  - Markers never span newlines; unbalanced markers stay literal text.
+	 *  - Code spans are extracted first: markers inside them stay literal.
+	 *  - No HTML is accepted from the input; the only tags produced are the
+	 *    four generated here.
+	 *
+	 * @param string $text        Plain-text (or pre-escaped) content.
+	 * @param bool   $escape_code Escape fenced-block contents (```) with
+	 *                            htmlspecialchars. TRUE for raw feed content
+	 *                            (fences may legitimately contain HTML tags
+	 *                            preserved by bc_sanitize_post_content);
+	 *                            FALSE when the whole string was already
+	 *                            escaped (quote cards) to avoid double-escaping.
+	 * @return string Content with formatting markers converted to HTML.
+	 */
+	function bc_render_rich_text( string $text, bool $escape_code = true ): string {
+		if (
+			'' === $text
+			|| ( ! preg_match( '/[*`~]/', $text ) && ! preg_match( '/^(?:- |\d+\. )/m', $text ) )
+		) {
+			return $text; // Fast path: nothing to do for plain posts.
+		}
+
+		$placeholders = [];
+
+		// 0) Fenced code blocks first: ``` on its own line … ``` — contents are
+		//    protected from every pass below and (for raw content) escaped, so
+		//    HTML tags kept inside fences render as visible code, never as markup.
+		$text = (string) preg_replace_callback(
+			'/```[^\n`]*\n(.*?)\n?```/su',
+			static function ( array $m ) use ( &$placeholders, $escape_code ): string {
+				$key  = "\x1A" . count( $placeholders ) . "\x1A";
+				$code = $escape_code ? htmlspecialchars( $m[1], ENT_QUOTES, 'UTF-8' ) : $m[1];
+				$placeholders[ $key ] = '<pre class="bc-rt-pre"><code>' . $code . '</code></pre>';
+				return $key;
+			},
+			$text
+		);
+
+		// 1) Extract inline `code` spans into placeholders so their contents
+		//    are protected from the emphasis passes below. \x1A (substitute
+		//    char) is removed from input by bc_sanitize_post_content().
+		$text = (string) preg_replace_callback(
+			'/`([^`\n]+)`/u',
+			static function ( array $m ) use ( &$placeholders ): string {
+				$key                  = "\x1A" . count( $placeholders ) . "\x1A";
+				$placeholders[ $key ] = '<code class="bc-rt-code">' . $m[1] . '</code>';
+				return $key;
+			},
+			$text
+		);
+
+		// 2) ***bold italic*** (must run before ** and *).
+		$text = (string) preg_replace(
+			'/\*\*\*([^\s*](?:[^\n*]*?[^\s*])?)\*\*\*/u',
+			'<strong><em>$1</em></strong>',
+			$text
+		);
+
+		// 3) **bold** — content may not start/end with whitespace or contain *.
+		$text = (string) preg_replace(
+			'/\*\*([^\s*](?:[^\n*]*?[^\s*])?)\*\*/u',
+			'<strong>$1</strong>',
+			$text
+		);
+
+		// 4) *italic* — not part of a ** pair.
+		$text = (string) preg_replace(
+			'/(?<!\*)\*([^\s*](?:[^\n*]*?[^\s*])?)\*(?!\*)/u',
+			'<em>$1</em>',
+			$text
+		);
+
+		// 5) ~~strikethrough~~.
+		$text = (string) preg_replace(
+			'/~~([^\s~](?:[^\n~]*?[^\s~])?)~~/u',
+			'<del>$1</del>',
+			$text
+		);
+
+		// 6) Line-based lists: consecutive "- item" lines → <ul>, "1. item"
+		//    lines → <ol>. Runs after the inline passes so item text already
+		//    carries its <strong>/<em>/… markup. List items are joined WITHOUT
+		//    newlines so the pre-wrap container doesn't add phantom breaks.
+		if ( preg_match( '/^(?:- |\d+\. )/m', $text ) ) {
+			$lines = explode( "\n", $text );
+			$out   = [];
+			$list  = '';   // '' | 'ul' | 'ol'
+			$items = [];
+			$flush = static function () use ( &$out, &$list, &$items ): void {
+				if ( '' !== $list && $items ) {
+					$out[] = '<' . $list . ' class="bc-rt-list">' . implode( '', $items ) . '</' . $list . '>';
+				}
+				$list  = '';
+				$items = [];
+			};
+			foreach ( $lines as $line ) {
+				if ( preg_match( '/^- (.+)$/u', $line, $m ) ) {
+					if ( 'ul' !== $list ) {
+						$flush();
+						$list = 'ul';
+					}
+					$items[] = '<li>' . $m[1] . '</li>';
+				} elseif ( preg_match( '/^\d+\. (.+)$/u', $line, $m ) ) {
+					if ( 'ol' !== $list ) {
+						$flush();
+						$list = 'ol';
+					}
+					$items[] = '<li>' . $m[1] . '</li>';
+				} else {
+					$flush();
+					$out[] = $line;
+				}
+			}
+			$flush();
+			$text = implode( "\n", $out );
+		}
+
+		// 7) Restore protected code spans/blocks.
+		return $placeholders ? strtr( $text, $placeholders ) : $text;
+	}
+}
+
+if ( ! function_exists( 'bc_rich_text_enabled' ) ) {
+	/** Whether composer rich-text formatting is enabled (Settings → Feed). */
+	function bc_rich_text_enabled(): bool {
+		return (bool) get_option( 'bc_rich_text_enabled', true );
+	}
+}
+
+if ( ! function_exists( 'bc_sanitize_post_content' ) ) {
+	/**
+	 * Sanitize incoming post content (create + edit).
+	 *
+	 * Behaves exactly like the previous trim(wp_strip_all_tags()) EXCEPT that
+	 * text inside ``` fenced code blocks keeps its HTML tags, so members can
+	 * share code snippets. This is safe because bc_render_rich_text() escapes
+	 * fence contents at render time — the tags are only ever DISPLAYED as
+	 * text, never parsed as markup.
+	 *
+	 * @param string $raw Raw content from the request body.
+	 * @return string Sanitized plain-text content (fences preserved verbatim).
+	 */
+	function bc_sanitize_post_content( string $raw ): string {
+		// \x1A is our internal placeholder delimiter — never allow it in input.
+		$raw = str_replace( "\x1A", '', $raw );
+
+		if ( ! str_contains( $raw, '```' ) || ! bc_rich_text_enabled() ) {
+			return trim( wp_strip_all_tags( $raw ) );
+		}
+
+		// Lift fenced blocks out, strip tags everywhere else, put them back.
+		$fences = [];
+		$text   = (string) preg_replace_callback(
+			'/```[^\n`]*\n.*?\n?```/su',
+			static function ( array $m ) use ( &$fences ): string {
+				$key            = "\x1A" . count( $fences ) . "\x1A";
+				$fences[ $key ] = $m[0];
+				return $key;
+			},
+			$raw
+		);
+
+		$text = wp_strip_all_tags( $text );
+
+		return trim( $fences ? strtr( $text, $fences ) : $text );
+	}
+}
+
 if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 	/**
 	 * The optional feature modules that can be switched on/off from

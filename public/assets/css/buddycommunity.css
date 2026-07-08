@@ -6521,6 +6521,104 @@ html[data-theme="dark"] {
   .bc-popup-enter-end, .bc-popup-leave-start { transform: translateY(0); }
 }
 
+/* ── Rich-text formatting (composer toolbar + rendered output) ─────────────── */
+.bc-rt-toolbar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: var(--bc-space-2);
+}
+.bc-rt-btn {
+  min-width: 32px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-sm);
+  background: var(--bc-surface);
+  color: var(--bc-text-secondary);
+  font-size: var(--bc-text-sm);
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--bc-duration-fast) var(--bc-ease),
+              color var(--bc-duration-fast) var(--bc-ease),
+              border-color var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-rt-btn:hover {
+  background: var(--bc-primary-faint, var(--bc-surface-alt));
+  color: var(--bc-primary);
+  border-color: var(--bc-primary);
+}
+.bc-rt-btn--code { font-size: var(--bc-text-xs, 11px); font-weight: 700; letter-spacing: -.5px; }
+
+/* Rendered inline code + strikethrough inside post content. */
+.bc-activity-item__content code,
+.bc-post-quote__text code,
+.bc-reshare__content code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  padding: 1px 6px;
+  border-radius: var(--bc-radius-sm);
+  background: var(--bc-surface-alt, #f4f5f7);
+  border: 1px solid var(--bc-border);
+  word-break: break-word;
+}
+.bc-post-quote__text code {
+  background: rgba(255, 255, 255, .2);
+  border-color: rgba(255, 255, 255, .35);
+  color: inherit;
+}
+.bc-activity-item__content del,
+.bc-post-quote__text del,
+.bc-reshare__content del { opacity: .75; }
+
+/* Fenced code blocks (``` … ```). */
+.bc-rt-pre {
+  margin: var(--bc-space-2) 0;
+  padding: var(--bc-space-3) var(--bc-space-4);
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-surface-alt, #f4f5f7);
+  overflow-x: auto;
+  white-space: pre;
+  max-height: 420px;
+  overflow-y: auto;
+}
+.bc-rt-pre code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--bc-text-sm);
+  line-height: 1.55;
+  /* Reset the inline-code chip styling inside blocks. */
+  padding: 0;
+  border: 0;
+  background: none;
+  word-break: normal;
+}
+.bc-post-quote__text .bc-rt-pre {
+  background: rgba(255, 255, 255, .15);
+  border-color: rgba(255, 255, 255, .3);
+  color: inherit;
+}
+
+/* "Edited" marker next to the post timestamp. */
+.bc-activity-item__edited {
+  font-size: var(--bc-text-xs, 11px);
+  color: var(--bc-text-muted);
+  white-space: nowrap;
+}
+
+/* Bulleted / numbered lists ("- item" / "1. item"). */
+ul.bc-rt-list { list-style: disc; }
+ol.bc-rt-list { list-style: decimal; }
+.bc-rt-list {
+  margin: var(--bc-space-1) 0;
+  padding-left: 1.5em;
+}
+.bc-rt-list li {
+  /* The feed content container uses white-space: pre-wrap; list items must
+     not inherit it or the markup's own line breaks would double up. */
+  white-space: normal;
+  margin: 2px 0;
+}
+
 /* ── Link preview card (Pro) ───────────────────────────────────────────────── */
 .bc-link-preview {
   display: block;

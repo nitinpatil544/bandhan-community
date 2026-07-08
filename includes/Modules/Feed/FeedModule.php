@@ -52,6 +52,18 @@ class FeedModule implements Module {
 		 * every post in the regular feed receives.
 		 */
 		add_filter( 'bc_format_single_activity', [ $this, 'format_activity_public' ] );
+
+		// Rich-text markers → HTML at render time. Priority 6: after the
+		// profanity filter (5), before hashtag anchors are inserted (7).
+		// Gated at runtime by the Settings → Feed "Text formatting" toggle.
+		$loader->add_filter( 'bc_activity_content', $this, 'render_rich_text', 6, 1 );
+	}
+
+	/**
+	 * bc_activity_content callback: convert formatting markers to HTML.
+	 */
+	public function render_rich_text( string $content ): string {
+		return bc_rich_text_enabled() ? bc_render_rich_text( $content ) : $content;
 	}
 
 	/**
@@ -299,8 +311,8 @@ class FeedModule implements Module {
 		$user_id = get_current_user_id();
 		$data    = $request->get_json_params();
 
-		$content = wp_strip_all_tags( $data['content'] ?? '' );
-		$content = trim( $content );
+		// Strips all tags except inside ``` code fences (displayed escaped).
+		$content = bc_sanitize_post_content( (string) ( $data['content'] ?? '' ) );
 
 		// A post may contain only media (no text). The client sets has_media when
 		// files are attached; the media itself is uploaded and linked to this
@@ -532,7 +544,9 @@ class FeedModule implements Module {
 	public function rest_update_activity( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$activity_id = (int) $request->get_param( 'id' );
 		$data        = $request->get_json_params();
-		$content     = sanitize_textarea_field( $data['content'] ?? '' );
+		// Same sanitizer as post creation so ``` code fences (which may keep
+		// HTML tags for display) survive an edit round-trip.
+		$content     = bc_sanitize_post_content( (string) ( $data['content'] ?? '' ) );
 
 		$activity = $this->repository->get_activity( $activity_id );
 		if ( ! $activity ) {
@@ -557,6 +571,14 @@ class FeedModule implements Module {
 		}
 
 		$this->repository->update_activity( $activity_id, [ 'content' => $content ] );
+
+		// Mark the post as edited — but only when the text really changed
+		// (saving without a change must not add the "Edited" label). The
+		// updated_at column can't be used for this: it also moves on
+		// reaction/comment count updates.
+		if ( (string) $activity->content !== $content ) {
+			bc_set_activity_meta( $activity_id, 'edited_at', gmdate( 'Y-m-d H:i:s' ) );
+		}
 
 		do_action( 'bc_activity_updated', $activity_id, get_current_user_id() );
 
@@ -699,6 +721,9 @@ class FeedModule implements Module {
 			'user_reacted'    => $user_reacted,
 			'user_shared'     => $current_uid ? $this->repository->user_has_shared( $current_uid, (int) $activity->id ) : false,
 			'created_at'      => $activity->created_at,
+			// True when the author changed the text after publishing (edited_at
+			// meta is only written by rest_update_activity on a real change).
+			'is_edited'       => '' !== bc_get_activity_meta( (int) $activity->id, 'edited_at' ),
 			// Pin state — is_pinned comes from the DB column; can_pin is overridden
 			// by the Pro PinModule via the bc_activity_formatted filter based on
 			// the current user's role and the activity's context.
@@ -769,13 +794,25 @@ class FeedModule implements Module {
 		 */
 		$content = apply_filters( 'bc_activity_content', (string) $activity->content, (int) $activity->id, (int) $activity->user_id );
 
+		// Quote-card text: escaped first (XSS-safe), then formatting markers
+		// converted, then newlines. Shared by both card branches below.
+		$quote_text = static function ( string $raw ): string {
+			$safe = esc_html( $raw );
+			if ( bc_rich_text_enabled() ) {
+				// escape_code=false: the whole string is already esc_html'd,
+				// so fence contents must not be escaped a second time.
+				$safe = bc_render_rich_text( $safe, false );
+			}
+			return nl2br( $safe );
+		};
+
 		// Image background card — takes priority over colour presets.
 		$bg_image = bc_get_activity_meta( (int) $activity->id, 'bc_post_bg_image' );
 		if ( '' !== $bg_image ) {
 			$content = sprintf(
 				'<div class="bc-post-quote bc-post-quote--image" style="background-image:url(%s)"><p class="bc-post-quote__text">%s</p></div>',
 				esc_url( $bg_image ),
-				nl2br( esc_html( (string) $activity->content ) )
+				$quote_text( (string) $activity->content )
 			);
 			return $content;
 		}
@@ -786,7 +823,7 @@ class FeedModule implements Module {
 			$content = sprintf(
 				'<div class="bc-post-quote" style="background:%s"><p class="bc-post-quote__text">%s</p></div>',
 				esc_attr( $bg_css ),
-				nl2br( esc_html( (string) $activity->content ) )
+				$quote_text( (string) $activity->content )
 			);
 		}
 
