@@ -644,6 +644,7 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 			'tags'       => [ 'label' => __( 'Tag friends', 'buddycommunity' ),          'desc' => __( 'Mention members with @username autocomplete.', 'buddycommunity' ),              'pro' => true,  'icon' => '🏷️' ],
 			'link_preview' => [ 'label' => __( 'Link previews', 'buddycommunity' ),      'desc' => __( 'Show a title/image preview card for links shared in posts.', 'buddycommunity' ), 'pro' => true,  'icon' => '🔗' ],
 			'push_notifications' => [ 'label' => __( 'Push Notifications', 'buddycommunity' ), 'desc' => __( 'Browser push notifications for activity, membership events, and admin broadcasts.', 'buddycommunity' ), 'pro' => true, 'icon' => '🔔' ],
+			'profile_views' => [ 'label' => __( 'Profile Views', 'buddycommunity' ), 'desc' => __( 'Track and show members who viewed their profile, with stats and a trend chart.', 'buddycommunity' ), 'pro' => true, 'icon' => '👁️' ],
 		];
 
 		/**
@@ -910,6 +911,8 @@ if ( ! function_exists( 'bc_uninstall_table_list' ) ) {
 			'bc_bookmarks',
 			// 0015 — activity tags (mentions).
 			'bc_activity_tags',
+			// 0022 — profile views.
+			'bc_profile_views',
 			// Migration tracking table itself.
 			'bc_migrations',
 		];
@@ -950,6 +953,7 @@ if ( ! function_exists( 'bc_pro_features' ) ) {
 			'group_types'  => [ 'label' => __( 'Group types', 'buddycommunity' ),         'desc' => __( 'Categorise groups into custom types.', 'buddycommunity' ),            'icon' => '🏷️' ],
 			'woocommerce'  => [ 'label' => __( 'WooCommerce Bridge', 'buddycommunity' ),  'desc' => __( 'Sell group access, badges & point bundles.', 'buddycommunity' ),      'icon' => '🛒' ],
 			'push_notifications' => [ 'label' => __( 'Push Notifications', 'buddycommunity' ), 'desc' => __( 'Browser push for activity, membership, billing, security & admin broadcasts.', 'buddycommunity' ), 'icon' => '🔔' ],
+			'profile_views' => [ 'label' => __( 'Profile Views', 'buddycommunity' ), 'desc' => __( 'See who viewed your profile, with stats and a trend chart.', 'buddycommunity' ), 'icon' => '👁️' ],
 		];
 
 		/**

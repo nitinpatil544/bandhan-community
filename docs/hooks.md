@@ -64,6 +64,15 @@ Developers can use these to extend or modify plugin behaviour without editing co
 | `bc_notification_read` | `$notification_id (int)`, `$user_id (int)` | Fires when a notification is marked read. | 1.0.0 |
 | `bc_all_notifications_read` | `$user_id (int)` | Fires when all notifications are cleared. | 1.0.0 |
 
+### Settings page (public/views/settings/settings.php)
+
+Additive render points inside the member Settings page, for modules that need their own self-contained panel (own markup, own REST calls) without touching the free settings form's own `form`/`save()` data flow. No-op when the owning module is inactive.
+
+| Hook | Parameters | Description | Since |
+|------|-----------|-------------|-------|
+| `bc_settings_notifications_extra` | — | Fires inside the Notifications card, after the built-in toggles. | 1.11.0 |
+| `bc_settings_privacy_extra` | — | Fires inside the Privacy card, after the built-in toggles. | 1.7.9 |
+
 ### Moderation
 
 | Hook | Parameters | Description | Since |
@@ -92,6 +101,15 @@ See docs/push-notifications-plan.md for full architecture. `NotificationEvent`/`
 | `bc_push_unsubscribed` | `$user_id (int)` | Fires when a member unsubscribes. | Pro 1.0.0 |
 | `bc_push_campaign_sent` | `$campaign_id (int)` | Fires when an admin campaign finishes fanning out and sending. | Pro 1.0.0 |
 
+### Pro: Profile Views
+
+Lives in `BuddyCommunity\Modules\ProfileViews` (Pro plugin). Table `bc_profile_views` created in migration 0022 of the base plugin.
+
+| Hook | Parameters | Description | Since |
+|------|-----------|-------------|-------|
+| `bc_profile_viewed` | `$viewed_user_id (int)`, `$viewer_id (int)`, `$is_anonymous (bool)` | Fires when a member views another member's profile (recorded once per calendar day per viewer, not on every page load). | Pro 1.0.0 |
+| `bc_profile_views_privacy_saved` | `$user_id (int)`, `$input (array)` | Fires after a member updates their Profile Views privacy settings. | Pro 1.0.0 |
+
 ---
 
 ## Filter Hooks
@@ -110,7 +128,7 @@ See docs/push-notifications-plan.md for full architecture. `NotificationEvent`/`
 | Filter | Parameters | Return | Description | Since |
 |--------|-----------|--------|-------------|-------|
 | `bc_profile_fields` | `$fields (array)`, `$user_id (int)` | `array` | Add or remove profile fields. | 1.0.0 |
-| `bc_profile_tabs` | `$tabs (array)`, `$user_id (int)` | `array` | Add or remove profile page tabs. | 1.0.0 |
+| `bc_profile_tabs` | `$tabs (array)`, `$user_id (int)` | `array` | Add or remove profile page tabs. Each entry is either a plain string label (core tabs) or `[ 'label' => …, 'template' => … ]` to render your own panel — `template` may be an absolute file path or a path relative to `public/views/` (theme-overridable via `bc_get_template()`). See "Add a custom profile tab" below. | 1.0.0 (array form: 1.7.9) |
 | `bc_user_avatar_url` | `$url (string)`, `$user_id (int)`, `$size (int)` | `string` | Override the avatar URL. | 1.0.0 |
 | `bc_profile_bio_limit` | `$limit (int)`, `$user_id (int)` | `int` | Override bio character limit. | 1.0.0 |
 
@@ -126,6 +144,7 @@ See docs/push-notifications-plan.md for full architecture. `NotificationEvent`/`
 | Filter | Parameters | Return | Description | Since |
 |--------|-----------|--------|-------------|-------|
 | `bc_notification_message` | `$message (string)`, `$type (string)`, `$data (array)` | `string` | Customise notification text. | 1.0.0 |
+| `bc_notification_link` | `$url (string)`, `$notification (object)` | `string` | Customise the destination URL when a notification is clicked. | 1.7.0 |
 | `bc_email_subject` | `$subject (string)`, `$type (string)`, `$data (array)` | `string` | Customise email subject. | 1.0.0 |
 | `bc_email_body` | `$body (string)`, `$type (string)`, `$data (array)`, `$recipient_id (int)` | `string` | Customise email body. | 1.0.0 |
 
@@ -166,6 +185,16 @@ See docs/push-notifications-plan.md for full architecture. `NotificationEvent`/`
 | `bc_push_categories_list` | `$categories (string[])` | `array` | Add/remove categories shown in the member preferences panel. | Pro 1.0.0 |
 | `bc_push_service_worker_script` | `$script (string)` | `string` | Override the service worker JS served at `/bc-push-sw.js`. | Pro 1.0.0 |
 | `bc_push_audience_count` | `$count (int)`, `$type (string)`, `$params (array)` | `int` | Provide a recipient count for a custom audience type. | Pro 1.0.0 |
+
+### Pro: Profile Views
+
+| Filter | Parameters | Return | Description | Since |
+|--------|-----------|--------|-------------|-------|
+| `bc_profile_view_should_track` | `$should_track (bool)`, `$viewed_user_id (int)`, `$viewer_id (int)` | `bool` | Final say on whether a profile view gets recorded. Return false to block tracking for a given pair. | Pro 1.0.0 |
+| `bc_profile_views_stats` | `$stats (array)`, `$user_id (int)`, `$range (string)` | `array` | Modify computed stats (`total_views`, `unique_visitors`, `trend`) before they are cached/returned. | Pro 1.0.0 |
+| `bc_profile_views_retention_days` | `$days (int)` | `int` | How many days of profile-view history to keep before the daily cleanup cron prunes older rows. Default 365. | Pro 1.0.0 |
+
+The module itself can be switched off from Settings → Modules (`bc_is_module_enabled( 'profile_views' )`), which also removes its tab, tracking beacon, and REST routes entirely — the standard mechanism already shared by every other toggleable module (see `bc_toggleable_modules()` in `includes/helpers.php`), not a separate filter.
 
 ---
 

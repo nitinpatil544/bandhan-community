@@ -375,14 +375,21 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 		<!-- Profile tabs -->
 		<nav class="bc-profile__tabs" role="tablist" aria-label="<?php esc_attr_e( 'Profile sections', 'buddycommunity' ); ?>">
-			<?php foreach ( $bc_tabs as $bc_tab_slug => $bc_tab_label ) : ?>
+			<?php foreach ( $bc_tabs as $bc_tab_slug => $bc_tab_label ) :
+				// Core tabs are a plain string label. Tabs added via the
+				// bc_profile_tabs filter may instead be an array with a
+				// 'label' key (see the 'template' array form below and
+				// docs/hooks.md) — support both without changing the
+				// simple string form other integrations already rely on.
+				$bc_tab_label_text = is_array( $bc_tab_label ) ? (string) ( $bc_tab_label['label'] ?? $bc_tab_slug ) : (string) $bc_tab_label;
+			?>
 			<button
 				class="bc-profile__tab"
 				:class="{ active: currentTab === '<?php echo esc_attr( $bc_tab_slug ); ?>' }"
 				role="tab"
 				:aria-selected="currentTab === '<?php echo esc_attr( $bc_tab_slug ); ?>'"
 				x-on:click="switchTab('<?php echo esc_attr( $bc_tab_slug ); ?>')">
-				<?php echo esc_html( $bc_tab_label ); ?>
+				<?php echo esc_html( $bc_tab_label_text ); ?>
 			</button>
 			<?php endforeach; ?>
 		</nav>
@@ -1122,6 +1129,43 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				<?php bc_get_template( 'settings/settings.php' ); ?>
 			</div>
 			<?php endif; ?>
+
+			<?php
+			/**
+			 * Render tabs added via the bc_profile_tabs filter that supply a
+			 * 'template' key (the array form documented in docs/hooks.md), e.g.
+			 * `$tabs['portfolio'] = [ 'label' => …, 'template' => … ]`. Core tabs
+			 * above (posts, friends, groups, media, about, edit, settings) are
+			 * plain string entries and are skipped here — this loop only ever
+			 * adds panels, never duplicates one.
+			 *
+			 * 'template' may be either an absolute file path (used by Pro modules
+			 * whose views live outside this plugin, e.g. the Pro plugin's own
+			 * includes/Modules/*\/views/ directory) or a path relative to
+			 * public/views/ resolved via bc_get_template() (theme-overridable,
+			 * matches the docs/hooks.md example).
+			 *
+			 * @since 1.7.9
+			 */
+			foreach ( $bc_tabs as $bc_tab_slug => $bc_tab_def ) :
+				if ( ! is_array( $bc_tab_def ) || empty( $bc_tab_def['template'] ) ) {
+					continue;
+				}
+				$bc_tab_template = (string) $bc_tab_def['template'];
+				$bc_tab_abs_file = ( '' !== $bc_tab_template && file_exists( $bc_tab_template ) ) ? $bc_tab_template : '';
+				?>
+				<div x-show="currentTab === '<?php echo esc_attr( $bc_tab_slug ); ?>'" x-cloak>
+					<?php
+					if ( '' !== $bc_tab_abs_file ) {
+						include $bc_tab_abs_file;
+					} else {
+						bc_get_template( $bc_tab_template, [ 'bc_uid' => $bc_uid, 'bc_is_own' => $bc_is_own ] );
+					}
+					?>
+				</div>
+				<?php
+			endforeach;
+			?>
 
 		</main>
 	</div>

@@ -153,6 +153,18 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 				</span>
 				<input type="checkbox" class="bc-switch" x-model="form.show_online">
 			</label>
+
+			<?php
+			/**
+			 * Fires inside the Privacy card, after the built-in toggles. Mirrors
+			 * bc_settings_notifications_extra — used by Pro modules (e.g. Profile
+			 * Views) to render their own self-contained privacy panel (own markup,
+			 * own REST calls) — a no-op when the owning module is inactive.
+			 *
+			 * @since 1.7.9
+			 */
+			do_action( 'bc_settings_privacy_extra' );
+			?>
 		</div>
 
 		<div class="bc-settings-app__actions">
