@@ -645,6 +645,7 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 			'link_preview' => [ 'label' => __( 'Link previews', 'buddycommunity' ),      'desc' => __( 'Show a title/image preview card for links shared in posts.', 'buddycommunity' ), 'pro' => true,  'icon' => '🔗' ],
 			'push_notifications' => [ 'label' => __( 'Push Notifications', 'buddycommunity' ), 'desc' => __( 'Browser push notifications for activity, membership events, and admin broadcasts.', 'buddycommunity' ), 'pro' => true, 'icon' => '🔔' ],
 			'profile_views' => [ 'label' => __( 'Profile Views', 'buddycommunity' ), 'desc' => __( 'Track and show members who viewed their profile, with stats and a trend chart.', 'buddycommunity' ), 'pro' => true, 'icon' => '👁️' ],
+			'birthdays'  => [ 'label' => __( 'Birthdays', 'buddycommunity' ),         'desc' => __( 'A sidebar widget showing today\'s and upcoming member birthdays.', 'buddycommunity' ), 'pro' => false, 'icon' => '🎂' ],
 		];
 
 		/**
@@ -654,6 +655,81 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 		 * @param array $modules id => { label, desc, pro, icon }.
 		 */
 		return (array) apply_filters( 'bc_toggleable_modules', $modules );
+	}
+}
+
+if ( ! function_exists( 'bc_module_settings_panels' ) ) {
+	/**
+	 * Registry of per-module settings panels reachable from Settings → Modules
+	 * (the gear button on a module card). A module has a panel iff its id —
+	 * which must match a {@see bc_toggleable_modules()} id — is listed here.
+	 *
+	 * Everything else is derived from the id by convention, so registering a
+	 * panel never requires wiring a bespoke tab:
+	 *
+	 *   option group   bc_settings_module_{id}
+	 *   settings page  bc-settings-module-{id}   (do_settings_sections)
+	 *   panel URL      admin.php?page=bc-settings&tab=modules&module={id}
+	 *
+	 * Free modules are registered directly below; Pro modules append their own
+	 * entry via the `bc_module_settings_panels` filter from their module class
+	 * (same pattern as `bc_toggleable_modules`), so a panel only exists while
+	 * the module that owns it is actually loaded.
+	 *
+	 * A module that already has its own full admin screen (e.g. Reactions,
+	 * Membership, Push Notifications) can register a 'url' instead — its gear
+	 * button then deep-links to that screen rather than opening a convention
+	 * panel.
+	 *
+	 * @return array<string,array{dashicon:string,intro:string,url?:string}>
+	 */
+	function bc_module_settings_panels(): array {
+		$panels = [
+			'groups'    => [
+				'dashicon' => 'groups',
+				'intro'    => __( 'Limits and privacy rules for member-created groups.', 'buddycommunity' ),
+			],
+			'forum'     => [
+				'dashicon' => 'format-chat',
+				'intro'    => __( 'Discussion forum behaviour. Pro adds tags, best answer, reply reactions, subscriptions and group forums.', 'buddycommunity' ),
+			],
+			'messaging' => [
+				'dashicon' => 'email',
+				'intro'    => __( 'Private messaging between members.', 'buddycommunity' ),
+			],
+			'media'     => [
+				'dashicon' => 'format-image',
+				'intro'    => __( 'Upload limits for photo, GIF, video and document attachments.', 'buddycommunity' ),
+			],
+			'birthdays' => [
+				'dashicon' => 'buddicons-community',
+				'intro'    => __( 'The birthdays sidebar widget and [bc_birthdays] shortcode.', 'buddycommunity' ),
+			],
+			'reshare'   => [
+				'dashicon' => 'controls-repeat',
+				'intro'    => __( 'Members resharing posts to their own feed.', 'buddycommunity' ),
+			],
+		];
+
+		/**
+		 * Filter the per-module settings panel registry.
+		 *
+		 * @since 1.15.0
+		 * @param array $panels id => { dashicon, intro }.
+		 */
+		return (array) apply_filters( 'bc_module_settings_panels', $panels );
+	}
+}
+
+if ( ! function_exists( 'bc_module_settings_url' ) ) {
+	/**
+	 * Admin URL of a module's settings panel on Settings → Modules.
+	 */
+	function bc_module_settings_url( string $module_id ): string {
+		return add_query_arg(
+			[ 'page' => 'bc-settings', 'tab' => 'modules', 'module' => $module_id ],
+			admin_url( 'admin.php' )
+		);
 	}
 }
 

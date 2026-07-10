@@ -22,6 +22,9 @@ class Admin {
 		// Process settings-page form posts on admin_init (before any output) so
 		// the redirect doesn't trigger "headers already sent" warnings.
 		add_action( 'admin_init',            [ $this, 'handle_settings_forms' ] );
+		// Legacy per-module sidebar tabs (e.g. ?tab=forum, ?tab=pin-posts) now
+		// live as module panels under the Modules tab — redirect old URLs.
+		add_action( 'admin_init',            [ $this, 'maybe_redirect_legacy_tab' ] );
 		add_action( 'admin_notices',         [ $this, 'show_welcome_notice' ] );
 		add_action( 'wp_ajax_bc_dismiss_welcome', [ $this, 'ajax_dismiss_welcome' ] );
 		// Keep BuddyCommunity admin screens clean: hide notices that other
@@ -103,6 +106,35 @@ class Admin {
 			( new DemoDataManager() )->uninstall();
 			$this->redirect_settings( 'demo-data', 'demo-data-removed' );
 		}
+	}
+
+	/**
+	 * 302 old per-module settings-tab URLs (?tab=forum, ?tab=pin-posts, …) to
+	 * their new module panel under the Modules tab, so bookmarks and deep
+	 * links keep working after the settings reorganisation.
+	 */
+	public function maybe_redirect_legacy_tab(): void {
+		if ( ! isset( $_GET['page'], $_GET['tab'] ) || 'bc-settings' !== $_GET['page'] ) {
+			return;
+		}
+
+		/**
+		 * Filter the legacy settings-tab → module-panel alias map. Modules that
+		 * previously registered their own sidebar tab add their old tab key
+		 * here (e.g. 'forum' => 'forum', 'pin-posts' => 'pin_posts').
+		 *
+		 * @since 1.15.0
+		 * @param array<string,string> $aliases old tab key => module id.
+		 */
+		$aliases = (array) apply_filters( 'bc_settings_legacy_tab_aliases', [ 'forum' => 'forum' ] );
+
+		$tab = sanitize_key( wp_unslash( $_GET['tab'] ) );
+		if ( ! isset( $aliases[ $tab ] ) || ! isset( bc_module_settings_panels()[ $aliases[ $tab ] ] ) ) {
+			return;
+		}
+
+		wp_safe_redirect( bc_module_settings_url( $aliases[ $tab ] ) );
+		exit;
 	}
 
 	private function redirect_settings( string $tab, string $flag ): void {
@@ -240,14 +272,9 @@ class Admin {
 		register_setting( 'bc_settings_users_groups', 'bc_avatar_max_size_kb',   [ 'type' => 'integer', 'default' => 2048 ] );
 		register_setting( 'bc_settings_users_groups', 'bc_default_privacy',      [ 'type' => 'string',  'default' => 'public' ] );
 		register_setting( 'bc_settings_users_groups', 'bc_enable_follow',        [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
-		register_setting( 'bc_settings_users_groups', 'bc_free_group_limit',     [ 'type' => 'integer', 'default' => 3 ] );
-		register_setting( 'bc_settings_users_groups', 'bc_group_max_members',    [ 'type' => 'integer', 'default' => 0 ] );
-		register_setting( 'bc_settings_users_groups', 'bc_allow_private_groups', [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_users_groups', 'bc_show_member_types',    [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
-		register_setting( 'bc_settings_users_groups', 'bc_show_group_types',     [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 
 		add_settings_section( 'bc_section_users',  '', '__return_empty_string', 'bc-settings-users-groups' );
-		add_settings_section( 'bc_section_groups', '', '__return_empty_string', 'bc-settings-users-groups' );
 
 		add_settings_field( 'bc_allow_registration',   __( 'Allow registration',         'buddycommunity' ), [ $this, 'field_allow_registration' ],   'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_auth_login_wall',      __( 'Login wall',                 'buddycommunity' ), [ $this, 'field_login_wall' ],          'bc-settings-users-groups', 'bc_section_users' );
@@ -257,10 +284,58 @@ class Admin {
 		add_settings_field( 'bc_default_privacy',      __( 'Default profile visibility',  'buddycommunity' ), [ $this, 'field_default_privacy' ],      'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_enable_follow',        __( 'Follow / Following',          'buddycommunity' ), [ $this, 'field_enable_follow' ],       'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_show_member_types',    __( 'Show member type badges',     'buddycommunity' ), [ $this, 'field_show_member_types' ],    'bc-settings-users-groups', 'bc_section_users' );
-		add_settings_field( 'bc_free_group_limit',     __( 'Free group limit',            'buddycommunity' ), [ $this, 'field_free_group_limit' ],     'bc-settings-users-groups', 'bc_section_groups' );
-		add_settings_field( 'bc_group_max_members',    __( 'Max members per group',       'buddycommunity' ), [ $this, 'field_group_max_members' ],    'bc-settings-users-groups', 'bc_section_groups' );
-		add_settings_field( 'bc_allow_private_groups', __( 'Private & hidden groups',     'buddycommunity' ), [ $this, 'field_allow_private_groups' ], 'bc-settings-users-groups', 'bc_section_groups' );
-		add_settings_field( 'bc_show_group_types',     __( 'Show group type badges',      'buddycommunity' ), [ $this, 'field_show_group_types' ],     'bc-settings-users-groups', 'bc_section_groups' );
+
+		// ── Module panel: Groups ──────────────────────────────────────────────
+		// Relocated from the Users & Groups tab (option names unchanged, so
+		// stored values carry over) — Settings → Modules → Groups ⚙.
+		register_setting( 'bc_settings_module_groups', 'bc_free_group_limit',     [ 'type' => 'integer', 'default' => 3 ] );
+		register_setting( 'bc_settings_module_groups', 'bc_group_max_members',    [ 'type' => 'integer', 'default' => 0 ] );
+		register_setting( 'bc_settings_module_groups', 'bc_allow_private_groups', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_module_groups', 'bc_show_group_types',     [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+
+		add_settings_section( 'bc_section_module_groups', '', '__return_empty_string', 'bc-settings-module-groups' );
+		add_settings_field( 'bc_free_group_limit',     __( 'Free group limit',        'buddycommunity' ), [ $this, 'field_free_group_limit' ],     'bc-settings-module-groups', 'bc_section_module_groups' );
+		add_settings_field( 'bc_group_max_members',    __( 'Max members per group',   'buddycommunity' ), [ $this, 'field_group_max_members' ],    'bc-settings-module-groups', 'bc_section_module_groups' );
+		add_settings_field( 'bc_allow_private_groups', __( 'Private & hidden groups', 'buddycommunity' ), [ $this, 'field_allow_private_groups' ], 'bc-settings-module-groups', 'bc_section_module_groups' );
+		add_settings_field( 'bc_show_group_types',     __( 'Show group type badges',  'buddycommunity' ), [ $this, 'field_show_group_types' ],     'bc-settings-module-groups', 'bc_section_module_groups' );
+
+		// ── Module panel: Forum (free options; Pro adds its own section) ─────
+		register_setting( 'bc_settings_module_forum', 'bc_forum_topics_per_page', [ 'type' => 'integer', 'default' => 20, 'sanitize_callback' => [ $this, 'sanitize_topics_per_page' ] ] );
+
+		add_settings_section( 'bc_section_module_forum', '', '__return_empty_string', 'bc-settings-module-forum' );
+		add_settings_field( 'bc_forum_topics_per_page', __( 'Topics per page', 'buddycommunity' ), [ $this, 'field_forum_topics_per_page' ], 'bc-settings-module-forum', 'bc_section_module_forum' );
+
+		// ── Module panel: Messages ────────────────────────────────────────────
+		register_setting( 'bc_settings_module_messaging', 'bc_messages_who_can_message', [ 'type' => 'string', 'default' => 'everyone', 'sanitize_callback' => [ $this, 'sanitize_who_can_message' ] ] );
+
+		add_settings_section( 'bc_section_module_messaging', '', '__return_empty_string', 'bc-settings-module-messaging' );
+		add_settings_field( 'bc_messages_who_can_message', __( 'Who can start a conversation', 'buddycommunity' ), [ $this, 'field_who_can_message' ], 'bc-settings-module-messaging', 'bc_section_module_messaging' );
+
+		// ── Module panel: Media ───────────────────────────────────────────────
+		// Defaults mirror MediaModule::MAX_SIZES so behaviour is unchanged
+		// until an admin explicitly lowers/raises a limit.
+		register_setting( 'bc_settings_module_media', 'bc_media_max_image_mb',    [ 'type' => 'integer', 'default' => 8,   'sanitize_callback' => [ $this, 'sanitize_media_mb' ] ] );
+		register_setting( 'bc_settings_module_media', 'bc_media_max_video_mb',    [ 'type' => 'integer', 'default' => 100, 'sanitize_callback' => [ $this, 'sanitize_media_mb' ] ] );
+		register_setting( 'bc_settings_module_media', 'bc_media_max_document_mb', [ 'type' => 'integer', 'default' => 10,  'sanitize_callback' => [ $this, 'sanitize_media_mb' ] ] );
+
+		add_settings_section( 'bc_section_module_media', '', '__return_empty_string', 'bc-settings-module-media' );
+		add_settings_field( 'bc_media_max_image_mb',    __( 'Max image size',            'buddycommunity' ), [ $this, 'field_media_max_image' ],    'bc-settings-module-media', 'bc_section_module_media' );
+		add_settings_field( 'bc_media_max_video_mb',    __( 'Max video size',            'buddycommunity' ), [ $this, 'field_media_max_video' ],    'bc-settings-module-media', 'bc_section_module_media' );
+		add_settings_field( 'bc_media_max_document_mb', __( 'Max document size (Pro)',   'buddycommunity' ), [ $this, 'field_media_max_document' ], 'bc-settings-module-media', 'bc_section_module_media' );
+
+		// ── Module panel: Birthdays ───────────────────────────────────────────
+		register_setting( 'bc_settings_module_birthdays', 'bc_birthdays_upcoming_days', [ 'type' => 'integer', 'default' => 7, 'sanitize_callback' => [ $this, 'sanitize_birthday_days' ] ] );
+		register_setting( 'bc_settings_module_birthdays', 'bc_birthdays_widget_limit',  [ 'type' => 'integer', 'default' => 6, 'sanitize_callback' => [ $this, 'sanitize_birthday_limit' ] ] );
+
+		add_settings_section( 'bc_section_module_birthdays', '', '__return_empty_string', 'bc-settings-module-birthdays' );
+		add_settings_field( 'bc_birthdays_upcoming_days', __( 'Upcoming window', 'buddycommunity' ), [ $this, 'field_birthdays_upcoming_days' ], 'bc-settings-module-birthdays', 'bc_section_module_birthdays' );
+		add_settings_field( 'bc_birthdays_widget_limit',  __( 'Widget size',     'buddycommunity' ), [ $this, 'field_birthdays_widget_limit' ],  'bc-settings-module-birthdays', 'bc_section_module_birthdays' );
+
+		// ── Module panel: Reshare ─────────────────────────────────────────────
+		register_setting( 'bc_settings_module_reshare', 'bc_reshare_notify_author', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+
+		add_settings_section( 'bc_section_module_reshare', '', '__return_empty_string', 'bc-settings-module-reshare' );
+		add_settings_field( 'bc_reshare_notify_author', __( 'Author notification', 'buddycommunity' ), [ $this, 'field_reshare_notify_author' ], 'bc-settings-module-reshare', 'bc_section_module_reshare' );
 
 		// ── Search ───────────────────────────────────────────────────────────
 		register_setting( 'bc_settings_search', 'bc_search_enable_members', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
@@ -359,6 +434,103 @@ class Admin {
 	public function sanitize_logo_attachment( mixed $value ): int {
 		$id = absint( $value );
 		return ( $id && wp_attachment_is_image( $id ) ) ? $id : 0;
+	}
+
+	/**
+	 * Sanitize forum topics-per-page: 5–100.
+	 */
+	public function sanitize_topics_per_page( mixed $value ): int {
+		return max( 5, min( 100, (int) $value ) );
+	}
+
+	/**
+	 * Sanitize the messaging permission option (everyone | friends).
+	 */
+	public function sanitize_who_can_message( mixed $value ): string {
+		$value = is_string( $value ) ? $value : '';
+		return in_array( $value, [ 'everyone', 'friends' ], true ) ? $value : 'everyone';
+	}
+
+	/**
+	 * Sanitize a media size limit in megabytes: 1–512 MB.
+	 */
+	public function sanitize_media_mb( mixed $value ): int {
+		return max( 1, min( 512, (int) $value ) );
+	}
+
+	/**
+	 * Sanitize the birthdays upcoming window: 1–30 days.
+	 */
+	public function sanitize_birthday_days( mixed $value ): int {
+		return max( 1, min( 30, (int) $value ) );
+	}
+
+	/**
+	 * Sanitize the birthdays widget entry limit: 1–20.
+	 */
+	public function sanitize_birthday_limit( mixed $value ): int {
+		return max( 1, min( 20, (int) $value ) );
+	}
+
+	// -------------------------------------------------------------------------
+	// Settings field renderers — module panels (free modules)
+	// -------------------------------------------------------------------------
+
+	public function field_forum_topics_per_page(): void {
+		$value = (int) get_option( 'bc_forum_topics_per_page', 20 );
+		echo '<input type="number" name="bc_forum_topics_per_page" value="' . esc_attr( $value ) . '" min="5" max="100" class="small-text"> ';
+		echo '<p class="description">' . esc_html__( 'Number of topics shown per page in forum topic lists.', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_who_can_message(): void {
+		$value = (string) get_option( 'bc_messages_who_can_message', 'everyone' );
+		?>
+		<select name="bc_messages_who_can_message">
+			<option value="everyone" <?php selected( $value, 'everyone' ); ?>><?php esc_html_e( 'Any member', 'buddycommunity' ); ?></option>
+			<option value="friends"  <?php selected( $value, 'friends' ); ?>><?php esc_html_e( 'Friends only', 'buddycommunity' ); ?></option>
+		</select>
+		<p class="description"><?php esc_html_e( 'Who a member is allowed to send a direct message to. "Friends only" requires the Friends module; replies inside an existing conversation are always allowed.', 'buddycommunity' ); ?></p>
+		<?php
+	}
+
+	private function render_media_mb_field( string $option, int $default, string $description ): void {
+		$value = (int) get_option( $option, $default );
+		echo '<input type="number" name="' . esc_attr( $option ) . '" value="' . esc_attr( $value ) . '" min="1" max="512" class="small-text"> MB';
+		echo '<p class="description">' . esc_html( $description ) . '</p>';
+	}
+
+	public function field_media_max_image(): void {
+		$this->render_media_mb_field( 'bc_media_max_image_mb', 8, __( 'Maximum file size for photo uploads (GIF uploads are capped at the smaller of this and 5 MB).', 'buddycommunity' ) );
+	}
+
+	public function field_media_max_video(): void {
+		$this->render_media_mb_field( 'bc_media_max_video_mb', 100, __( 'Maximum file size for video uploads. Your server upload limit still applies.', 'buddycommunity' ) );
+	}
+
+	public function field_media_max_document(): void {
+		$this->render_media_mb_field( 'bc_media_max_document_mb', 10, __( 'Maximum file size for document attachments (PDF/Office). Document attachments themselves require Pro.', 'buddycommunity' ) );
+	}
+
+	public function field_birthdays_upcoming_days(): void {
+		$value = (int) get_option( 'bc_birthdays_upcoming_days', 7 );
+		echo '<input type="number" name="bc_birthdays_upcoming_days" value="' . esc_attr( $value ) . '" min="1" max="30" class="small-text"> ';
+		echo esc_html__( 'days', 'buddycommunity' );
+		echo '<p class="description">' . esc_html__( 'How far ahead the "Upcoming" list in the birthdays widget looks.', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_birthdays_widget_limit(): void {
+		$value = (int) get_option( 'bc_birthdays_widget_limit', 6 );
+		echo '<input type="number" name="bc_birthdays_widget_limit" value="' . esc_attr( $value ) . '" min="1" max="20" class="small-text"> ';
+		echo '<p class="description">' . esc_html__( 'Maximum number of members listed in each of the "Today" and "Upcoming" sections.', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_reshare_notify_author(): void {
+		$value = $this->options->get_bool( 'reshare_notify_author', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_reshare_notify_author" value="0">';
+		echo '<input type="checkbox" name="bc_reshare_notify_author" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Notify the original author when someone reshares their post', 'buddycommunity' );
+		echo '</label></fieldset>';
 	}
 
 	// -------------------------------------------------------------------------

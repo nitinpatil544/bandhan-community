@@ -1097,6 +1097,138 @@
   font-size: 12px; line-height: 1.4; color: var(--bc-a-text-2);
 }
 
+/* ── Stacked module card (Modules tab grid) ─────────────────────────
+   Icon + controls pinned to the top row, then title, then description.
+   Fixes the cramped row layout: long titles no longer wrap against the
+   gear/toggle cluster, and cards in a row share equal heights. */
+.bc-modules-grid[data-bc-group] {
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 14px;
+}
+.bc-module-card--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 16px;
+}
+.bc-module-card--stack .bc-module-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bc-module-card--stack .bc-module-card__controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* Optical alignment with the icon block. */
+  margin-top: 8px;
+}
+.bc-module-card--stack .bc-module-card__icon {
+  width: 42px;
+  height: 42px;
+  font-size: 21px;
+  transition: background .15s ease;
+}
+/* Subtle "on" cue: tint the icon chip with the brand faint colour.
+   data-bc-state is kept in sync by the grid JS while toggling. */
+.bc-module-card--stack[data-bc-state="on"] .bc-module-card__icon {
+  background: var(--bc-a-primary-faint);
+}
+.bc-module-card--stack .bc-module-card__name {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.bc-module-card--stack .bc-module-card__desc {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  /* Keep rows tidy when one description runs long. Full text is still
+     matched by the settings search (it reads textContent). */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bc-module-card--stack.is-locked { opacity: .65; }
+
+/* Per-module settings gear (link inside the card label — interactive
+   elements inside a <label> don't toggle its control, so the switch is safe) */
+.bc-module-card__gear {
+  flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px;
+  border: 1px solid transparent;
+  border-radius: var(--bc-a-radius-sm);
+  color: var(--bc-a-text-3);
+  text-decoration: none;
+  transition: color .12s ease, background .12s ease, border-color .12s ease;
+}
+.bc-module-card:hover .bc-module-card__gear {
+  color: var(--bc-a-text-2);
+  border-color: var(--bc-a-border);
+}
+.bc-module-card__gear:hover,
+.bc-module-card__gear:focus {
+  color: var(--bc-a-primary);
+  background: var(--bc-a-primary-faint);
+  border-color: transparent;
+  outline: none;
+}
+.bc-module-card__gear .dashicons { font-size: 16px; width: 16px; height: 16px; }
+
+/* Free / Pro group headings in the modules grid */
+.bc-module-group-title {
+  margin: 18px 0 10px;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+  color: var(--bc-a-text-3);
+}
+.bc-module-group-title:first-of-type { margin-top: 4px; }
+
+/* Quick filter chips (All / Free / Pro / Enabled / Disabled) */
+.bc-module-filters {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin: 0 0 6px;
+}
+.bc-module-filter {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 11px;
+  font-size: 12px; font-weight: 600;
+  color: var(--bc-a-text-2);
+  background: var(--bc-a-bg);
+  border: 1px solid var(--bc-a-border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color .12s ease, background .12s ease, border-color .12s ease;
+}
+.bc-module-filter:hover { border-color: var(--bc-a-border-strong); color: var(--bc-a-text); }
+.bc-module-filter.is-active {
+  color: #fff; background: var(--bc-a-primary); border-color: var(--bc-a-primary);
+}
+.bc-module-filter__count {
+  font-size: 10px; font-weight: 700;
+  padding: 0 5px; border-radius: 999px;
+  background: rgba(100, 116, 139, .14);
+}
+.bc-module-filter.is-active .bc-module-filter__count { background: rgba(255, 255, 255, .22); }
+
+/* Module settings panel header (back link) */
+.bc-module-panel-head { display: flex; align-items: center; }
+.bc-module-panel-head__back {
+  display: inline-flex; align-items: center; gap: 2px;
+  font-size: 12px; font-weight: 600;
+  color: var(--bc-a-text-2); text-decoration: none;
+}
+.bc-module-panel-head__back:hover { color: var(--bc-a-primary); }
+.bc-module-panel-head__back .dashicons { font-size: 14px; width: 14px; height: 14px; line-height: 1.4; }
+
+/* Warning variant of the admin notice (used by locked Pro module panels) */
+.bc-admin-notice--warning { background: #FFFBEB; border-color: #FDE68A; }
+.bc-admin-notice--warning .bc-admin-notice__body { color: #78350F; }
+
 /* Toggle switch */
 .bc-switch { position: relative; flex: 0 0 auto; width: 40px; height: 23px; }
 .bc-switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }

@@ -63,6 +63,17 @@ class MessagingModule implements Module {
 		if ( ! get_userdata( $recipient_id ) )
 			return new \WP_Error( 'bc_not_found', __( 'Recipient not found.', 'buddycommunity' ), [ 'status' => 404 ] );
 
+		// "Friends only" messaging (Settings → Modules → Messages ⚙). Replies in
+		// an existing conversation are always allowed so admins tightening the
+		// rule later never cut off in-flight conversations mid-thread.
+		if ( 'friends' === (string) get_option( 'bc_messages_who_can_message', 'everyone' )
+			&& bc_is_module_enabled( 'friends' )
+			&& ! $this->repository->find_conversation( $sender_id, $recipient_id )
+			&& ! ( new \BuddyCommunity\Modules\Friends\FriendRepository() )->are_friends( $sender_id, $recipient_id )
+		) {
+			return new \WP_Error( 'bc_forbidden', __( 'You can only message members you are friends with.', 'buddycommunity' ), [ 'status' => 403 ] );
+		}
+
 		$can_message = (bool) apply_filters( 'bc_user_can_message', true, $sender_id, $recipient_id );
 		if ( ! $can_message )
 			return new \WP_Error( 'bc_forbidden', __( 'You cannot message this user.', 'buddycommunity' ), [ 'status' => 403 ] );

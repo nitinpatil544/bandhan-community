@@ -159,8 +159,13 @@ foreach ( $page_map as $opt => $p ) {
 		</a>
 		<a href="<?php echo esc_url( $tab_url( 'users-groups' ) ); ?>"
 		   class="bc-filter-tab <?php echo $active_tab === 'users-groups' ? 'bc-filter-tab--active' : ''; ?>">
-			<span class="dashicons dashicons-groups" style="font-size:14px;width:14px;height:14px;line-height:1.2"></span>
-			<?php esc_html_e( 'Users & Groups', 'buddycommunity' ); ?>
+			<span class="dashicons dashicons-admin-users" style="font-size:14px;width:14px;height:14px;line-height:1.2"></span>
+			<?php
+			// Tab key stays 'users-groups' for URL back-compat; group settings
+			// moved to their module panel (Modules → Groups ⚙), so the label
+			// now reflects what's actually here.
+			esc_html_e( 'Users', 'buddycommunity' );
+			?>
 		</a>
 		<a href="<?php echo esc_url( $tab_url( 'search' ) ); ?>"
 		   class="bc-filter-tab <?php echo $active_tab === 'search' ? 'bc-filter-tab--active' : ''; ?>">
@@ -212,7 +217,151 @@ foreach ( $page_map as $opt => $p ) {
 		<!-- Main column -->
 		<div style="display:flex;flex-direction:column;gap:16px">
 
-			<?php if ( $active_tab === 'modules' ) : ?>
+			<?php if ( $active_tab === 'modules' ) :
+
+				// ── Module settings panel routing ─────────────────────────────
+				// ?tab=modules&module={id} opens the module's own settings panel
+				// (the gear button on its card). Panels are declared in the
+				// bc_module_settings_panels() registry; anything not registered
+				// falls through to the grid.
+				$bc_all_modules  = bc_toggleable_modules();
+				$bc_panels       = bc_module_settings_panels();
+				$bc_panel_id     = isset( $_GET['module'] ) ? sanitize_key( wp_unslash( $_GET['module'] ) ) : '';
+				// Registry entries with a 'url' deep-link to their own admin
+				// screen instead of a convention panel — never route those here.
+				if ( '' !== $bc_panel_id && (
+					! isset( $bc_panels[ $bc_panel_id ] )
+					|| isset( $bc_panels[ $bc_panel_id ]['url'] )
+					|| ! isset( $bc_all_modules[ $bc_panel_id ] )
+				) ) {
+					$bc_panel_id = '';
+				}
+			?>
+
+			<?php if ( $bc_panel_id ) :
+				$bc_panel      = $bc_panels[ $bc_panel_id ];
+				$bc_module     = $bc_all_modules[ $bc_panel_id ];
+				$bc_is_pro_mod = ! empty( $bc_module['pro'] );
+				$bc_locked     = $bc_is_pro_mod && ! bc_is_pro();
+				$bc_enabled    = bc_is_module_enabled( $bc_panel_id );
+			?>
+
+			<!-- Module settings panel: <?php echo esc_html( $bc_module['label'] ); ?> -->
+			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
+
+			<div class="bc-module-panel-head">
+				<a href="<?php echo esc_url( $tab_url( 'modules' ) ); ?>" class="bc-module-panel-head__back">
+					<span class="dashicons dashicons-arrow-left-alt2" aria-hidden="true"></span>
+					<?php esc_html_e( 'All modules', 'buddycommunity' ); ?>
+				</a>
+			</div>
+
+			<div class="bc-settings-section">
+				<h2 class="bc-settings-section__title">
+					<span aria-hidden="true" style="font-size:16px;line-height:1"><?php echo esc_html( $bc_module['icon'] ); ?></span>
+					<?php echo esc_html( $bc_module['label'] ); ?>
+					<?php if ( $bc_is_pro_mod ) : ?><span class="bc-module-card__pro">PRO</span><?php endif; ?>
+					<?php if ( $bc_enabled ) : ?>
+						<span class="bc-pill bc-pill--success" style="margin-left:auto"><?php esc_html_e( 'Enabled', 'buddycommunity' ); ?></span>
+					<?php else : ?>
+						<span class="bc-pill bc-pill--neutral" style="margin-left:auto"><?php esc_html_e( 'Disabled', 'buddycommunity' ); ?></span>
+					<?php endif; ?>
+				</h2>
+				<div style="padding:16px 20px 8px">
+					<p style="font-size:13px;color:var(--bc-a-text-2);margin:0 0 4px">
+						<?php echo esc_html( $bc_panel['intro'] ); ?>
+						<?php if ( ! $bc_enabled && ! $bc_locked ) : ?>
+							<em><?php esc_html_e( 'This module is currently turned off — settings are saved but take effect once it is enabled again.', 'buddycommunity' ); ?></em>
+						<?php endif; ?>
+					</p>
+				</div>
+
+				<?php if ( $bc_locked ) : ?>
+					<div style="padding:0 20px 20px">
+						<div class="bc-admin-notice bc-admin-notice--warning" role="status" style="margin:0">
+							<div class="bc-admin-notice__body">
+								<strong><?php esc_html_e( 'This is a Pro feature.', 'buddycommunity' ); ?></strong>
+								<?php esc_html_e( 'Upgrade to BuddyCommunity Pro to enable and configure it.', 'buddycommunity' ); ?>
+								<a href="https://buddycommunity.io/pro" target="_blank" rel="noopener"><?php esc_html_e( 'Learn more →', 'buddycommunity' ); ?></a>
+							</div>
+						</div>
+					</div>
+				<?php else : ?>
+					<div class="bc-settings-section__body" style="border-top:1px solid var(--bc-a-border)">
+						<form method="post" action="options.php">
+							<?php
+							settings_fields( 'bc_settings_module_' . $bc_panel_id );
+							// Every section registered on this module's settings
+							// page renders here (Pro modules append their own
+							// sections to the same page — e.g. Forum Pro).
+							do_settings_sections( 'bc-settings-module-' . $bc_panel_id );
+							submit_button( __( 'Save Settings', 'buddycommunity' ), 'primary', 'submit', true, [ 'style' => 'font-size:13px;padding:8px 20px;height:auto' ] );
+							?>
+						</form>
+					</div>
+				<?php endif; ?>
+			</div>
+
+			<?php else :
+
+				// ── Modules grid ──────────────────────────────────────────────
+				$bc_free_modules = array_filter( $bc_all_modules, static fn( array $m ): bool => empty( $m['pro'] ) );
+				$bc_pro_modules  = array_filter( $bc_all_modules, static fn( array $m ): bool => ! empty( $m['pro'] ) );
+				$bc_enabled_count  = count( array_filter( array_keys( $bc_all_modules ), 'bc_is_module_enabled' ) );
+				$bc_disabled_count = count( $bc_all_modules ) - $bc_enabled_count;
+
+				// Shared card renderer for the Free and Pro groups below —
+				// markup (label, switch, names, nonce payload) is identical to
+				// the previous single grid, plus the gear link for modules
+				// registered in bc_module_settings_panels().
+				$bc_render_module_card = static function ( string $bc_mid, array $bc_mod ) use ( $bc_panels ): void {
+					$bc_enabled = bc_is_module_enabled( $bc_mid );
+					$bc_locked  = ! empty( $bc_mod['pro'] ) && ! bc_is_pro();
+					?>
+					<label class="bc-module-card bc-module-card--stack <?php echo $bc_locked ? 'is-locked' : ''; ?>"
+					       data-bc-tier="<?php echo empty( $bc_mod['pro'] ) ? 'free' : 'pro'; ?>"
+					       data-bc-state="<?php echo $bc_enabled ? 'on' : 'off'; ?>">
+						<span class="bc-module-card__top">
+							<span class="bc-module-card__icon" aria-hidden="true"><?php echo esc_html( $bc_mod['icon'] ); ?></span>
+							<span class="bc-module-card__controls">
+								<?php if ( isset( $bc_panels[ $bc_mid ] ) && ! $bc_locked ) : ?>
+									<a class="bc-module-card__gear" href="<?php echo esc_url( $bc_panels[ $bc_mid ]['url'] ?? bc_module_settings_url( $bc_mid ) ); ?>"
+									   title="<?php echo esc_attr( sprintf(
+											/* translators: %s = module name */
+											__( '%s settings', 'buddycommunity' ),
+											$bc_mod['label']
+										) ); ?>"
+									   aria-label="<?php echo esc_attr( sprintf(
+											/* translators: %s = module name */
+											__( '%s settings', 'buddycommunity' ),
+											$bc_mod['label']
+										) ); ?>">
+										<span class="dashicons dashicons-admin-generic" aria-hidden="true"></span>
+									</a>
+								<?php endif; ?>
+								<?php if ( $bc_locked ) : ?>
+									<?php if ( $bc_enabled ) : ?><input type="hidden" name="bc_modules[]" value="<?php echo esc_attr( $bc_mid ); ?>"><?php endif; ?>
+									<span class="bc-switch bc-switch--locked" title="<?php esc_attr_e( 'Requires Pro', 'buddycommunity' ); ?>">
+										<input type="checkbox" disabled <?php checked( $bc_enabled ); ?>>
+										<span class="bc-switch__track"></span>
+									</span>
+								<?php else : ?>
+									<span class="bc-switch">
+										<input type="checkbox" name="bc_modules[]" value="<?php echo esc_attr( $bc_mid ); ?>" <?php checked( $bc_enabled ); ?>>
+										<span class="bc-switch__track"></span>
+									</span>
+								<?php endif; ?>
+							</span>
+						</span>
+						<span class="bc-module-card__name">
+							<?php echo esc_html( $bc_mod['label'] ); ?>
+							<?php if ( ! empty( $bc_mod['pro'] ) ) : ?><span class="bc-module-card__pro">PRO</span><?php endif; ?>
+						</span>
+						<span class="bc-module-card__desc"><?php echo esc_html( $bc_mod['desc'] ); ?></span>
+					</label>
+					<?php
+				};
+			?>
 
 			<!-- Feature modules -->
 			<div class="bc-settings-section">
@@ -221,40 +370,37 @@ foreach ( $page_map as $opt => $p ) {
 					<?php esc_html_e( 'Feature modules', 'buddycommunity' ); ?>
 				</h2>
 				<div style="padding:16px 20px 8px">
-					<p style="font-size:13px;color:var(--bc-a-text-2);margin:0 0 16px">
+					<p style="font-size:13px;color:var(--bc-a-text-2);margin:0 0 12px">
 						<?php esc_html_e( 'Turn community features on or off. Disabled features are completely removed — their pages, buttons and data interactions stop loading. Core features (feed, profiles, notifications, search, moderation) are always on.', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Modules with a gear icon have their own settings.', 'buddycommunity' ); ?>
 					</p>
+
+					<!-- Quick filters (client-side only) -->
+					<div class="bc-module-filters" role="group" aria-label="<?php esc_attr_e( 'Filter modules', 'buddycommunity' ); ?>">
+						<button type="button" class="bc-module-filter is-active" data-bc-filter="all"><?php esc_html_e( 'All', 'buddycommunity' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( count( $bc_all_modules ) ) ); ?></span></button>
+						<button type="button" class="bc-module-filter" data-bc-filter="free"><?php esc_html_e( 'Free', 'buddycommunity' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( count( $bc_free_modules ) ) ); ?></span></button>
+						<button type="button" class="bc-module-filter" data-bc-filter="pro"><?php esc_html_e( 'Pro', 'buddycommunity' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( count( $bc_pro_modules ) ) ); ?></span></button>
+						<button type="button" class="bc-module-filter" data-bc-filter="on"><?php esc_html_e( 'Enabled', 'buddycommunity' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( $bc_enabled_count ) ); ?></span></button>
+						<button type="button" class="bc-module-filter" data-bc-filter="off"><?php esc_html_e( 'Disabled', 'buddycommunity' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( $bc_disabled_count ) ); ?></span></button>
+					</div>
+
 					<form method="post">
 						<?php wp_nonce_field( 'bc_save_modules' ); ?>
-						<div class="bc-modules-grid">
-							<?php foreach ( bc_toggleable_modules() as $bc_mid => $bc_mod ) :
-								$bc_enabled = bc_is_module_enabled( $bc_mid );
-								$bc_locked  = ! empty( $bc_mod['pro'] ) && ! bc_is_pro();
-							?>
-								<label class="bc-module-card <?php echo $bc_locked ? 'is-locked' : ''; ?>">
-									<span class="bc-module-card__icon" aria-hidden="true"><?php echo esc_html( $bc_mod['icon'] ); ?></span>
-									<span class="bc-module-card__body">
-										<span class="bc-module-card__name">
-											<?php echo esc_html( $bc_mod['label'] ); ?>
-											<?php if ( ! empty( $bc_mod['pro'] ) ) : ?><span class="bc-module-card__pro">PRO</span><?php endif; ?>
-										</span>
-										<span class="bc-module-card__desc"><?php echo esc_html( $bc_mod['desc'] ); ?></span>
-									</span>
-									<?php if ( $bc_locked ) : ?>
-										<?php if ( $bc_enabled ) : ?><input type="hidden" name="bc_modules[]" value="<?php echo esc_attr( $bc_mid ); ?>"><?php endif; ?>
-										<span class="bc-switch bc-switch--locked" title="<?php esc_attr_e( 'Requires Pro', 'buddycommunity' ); ?>">
-											<input type="checkbox" disabled <?php checked( $bc_enabled ); ?>>
-											<span class="bc-switch__track"></span>
-										</span>
-									<?php else : ?>
-										<span class="bc-switch">
-											<input type="checkbox" name="bc_modules[]" value="<?php echo esc_attr( $bc_mid ); ?>" <?php checked( $bc_enabled ); ?>>
-											<span class="bc-switch__track"></span>
-										</span>
-									<?php endif; ?>
-								</label>
-							<?php endforeach; ?>
-						</div>
+
+						<?php if ( $bc_free_modules ) : ?>
+							<h3 class="bc-module-group-title" data-bc-group="free"><?php esc_html_e( 'Free features', 'buddycommunity' ); ?></h3>
+							<div class="bc-modules-grid" data-bc-group="free">
+								<?php foreach ( $bc_free_modules as $bc_mid => $bc_mod ) { $bc_render_module_card( (string) $bc_mid, $bc_mod ); } ?>
+							</div>
+						<?php endif; ?>
+
+						<?php if ( $bc_pro_modules ) : ?>
+							<h3 class="bc-module-group-title" data-bc-group="pro"><?php esc_html_e( 'Pro features', 'buddycommunity' ); ?></h3>
+							<div class="bc-modules-grid" data-bc-group="pro">
+								<?php foreach ( $bc_pro_modules as $bc_mid => $bc_mod ) { $bc_render_module_card( (string) $bc_mid, $bc_mod ); } ?>
+							</div>
+						<?php endif; ?>
+
 						<div style="padding:16px 0 4px">
 							<button type="submit" name="bc_save_modules" value="1" class="button button-primary">
 								<?php esc_html_e( 'Save modules', 'buddycommunity' ); ?>
@@ -264,7 +410,50 @@ foreach ( $page_map as $opt => $p ) {
 				</div>
 			</div>
 
-			<?php endif; ?>
+			<script>
+			// Modules grid quick filters — visual only, never touches form state.
+			( function () {
+				var chips = document.querySelectorAll( '.bc-module-filter' );
+				if ( ! chips.length ) { return; }
+				chips.forEach( function ( chip ) {
+					chip.addEventListener( 'click', function () {
+						chips.forEach( function ( c ) { c.classList.remove( 'is-active' ); } );
+						chip.classList.add( 'is-active' );
+						var f = chip.getAttribute( 'data-bc-filter' );
+						document.querySelectorAll( '.bc-module-card[data-bc-tier]' ).forEach( function ( card ) {
+							var show = f === 'all'
+								|| ( f === 'free' && card.getAttribute( 'data-bc-tier' ) === 'free' )
+								|| ( f === 'pro'  && card.getAttribute( 'data-bc-tier' ) === 'pro' )
+								|| ( f === 'on'   && card.getAttribute( 'data-bc-state' ) === 'on' )
+								|| ( f === 'off'  && card.getAttribute( 'data-bc-state' ) === 'off' );
+							card.style.display = show ? '' : 'none';
+						} );
+						// Hide a group heading (and its grid) when every card in it is filtered out.
+						document.querySelectorAll( '.bc-modules-grid[data-bc-group]' ).forEach( function ( grid ) {
+							var any = Array.prototype.some.call(
+								grid.querySelectorAll( '.bc-module-card' ),
+								function ( c ) { return c.style.display !== 'none'; }
+							);
+							grid.style.display = any ? '' : 'none';
+							var title = document.querySelector( '.bc-module-group-title[data-bc-group="' + grid.getAttribute( 'data-bc-group' ) + '"]' );
+							if ( title ) { title.style.display = any ? '' : 'none'; }
+						} );
+					} );
+				} );
+				// Keep data-bc-state in sync while toggling (before save), so the
+				// Enabled/Disabled filters reflect what the admin is about to save.
+				document.querySelectorAll( '.bc-module-card .bc-switch input[type=checkbox]:not([disabled])' ).forEach( function ( cb ) {
+					cb.addEventListener( 'change', function () {
+						var card = cb.closest( '.bc-module-card' );
+						if ( card ) { card.setAttribute( 'data-bc-state', cb.checked ? 'on' : 'off' ); }
+					} );
+				} );
+			} )();
+			</script>
+
+			<?php endif; // module panel vs grid ?>
+
+			<?php endif; // modules tab ?>
 
 			<?php if ( $active_tab === 'pages' ) : ?>
 
@@ -385,17 +574,15 @@ foreach ( $page_map as $opt => $p ) {
 						<table class="form-table" role="presentation"><tbody>
 							<?php do_settings_fields( 'bc-settings-users-groups', 'bc_section_users' ); ?>
 						</tbody></table>
-					</div>
-				</div>
-				<div class="bc-settings-section">
-					<h2 class="bc-settings-section__title">
-						<span class="dashicons dashicons-groups" style="font-size:14px;width:14px;height:14px;line-height:1.2;color:var(--bc-a-primary)"></span>
-						<?php esc_html_e( 'Groups', 'buddycommunity' ); ?>
-					</h2>
-					<div class="bc-settings-section__body">
-						<table class="form-table" role="presentation"><tbody>
-							<?php do_settings_fields( 'bc-settings-users-groups', 'bc_section_groups' ); ?>
-						</tbody></table>
+						<p class="description" style="padding:0 0 8px">
+							<?php
+							printf(
+								/* translators: %s = link to the Groups module settings panel */
+								esc_html__( 'Looking for group settings (limits, privacy, type badges)? They now live with the module: %s.', 'buddycommunity' ),
+								'<a href="' . esc_url( bc_module_settings_url( 'groups' ) ) . '">' . esc_html__( 'Modules → Groups', 'buddycommunity' ) . '</a>'
+							);
+							?>
+						</p>
 					</div>
 				</div>
 				<div style="padding:4px 0">

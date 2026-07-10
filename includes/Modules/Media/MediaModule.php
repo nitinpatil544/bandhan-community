@@ -47,13 +47,34 @@ class MediaModule implements Module {
 	 */
 	private const DOC_EXTENSIONS = [ 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv' ];
 
-	/** Max file sizes in bytes per type. */
+	/** Default max file sizes in bytes per type (admin-adjustable, see max_size_for()). */
 	private const MAX_SIZES = [
 		'photo'    => 8 * 1024 * 1024,   //   8 MB
 		'gif'      => 5 * 1024 * 1024,   //   5 MB
 		'video'    => 100 * 1024 * 1024, // 100 MB
 		'document' => 10 * 1024 * 1024,  //  10 MB
 	];
+
+	/**
+	 * Effective upload size limit for a media type, honouring the admin
+	 * options from Settings → Modules → Media ⚙. Defaults mirror MAX_SIZES so
+	 * behaviour is unchanged until an admin edits a limit. GIFs follow the
+	 * image limit but stay capped at the 5 MB default (animated GIFs balloon
+	 * quickly and are re-served on every feed render).
+	 */
+	private function max_size_for( string $media_type ): int {
+		$mb = 1024 * 1024;
+
+		$limit = match ( $media_type ) {
+			'photo'    => (int) get_option( 'bc_media_max_image_mb', 8 ) * $mb,
+			'gif'      => min( (int) get_option( 'bc_media_max_image_mb', 8 ) * $mb, self::MAX_SIZES['gif'] ),
+			'video'    => (int) get_option( 'bc_media_max_video_mb', 100 ) * $mb,
+			'document' => (int) get_option( 'bc_media_max_document_mb', 10 ) * $mb,
+			default    => self::MAX_SIZES[ $media_type ] ?? $mb,
+		};
+
+		return max( $mb, $limit );
+	}
 
 	public function __construct( private readonly Plugin $plugin ) {
 		$this->repository = new MediaRepository();
@@ -160,7 +181,7 @@ class MediaModule implements Module {
 			);
 		}
 
-		$max_size = self::MAX_SIZES[ $media_type ];
+		$max_size = $this->max_size_for( $media_type );
 
 		if ( $file['size'] > $max_size ) {
 			return new \WP_Error( 'bc_file_too_large', sprintf(

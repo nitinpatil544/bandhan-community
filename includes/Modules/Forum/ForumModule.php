@@ -188,7 +188,8 @@ class ForumModule implements Module {
 				'callback'            => [ $this, 'rest_list_topics' ],
 				'permission_callback' => '__return_true',
 				'args'                => [
-					'per_page' => [ 'default' => 20, 'sanitize_callback' => 'absint' ],
+					// Default comes from Settings → Modules → Forum ⚙.
+					'per_page' => [ 'default' => (int) get_option( 'bc_forum_topics_per_page', 20 ), 'sanitize_callback' => 'absint' ],
 					'cursor'   => [ 'default' => 0, 'sanitize_callback' => 'absint' ],
 					'search'   => [ 'default' => '', 'sanitize_callback' => 'sanitize_text_field' ],
 				],

@@ -22,16 +22,17 @@ class MessageRepository extends Repository {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * Find an existing direct conversation between two users, or create one.
+	 * Find an existing direct conversation between two users.
+	 *
+	 * @return int Conversation ID, or 0 when none exists.
 	 */
-	public function find_or_create_conversation( int $user_a, int $user_b ): int|false {
+	public function find_conversation( int $user_a, int $user_b ): int {
 		global $wpdb;
 
 		$conv_table = $wpdb->prefix . 'bc_conversations';
 		$part_table = $wpdb->prefix . 'bc_conversation_participants';
 
-		// Look for an existing direct conversation with exactly these two users.
-		$existing = $wpdb->get_var( $wpdb->prepare(
+		return (int) $wpdb->get_var( $wpdb->prepare(
 			"SELECT p1.conversation_id
 			 FROM {$part_table} p1
 			 JOIN {$part_table} p2 ON p2.conversation_id = p1.conversation_id AND p2.user_id = %d
@@ -41,9 +42,22 @@ class MessageRepository extends Repository {
 			$user_b,
 			$user_a
 		) );
+	}
+
+	/**
+	 * Find an existing direct conversation between two users, or create one.
+	 */
+	public function find_or_create_conversation( int $user_a, int $user_b ): int|false {
+		global $wpdb;
+
+		$conv_table = $wpdb->prefix . 'bc_conversations';
+		$part_table = $wpdb->prefix . 'bc_conversation_participants';
+
+		// Look for an existing direct conversation with exactly these two users.
+		$existing = $this->find_conversation( $user_a, $user_b );
 
 		if ( $existing ) {
-			return (int) $existing;
+			return $existing;
 		}
 
 		// Create new conversation.

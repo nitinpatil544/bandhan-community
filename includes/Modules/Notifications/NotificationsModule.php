@@ -256,6 +256,11 @@ class NotificationsModule implements Module {
 	}
 
 	public function on_activity_reshared( int $share_id, int $original_id, int $sharer_id ): void {
+		// Admin toggle — Settings → Modules → Reshare ⚙ → "Author notification".
+		if ( ! (bool) get_option( 'bc_reshare_notify_author', true ) ) {
+			return;
+		}
+
 		global $wpdb;
 		$table = $wpdb->prefix . 'bc_activities';
 		$post  = $wpdb->get_row( $wpdb->prepare( "SELECT user_id FROM {$table} WHERE id = %d LIMIT 1", $original_id ) );
