@@ -4755,7 +4755,22 @@ html[data-theme="dark"] {
 }
 .bc-composer__toolbar--modal .bc-emoji-wrap {
   flex-shrink: 0 !important;
-  position:    relative;
+  /* static (not relative): the emoji popup positions against the full-width
+     toolbar row below, so it can never overflow the modal (.bc-modal has
+     overflow:hidden and clips anything poking past its edge) no matter where
+     the Emoji button sits — its slot shifts as modules add/remove buttons. */
+  position:    static !important;
+}
+/* Anchor the emoji popup to the toolbar row (full modal width) instead of the
+   button: always fully visible for any button position (2nd, 5th, 8th, …). */
+.bc-composer__toolbar--modal {
+  position: relative;
+}
+.bc-composer__toolbar--modal .bc-emoji-pop {
+  left:      0;
+  right:     auto;
+  bottom:    calc(100% + 8px);
+  max-width: 100%;
 }
 /* Label: hidden by default, fades + slides in on hover, stays put while active. */
 .bc-composer__toolbar--modal .bc-composer__tool-label {
