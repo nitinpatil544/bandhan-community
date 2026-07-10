@@ -5980,6 +5980,49 @@ html[data-theme="dark"] {
 }
 
 /* ==========================================================================
+   Profile Fields system (registration, edit tab, About tab, directory)
+   ========================================================================== */
+.bc-pf-group { display: flex; flex-direction: column; gap: 4px; }
+.bc-pf-desc { font-size: var(--bc-text-xs, 12px); color: var(--bc-text-muted); margin: 2px 0 0; }
+.bc-pf-required { color: var(--bc-error, #d63638); }
+.bc-pf-error { font-size: var(--bc-text-xs, 12px); color: var(--bc-error, #d63638); margin: 2px 0 0; }
+.bc-pf-choices { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 2px 0; }
+.bc-pf-choice, .bc-pf-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: var(--bc-text-sm, 13px); color: var(--bc-text-secondary);
+  cursor: pointer;
+}
+.bc-pf-select[multiple] { min-height: 92px; }
+.bc-pf-privacy {
+  display: flex; align-items: center; gap: 8px; margin-top: 6px;
+  font-size: var(--bc-text-xs, 12px); color: var(--bc-text-muted);
+}
+.bc-pf-privacy select { max-width: 190px; padding: 3px 8px; font-size: 12px; }
+
+/* Registration popup */
+.bc-pf-register { display: flex; flex-direction: column; gap: 12px; margin: 2px 0 4px; }
+.bc-pf-register .bc-label { font-size: 13px; font-weight: 600; color: var(--bc-text); }
+.bc-pf-register .bc-input, .bc-pf-register .bc-textarea {
+  width: 100%; border: 1px solid var(--bc-border); border-radius: var(--bc-radius);
+  background: var(--bc-surface); color: var(--bc-text);
+  padding: 9px 12px; font-size: 14px;
+}
+
+/* About tab rows */
+.bc-pf-about { display: flex; flex-direction: column; gap: var(--bc-space-2, 8px); margin-top: var(--bc-space-2, 8px); padding-top: var(--bc-space-3, 12px); border-top: 1px solid var(--bc-border); }
+.bc-pf-about-row { display: flex; gap: var(--bc-space-3, 12px); font-size: var(--bc-text-sm, 13px); }
+.bc-pf-about-row__label { min-width: 130px; color: var(--bc-text-muted); font-weight: 600; }
+.bc-pf-about-row__value { color: var(--bc-text-secondary); word-break: break-word; }
+.bc-pf-about-row__value a { color: var(--bc-primary); }
+
+/* Member directory card */
+.bc-member-card__fields { display: flex; flex-direction: column; gap: 3px; margin: 6px 0 2px; }
+.bc-member-card__field { display: flex; gap: 6px; font-size: 12px; justify-content: center; }
+.bc-member-card__field-label { color: var(--bc-text-muted); }
+.bc-member-card__field-label::after { content: ':'; }
+.bc-member-card__field-value { color: var(--bc-text-secondary); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ==========================================================================
    Status-card ("quote") text posts
    ========================================================================== */
 /* Rendered post in the feed. */

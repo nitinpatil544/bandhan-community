@@ -135,6 +135,16 @@ $bc_current_user_id = bc_current_user_id();
 						:title="member.bio">
 					</p>
 
+					<!-- Custom profile fields placed on the directory (privacy-filtered server-side) -->
+					<div class="bc-member-card__fields" x-show="member.profile_fields && member.profile_fields.length" x-cloak>
+						<template x-for="pf in (member.profile_fields || [])" :key="pf.label">
+							<div class="bc-member-card__field">
+								<span class="bc-member-card__field-label" x-text="pf.label"></span>
+								<span class="bc-member-card__field-value" x-text="pf.value" :title="pf.value"></span>
+							</div>
+						</template>
+					</div>
+
 					<!-- Stats -->
 					<div class="bc-member-card__stats">
 						<div class="bc-member-card__stat">

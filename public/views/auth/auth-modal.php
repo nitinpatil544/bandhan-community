@@ -167,6 +167,17 @@ $bc_open_init = $bc_auth_wall ? 'true' : 'false';
 					</div>
 				</label>
 
+				<?php
+				/**
+				 * Render extra registration fields. The Profile Fields engine
+				 * prints fields placed on the registration form here;
+				 * bc-auth.js serialises them into the bc_register payload.
+				 *
+				 * @since 1.9.0
+				 */
+				do_action( 'bc_auth_register_fields' );
+				?>
+
 				<button type="submit" class="bc-btn bc-btn--primary bc-btn--full" :disabled="busy" :class="{ 'bc-btn--loading': busy }">
 					<span x-show="!busy"><?php esc_html_e( 'Create account', 'buddycommunity' ); ?></span>
 					<span x-show="busy" x-cloak><?php esc_html_e( 'Creating…', 'buddycommunity' ); ?></span>

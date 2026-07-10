@@ -28,6 +28,10 @@
 		Object.keys(data).forEach(function (k) {
 			if (data[k] === true) {
 				body.append(k, '1');
+			} else if (Array.isArray(data[k])) {
+				// Multi-value fields (e.g. bc_pf[3][]) — one entry per value
+				// so PHP receives a proper array.
+				data[k].forEach(function (v) { body.append(k, v); });
 			} else if (data[k] !== false && data[k] != null) {
 				body.append(k, data[k]);
 			}
@@ -155,11 +159,36 @@
 				self.busy = true;
 				self.notify('', 'info');
 
-				post('bc_register', {
+				var payload = {
 					user_login: self.reg.user_login,
 					user_email: self.reg.user_email,
 					user_pass: self.reg.user_pass
-				}).then(function (r) {
+				};
+
+				// Custom profile fields rendered into the register form by the
+				// Profile Fields engine (name="bc_pf[{id}]" / "bc_pf[{id}][]").
+				// Serialised into the same admin-ajax payload; the server
+				// validates them before creating the account.
+				var pfInputs = document.querySelectorAll('#bc-auth-register-fields [name^="bc_pf["]');
+				Array.prototype.forEach.call(pfInputs, function (el) {
+					if ((el.type === 'checkbox' || el.type === 'radio') && !el.checked) {
+						return;
+					}
+					if (el.multiple && el.selectedOptions) {
+						payload[el.name] = Array.prototype.map.call(el.selectedOptions, function (opt) {
+							return opt.value;
+						});
+						return;
+					}
+					if (el.name.slice(-2) === '[]') {
+						payload[el.name] = payload[el.name] || [];
+						payload[el.name].push(el.value);
+						return;
+					}
+					payload[el.name] = el.value;
+				});
+
+				post('bc_register', payload).then(function (r) {
 					if (r && r.success) {
 						// Account is held for admin approval — show the message,
 						// switch back to the login tab, do NOT redirect.

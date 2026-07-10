@@ -128,6 +128,16 @@ class SearchModule implements Module {
 
 		[ 'members' => $members, 'total' => $total ] = $this->search_members( $q, $per_page, $page, $orderby, $current_user_id );
 
+		/**
+		 * Filter the formatted member rows returned by the directory search.
+		 * The Profile Fields engine appends 'profile_fields' (label/value
+		 * pairs of directory-placed fields, privacy-filtered) per member.
+		 *
+		 * @since 1.9.0
+		 * @param array $members Formatted member rows.
+		 */
+		$members = (array) apply_filters( 'bc_search_members_results', $members );
+
 		return rest_ensure_response( [
 			'success' => true,
 			'data'    => $members,

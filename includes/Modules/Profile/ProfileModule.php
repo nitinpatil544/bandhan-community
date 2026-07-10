@@ -61,6 +61,15 @@ class ProfileModule implements Module {
 		// Shortcodes.
 		add_shortcode( 'bc_profile', [ $this, 'render_profile_shortcode' ] );
 		add_shortcode( 'bc_members', [ $this, 'render_members_shortcode' ] );
+
+		// Profile Fields system (registration, edit tab, About tab, directory,
+		// member privacy) + its admin manager. All wiring is additive — with
+		// zero custom fields defined every hook is a no-op.
+		// See docs/profile-fields-plan.md.
+		Fields\ProfileFieldsEngine::instance()->register();
+		if ( is_admin() ) {
+			( new Fields\FieldsAdmin() )->register();
+		}
 	}
 
 	/**
@@ -187,13 +196,27 @@ class ProfileModule implements Module {
 
 		$profile_data = $this->repository->get_profile( $user_id );
 
+		// Respect field privacy in the REST payload: values the current
+		// viewer isn't allowed to see are blanked (shape unchanged).
+		$engine    = Fields\ProfileFieldsEngine::instance();
+		$viewer_id = get_current_user_id();
+		$stored    = $engine->values->for_user( $user_id );
+		$fields    = array_map( static function ( array $row ) use ( $engine, $stored, $user_id, $viewer_id ): array {
+			$field_id = (int) ( $row['field_id'] ?? 0 );
+			$field    = $engine->fields->find( $field_id );
+			if ( $field && ! $engine->privacy->can_view( $field, $stored[ $field_id ]['privacy'] ?? null, $user_id, $viewer_id ) ) {
+				$row['value'] = '';
+			}
+			return $row;
+		}, $profile_data['fields'] ?? [] );
+
 		$data = [
 			'id'           => $user_id,
 			'name'         => $user->display_name,
 			'username'     => $user->user_login,
 			'avatar_url'   => $this->avatar_handler->get_avatar_url( $user_id ),
 			'bio'          => $profile_data['bio'] ?? '',
-			'fields'       => $profile_data['fields'] ?? [],
+			'fields'       => $fields,
 			'friend_count' => $this->repository->get_friend_count( $user_id ),
 			'post_count'   => $this->repository->get_post_count( $user_id ),
 			'group_count'  => $this->repository->get_group_count( $user_id ),
@@ -248,8 +271,19 @@ class ProfileModule implements Module {
 			$this->repository->update_bio( $user_id, $bio );
 		}
 
-		if ( $fields ) {
-			$this->repository->update_custom_fields( $user_id, $fields );
+		if ( $fields && is_array( $fields ) ) {
+			// Same payload shape as before (field_id => value), now routed
+			// through the Profile Fields engine: per-type sanitising +
+			// validation (required/length/regex/unique) + member privacy.
+			// Unknown/disabled ids are ignored, exactly like the old path.
+			$saved = Fields\ProfileFieldsEngine::instance()->save_profile_fields(
+				$user_id,
+				$fields,
+				is_array( $data['fields_privacy'] ?? null ) ? $data['fields_privacy'] : []
+			);
+			if ( is_wp_error( $saved ) ) {
+				return $saved;
+			}
 		}
 
 		// --- Core identity fields (wp_update_user) ------------------------------

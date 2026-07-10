@@ -642,6 +642,27 @@ final class AuthModule implements Module {
 			wp_send_json_error( [ 'message' => __( 'Password must be at least 6 characters.', 'buddycommunity' ) ], 400 );
 		}
 
+		/**
+		 * Last-chance validation before the account is created. Return a
+		 * WP_Error to abort registration with its message (used by the
+		 * Profile Fields engine to validate registration-form fields; its
+		 * error data['fields'] map carries per-field messages).
+		 *
+		 * @since 1.9.0
+		 * @param \WP_Error|null $error null to proceed.
+		 */
+		$pre_error = apply_filters( 'bc_register_pre_insert_error', null );
+		if ( is_wp_error( $pre_error ) ) {
+			$pre_data = (array) $pre_error->get_error_data();
+			wp_send_json_error(
+				[
+					'message' => $pre_error->get_error_message(),
+					'fields'  => (array) ( $pre_data['fields'] ?? [] ),
+				],
+				400
+			);
+		}
+
 		$user_id = wp_create_user( $username, $password, $email );
 		if ( is_wp_error( $user_id ) ) {
 			wp_send_json_error(

@@ -1067,6 +1067,12 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							<?php endforeach; ?>
 						</div>
 						<?php endif; ?>
+
+						<?php
+						// Custom profile fields (Profile Fields system) — only
+						// the rows this viewer may see, per field privacy.
+						\BuddyCommunity\Modules\Profile\Fields\ProfileFieldsEngine::instance()->render_about_section( $bc_uid, $bc_current_uid );
+						?>
 					</div>
 				</div>
 			</div>
@@ -1186,6 +1192,13 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							<input id="bc-pf-gh" type="text" class="bc-input" x-model="form.social_github" placeholder="username">
 						</div>
 					</div>
+
+					<?php
+					// Custom profile fields (Profile Fields system) — grouped
+					// sections bound to form.fields / form.fields_privacy and
+					// saved through the same profile REST call.
+					\BuddyCommunity\Modules\Profile\Fields\ProfileFieldsEngine::instance()->render_edit_section( $bc_uid );
+					?>
 
 					<div class="bc-profile-edit__actions">
 						<button type="submit" class="bc-btn bc-btn--primary" :disabled="savingProfile">
@@ -1452,6 +1465,14 @@ function bcProfile() {
 			social_instagram: '<?php echo esc_js( $bc_social['instagram'] ); ?>',
 			social_linkedin:  '<?php echo esc_js( $bc_social['linkedin'] ); ?>',
 			social_github:    '<?php echo esc_js( $bc_social['github'] ); ?>',
+			<?php
+			// Custom profile fields (Profile Fields system): current values +
+			// member privacy overrides, keyed by field id. Saved through the
+			// same PUT /users/{id}/profile call as the rest of this form.
+			$bc_pf_state = \BuddyCommunity\Modules\Profile\Fields\ProfileFieldsEngine::instance()->edit_form_state( $bc_uid );
+			?>
+			fields:         <?php echo wp_json_encode( (object) $bc_pf_state['fields'] ); ?>,
+			fields_privacy: <?php echo wp_json_encode( (object) $bc_pf_state['privacy'] ); ?>,
 			<?php if ( $bc_birthdays_enabled ) : ?>
 			birthday_month:     <?php echo (int) $bc_birthday_month; ?>,
 			birthday_day:       <?php echo (int) $bc_birthday_day; ?>,
