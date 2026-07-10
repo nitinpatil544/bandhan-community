@@ -24,6 +24,7 @@ use BuddyCommunity\Modules\MemberSettings\MemberSettingsModule;
 use BuddyCommunity\Modules\ActivityStream\ActivityStreamModule;
 use BuddyCommunity\Modules\Hashtags\HashtagsModule;
 use BuddyCommunity\Modules\Media\MediaModule;
+use BuddyCommunity\Modules\Birthdays\BirthdaysModule;
 use BuddyCommunity\Admin\Admin;
 
 /**
@@ -234,6 +235,7 @@ final class Plugin {
 			new ActivityStreamModule( $this ),
 			new HashtagsModule( $this ),
 			new MediaModule( $this ),
+			new BirthdaysModule( $this ),
 		];
 
 		/**

@@ -54,6 +54,26 @@ $bc_social     = [
 	'github'    => (string) get_user_meta( $bc_uid, 'bc_social_github', true ),
 ];
 
+// Birthday (Birthdays module, free — powers the dashboard "Birthdays"
+// widget). Only ever loaded for the profile owner; the module's own privacy
+// setting controls who else can see it, so it's never fetched for viewers.
+$bc_birthdays_enabled  = bc_is_module_enabled( 'birthdays' );
+$bc_birthday_month     = 0;
+$bc_birthday_day       = 0;
+$bc_birthday_year      = '';
+$bc_birthday_show_year = false;
+$bc_birthday_privacy   = 'friends';
+if ( $bc_is_own && $bc_birthdays_enabled ) {
+	$bc_birthday_data = ( new \BuddyCommunity\Modules\Birthdays\BirthdayRepository() )->get_own( $bc_uid );
+	if ( $bc_birthday_data ) {
+		$bc_birthday_month     = $bc_birthday_data['birth_month'];
+		$bc_birthday_day       = $bc_birthday_data['birth_day'];
+		$bc_birthday_year      = $bc_birthday_data['birth_year'] ?? '';
+		$bc_birthday_show_year = $bc_birthday_data['show_year'];
+		$bc_birthday_privacy   = $bc_birthday_data['privacy'];
+	}
+}
+
 // Follow / following feature toggle (Settings → Users & Groups).
 $bc_follow_enabled = (bool) get_option( 'bc_enable_follow', true );
 
@@ -1095,6 +1115,58 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						</div>
 					</div>
 
+					<?php if ( $bc_birthdays_enabled ) : ?>
+					<h4 class="bc-profile-edit__subtitle"><?php esc_html_e( 'Birthday', 'buddycommunity' ); ?></h4>
+					<p class="bc-profile-edit__hint" style="margin:0 0 var(--bc-space-3)"><?php esc_html_e( 'Powers the "Birthdays" widget so friends can wish you well. Leave the month blank to remove your birthday.', 'buddycommunity' ); ?></p>
+					<div class="bc-profile-edit__grid">
+						<div class="bc-form-row">
+							<label class="bc-label" for="bc-pf-bday-month"><?php esc_html_e( 'Month', 'buddycommunity' ); ?></label>
+							<select id="bc-pf-bday-month" class="bc-input" x-model.number="form.birthday_month">
+								<option value="0"><?php esc_html_e( '—', 'buddycommunity' ); ?></option>
+								<?php
+								$bc_months = [
+									1 => __( 'January', 'buddycommunity' ), 2 => __( 'February', 'buddycommunity' ), 3 => __( 'March', 'buddycommunity' ),
+									4 => __( 'April', 'buddycommunity' ), 5 => __( 'May', 'buddycommunity' ), 6 => __( 'June', 'buddycommunity' ),
+									7 => __( 'July', 'buddycommunity' ), 8 => __( 'August', 'buddycommunity' ), 9 => __( 'September', 'buddycommunity' ),
+									10 => __( 'October', 'buddycommunity' ), 11 => __( 'November', 'buddycommunity' ), 12 => __( 'December', 'buddycommunity' ),
+								];
+								foreach ( $bc_months as $bc_m_num => $bc_m_label ) :
+									?>
+									<option value="<?php echo (int) $bc_m_num; ?>" <?php selected( $bc_birthday_month, $bc_m_num ); ?>><?php echo esc_html( $bc_m_label ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</div>
+						<div class="bc-form-row">
+							<label class="bc-label" for="bc-pf-bday-day"><?php esc_html_e( 'Day', 'buddycommunity' ); ?></label>
+							<select id="bc-pf-bday-day" class="bc-input" x-model.number="form.birthday_day">
+								<option value="0"><?php esc_html_e( '—', 'buddycommunity' ); ?></option>
+								<?php for ( $bc_d = 1; $bc_d <= 31; $bc_d++ ) : ?>
+									<option value="<?php echo (int) $bc_d; ?>" <?php selected( $bc_birthday_day, $bc_d ); ?>><?php echo (int) $bc_d; ?></option>
+								<?php endfor; ?>
+							</select>
+						</div>
+						<div class="bc-form-row">
+							<label class="bc-label" for="bc-pf-bday-year"><?php esc_html_e( 'Year (optional)', 'buddycommunity' ); ?></label>
+							<input id="bc-pf-bday-year" type="number" class="bc-input" x-model.number="form.birthday_year"
+								min="1900" max="<?php echo (int) current_time( 'Y' ); ?>" placeholder="<?php esc_attr_e( 'YYYY', 'buddycommunity' ); ?>">
+						</div>
+						<div class="bc-form-row">
+							<label class="bc-label" for="bc-pf-bday-privacy"><?php esc_html_e( 'Who can see it', 'buddycommunity' ); ?></label>
+							<select id="bc-pf-bday-privacy" class="bc-input" x-model="form.birthday_privacy">
+								<option value="everyone" <?php selected( $bc_birthday_privacy, 'everyone' ); ?>><?php esc_html_e( 'Everyone', 'buddycommunity' ); ?></option>
+								<option value="friends" <?php selected( $bc_birthday_privacy, 'friends' ); ?>><?php esc_html_e( 'Friends only', 'buddycommunity' ); ?></option>
+								<option value="only_me" <?php selected( $bc_birthday_privacy, 'only_me' ); ?>><?php esc_html_e( 'Only me (hidden)', 'buddycommunity' ); ?></option>
+							</select>
+						</div>
+						<div class="bc-form-row bc-profile-edit__full">
+							<label class="bc-setting-row" style="padding:0">
+								<span class="bc-setting-row__label"><?php esc_html_e( 'Show my birth year (displays your age)', 'buddycommunity' ); ?></span>
+								<input type="checkbox" class="bc-switch" x-model="form.birthday_show_year">
+							</label>
+						</div>
+					</div>
+					<?php endif; ?>
+
 					<h4 class="bc-profile-edit__subtitle"><?php esc_html_e( 'Social links', 'buddycommunity' ); ?></h4>
 					<div class="bc-profile-edit__grid">
 						<div class="bc-form-row">
@@ -1380,6 +1452,13 @@ function bcProfile() {
 			social_instagram: '<?php echo esc_js( $bc_social['instagram'] ); ?>',
 			social_linkedin:  '<?php echo esc_js( $bc_social['linkedin'] ); ?>',
 			social_github:    '<?php echo esc_js( $bc_social['github'] ); ?>',
+			<?php if ( $bc_birthdays_enabled ) : ?>
+			birthday_month:     <?php echo (int) $bc_birthday_month; ?>,
+			birthday_day:       <?php echo (int) $bc_birthday_day; ?>,
+			birthday_year:      <?php echo '' !== $bc_birthday_year ? (int) $bc_birthday_year : 'null'; ?>,
+			birthday_show_year: <?php echo $bc_birthday_show_year ? 'true' : 'false'; ?>,
+			birthday_privacy:   '<?php echo esc_js( $bc_birthday_privacy ); ?>',
+			<?php endif; ?>
 		},
 		reactorsOpen:    false,
 		reactors:        [],

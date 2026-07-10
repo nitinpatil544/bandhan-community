@@ -110,6 +110,14 @@ Lives in `BuddyCommunity\Modules\ProfileViews` (Pro plugin). Table `bc_profile_v
 | `bc_profile_viewed` | `$viewed_user_id (int)`, `$viewer_id (int)`, `$is_anonymous (bool)` | Fires when a member views another member's profile (recorded once per calendar day per viewer, not on every page load). | Pro 1.0.0 |
 | `bc_profile_views_privacy_saved` | `$user_id (int)`, `$input (array)` | Fires after a member updates their Profile Views privacy settings. | Pro 1.0.0 |
 
+### Free: Birthdays
+
+Lives in `BuddyCommunity\Modules\Birthdays` (base plugin). Table `bc_member_birthdays` created in migration 0023. Birthday fields (`birthday_month`, `birthday_day`, `birthday_year`, `birthday_show_year`, `birthday_privacy`) ride along on the existing `PUT /users/{id}/profile` request from the Edit Profile form and are persisted via `bc_after_profile_update` — there is no separate REST route for this module.
+
+| Hook | Parameters | Description | Since |
+|------|-----------|-------------|-------|
+| `bc_birthday_saved` | `$user_id (int)` | Fires after a member saves (or clears) their birthday. | 1.8.0 |
+
 ---
 
 ## Filter Hooks
@@ -195,6 +203,16 @@ Lives in `BuddyCommunity\Modules\ProfileViews` (Pro plugin). Table `bc_profile_v
 | `bc_profile_views_retention_days` | `$days (int)` | `int` | How many days of profile-view history to keep before the daily cleanup cron prunes older rows. Default 365. | Pro 1.0.0 |
 
 The module itself can be switched off from Settings → Modules (`bc_is_module_enabled( 'profile_views' )`), which also removes its tab, tracking beacon, and REST routes entirely — the standard mechanism already shared by every other toggleable module (see `bc_toggleable_modules()` in `includes/helpers.php`), not a separate filter.
+
+### Free: Birthdays
+
+| Filter | Parameters | Return | Description | Since |
+|--------|-----------|--------|-------------|-------|
+| `bc_birthday_should_save` | `$should_save (bool)`, `$user_id (int)`, `$data (array)` | `bool` | Final say on whether a submitted birthday gets persisted. Return false to veto storage for a given user/request. | 1.8.0 |
+| `bc_birthday_upcoming_days` | `$days (int)` | `int` | How many days ahead the "Upcoming" section of the widget looks. Default 7. | 1.8.0 |
+| `bc_birthday_widget_limit` | `$limit (int)` | `int` | Max entries shown per section (Today / Upcoming) in the widget, classic widget, and shortcode. Default 6. | 1.8.0 |
+
+Also switchable from Settings → Modules (`bc_is_module_enabled( 'birthdays' )`), which removes the dashboard card, classic widget, shortcode, and the birthday fields on Edit Profile entirely.
 
 ---
 
