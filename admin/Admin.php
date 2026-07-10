@@ -255,6 +255,7 @@ class Admin {
 		register_setting( 'bc_settings_feed', 'bc_feed_tab_following', [ 'type' => 'boolean', 'default' => true,       'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_feed', 'bc_feed_tab_trending',  [ 'type' => 'boolean', 'default' => true,       'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_feed', 'bc_feed_tab_media',     [ 'type' => 'boolean', 'default' => true,       'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_feed', 'bc_composer_toolbar_style', [ 'type' => 'string', 'default' => 'icon', 'sanitize_callback' => [ $this, 'sanitize_toolbar_style' ] ] );
 
 		add_settings_section( 'bc_section_feed', '', '__return_empty_string', 'bc-settings-feed' );
 		add_settings_field( 'bc_feed_posts_per_page', __( 'Posts per page',          'buddycommunity' ), [ $this, 'field_posts_per_page' ],   'bc-settings-feed', 'bc_section_feed' );
@@ -263,6 +264,7 @@ class Admin {
 		add_settings_field( 'bc_feed_pagination',     __( 'Feed pagination',         'buddycommunity' ), [ $this, 'field_feed_pagination' ],  'bc-settings-feed', 'bc_section_feed' );
 		add_settings_field( 'bc_rich_text_enabled',   __( 'Text formatting',         'buddycommunity' ), [ $this, 'field_rich_text' ],        'bc-settings-feed', 'bc_section_feed' );
 		add_settings_field( 'bc_feed_filter_tabs',    __( 'Feed filter tabs',        'buddycommunity' ), [ $this, 'field_feed_filter_tabs' ], 'bc-settings-feed', 'bc_section_feed' );
+		add_settings_field( 'bc_composer_toolbar_style', __( 'Composer toolbar buttons', 'buddycommunity' ), [ $this, 'field_composer_toolbar_style' ], 'bc-settings-feed', 'bc_section_feed' );
 
 		// ── Users & Groups ────────────────────────────────────────────────────
 		register_setting( 'bc_settings_users_groups', 'bc_allow_registration',   [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
@@ -807,6 +809,25 @@ class Admin {
 	 */
 	public function sanitize_poll_interval( $value ): int {
 		return max( 0, min( 600, (int) $value ) );
+	}
+
+	/**
+	 * Sanitize the composer toolbar button style (icon | icon_text).
+	 */
+	public function sanitize_toolbar_style( mixed $value ): string {
+		$value = is_string( $value ) ? $value : '';
+		return in_array( $value, [ 'icon', 'icon_text' ], true ) ? $value : 'icon';
+	}
+
+	public function field_composer_toolbar_style(): void {
+		$value = $this->sanitize_toolbar_style( get_option( 'bc_composer_toolbar_style', 'icon' ) );
+		?>
+		<select name="bc_composer_toolbar_style">
+			<option value="icon"      <?php selected( $value, 'icon' ); ?>><?php esc_html_e( 'Icon only — label appears on hover (default)', 'buddycommunity' ); ?></option>
+			<option value="icon_text" <?php selected( $value, 'icon_text' ); ?>><?php esc_html_e( 'Icon + text — labels always visible', 'buddycommunity' ); ?></option>
+		</select>
+		<p class="description"><?php esc_html_e( 'How the attachment buttons (Photo, Poll, GIF, Emoji, …) in the post composer are displayed. Applies to the feed, profile, and group composers.', 'buddycommunity' ); ?></p>
+		<?php
 	}
 
 	/**

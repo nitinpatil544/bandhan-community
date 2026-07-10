@@ -4798,6 +4798,23 @@ html[data-theme="dark"] {
 /* No tooltip arrow */
 .bc-composer__toolbar--modal .bc-composer__tool-label::after { display: none !important; }
 
+/* "Icon + text" toolbar style (Settings → Feed → Composer toolbar buttons):
+   labels are always expanded instead of revealed on hover. Buttons keep the
+   same pill shape/colors; wrapping is allowed so a full toolbar with many
+   modules enabled flows onto a second row instead of overflowing. */
+.bc-composer__toolbar--modal.bc-composer__toolbar--labels {
+  flex-wrap: wrap;
+  row-gap:   6px;
+}
+.bc-composer__toolbar--modal.bc-composer__toolbar--labels .bc-composer__tool-btn {
+  gap:     6px !important;
+  padding: 0 14px 0 10px !important;
+}
+.bc-composer__toolbar--modal.bc-composer__toolbar--labels .bc-composer__tool-label {
+  max-width: 120px !important;
+  opacity:   1 !important;
+}
+
 .bc-composer__toolbar--modal .bc-emoji-btn__face,
 .bc-composer__toolbar--modal .bc-feeling-btn__face { font-size: 18px; line-height: 1; }
 

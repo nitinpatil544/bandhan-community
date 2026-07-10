@@ -313,7 +313,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					</div>
 
 					<!-- Attach toolbar (Photo / Poll / GIF / Location, added by modules) -->
-					<div class="bc-composer__toolbar bc-composer__toolbar--modal"
+					<div class="bc-composer__toolbar bc-composer__toolbar--modal <?php echo 'icon_text' === get_option( 'bc_composer_toolbar_style', 'icon' ) ? 'bc-composer__toolbar--labels' : ''; ?>"
 						x-on:click.capture="
 							$event.target.closest('#bc-poll-btn')     && (togglePollComposer(), $event.stopPropagation());
 							$event.target.closest('#bc-feeling-btn')  && (openFeelingModal(),   $event.stopPropagation());
