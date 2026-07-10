@@ -330,7 +330,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
 								<span class="bc-composer__tool-label"><?php esc_html_e( 'Emoji', 'buddycommunity' ); ?></span>
 							</button>
-							<div class="bc-emoji-pop" x-show="showEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
+							<div class="bc-emoji-pop" x-ref="emojiPop" x-show="showEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
 								<emoji-picker class="bc-emoji-picker light" x-on:emoji-click="insertEmoji($event.detail.unicode)"></emoji-picker>
 							</div>
 						</div>
@@ -1854,7 +1854,57 @@ function bcFeed() {
 		toggleEmoji() {
 			const opening = ! this.showEmoji;
 			this.closePanels();
-			if ( opening ) this.showEmoji = true;
+			if ( opening ) {
+				this.showEmoji = true;
+				// Position after Alpine has made the popup visible/measurable.
+				this.$nextTick( () => this.positionEmojiPop() );
+			}
+		},
+
+		// Keep the emoji popup inside the composer modal (and the viewport),
+		// wherever the Emoji button sits in the toolbar. The popup is CSS-
+		// anchored to the button's right edge, so with the button near the
+		// toolbar's left side (its position shifts as modules add/remove
+		// buttons) it would overflow the modal's left edge — measure and
+		// nudge it back inside instead.
+		positionEmojiPop() {
+			const pop = this.$refs.emojiPop;
+			if ( ! pop ) return;
+
+			// Reset any shift from a previous open before measuring.
+			pop.style.transform = '';
+
+			const margin = 12;
+			const modal  = pop.closest( '.bc-modal__panel, .bc-modal__dialog, .bc-modal' );
+			const rect   = pop.getBoundingClientRect();
+
+			// Clamp bounds = the modal card intersected with the viewport, so
+			// the popup stays inside both.
+			let boundLeft  = margin;
+			let boundRight = window.innerWidth - margin;
+			if ( modal ) {
+				const m    = modal.getBoundingClientRect();
+				boundLeft  = Math.max( boundLeft,  m.left  + margin );
+				boundRight = Math.min( boundRight, m.right - margin );
+			}
+
+			let shiftX = 0;
+			if ( rect.left < boundLeft ) {
+				shiftX = boundLeft - rect.left;
+			} else if ( rect.right > boundRight ) {
+				shiftX = boundRight - rect.right;
+			}
+
+			// Flip below the button when there's no room above it (short
+			// viewports); default CSS opens the popup upwards.
+			let flipY = false;
+			if ( rect.top < margin && rect.bottom + rect.height + margin < window.innerHeight ) {
+				flipY = true;
+			}
+			pop.style.bottom = flipY ? 'auto' : '';
+			pop.style.top    = flipY ? 'calc(100% + 10px)' : '';
+
+			if ( shiftX ) pop.style.transform = 'translateX(' + Math.round( shiftX ) + 'px)';
 		},
 
 		clearSchedule() {

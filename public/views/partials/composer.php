@@ -366,7 +366,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 								<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
 								<span class="bc-composer__tool-label"><?php esc_html_e( 'Emoji', 'buddycommunity' ); ?></span>
 							</button>
-							<div class="bc-emoji-pop" x-show="showEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
+							<div class="bc-emoji-pop" x-ref="emojiPop" x-show="showEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
 								<emoji-picker class="bc-emoji-picker light" x-on:emoji-click="insertEmoji($event.detail.unicode)"></emoji-picker>
 							</div>
 						</div>
@@ -701,8 +701,51 @@ window.bcComposerKit = function () {
 			this.closePanels();
 			if ( opening ) {
 				this.showEmoji = true;
-				this.$nextTick( () => { const el = this.$el.querySelector( 'emoji-picker' ); if ( el ) el.focus(); } );
+				this.$nextTick( () => {
+					this.positionEmojiPop();
+					const el = this.$el.querySelector( 'emoji-picker' );
+					if ( el ) el.focus();
+				} );
 			}
+		},
+		// Keep the emoji popup inside the composer modal (and the viewport),
+		// wherever the Emoji button sits in the toolbar — its position shifts
+		// as modules add/remove toolbar buttons. The popup is CSS-anchored to
+		// the button's right edge; measure and nudge it back inside instead
+		// of letting the modal edge clip it. Mirrors bcFeed's implementation.
+		positionEmojiPop() {
+			const pop = this.$refs.emojiPop;
+			if ( ! pop ) return;
+
+			pop.style.transform = '';
+
+			const margin = 12;
+			const modal  = pop.closest( '.bc-modal__panel, .bc-modal__dialog, .bc-modal' );
+			const rect   = pop.getBoundingClientRect();
+
+			let boundLeft  = margin;
+			let boundRight = window.innerWidth - margin;
+			if ( modal ) {
+				const m    = modal.getBoundingClientRect();
+				boundLeft  = Math.max( boundLeft,  m.left  + margin );
+				boundRight = Math.min( boundRight, m.right - margin );
+			}
+
+			let shiftX = 0;
+			if ( rect.left < boundLeft ) {
+				shiftX = boundLeft - rect.left;
+			} else if ( rect.right > boundRight ) {
+				shiftX = boundRight - rect.right;
+			}
+
+			let flipY = false;
+			if ( rect.top < margin && rect.bottom + rect.height + margin < window.innerHeight ) {
+				flipY = true;
+			}
+			pop.style.bottom = flipY ? 'auto' : '';
+			pop.style.top    = flipY ? 'calc(100% + 10px)' : '';
+
+			if ( shiftX ) pop.style.transform = 'translateX(' + Math.round( shiftX ) + 'px)';
 		},
 		insertEmoji( emo ) {
 			const ta = this.$refs.composerText;
