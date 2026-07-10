@@ -646,6 +646,15 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 			'push_notifications' => [ 'label' => __( 'Push Notifications', 'buddycommunity' ), 'desc' => __( 'Browser push notifications for activity, membership events, and admin broadcasts.', 'buddycommunity' ), 'pro' => true, 'icon' => '🔔' ],
 			'profile_views' => [ 'label' => __( 'Profile Views', 'buddycommunity' ), 'desc' => __( 'Track and show members who viewed their profile, with stats and a trend chart.', 'buddycommunity' ), 'pro' => true, 'icon' => '👁️' ],
 			'birthdays'  => [ 'label' => __( 'Birthdays', 'buddycommunity' ),         'desc' => __( 'A sidebar widget showing today\'s and upcoming member birthdays.', 'buddycommunity' ), 'pro' => false, 'icon' => '🎂' ],
+			// Pin Posts and Membership MUST be listed here statically (like every
+			// other Pro module) rather than added via the bc_toggleable_modules
+			// filter from their module classes: a disabled module doesn't load,
+			// so a filter-registered card would vanish from the Modules grid the
+			// moment it's switched off — making it impossible to re-enable, and
+			// causing the next "Save modules" (which recomputes bc_disabled_modules
+			// from the visible cards) to silently re-enable it.
+			'pin_posts'  => [ 'label' => __( 'Pin Posts', 'buddycommunity' ),         'desc' => __( 'Let admins and group admins pin posts to the top of their feeds.', 'buddycommunity' ), 'pro' => true, 'icon' => '📌' ],
+			'membership' => [ 'label' => __( 'Membership', 'buddycommunity' ),        'desc' => __( 'Paid membership plans/tiers with gated content and feature limits.', 'buddycommunity' ), 'pro' => true, 'icon' => '💳' ],
 		];
 
 		/**
