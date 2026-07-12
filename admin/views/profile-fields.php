@@ -255,13 +255,18 @@ $bc_pf_placements = [
 							<?php if ( ! $bc_f->is_enabled ) : ?><span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Disabled', 'buddycommunity' ); ?></span><?php endif; ?>
 						</span>
 						<span class="bc-pf-row__actions">
-							<a class="bc-action-btn bc-action-btn--ghost" style="font-size:11px;padding:3px 9px;height:auto"
-							   href="<?php echo esc_url( add_query_arg( [ 'page' => 'bc-profile-fields', 'edit' => (int) $bc_f->id ], admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Edit', 'buddycommunity' ); ?></a>
+							<a class="bc-pf-iconbtn"
+							   href="<?php echo esc_url( add_query_arg( [ 'page' => 'bc-profile-fields', 'edit' => (int) $bc_f->id ], admin_url( 'admin.php' ) ) ); ?>"
+							   title="<?php esc_attr_e( 'Edit', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Edit field', 'buddycommunity' ); ?>">
+								<span class="dashicons dashicons-edit" aria-hidden="true"></span>
+							</a>
 							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline">
 								<input type="hidden" name="action" value="bc_pf_toggle"><input type="hidden" name="field_id" value="<?php echo (int) $bc_f->id; ?>">
 								<?php wp_nonce_field( $this->nonce() ); ?>
-								<button type="submit" class="bc-action-btn bc-action-btn--ghost" style="font-size:11px;padding:3px 9px;height:auto">
-									<?php $bc_f->is_enabled ? esc_html_e( 'Disable', 'buddycommunity' ) : esc_html_e( 'Enable', 'buddycommunity' ); ?>
+								<button type="submit" class="bc-pf-iconbtn"
+									title="<?php $bc_f->is_enabled ? esc_attr_e( 'Disable', 'buddycommunity' ) : esc_attr_e( 'Enable', 'buddycommunity' ); ?>"
+									aria-label="<?php $bc_f->is_enabled ? esc_attr_e( 'Disable field', 'buddycommunity' ) : esc_attr_e( 'Enable field', 'buddycommunity' ); ?>">
+									<span class="dashicons dashicons-<?php echo $bc_f->is_enabled ? 'hidden' : 'visibility'; ?>" aria-hidden="true"></span>
 								</button>
 							</form>
 							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline"
@@ -272,7 +277,10 @@ $bc_pf_placements = [
 								) ); ?>');">
 								<input type="hidden" name="action" value="bc_pf_delete"><input type="hidden" name="field_id" value="<?php echo (int) $bc_f->id; ?>">
 								<?php wp_nonce_field( $this->nonce() ); ?>
-								<button type="submit" class="bc-action-btn bc-action-btn--danger" style="font-size:11px;padding:3px 9px;height:auto"><?php esc_html_e( 'Delete', 'buddycommunity' ); ?></button>
+								<button type="submit" class="bc-pf-iconbtn bc-pf-iconbtn--danger"
+									title="<?php esc_attr_e( 'Delete', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Delete field', 'buddycommunity' ); ?>">
+									<span class="dashicons dashicons-trash" aria-hidden="true"></span>
+								</button>
 							</form>
 						</span>
 					</div>
@@ -358,7 +366,24 @@ $bc_pf_placements = [
 	.bc-pf-row__grip { color:var(--bc-a-text-3); cursor:grab; }
 	.bc-pf-row__name { min-width:180px; display:flex; align-items:center; gap:8px; }
 	.bc-pf-row__meta { flex:1; display:flex; flex-wrap:wrap; gap:4px; }
-	.bc-pf-row__actions { display:flex; gap:4px; }
+	.bc-pf-row__actions { display:flex; gap:4px; align-items:center; }
+	.bc-pf-iconbtn {
+		display:inline-flex; align-items:center; justify-content:center;
+		width:30px; height:30px; padding:0;
+		border:1px solid transparent; border-radius:7px;
+		background:none; color:var(--bc-a-text-3);
+		cursor:pointer; text-decoration:none;
+		transition:color .12s ease, background .12s ease, border-color .12s ease;
+	}
+	.bc-pf-iconbtn .dashicons { font-size:16px; width:16px; height:16px; }
+	.bc-pf-row:hover .bc-pf-iconbtn { border-color:var(--bc-a-border); }
+	.bc-pf-iconbtn:hover, .bc-pf-iconbtn:focus {
+		color:var(--bc-a-primary); background:var(--bc-a-primary-faint);
+		border-color:transparent; outline:none;
+	}
+	.bc-pf-iconbtn--danger:hover, .bc-pf-iconbtn--danger:focus {
+		color:#d63638; background:#fcebeb;
+	}
 	.bc-pf-preview .bc-pf-group { margin-bottom:12px; }
 	.bc-pf-preview .bc-label { display:block; font-weight:600; font-size:12px; margin-bottom:4px; }
 	.bc-pf-preview .bc-input, .bc-pf-preview .bc-textarea { width:100%; max-width:360px; pointer-events:none; background:var(--bc-a-bg); border:1px solid var(--bc-a-border); border-radius:6px; padding:6px 10px; font-size:13px; }
