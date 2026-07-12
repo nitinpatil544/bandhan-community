@@ -132,7 +132,7 @@ $bc_open_init = $bc_auth_wall ? 'true' : 'false';
 		<?php if ( $bc_auth_can_register ) : ?>
 			<form class="bc-auth__form" x-show="tab === 'register'" x-cloak @submit.prevent="submitRegister()">
 				<label class="bc-auth__field">
-					<span class="bc-auth__label"><?php esc_html_e( 'Username', 'buddycommunity' ); ?></span>
+					<span class="bc-auth__label"><?php esc_html_e( 'Username', 'buddycommunity' ); ?> <span class="bc-pf-required" aria-hidden="true">*</span></span>
 					<span class="bc-auth__control">
 						<?php bc_icon( 'user', 'bc-auth__icon', 18 ); ?>
 						<input type="text" name="user_login" x-model="reg.user_login" autocomplete="username" required
@@ -141,7 +141,7 @@ $bc_open_init = $bc_auth_wall ? 'true' : 'false';
 				</label>
 
 				<label class="bc-auth__field">
-					<span class="bc-auth__label"><?php esc_html_e( 'Email', 'buddycommunity' ); ?></span>
+					<span class="bc-auth__label"><?php esc_html_e( 'Email', 'buddycommunity' ); ?> <span class="bc-pf-required" aria-hidden="true">*</span></span>
 					<span class="bc-auth__control">
 						<?php bc_icon( 'mail', 'bc-auth__icon', 18 ); ?>
 						<input type="email" name="user_email" x-model="reg.user_email" autocomplete="email" required
@@ -150,7 +150,7 @@ $bc_open_init = $bc_auth_wall ? 'true' : 'false';
 				</label>
 
 				<label class="bc-auth__field">
-					<span class="bc-auth__label"><?php esc_html_e( 'Password', 'buddycommunity' ); ?></span>
+					<span class="bc-auth__label"><?php esc_html_e( 'Password', 'buddycommunity' ); ?> <span class="bc-pf-required" aria-hidden="true">*</span></span>
 					<span class="bc-auth__control">
 						<?php bc_icon( 'lock', 'bc-auth__icon', 18 ); ?>
 						<input :type="showPass ? 'text' : 'password'" name="user_pass" x-model="reg.user_pass" autocomplete="new-password" required minlength="6"
