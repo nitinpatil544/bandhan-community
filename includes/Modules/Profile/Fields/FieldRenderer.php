@@ -93,6 +93,136 @@ class FieldRenderer {
 	}
 
 	/**
+	 * Render one field using the auth popup's own components (bc-auth__field /
+	 * __label / __control + sprite icon), so registration fields look exactly
+	 * like the built-in Username / Email / Password fields.
+	 */
+	public function input_register( object $field, mixed $value = '' ): string {
+		$type = FieldTypes::get( $field->type );
+		if ( ! $type ) {
+			return '';
+		}
+
+		$id          = 'bc-pf-field-' . $field->id;
+		$placeholder = (string) ( $field->settings['placeholder'] ?? '' );
+		$required    = $field->is_required
+			&& in_array( $field->settings['required_scope'] ?? 'always', [ 'always', 'register' ], true );
+		$name        = sprintf( 'bc_pf[%d]%s', $field->id, ! empty( $type['multi'] ) ? '[]' : '' );
+
+		$label = sprintf(
+			'<span class="bc-auth__label">%s%s</span>',
+			esc_html( $field->name ),
+			$required ? ' <span class="bc-pf-required" aria-hidden="true">*</span>' : ''
+		);
+
+		$description = '' !== $field->description
+			? '<p class="bc-pf-desc">' . esc_html( $field->description ) . '</p>'
+			: '';
+		$error = sprintf( '<p class="bc-pf-error" data-pf-error="%d" hidden></p>', $field->id );
+
+		// Choice groups + toggle don't get the boxed control — they render as
+		// the pill/checkbox list under the same label style.
+		if ( 'choices' === $type['input'] || 'toggle' === $type['input'] ) {
+			$control = 'toggle' === $type['input']
+				? sprintf(
+					'<label class="bc-pf-toggle"><input type="checkbox" name="%s" value="1"> <span>%s</span></label>',
+					esc_attr( $name ),
+					esc_html( $placeholder ?: __( 'Yes', 'buddycommunity' ) )
+				)
+				: $this->plain_choices( $field, ! empty( $type['multi'] ) );
+
+			return sprintf(
+				'<div class="bc-auth__field bc-pf-group" data-field-id="%d">%s%s%s%s</div>',
+				$field->id,
+				$label,
+				$control,
+				$description,
+				$error
+			);
+		}
+
+		$icon = bc_icon_html( $this->type_icon( $field->type ), 'bc-auth__icon', 18 );
+
+		$control = match ( $type['input'] ) {
+			'textarea' => sprintf(
+				'<textarea id="%s" name="%s" rows="3" placeholder="%s">%s</textarea>',
+				esc_attr( $id ),
+				esc_attr( $name ),
+				esc_attr( $placeholder ),
+				esc_textarea( (string) ( is_array( $value ) ? '' : $value ) )
+			),
+			'select' => $this->plain_select( $field, $name, $id, ! empty( $type['multi'] ) ),
+			default => sprintf(
+				'<input id="%s" type="%s" name="%s" placeholder="%s" value="%s"%s%s>',
+				esc_attr( $id ),
+				esc_attr( (string) $type['input_type'] ),
+				esc_attr( $name ),
+				esc_attr( $placeholder ),
+				esc_attr( (string) ( is_array( $value ) ? '' : $value ) ),
+				(int) ( $field->settings['max_length'] ?? 0 ) > 0 ? ' maxlength="' . (int) $field->settings['max_length'] . '"' : '',
+				'number' === $field->type ? $this->number_attrs( $field ) : ''
+			),
+		};
+
+		return sprintf(
+			'<label class="bc-auth__field bc-pf-group" data-field-id="%d" for="%s">%s<span class="bc-auth__control bc-auth__control--%s">%s%s</span>%s%s</label>',
+			$field->id,
+			esc_attr( $id ),
+			$label,
+			esc_attr( (string) $type['input'] ),
+			$icon,
+			$control,
+			$description,
+			$error
+		);
+	}
+
+	/**
+	 * Sprite icon per field type for the registration control box.
+	 */
+	private function type_icon( string $type ): string {
+		return match ( $type ) {
+			'email'    => 'mail',
+			'url'      => 'globe',
+			'phone'    => 'phone',
+			'date'     => 'calendar',
+			'number'   => 'poll',
+			'textarea' => 'comment',
+			'select', 'multiselect' => 'check-circle',
+			default    => 'pencil',
+		};
+	}
+
+	private function plain_select( object $field, string $name, string $id, bool $multi ): string {
+		$options = $multi ? '' : '<option value="">' . esc_html__( '— Select —', 'buddycommunity' ) . '</option>';
+		foreach ( $field->options as $option ) {
+			$options .= sprintf( '<option value="%1$s">%1$s</option>', esc_attr( $option ) );
+		}
+		return sprintf(
+			'<select id="%s" name="%s"%s>%s</select>',
+			esc_attr( $id ),
+			esc_attr( $name ),
+			$multi ? ' multiple size="4"' : '',
+			$options // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		);
+	}
+
+	private function plain_choices( object $field, bool $multi ): string {
+		$name = sprintf( 'bc_pf[%d]%s', $field->id, $multi ? '[]' : '' );
+		$html = '<div class="bc-pf-choices" role="group" aria-label="' . esc_attr( $field->name ) . '">';
+		foreach ( $field->options as $option ) {
+			$html .= sprintf(
+				'<label class="bc-pf-choice"><input type="%s" name="%s" value="%s"> <span>%s</span></label>',
+				$multi ? 'checkbox' : 'radio',
+				esc_attr( $name ),
+				esc_attr( $option ),
+				esc_html( $option )
+			);
+		}
+		return $html . '</div>';
+	}
+
+	/**
 	 * Format a stored value for display (About tab, directory). Returns ''
 	 * for empty values so callers can skip the row entirely.
 	 */

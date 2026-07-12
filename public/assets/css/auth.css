@@ -208,6 +208,41 @@ body.bc-auth-wall-body {
 }
 .bc-auth__control input::placeholder { color: var(--bc-text-muted); }
 
+/* Custom profile fields (Profile Fields system) reuse the same control box
+   for selects and textareas so they match the built-in inputs exactly. */
+.bc-auth__control select,
+.bc-auth__control textarea {
+	flex: 1 1 auto;
+	width: 100%;
+	padding: 0.7rem 0.85rem;
+	border: 0;
+	background: transparent;
+	color: var(--bc-text);
+	font: inherit;
+	font-size: var(--bc-text-base, 1rem);
+	outline: none;
+}
+.bc-auth__control select { cursor: pointer; appearance: auto; }
+.bc-auth__control select option { color: var(--bc-text); background: var(--bc-surface); }
+.bc-auth__control--textarea { align-items: flex-start; }
+.bc-auth__control--textarea .bc-auth__icon { margin-top: 0.8rem; }
+.bc-auth__control textarea { resize: vertical; min-height: 5.2em; }
+
+/* Choice / toggle profile fields under the same label style. */
+.bc-pf-register .bc-pf-choices { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 2px 0; }
+.bc-pf-register .bc-pf-choice,
+.bc-pf-register .bc-pf-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	font-size: var(--bc-text-sm, 0.875rem);
+	color: var(--bc-text-secondary);
+	cursor: pointer;
+}
+.bc-pf-register .bc-pf-desc { font-size: var(--bc-text-xs, 0.75rem); color: var(--bc-text-muted); margin: 2px 0 0; }
+.bc-pf-register .bc-pf-error { font-size: var(--bc-text-xs, 0.75rem); color: var(--bc-error, #d63638); margin: 2px 0 0; }
+.bc-pf-register .bc-pf-required { color: var(--bc-error, #d63638); }
+
 .bc-auth__reveal {
 	flex: 0 0 auto;
 	display: inline-flex;

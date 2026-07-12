@@ -5999,14 +5999,10 @@ html[data-theme="dark"] {
 }
 .bc-pf-privacy select { max-width: 190px; padding: 3px 8px; font-size: 12px; }
 
-/* Registration popup */
-.bc-pf-register { display: flex; flex-direction: column; gap: 12px; margin: 2px 0 4px; }
-.bc-pf-register .bc-label { font-size: 13px; font-weight: 600; color: var(--bc-text); }
-.bc-pf-register .bc-input, .bc-pf-register .bc-textarea {
-  width: 100%; border: 1px solid var(--bc-border); border-radius: var(--bc-radius);
-  background: var(--bc-surface); color: var(--bc-text);
-  padding: 9px 12px; font-size: 14px;
-}
+/* Registration popup — fields render with the auth popup's own components
+   (bc-auth__field/__control, styled in auth.css); this wrapper only matches
+   the register form's vertical rhythm. */
+.bc-pf-register { display: flex; flex-direction: column; gap: var(--bc-space-4, 1rem); }
 
 /* About tab rows */
 .bc-pf-about { display: flex; flex-direction: column; gap: var(--bc-space-2, 8px); margin-top: var(--bc-space-2, 8px); padding-top: var(--bc-space-3, 12px); border-top: 1px solid var(--bc-border); }

@@ -81,8 +81,10 @@ class ProfileFieldsEngine {
 		}
 		echo '<div id="bc-auth-register-fields" class="bc-pf-register">';
 		foreach ( $fields as $field ) {
+			// Auth-styled markup (bc-auth__field/__control) so custom fields
+			// look exactly like the built-in Username/Email/Password rows.
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- renderer escapes.
-			echo $this->renderer->input( $field, 'plain', (string) ( $field->settings['default'] ?? '' ) );
+			echo $this->renderer->input_register( $field, (string) ( $field->settings['default'] ?? '' ) );
 		}
 		echo '</div>';
 	}

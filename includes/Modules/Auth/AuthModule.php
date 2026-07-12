@@ -434,7 +434,11 @@ final class AuthModule implements Module {
 			'buddycommunity-auth',
 			BC_PLUGIN_URL . 'public/assets/css/auth.css',
 			[ 'buddycommunity' ],
-			BC_VERSION
+			// filemtime so every edit busts the browser cache (plugin-wide
+			// convention, see Assets::asset_version()).
+			is_readable( BC_PLUGIN_DIR . 'public/assets/css/auth.css' )
+				? (string) filemtime( BC_PLUGIN_DIR . 'public/assets/css/auth.css' )
+				: BC_VERSION
 		);
 
 		wp_enqueue_script(
