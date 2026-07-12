@@ -352,8 +352,12 @@ $bc_pf_placements = [
 					<textarea name="pf_import_json" id="bc-pf-import-json" rows="6" style="width:100%;font-family:monospace;font-size:11px"
 						placeholder='[{"name":"City","slug":"city","type":"text","placements":["edit","public"],"privacy":"public"}]'></textarea>
 					<p id="bc-pf-import-hint" style="display:none;margin:6px 0 0;font-size:11px;color:#d63638" role="alert"></p>
-					<p style="margin:8px 0 0"><button type="submit" class="button"><?php esc_html_e( 'Import', 'buddycommunity' ); ?></button>
-					<span style="font-size:11px;color:var(--bc-a-text-3)"><?php esc_html_e( 'Paste a JSON export (from "Download definitions" on any site). Matching slugs are updated, new slugs created. Member values are never touched.', 'buddycommunity' ); ?></span></p>
+					<p style="margin:8px 0 0;font-size:11px;line-height:1.5;color:var(--bc-a-text-3)">
+						<?php esc_html_e( 'Paste a JSON export (from "Download definitions" on any site). Matching slugs are updated, new slugs created. Member values are never touched.', 'buddycommunity' ); ?>
+					</p>
+					<p style="margin:10px 0 0">
+						<button type="submit" class="button button-primary"><?php esc_html_e( 'Import fields', 'buddycommunity' ); ?></button>
+					</p>
 					<details style="margin-top:8px">
 						<summary style="cursor:pointer;font-size:11px;color:var(--bc-a-text-3)"><?php esc_html_e( 'Show a minimal example', 'buddycommunity' ); ?></summary>
 						<pre style="font-size:10px;background:var(--bc-a-bg);padding:8px;border-radius:6px;overflow:auto;margin:6px 0 0">[
