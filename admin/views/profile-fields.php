@@ -346,13 +346,68 @@ $bc_pf_placements = [
 					<?php wp_nonce_field( $this->nonce() ); ?>
 					<button type="submit" class="bc-action-btn bc-action-btn--ghost" style="font-size:12px"><?php esc_html_e( 'Download definitions (JSON)', 'buddycommunity' ); ?></button>
 				</form>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="bc-pf-import-form">
 					<input type="hidden" name="action" value="bc_pf_import">
 					<?php wp_nonce_field( $this->nonce() ); ?>
-					<textarea name="pf_import_json" rows="5" style="width:100%;font-family:monospace;font-size:11px" placeholder='[{"name":"City","slug":"city","type":"text", …}]'></textarea>
+					<textarea name="pf_import_json" id="bc-pf-import-json" rows="6" style="width:100%;font-family:monospace;font-size:11px"
+						placeholder='[{"name":"City","slug":"city","type":"text","placements":["edit","public"],"privacy":"public"}]'></textarea>
+					<p id="bc-pf-import-hint" style="display:none;margin:6px 0 0;font-size:11px;color:#d63638" role="alert"></p>
 					<p style="margin:8px 0 0"><button type="submit" class="button"><?php esc_html_e( 'Import', 'buddycommunity' ); ?></button>
-					<span style="font-size:11px;color:var(--bc-a-text-3)"><?php esc_html_e( 'Matching slugs are updated, new slugs created. Member values are never touched by import.', 'buddycommunity' ); ?></span></p>
+					<span style="font-size:11px;color:var(--bc-a-text-3)"><?php esc_html_e( 'Paste a JSON export (from "Download definitions" on any site). Matching slugs are updated, new slugs created. Member values are never touched.', 'buddycommunity' ); ?></span></p>
+					<details style="margin-top:8px">
+						<summary style="cursor:pointer;font-size:11px;color:var(--bc-a-text-3)"><?php esc_html_e( 'Show a minimal example', 'buddycommunity' ); ?></summary>
+						<pre style="font-size:10px;background:var(--bc-a-bg);padding:8px;border-radius:6px;overflow:auto;margin:6px 0 0">[
+  {
+    "name": "City",
+    "slug": "city",
+    "type": "text",
+    "field_group": "personal",
+    "placements": ["register", "edit", "public"],
+    "privacy": "public",
+    "is_required": false
+  },
+  {
+    "name": "Skill",
+    "slug": "skill",
+    "type": "select",
+    "options": ["Design", "Development", "Marketing"],
+    "placements": ["edit", "public", "directory"],
+    "privacy": "public"
+  }
+]</pre>
+					</details>
 				</form>
+				<script>
+				( function () {
+					var form = document.getElementById( 'bc-pf-import-form' );
+					var box  = document.getElementById( 'bc-pf-import-json' );
+					var hint = document.getElementById( 'bc-pf-import-hint' );
+					if ( ! form || ! box || ! hint ) { return; }
+					form.addEventListener( 'submit', function ( e ) {
+						hint.style.display = 'none';
+						var raw = box.value.trim();
+						var msg = '';
+						if ( ! raw ) {
+							msg = <?php echo wp_json_encode( __( 'Paste the JSON export first — the box is empty.', 'buddycommunity' ) ); ?>;
+						} else {
+							try {
+								var parsed = JSON.parse( raw );
+								var list   = Array.isArray( parsed ) ? parsed : [ parsed ];
+								if ( ! list.length || typeof list[0] !== 'object' ) {
+									msg = <?php echo wp_json_encode( __( 'The JSON must be a list of field objects.', 'buddycommunity' ) ); ?>;
+								}
+							} catch ( err ) {
+								msg = <?php echo wp_json_encode( __( 'Invalid JSON: ', 'buddycommunity' ) ); ?> + err.message;
+							}
+						}
+						if ( msg ) {
+							e.preventDefault();
+							hint.textContent = msg;
+							hint.style.display = '';
+						}
+					} );
+				} )();
+				</script>
 			</div>
 		</div>
 

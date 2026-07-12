@@ -129,11 +129,30 @@ class FieldsAdmin {
 
 	public function handle_import(): void {
 		$this->guard();
-		$json    = (string) wp_unslash( (string) ( $_POST['pf_import_json'] ?? '' ) );
+		$json = trim( (string) wp_unslash( (string) ( $_POST['pf_import_json'] ?? '' ) ) );
+
+		if ( '' === $json ) {
+			set_transient( 'bc_pf_admin_error', __( 'Paste the JSON export into the box before clicking Import.', 'buddycommunity' ), MINUTE_IN_SECONDS );
+			$this->back( [ 'bc_notice' => 'error' ] );
+		}
+
 		$decoded = json_decode( $json, true );
 		if ( ! is_array( $decoded ) ) {
-			set_transient( 'bc_pf_admin_error', __( 'That is not valid JSON.', 'buddycommunity' ), MINUTE_IN_SECONDS );
+			set_transient(
+				'bc_pf_admin_error',
+				sprintf(
+					/* translators: %s = technical JSON parser error, e.g. "Syntax error" */
+					__( 'That is not valid JSON (%s). Use "Download definitions" on another site to get a valid file, or check for missing quotes/brackets.', 'buddycommunity' ),
+					json_last_error_msg()
+				),
+				MINUTE_IN_SECONDS
+			);
 			$this->back( [ 'bc_notice' => 'error' ] );
+		}
+
+		// Accept a single field object as well as a list of them.
+		if ( isset( $decoded['slug'] ) || isset( $decoded['name'] ) ) {
+			$decoded = [ $decoded ];
 		}
 
 		$result = $this->fields->import( $decoded );
