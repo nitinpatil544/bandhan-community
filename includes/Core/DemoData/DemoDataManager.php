@@ -251,6 +251,32 @@ class DemoDataManager {
 			$state['gamification_seeded'] = $this->apply_demo_gamification( $state['users'] );
 		}
 
+		if ( in_array( 'follows', $categories, true ) ) {
+			$state['follows_seeded'] = $this->create_demo_follows( $state['users'] );
+		}
+
+		if ( in_array( 'birthdays', $categories, true ) ) {
+			$state['birthday_users'] = $this->create_demo_birthdays( $state['users'] );
+		}
+
+		if ( in_array( 'hashtags', $categories, true ) ) {
+			foreach ( $this->create_demo_hashtag_posts( $state['users'] ) as $hashtag_activity_id ) {
+				$state['activities'][] = $hashtag_activity_id;
+			}
+		}
+
+		if ( in_array( 'media', $categories, true ) ) {
+			$media_result               = $this->create_demo_media_posts( $state['users'] );
+			$state['media_attachments'] = $media_result['attachments'];
+			foreach ( $media_result['activities'] as $media_activity_id ) {
+				$state['activities'][] = $media_activity_id;
+			}
+		}
+
+		if ( in_array( 'profile_fields', $categories, true ) ) {
+			$state['profile_fields'] = $this->create_demo_profile_fields( $state['users'] );
+		}
+
 		update_option( self::OPTION_STATE, $state, false );
 
 		/**
@@ -487,6 +513,52 @@ class DemoDataManager {
 		// solely to hold this kind of sample/testing content).
 		if ( ! empty( $state['forum_seeded'] ) ) {
 			( new ForumSeeder() )->reset();
+		}
+
+		if ( $user_ids ) {
+			$in = implode( ',', $user_ids );
+
+			// Follow relationships involving demo members (either direction).
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}bc_follows WHERE follower_id IN ({$in}) OR following_id IN ({$in})" );
+
+			// Demo member birthdays.
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}bc_member_birthdays WHERE user_id IN ({$in})" );
+
+			// Media rows for demo uploads (attachments themselves below).
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}bc_media WHERE user_id IN ({$in})" );
+
+			// Profile field values stored for demo members (any field).
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}bc_profile_field_values WHERE user_id IN ({$in})" );
+		}
+
+		// Hashtag index rows for the deleted demo activities (the hashtags
+		// module's cleanup cron prunes any tag left with no activity).
+		if ( $activity_ids ) {
+			$in = implode( ',', $activity_ids );
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}bc_hashtag_activity WHERE activity_id IN ({$in})" );
+		}
+
+		// Media-library attachments generated for demo photo posts.
+		foreach ( array_map( 'intval', (array) ( $state['media_attachments'] ?? [] ) ) as $attachment_id ) {
+			if ( $attachment_id > 0 ) {
+				wp_delete_attachment( $attachment_id, true );
+			}
+		}
+
+		// Profile field definitions this tool created (never an admin's own
+		// fields — only slugs that were free at install time are tracked).
+		if ( ! empty( $state['profile_fields'] ) && class_exists( \BuddyCommunity\Modules\Profile\Fields\FieldRepository::class ) ) {
+			$field_repository = new \BuddyCommunity\Modules\Profile\Fields\FieldRepository();
+			foreach ( array_map( 'intval', (array) $state['profile_fields'] ) as $field_id ) {
+				if ( $field_id > 0 ) {
+					$field_repository->delete( $field_id );
+				}
+			}
 		}
 
 		// Finally, remove the demo user accounts themselves.
@@ -1376,5 +1448,308 @@ class DemoDataManager {
 		}
 
 		return $applied;
+	}
+
+	/**
+	 * Follows: each demo member follows roughly half the others (one-way,
+	 * unlike friendships), so Follow buttons, follower/following counts and
+	 * the feed's Following tab all have data.
+	 */
+	private function create_demo_follows( array $user_ids ): bool {
+		if ( count( $user_ids ) < 2 ) {
+			return false;
+		}
+
+		global $wpdb;
+		$table = $wpdb->prefix . 'bc_follows';
+
+		foreach ( $user_ids as $i => $follower_id ) {
+			foreach ( $user_ids as $j => $following_id ) {
+				if ( $follower_id === $following_id || 0 !== ( $i + $j ) % 2 ) {
+					continue;
+				}
+				// Unique key (follower_id, following_id) makes re-runs safe.
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$wpdb->query( $wpdb->prepare(
+					"INSERT IGNORE INTO {$table} (follower_id, following_id) VALUES (%d, %d)",
+					$follower_id,
+					$following_id
+				) );
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Birthdays: today for the first two demo members (so the widget's
+	 * "Today" section is never empty on demo day), the rest spread over the
+	 * next two weeks. One member shows their birth year → age display.
+	 *
+	 * @return int[] User ids that received a birthday row.
+	 */
+	private function create_demo_birthdays( array $user_ids ): array {
+		global $wpdb;
+		$table   = $wpdb->prefix . 'bc_member_birthdays';
+		$seeded  = [];
+		$offsets = [ 0, 0, 2, 4, 7, 10, 13 ];
+
+		foreach ( array_slice( $user_ids, 0, count( $offsets ) ) as $i => $user_id ) {
+			$timestamp = strtotime( "+{$offsets[$i]} days", current_time( 'timestamp' ) );
+			$show_year = 1 === $i; // Exactly one member advertises their age.
+
+			$wpdb->replace( $table, [
+				'user_id'     => $user_id,
+				'birth_month' => (int) gmdate( 'n', $timestamp ),
+				'birth_day'   => (int) gmdate( 'j', $timestamp ),
+				'birth_year'  => $show_year ? 1992 : null,
+				'show_year'   => $show_year ? 1 : 0,
+				'privacy'     => 'everyone',
+				'updated_at'  => current_time( 'mysql', true ),
+			], [ '%d', '%d', '%d', '%d', '%d', '%s', '%s' ] );
+
+			$seeded[] = (int) $user_id;
+		}
+
+		return $seeded;
+	}
+
+	/**
+	 * Hashtags: a few tag-heavy posts, indexed through the Hashtags module's
+	 * own repository so tag links, the ?hashtag= feed filter and the
+	 * Trending widget work exactly as for organic posts.
+	 *
+	 * @return int[] Created activity ids.
+	 */
+	private function create_demo_hashtag_posts( array $user_ids ): array {
+		$posts = [
+			'Golden hour by the river tonight — could not stop taking pictures. #photography #sunset #nofilter',
+			'Packing for a long weekend away. Travel light, they said. #travel #adventure #weekend',
+			'New personal best on the trail this morning! #running #fitness #goals',
+			'Cooked my way through half the market haul today. #foodie #homecooking #recipes',
+		];
+
+		$hashtags     = class_exists( \BuddyCommunity\Modules\Hashtags\HashtagRepository::class )
+			? new \BuddyCommunity\Modules\Hashtags\HashtagRepository()
+			: null;
+		$activity_ids = [];
+
+		foreach ( $posts as $i => $content ) {
+			$author_id   = $user_ids[ $i % count( $user_ids ) ];
+			$activity_id = $this->feed->create_activity( [
+				'user_id' => $author_id,
+				'type'    => 'status',
+				'content' => $content,
+				'privacy' => 'public',
+			] );
+			if ( ! $activity_id ) {
+				continue;
+			}
+			$activity_ids[] = (int) $activity_id;
+
+			if ( $hashtags ) {
+				$hashtags->sync_for_activity( (int) $activity_id, $content );
+			}
+			foreach ( array_slice( $user_ids, 0, 3 ) as $reactor_id ) {
+				if ( $reactor_id !== $author_id ) {
+					$this->feed->add_reaction( $reactor_id, 'activity', (int) $activity_id, 'like' );
+				}
+			}
+		}
+
+		return $activity_ids;
+	}
+
+	/**
+	 * Photos: GD-generated placeholder images (no network needed) uploaded to
+	 * the media library, attached to a few feed posts through bc_media — the
+	 * same rows real uploads produce, so the feed gallery, lightbox and the
+	 * profile/group Media tabs all behave normally.
+	 *
+	 * @return array{activities:int[],attachments:int[]}
+	 */
+	private function create_demo_media_posts( array $user_ids ): array {
+		$result = [ 'activities' => [], 'attachments' => [] ];
+
+		if ( ! function_exists( 'imagecreatetruecolor' ) || ! function_exists( 'imagejpeg' ) ) {
+			return $result; // GD unavailable — skip gracefully.
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		require_once ABSPATH . 'wp-admin/includes/media.php';
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+
+		global $wpdb;
+		$media_table = $wpdb->prefix . 'bc_media';
+
+		$posts = [
+			[ 'text' => 'A few shots from this weekend — the light was unreal. 📷', 'colors' => [ [ 99, 102, 241 ], [ 16, 150, 129 ] ] ],
+			[ 'text' => 'Work-in-progress from the studio today.', 'colors' => [ [ 245, 158, 11 ] ] ],
+			[ 'text' => 'Throwback to that little street café. Would go back tomorrow.', 'colors' => [ [ 212, 83, 126 ], [ 55, 138, 221 ] ] ],
+		];
+
+		foreach ( $posts as $i => $post ) {
+			$author_id   = $user_ids[ $i % count( $user_ids ) ];
+			$activity_id = $this->feed->create_activity( [
+				'user_id' => $author_id,
+				'type'    => 'status',
+				'content' => $post['text'],
+				'privacy' => 'public',
+			] );
+			if ( ! $activity_id ) {
+				continue;
+			}
+			$activity_id            = (int) $activity_id;
+			$result['activities'][] = $activity_id;
+
+			foreach ( $post['colors'] as $sort => $rgb ) {
+				$attachment_id = $this->generate_demo_photo( $rgb, $i . '-' . $sort );
+				if ( ! $attachment_id ) {
+					continue;
+				}
+				$result['attachments'][] = $attachment_id;
+
+				$url = (string) wp_get_attachment_url( $attachment_id );
+				$wpdb->insert( $media_table, [
+					'user_id'       => $author_id,
+					'activity_id'   => $activity_id,
+					'attachment_id' => $attachment_id,
+					'type'          => 'photo',
+					'url'           => $url,
+					'thumbnail_url' => (string) ( wp_get_attachment_image_url( $attachment_id, 'large' ) ?: $url ),
+					'mime_type'     => 'image/jpeg',
+					'width'         => 900,
+					'height'        => 600,
+					'alt_text'      => __( 'Demo photo', 'buddycommunity' ),
+					'sort_order'    => (int) $sort,
+				], [ '%d', '%d', '%d', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%d' ] );
+			}
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Render one 900×600 placeholder JPEG (flat colour + soft circles) and
+	 * add it to the media library. Returns the attachment id or 0.
+	 *
+	 * @param array{0:int,1:int,2:int} $rgb Base colour.
+	 */
+	private function generate_demo_photo( array $rgb, string $suffix ): int {
+		$image = imagecreatetruecolor( 900, 600 );
+		if ( ! $image ) {
+			return 0;
+		}
+
+		[ $r, $g, $b ] = $rgb;
+		imagefilledrectangle( $image, 0, 0, 900, 600, (int) imagecolorallocate( $image, $r, $g, $b ) );
+		// A few lighter translucent circles for a little visual interest.
+		for ( $c = 0; $c < 5; $c++ ) {
+			$shade = (int) imagecolorallocatealpha( $image, min( 255, $r + 40 ), min( 255, $g + 40 ), min( 255, $b + 40 ), 70 );
+			imagefilledellipse( $image, wp_rand( 80, 820 ), wp_rand( 80, 520 ), wp_rand( 120, 380 ), wp_rand( 120, 380 ), $shade );
+		}
+
+		ob_start();
+		imagejpeg( $image, null, 82 );
+		$bytes = (string) ob_get_clean();
+		imagedestroy( $image );
+
+		$upload = wp_upload_bits( 'bc-demo-photo-' . $suffix . '.jpg', null, $bytes );
+		if ( ! empty( $upload['error'] ) ) {
+			return 0;
+		}
+
+		$attachment_id = wp_insert_attachment( [
+			'post_mime_type' => 'image/jpeg',
+			'post_title'     => 'BC demo photo ' . $suffix,
+			'post_status'    => 'inherit',
+		], $upload['file'] );
+		if ( ! $attachment_id || is_wp_error( $attachment_id ) ) {
+			return 0;
+		}
+
+		wp_update_attachment_metadata( (int) $attachment_id, wp_generate_attachment_metadata( (int) $attachment_id, $upload['file'] ) );
+
+		return (int) $attachment_id;
+	}
+
+	/**
+	 * Profile fields: sample custom field definitions (created only when
+	 * their slug is free — never overwrites an admin's real fields) plus
+	 * values for every demo member, so About tabs, directory cards and the
+	 * Edit Profile form show the Profile Fields system in action.
+	 *
+	 * @return int[] Field ids CREATED by this run (existing fields are left
+	 *               alone and not tracked, so uninstall never touches them).
+	 */
+	private function create_demo_profile_fields( array $user_ids ): array {
+		if ( ! class_exists( \BuddyCommunity\Modules\Profile\Fields\FieldRepository::class ) ) {
+			return [];
+		}
+
+		$fields = new \BuddyCommunity\Modules\Profile\Fields\FieldRepository();
+		$values = new \BuddyCommunity\Modules\Profile\Fields\FieldValueRepository( $fields );
+
+		$definitions = [
+			[
+				'name'        => 'City',
+				'slug'        => 'demo_city',
+				'type'        => 'text',
+				'field_group' => 'personal',
+				'placements'  => [ 'edit', 'public', 'directory' ],
+				'privacy'     => 'public',
+			],
+			[
+				'name'        => 'Skill',
+				'slug'        => 'demo_skill',
+				'type'        => 'select',
+				'field_group' => 'professional',
+				'options'     => [ 'Design', 'Development', 'Marketing', 'Writing', 'Photography' ],
+				'placements'  => [ 'edit', 'public', 'directory' ],
+				'privacy'     => 'public',
+			],
+			[
+				'name'        => 'Interests',
+				'slug'        => 'demo_interests',
+				'type'        => 'multiselect',
+				'field_group' => 'personal',
+				'options'     => [ 'Hiking', 'Gaming', 'Cooking', 'Music', 'Travel', 'Reading' ],
+				'placements'  => [ 'edit', 'public' ],
+				'privacy'     => 'members',
+			],
+		];
+
+		$created  = [];
+		$resolved = [];
+		foreach ( $definitions as $definition ) {
+			$existing = $fields->find_by_slug( $definition['slug'] );
+			if ( $existing ) {
+				$resolved[ $definition['slug'] ] = $existing; // Reuse, don't touch.
+				continue;
+			}
+			$field_id = $fields->save( $definition );
+			if ( ! is_wp_error( $field_id ) ) {
+				$created[]                       = (int) $field_id;
+				$resolved[ $definition['slug'] ] = $fields->find( (int) $field_id );
+			}
+		}
+
+		$cities    = [ 'Berlin', 'Pune', 'Lisbon', 'Austin', 'Osaka', 'Toronto', 'Nairobi', 'Oslo' ];
+		$skills    = [ 'Design', 'Development', 'Marketing', 'Writing', 'Photography' ];
+		$interests = [ [ 'Hiking', 'Music' ], [ 'Gaming', 'Cooking' ], [ 'Travel', 'Reading' ], [ 'Music', 'Travel', 'Cooking' ] ];
+
+		foreach ( $user_ids as $i => $user_id ) {
+			if ( isset( $resolved['demo_city'] ) && $resolved['demo_city'] ) {
+				$values->save( $user_id, $resolved['demo_city'], $cities[ $i % count( $cities ) ] );
+			}
+			if ( isset( $resolved['demo_skill'] ) && $resolved['demo_skill'] ) {
+				$values->save( $user_id, $resolved['demo_skill'], $skills[ $i % count( $skills ) ] );
+			}
+			if ( isset( $resolved['demo_interests'] ) && $resolved['demo_interests'] ) {
+				$values->save( $user_id, $resolved['demo_interests'], $interests[ $i % count( $interests ) ] );
+			}
+		}
+
+		return $created;
 	}
 }

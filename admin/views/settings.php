@@ -787,38 +787,41 @@ foreach ( $page_map as $opt => $p ) {
 						<?php wp_nonce_field( 'bc_install_demo_data' ); ?>
 						<?php if ( $bc_demo_summary['installed'] ) : ?><input type="hidden" name="bc_demo_force" value="1"><?php endif; ?>
 
-						<div class="bc-modules-grid" style="margin-bottom:14px">
+						<div class="bc-modules-grid bc-modules-grid--stack" style="margin-bottom:14px">
 							<?php foreach ( $bc_demo_catalog as $bc_cat_id => $bc_cat ) :
 								$bc_cat_locked   = ! empty( $bc_cat['pro'] ) && ! bc_is_pro();
 								$bc_cat_required = ! empty( $bc_cat['required'] );
 								$bc_cat_checked  = in_array( $bc_cat_id, $bc_demo_selected, true );
 							?>
-								<label class="bc-module-card <?php echo $bc_cat_locked ? 'is-locked' : ''; ?>">
-									<span class="bc-module-card__icon" aria-hidden="true"><?php echo esc_html( $bc_cat['icon'] ); ?></span>
-									<span class="bc-module-card__body">
-										<span class="bc-module-card__name">
-											<?php echo esc_html( $bc_cat['label'] ); ?>
-											<?php if ( ! empty( $bc_cat['pro'] ) ) : ?><span class="bc-module-card__pro">PRO</span><?php endif; ?>
+								<label class="bc-module-card bc-module-card--stack <?php echo $bc_cat_locked ? 'is-locked' : ''; ?>"
+								       data-bc-state="<?php echo ( $bc_cat_required || $bc_cat_checked ) ? 'on' : 'off'; ?>">
+									<span class="bc-module-card__top">
+										<span class="bc-module-card__icon" aria-hidden="true"><?php echo esc_html( $bc_cat['icon'] ); ?></span>
+										<span class="bc-module-card__controls">
+											<?php if ( $bc_cat_required ) : ?>
+												<input type="hidden" name="bc_demo_categories[]" value="<?php echo esc_attr( $bc_cat_id ); ?>">
+												<span class="bc-switch bc-switch--locked" title="<?php esc_attr_e( 'Required — every other category attributes content to demo members', 'buddycommunity' ); ?>">
+													<input type="checkbox" disabled checked>
+													<span class="bc-switch__track"></span>
+												</span>
+											<?php elseif ( $bc_cat_locked ) : ?>
+												<span class="bc-switch bc-switch--locked" title="<?php esc_attr_e( 'Requires Pro', 'buddycommunity' ); ?>">
+													<input type="checkbox" disabled>
+													<span class="bc-switch__track"></span>
+												</span>
+											<?php else : ?>
+												<span class="bc-switch">
+													<input type="checkbox" name="bc_demo_categories[]" value="<?php echo esc_attr( $bc_cat_id ); ?>" <?php checked( $bc_cat_checked ); ?>>
+													<span class="bc-switch__track"></span>
+												</span>
+											<?php endif; ?>
 										</span>
-										<span class="bc-module-card__desc"><?php echo esc_html( $bc_cat['desc'] ); ?></span>
 									</span>
-									<?php if ( $bc_cat_required ) : ?>
-										<input type="hidden" name="bc_demo_categories[]" value="<?php echo esc_attr( $bc_cat_id ); ?>">
-										<span class="bc-switch bc-switch--locked" title="<?php esc_attr_e( 'Required — every other category attributes content to demo members', 'buddycommunity' ); ?>">
-											<input type="checkbox" disabled checked>
-											<span class="bc-switch__track"></span>
-										</span>
-									<?php elseif ( $bc_cat_locked ) : ?>
-										<span class="bc-switch bc-switch--locked" title="<?php esc_attr_e( 'Requires Pro', 'buddycommunity' ); ?>">
-											<input type="checkbox" disabled>
-											<span class="bc-switch__track"></span>
-										</span>
-									<?php else : ?>
-										<span class="bc-switch">
-											<input type="checkbox" name="bc_demo_categories[]" value="<?php echo esc_attr( $bc_cat_id ); ?>" <?php checked( $bc_cat_checked ); ?>>
-											<span class="bc-switch__track"></span>
-										</span>
-									<?php endif; ?>
+									<span class="bc-module-card__name">
+										<?php echo esc_html( $bc_cat['label'] ); ?>
+										<?php if ( ! empty( $bc_cat['pro'] ) ) : ?><span class="bc-module-card__pro">PRO</span><?php endif; ?>
+									</span>
+									<span class="bc-module-card__desc"><?php echo esc_html( $bc_cat['desc'] ); ?></span>
 								</label>
 							<?php endforeach; ?>
 						</div>

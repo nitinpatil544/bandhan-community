@@ -910,6 +910,41 @@ if ( ! function_exists( 'bc_demo_data_categories' ) ) {
 				'required' => false,
 				'icon'     => '🏆',
 			],
+			'follows'    => [
+				'label'    => __( 'Follows', 'buddycommunity' ),
+				'desc'     => __( 'Demo members follow each other, so Follow buttons, follower counts and the Following feed tab have data.', 'buddycommunity' ),
+				'pro'      => false,
+				'required' => false,
+				'icon'     => '👣',
+			],
+			'birthdays'  => [
+				'label'    => __( 'Birthdays', 'buddycommunity' ),
+				'desc'     => __( 'Gives demo members birthdays — some today, some upcoming — so the Birthdays widget shows content.', 'buddycommunity' ),
+				'pro'      => false,
+				'required' => false,
+				'icon'     => '🎂',
+			],
+			'hashtags'   => [
+				'label'    => __( 'Hashtags', 'buddycommunity' ),
+				'desc'     => __( 'A few posts full of #tags, indexed so tag links and the Trending widget work.', 'buddycommunity' ),
+				'pro'      => false,
+				'required' => false,
+				'icon'     => '#️⃣',
+			],
+			'media'      => [
+				'label'    => __( 'Photos', 'buddycommunity' ),
+				'desc'     => __( 'Generated placeholder photos attached to a few posts, so the feed gallery, lightbox and Media tabs have content.', 'buddycommunity' ),
+				'pro'      => false,
+				'required' => false,
+				'icon'     => '🖼️',
+			],
+			'profile_fields' => [
+				'label'    => __( 'Profile fields', 'buddycommunity' ),
+				'desc'     => __( 'Sample custom profile fields (City, Skill, Interests) with values for the demo members, shown on About tabs and directory cards.', 'buddycommunity' ),
+				'pro'      => false,
+				'required' => false,
+				'icon'     => '🪪',
+			],
 		];
 
 		/**
