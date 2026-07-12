@@ -1218,12 +1218,16 @@
 /* Module settings panel header (back link) */
 .bc-module-panel-head { display: flex; align-items: center; }
 .bc-module-panel-head__back {
-  display: inline-flex; align-items: center; gap: 2px;
-  font-size: 12px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; font-weight: 600; line-height: 1;
   color: var(--bc-a-text-2); text-decoration: none;
 }
 .bc-module-panel-head__back:hover { color: var(--bc-a-primary); }
-.bc-module-panel-head__back .dashicons { font-size: 14px; width: 14px; height: 14px; line-height: 1.4; }
+/* line-height must equal the icon box height — dashicons' default 1.4 pushes
+   the glyph below the text baseline (arrow looked lower than the label). */
+.bc-module-panel-head__back .dashicons {
+  font-size: 14px; width: 14px; height: 14px; line-height: 14px;
+}
 
 /* Warning variant of the admin notice (used by locked Pro module panels) */
 .bc-admin-notice--warning { background: #FFFBEB; border-color: #FDE68A; }
