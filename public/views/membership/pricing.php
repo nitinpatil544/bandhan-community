@@ -18,9 +18,13 @@
  * @var string $rest_url
  * @var string $nonce
  * @var string $login_url
+ * @var array<int,string> $buy_urls plan_id => WooCommerce product permalink.
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
+
+// Older/direct callers of this template may not pass the checkout-URL map.
+$buy_urls = isset( $buy_urls ) && is_array( $buy_urls ) ? $buy_urls : [];
 
 /**
  * Human-readable billing interval label — same source list as the admin
@@ -57,7 +61,10 @@ $bc_capability_registry = (array) apply_filters( 'bc_membership_capabilities', [
 	<?php foreach ( $plans as $plan ) :
 		$is_current = $current_plan && (int) $current_plan->id === (int) $plan->id;
 		$capabilities = json_decode( (string) $plan->capabilities, true ) ?: [];
-		$buy_url = ! empty( $plan->woo_product_id ) ? get_permalink( (int) $plan->woo_product_id ) : '';
+		// Checkout URL: the links-table map (source of truth) first, then the
+		// plan's own woo_product_id (kept in sync by WooCommerceModule).
+		$buy_url = $buy_urls[ (int) $plan->id ]
+			?? ( ! empty( $plan->woo_product_id ) ? (string) get_permalink( (int) $plan->woo_product_id ) : '' );
 	?>
 	<div class="bc-plan-card <?php echo $is_current ? 'bc-plan-card--current' : ''; ?>">
 		<?php if ( $is_current ) : ?>
