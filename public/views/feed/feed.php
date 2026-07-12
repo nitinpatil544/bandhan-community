@@ -595,8 +595,38 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 			</button>
 		</div>
 
-		<!-- Activity items -->
+		<!-- Activity items. display:contents wrapper: x-for needs one root, but
+		     an item renders as EITHER a normal activity article OR a sponsored
+		     card (Pro Ads module injects is_ad pseudo-items via bc_feed_response). -->
 		<template x-for="activity in activities" :key="activity.id">
+			<div style="display:contents">
+
+			<!-- Sponsored card (Pro Ads) -->
+			<template x-if="activity.is_ad">
+				<div class="bc-card bc-ad-card" x-init="activity.ad_impression_url && fetch(activity.ad_impression_url, { method: 'POST', credentials: 'same-origin' }).catch(function(){})">
+					<div class="bc-ad-card__badge"><?php esc_html_e( 'Sponsored', 'buddycommunity' ); ?></div>
+					<template x-if="activity.ad_image">
+						<a :href="activity.ad_click_url || null" target="_blank" rel="noopener nofollow sponsored">
+							<img class="bc-ad-card__image" :src="activity.ad_image" :alt="activity.ad_alt || activity.ad_title" loading="lazy">
+						</a>
+					</template>
+					<template x-if="activity.ad_html">
+						<div class="bc-ad-card__html" x-html="activity.ad_html"></div>
+					</template>
+					<template x-if="activity.ad_title">
+						<div class="bc-ad-card__title">
+							<template x-if="activity.ad_click_url">
+								<a :href="activity.ad_click_url" target="_blank" rel="noopener nofollow sponsored" x-text="activity.ad_title"></a>
+							</template>
+							<template x-if="!activity.ad_click_url">
+								<span x-text="activity.ad_title"></span>
+							</template>
+						</div>
+					</template>
+				</div>
+			</template>
+
+			<template x-if="!activity.is_ad">
 			<article class="bc-card bc-activity-item" :data-id="activity.id">
 
 				<?php do_action( 'bc_before_activity_item', null ); ?>
@@ -1180,6 +1210,9 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				<?php do_action( 'bc_after_activity_item', null ); ?>
 
 			</article>
+			</template><!-- /x-if !activity.is_ad -->
+
+			</div><!-- /display:contents item wrapper -->
 		</template>
 
 		<!-- Empty state (feed list only — not the single-post view). -->

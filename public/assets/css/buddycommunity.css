@@ -5980,6 +5980,36 @@ html[data-theme="dark"] {
 }
 
 /* ==========================================================================
+   Sponsored cards (Pro Ads module) — feed in-stream + dashboard sidebar
+   ========================================================================== */
+.bc-ad-card {
+  padding: var(--bc-space-4, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--bc-space-2, 8px);
+}
+.bc-ad-card__badge,
+.bc-ad-sidebar .bc-dash-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--bc-text-muted);
+}
+.bc-ad-card__image {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: var(--bc-radius, 8px);
+}
+.bc-ad-card__html { font-size: var(--bc-text-sm, 13px); color: var(--bc-text-secondary); }
+.bc-ad-card__html p { margin: 0 0 6px; }
+.bc-ad-card__title { font-size: var(--bc-text-sm, 13px); font-weight: 600; }
+.bc-ad-card__title a { color: var(--bc-primary); text-decoration: none; }
+.bc-ad-card__title a:hover { text-decoration: underline; }
+
+/* ==========================================================================
    Profile Fields system (registration, edit tab, About tab, directory)
    ========================================================================== */
 .bc-pf-group { display: flex; flex-direction: column; gap: 4px; }
