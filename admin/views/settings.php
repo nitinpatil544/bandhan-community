@@ -783,7 +783,7 @@ foreach ( $page_map as $opt => $p ) {
 						</p>
 					<?php endif; ?>
 
-					<form method="post" onsubmit="<?php echo $bc_demo_summary['installed'] ? "return confirm('" . esc_js( __( 'Reinstall demo data? The current demo content will be removed and replaced with the categories selected below.', 'buddycommunity' ) ) . "');" : ''; ?>">
+					<form method="post" data-bc-own-submit onsubmit="<?php echo $bc_demo_summary['installed'] ? "return confirm('" . esc_js( __( 'Reinstall demo data? The current demo content will be removed and replaced with the categories selected below.', 'buddycommunity' ) ) . "');" : ''; ?>">
 						<?php wp_nonce_field( 'bc_install_demo_data' ); ?>
 						<?php if ( $bc_demo_summary['installed'] ) : ?><input type="hidden" name="bc_demo_force" value="1"><?php endif; ?>
 
@@ -831,7 +831,7 @@ foreach ( $page_map as $opt => $p ) {
 					</form>
 
 					<?php if ( $bc_demo_summary['installed'] ) : ?>
-						<form method="post" onsubmit="return confirm('<?php echo esc_js( __( 'Remove all demo data? This deletes the demo members, groups, posts and forum content created by this tool. Your real content is not affected.', 'buddycommunity' ) ); ?>');" style="margin-top:10px">
+						<form method="post" data-bc-own-submit onsubmit="return confirm('<?php echo esc_js( __( 'Remove all demo data? This deletes the demo members, groups, posts and forum content created by this tool. Your real content is not affected.', 'buddycommunity' ) ); ?>');" style="margin-top:10px">
 							<?php wp_nonce_field( 'bc_uninstall_demo_data' ); ?>
 							<button type="submit" name="bc_uninstall_demo_data" value="1" class="bc-action-btn bc-action-btn--danger">
 								<?php esc_html_e( 'Remove demo data', 'buddycommunity' ); ?>
@@ -954,9 +954,14 @@ foreach ( $page_map as $opt => $p ) {
 		if ( ! main ) { return; }
 
 		// ── Topbar Save: shown only when the active tab has exactly one form,
-		//    so multi-form tabs (Pages, Demo Data) keep their own buttons only.
+		//    so multi-form tabs (Pages) keep their own buttons only. Forms
+		//    whose button must stay visible (destructive or non-"save" actions
+		//    like installing demo data) opt out via data-bc-own-submit —
+		//    otherwise a tab that happens to hold just that one form would get
+		//    its button hijacked and hidden by the generic topbar Save.
 		var forms = Array.prototype.filter.call( main.querySelectorAll( 'form' ), function ( f ) {
-			return f.querySelector( 'input[type=submit], button[type=submit], button[name]' );
+			return ! f.hasAttribute( 'data-bc-own-submit' )
+				&& f.querySelector( 'input[type=submit], button[type=submit], button[name]' );
 		} );
 		if ( saveBtn && forms.length === 1 ) {
 			saveBtn.style.display = '';
