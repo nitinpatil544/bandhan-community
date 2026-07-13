@@ -48,8 +48,10 @@ class BirthdaysModule implements Module {
 		// so it never blocks or interferes with the rest of the profile update.
 		$loader->add_action( 'bc_after_profile_update', $this, 'persist_from_profile_update', 10, 2 );
 
-		// Sidebar card in the dashboard's right column.
-		$loader->add_action( 'bc_dashboard_widgets', $this, 'render_dashboard_widget' );
+		// Sidebar card in the dashboard's right column. Explicit priority 30
+		// (after Trending's 20) — keeps a real tier below it for Pro widgets
+		// to slot between — see AdsModule::sidebar_priority().
+		$loader->add_action( 'bc_dashboard_widgets', $this, 'render_dashboard_widget', 30 );
 
 		// Classic widget + shortcode (theme sidebars, manual placement).
 		$loader->add_action( 'widgets_init', $this, 'register_widget' );

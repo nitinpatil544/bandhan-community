@@ -52,8 +52,10 @@ class HashtagsModule implements Module {
 		$loader->add_action( self::CRON_HOOK, $this, 'cron_cleanup' );
 		$loader->add_action( 'init',          $this, 'maybe_schedule_cron' );
 
-		// Trending sidebar widget + shortcode.
-		$loader->add_action( 'bc_dashboard_widgets', $this, 'render_dashboard_widget' );
+		// Trending sidebar widget + shortcode. Explicit priority 20 (after
+		// the priority-10 profile completion widget) so Pro widgets have
+		// real tiers to slot between — see AdsModule::sidebar_priority().
+		$loader->add_action( 'bc_dashboard_widgets', $this, 'render_dashboard_widget', 20 );
 		add_shortcode( 'bc_trending_hashtags', [ $this, 'render_trending_shortcode' ] );
 	}
 

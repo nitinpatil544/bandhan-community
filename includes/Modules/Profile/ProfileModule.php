@@ -43,8 +43,11 @@ class ProfileModule implements Module {
 		// Populate the dashboard profile card's Posts count.
 		$loader->add_filter( 'bc_dashboard_profile_stats', $this, 'inject_dashboard_post_count', 10, 2 );
 
-		// Profile completion widget in the right sidebar.
-		$loader->add_action( 'bc_dashboard_widgets', $this, 'render_completion_widget' );
+		// Profile completion widget in the right sidebar. Explicit priority
+		// 10 — first of the dashboard widget tiers (Trending 20, Birthdays
+		// 30, Events 40 (Pro)); see AdsModule::sidebar_priority() (Pro) for
+		// how "Top / Middle / Bottom" slots the Advertising card between them.
+		$loader->add_action( 'bc_dashboard_widgets', $this, 'render_completion_widget', 10 );
 
 		// Make the custom uploaded avatar appear EVERYWHERE WordPress renders an
 		// avatar (top bar, profile card, members list, feed posts, comments…).
