@@ -455,6 +455,19 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', true ) ? '' : ' bc
 		<aside class="bc-dash-right">
 			<div class="bc-dash-sticky">
 			<?php
+			/**
+			 * Fires before anything else in the right column - above the
+			 * welcome banner and the profile card. Separate from
+			 * bc_dashboard_widgets (which fires after the hardcoded
+			 * "People you may know" / "Topics you follow" cards) so a
+			 * widget can opt into true top-of-column placement, e.g. the
+			 * Pro Advertising module's "Top" sidebar position.
+			 *
+			 * @param string $bc_current Current dashboard section key.
+			 */
+			do_action( 'bc_dashboard_widgets_top', $bc_current );
+			?>
+			<?php
 			// Banner text: admin setting (Settings → Appearance) wins; empty
 			// setting falls back to the default. The "Welcome banner" toggle
 			// hides it entirely. The bc_dashboard_banner filter still runs
