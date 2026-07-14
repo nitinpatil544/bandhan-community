@@ -480,6 +480,9 @@ class GroupsModule implements Module {
 		if ( ! $user_id || ! get_userdata( $user_id ) ) {
 			return new \WP_Error( 'bc_invalid', __( 'Please choose a valid member to invite.', 'buddycommunity' ), [ 'status' => 400 ] );
 		}
+		if ( $user_id === get_current_user_id() ) {
+			return new \WP_Error( 'bc_invalid', __( 'You cannot invite yourself.', 'buddycommunity' ), [ 'status' => 400 ] );
+		}
 		if ( $this->repository->is_member( $group_id, $user_id ) ) {
 			return new \WP_Error( 'bc_conflict', __( 'That user is already a member.', 'buddycommunity' ), [ 'status' => 409 ] );
 		}
@@ -525,9 +528,14 @@ class GroupsModule implements Module {
 			'fields'         => [ 'ID', 'display_name', 'user_login' ],
 		] );
 
+		$current_user_id = get_current_user_id();
+
 		$data = [];
 		foreach ( $users as $u ) {
 			$uid = (int) $u->ID;
+			if ( $uid === $current_user_id ) {
+				continue; // You cannot invite yourself.
+			}
 			if ( $this->repository->is_member( $group_id, $uid ) || $this->repository->is_invited( $group_id, $uid ) ) {
 				continue;
 			}
