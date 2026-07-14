@@ -1609,7 +1609,8 @@
   transition:      color var(--bc-duration-fast) var(--bc-ease), background var(--bc-duration-fast) var(--bc-ease);
 }
 .bc-comment-composer__attach:hover     { color: var(--bc-primary); background: var(--bc-surface-alt); }
-.bc-comment-composer__attach:disabled  { opacity: .4; cursor: not-allowed; }
+.bc-comment-composer__attach:disabled,
+.bc-comment-composer__attach.is-disabled { opacity: .4; cursor: not-allowed; }
 
 .bc-comment-media-preview {
   display:       flex;

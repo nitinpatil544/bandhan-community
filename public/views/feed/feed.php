@@ -1226,16 +1226,16 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						</template>
 						<div class="bc-comment-composer">
 							<?php bc_avatar( $current_user_id, 32, 'bc-avatar--sm' ); ?>
-							<button type="button" class="bc-comment-composer__attach"
-								x-on:click="$refs['commentFile_' + activity.id].click()"
-								:disabled="(activity.newCommentMedia || []).length >= 4"
+							<label class="bc-comment-composer__attach"
+								:class="{ 'is-disabled': (activity.newCommentMedia || []).length >= 4 }"
 								title="<?php esc_attr_e( 'Attach a photo, video, or file', 'buddycommunity' ); ?>"
 								aria-label="<?php esc_attr_e( 'Attach media', 'buddycommunity' ); ?>">
 								<?php echo bc_icon_html( 'paperclip', '', 18 ); ?>
-							</button>
-							<input type="file" class="bc-sr-only" :ref="'commentFile_' + activity.id"
-								accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>"
-								x-on:change="addCommentMedia(activity, $event)">
+								<input type="file" class="bc-sr-only"
+									accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>"
+									:disabled="(activity.newCommentMedia || []).length >= 4"
+									x-on:change="addCommentMedia(activity, $event)">
+							</label>
 							<input
 								type="text"
 								class="bc-input"
