@@ -170,7 +170,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 					<!-- Chat header -->
 					<header class="bc-chat__header">
 						<button class="bc-btn bc-btn--icon bc-btn--ghost bc-mobile-back"
-							x-on:click="activeCid = null; messages = []"
+							x-on:click="closeConversation()"
 							aria-label="<?php esc_attr_e( 'Back to conversations', 'buddycommunity' ); ?>"><?php bc_icon( 'arrow-right', '', 18 ); ?><span class="bc-sr-only"><?php esc_html_e( 'Back', 'buddycommunity' ); ?></span></button>
 						<div class="bc-avatar-wrap">
 							<img :src="activeConv?.other_avatar" :alt="activeConv?.title"
@@ -462,9 +462,7 @@ function bcMessages() {
 					this.conversations = this.conversations.filter( c => c.id !== convId );
 					this.filterConversations();
 					if ( this.activeCid === convId ) {
-						this.activeCid  = null;
-						this.activeConv = null;
-						this.messages   = [];
+						this.closeConversation();
 					}
 					this.deletingCid = null;
 				}
@@ -482,9 +480,7 @@ function bcMessages() {
 				this.conversations = this.conversations.filter( c => ! ids.includes( c.id ) );
 				this.filterConversations();
 				if ( ids.includes( this.activeCid ) ) {
-					this.activeCid  = null;
-					this.activeConv = null;
-					this.messages   = [];
+					this.closeConversation();
 				}
 				this.clearConvSelection();
 			} catch(e) {} finally { this.bulkBusy = false; }
@@ -528,11 +524,36 @@ function bcMessages() {
 			this.activeConv = conv;
 			this.messages   = [];
 			this.msgCursor  = 0;
+			this.setConversationUrl( conv.id );
 			await this.loadMessages();
 			// Mark as read.
 			fetch( `${this.restUrl}/messages/${conv.id}/read`, { method: 'PUT', headers: { 'X-WP-Nonce': this.nonce } } );
 			conv.unread_count = 0;
 			this.$nextTick( () => { this.scrollToBottom(); } );
+		},
+
+		/** Close the active conversation and clear its id from state + URL. */
+		closeConversation() {
+			this.activeCid  = null;
+			this.activeConv = null;
+			this.messages   = [];
+			this.setConversationUrl( null );
+		},
+
+		/**
+		 * Reflect the open conversation in the URL (?conversation=ID) via
+		 * history.replaceState — no page reload, no extra history entries per
+		 * click — so refreshing the page (or sharing/bookmarking the link)
+		 * returns to the same conversation instead of the conversation list.
+		 */
+		setConversationUrl( conversationId ) {
+			const url = new URL( window.location.href );
+			if ( conversationId ) {
+				url.searchParams.set( 'conversation', conversationId );
+			} else {
+				url.searchParams.delete( 'conversation' );
+			}
+			window.history.replaceState( {}, '', url );
 		},
 
 		async loadMessages( append = false ) {
