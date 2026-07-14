@@ -175,6 +175,43 @@ class ProfileFieldsEngine {
 			return $result;
 		}
 
+		/**
+		 * Filter the max number of *optional* custom profile fields a member
+		 * may fill in (required fields are always allowed — they're not
+		 * optional by definition). Unlimited (PHP_INT_MAX) unless something
+		 * hooks in — Membership (Pro) overrides this per-plan via the
+		 * `max_profile_fields` capability, mirroring bc_free_group_limit.
+		 *
+		 * @since 1.12.0
+		 * @param int $limit   Max optional fields with a non-empty value.
+		 * @param int $user_id The member saving their profile.
+		 */
+		$field_limit = (int) apply_filters( 'bc_free_profile_fields_limit', PHP_INT_MAX, $user_id );
+		if ( $field_limit < PHP_INT_MAX ) {
+			$filled = 0;
+			foreach ( $present as $field ) {
+				if ( $field->is_required ) {
+					continue; // Required fields don't count against the optional-fields cap.
+				}
+				$value = $normalised[ $field->id ] ?? '';
+				$is_filled = is_array( $value ) ? ( [] !== array_filter( $value, static fn( $v ) => '' !== (string) $v ) ) : ( '' !== trim( (string) $value ) );
+				if ( $is_filled ) {
+					++$filled;
+				}
+			}
+			if ( $filled > $field_limit ) {
+				return new \WP_Error(
+					'bc_forbidden',
+					sprintf(
+						/* translators: %d = field limit */
+						__( 'Your plan allows filling in up to %d optional profile fields.', 'buddycommunity' ),
+						$field_limit
+					),
+					[ 'status' => 403 ]
+				);
+			}
+		}
+
 		foreach ( $present as $field ) {
 			$this->values->save( $user_id, $field, $normalised[ $field->id ] ?? '' );
 		}

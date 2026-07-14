@@ -109,6 +109,13 @@ class FriendsModule implements Module {
 		$sender_id   = get_current_user_id();
 		$receiver_id = (int) $request->get_param( 'id' );
 
+		// Reuses the same bc_user_can_follow capability FollowModule checks —
+		// "follow & connect" is one plan capability covering both following
+		// and sending friend requests (see docs/membership-plan.md).
+		if ( ! (bool) apply_filters( 'bc_user_can_follow', true, $sender_id ) ) {
+			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include sending connection requests.', 'buddycommunity' ), [ 'status' => 403 ] );
+		}
+
 		if ( $sender_id === $receiver_id )
 			return new \WP_Error( 'bc_invalid', __( 'You cannot send a request to yourself.', 'buddycommunity' ), [ 'status' => 400 ] );
 		if ( ! get_userdata( $receiver_id ) )

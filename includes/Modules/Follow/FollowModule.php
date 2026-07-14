@@ -92,6 +92,20 @@ class FollowModule implements Module {
 		$follower_id  = get_current_user_id();
 		$following_id = (int) $request->get_param( 'id' );
 
+		/**
+		 * Filter whether a user is allowed to follow others at all (a
+		 * blanket capability check, distinct from is_enabled() which is a
+		 * site-wide module toggle). Membership (Pro) hooks in here to gate
+		 * this on a plan's `can_follow` capability.
+		 *
+		 * @since 1.12.0
+		 * @param bool $can_follow  Whether the user may follow others.
+		 * @param int  $follower_id The user attempting to follow.
+		 */
+		if ( ! (bool) apply_filters( 'bc_user_can_follow', true, $follower_id ) ) {
+			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include following.', 'buddycommunity' ), [ 'status' => 403 ] );
+		}
+
 		if ( $follower_id === $following_id ) {
 			return new \WP_Error( 'bc_invalid', __( 'You cannot follow yourself.', 'buddycommunity' ), [ 'status' => 400 ] );
 		}

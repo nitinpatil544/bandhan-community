@@ -139,7 +139,22 @@ class HashtagsModule implements Module {
 	// REST
 	// -------------------------------------------------------------------------
 
-	public function rest_trending( \WP_REST_Request $request ): \WP_REST_Response {
+	public function rest_trending( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		/**
+		 * Filter whether the current viewer can browse hashtag/trending
+		 * feeds. Guests (user_id 0) and members on a plan with no opinion
+		 * on this capability are unaffected — only an explicit `false` on
+		 * a logged-in member's plan blocks this. Membership (Pro) hooks in
+		 * here to gate on a plan's `can_browse_hashtags` capability.
+		 *
+		 * @since 1.12.0
+		 * @param bool $can_browse Whether trending/hashtag feeds are visible.
+		 * @param int  $user_id    The current viewer, 0 if logged out.
+		 */
+		if ( ! (bool) apply_filters( 'bc_user_can_browse_hashtags', true, get_current_user_id() ) ) {
+			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include hashtag feeds.', 'buddycommunity' ), [ 'status' => 403 ] );
+		}
+
 		$limit = (int) ( $request->get_param( 'limit' ) ?: 8 );
 		$rows  = $this->repository->get_trending( $limit );
 

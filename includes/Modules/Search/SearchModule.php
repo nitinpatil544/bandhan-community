@@ -51,7 +51,11 @@ class SearchModule implements Module {
 		] );
 	}
 
-	public function rest_search( \WP_REST_Request $request ): \WP_REST_Response {
+	public function rest_search( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		if ( ! $this->can_search( get_current_user_id() ) ) {
+			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include search.', 'buddycommunity' ), [ 'status' => 403 ] );
+		}
+
 		$q        = $request->get_param( 'q' );
 		$type     = $request->get_param( 'type' );
 		$per_page = (int) $request->get_param( 'per_page' );
@@ -97,6 +101,20 @@ class SearchModule implements Module {
 	}
 
 	/**
+	 * Whether the given viewer may use search/discovery at all — a blanket
+	 * capability check shared by both REST endpoints. Guests (0) and
+	 * members on a plan with no opinion on this capability are unaffected;
+	 * only an explicit `false` on a logged-in member's plan blocks it.
+	 * Membership (Pro) hooks in here to gate on a plan's `can_search`
+	 * capability.
+	 *
+	 * @since 1.12.0
+	 */
+	private function can_search( int $user_id ): bool {
+		return (bool) apply_filters( 'bc_user_can_search', true, $user_id );
+	}
+
+	/**
 	 * Whether a given search content type is enabled in Settings → Search.
 	 * Defaults to on so existing installs keep working after this update.
 	 *
@@ -118,13 +136,17 @@ class SearchModule implements Module {
 		return true;
 	}
 
-	public function rest_search_members( \WP_REST_Request $request ): \WP_REST_Response {
+	public function rest_search_members( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		$current_user_id = get_current_user_id();
+
+		if ( ! $this->can_search( $current_user_id ) ) {
+			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include member search.', 'buddycommunity' ), [ 'status' => 403 ] );
+		}
+
 		$q        = (string) $request->get_param( 'q' );
 		$per_page = (int) $request->get_param( 'per_page' );
 		$page     = max( 1, (int) $request->get_param( 'page' ) );
 		$orderby  = sanitize_key( $request->get_param( 'orderby' ) ?? 'newest' );
-
-		$current_user_id = get_current_user_id();
 
 		[ 'members' => $members, 'total' => $total ] = $this->search_members( $q, $per_page, $page, $orderby, $current_user_id );
 
