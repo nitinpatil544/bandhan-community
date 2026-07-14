@@ -492,16 +492,55 @@ function bcForum() {
 			// its UI and behaviour.
 			document.dispatchEvent(new CustomEvent('bc:forum:ready', { detail: { forum: this } }));
 
-			// Deep link from global Search results: /?...&bc_topic=123 opens
-			// that topic directly, the same way the Feed's ?bc_post= works.
+			// Deep link / refresh restore: ?bc_topic=123 opens that topic
+			// directly (also used by global Search results), ?bc_forum=45
+			// opens that forum's topic list. Written back to the URL by
+			// setForumUrl() so refreshing the page stays where you were,
+			// instead of always bouncing back to the forum list.
 			const params      = new URLSearchParams(window.location.search);
 			const topicParam  = parseInt(params.get('bc_topic') || '0', 10);
+			const forumParam  = parseInt(params.get('bc_forum') || '0', 10);
 
 			if (topicParam > 0) {
 				this.openTopicById(topicParam);
 			} else if (this.scoped) {
 				this.openScopedForum();
+			} else if (forumParam > 0) {
+				this.openForumById(forumParam);
 			} else {
+				this.loadForums();
+			}
+		},
+
+		/**
+		 * Reflect the open forum/topic in the URL via history.replaceState —
+		 * no page reload, no extra history entries per click — so refreshing
+		 * (or sharing/bookmarking the link) returns to the same place.
+		 * Scoped (group-embedded) forums don't own the page URL, so this is
+		 * a no-op there.
+		 */
+		setForumUrl({ forum = null, topic = null } = {}) {
+			if (this.scoped) return;
+			const url = new URL(window.location.href);
+			url.searchParams.delete('bc_forum');
+			url.searchParams.delete('bc_topic');
+			if (topic) {
+				url.searchParams.set('bc_topic', topic);
+			} else if (forum) {
+				url.searchParams.set('bc_forum', forum);
+			}
+			window.history.replaceState({}, '', url);
+		},
+
+		// Open a forum directly by id (used by the ?bc_forum= deep link / refresh restore).
+		async openForumById(id) {
+			try {
+				const json = await this.req('GET', `/forums/${id}`);
+				this.openForum(json.data);
+			} catch (e) {
+				this.toast('error', e.message);
+				this.view = 'forums';
+				this.setForumUrl({}); // Bad/stale id in the URL — drop it so a reload doesn't just fail again.
 				this.loadForums();
 			}
 		},
@@ -515,10 +554,12 @@ function bcForum() {
 				const json = await this.req('GET', `/topics/${id}`);
 				this.currentTopic = json.data.topic;
 				this.replies = json.data.replies || [];
+				this.setForumUrl({ topic: id });
 				document.dispatchEvent(new CustomEvent('bc:forum:topic-loaded', { detail: { forum: this, topic: this.currentTopic } }));
 			} catch (e) {
 				this.toast('error', e.message);
 				this.view = 'forums';
+				this.setForumUrl({}); // Bad/stale id in the URL — drop it so a reload doesn't just fail again.
 				this.loadForums();
 			}
 		},
@@ -564,6 +605,7 @@ function bcForum() {
 			// In scoped (group) mode there is no site-wide list to return to.
 			if (this.scoped) { this.view = 'forum'; this.currentTopic = null; return; }
 			this.view = 'forums'; this.currentForum = null; this.currentTopic = null;
+			this.setForumUrl({});
 		},
 
 		async createForum() {
@@ -584,6 +626,7 @@ function bcForum() {
 		openForum(forum) {
 			this.currentForum = forum;
 			this.view = 'forum';
+			this.setForumUrl({ forum: forum.id });
 			this.reloadTopics();
 		},
 
@@ -662,6 +705,7 @@ function bcForum() {
 			this.view = 'topic';
 			this.currentTopic = topic;
 			this.replies = [];
+			this.setForumUrl({ topic: topic.id });
 			try {
 				const json = await this.req('GET', `/topics/${topic.id}`);
 				this.currentTopic = json.data.topic;
