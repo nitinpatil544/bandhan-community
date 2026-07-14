@@ -930,7 +930,13 @@ class FeedModule implements Module {
 		$data        = $request->get_json_params();
 
 		$content = sanitize_textarea_field( trim( $data['content'] ?? '' ) );
-		if ( empty( $content ) ) {
+
+		// A comment may contain only media (no text) — same has_media
+		// contract as post creation; the media itself is uploaded and linked
+		// to this comment in a follow-up request to the /media endpoint.
+		$has_media = ! empty( $data['has_media'] );
+
+		if ( empty( $content ) && ! $has_media ) {
 			return new \WP_Error( 'bc_invalid', __( 'Comment cannot be empty.', 'buddycommunity' ), [ 'status' => 400 ] );
 		}
 
@@ -980,6 +986,17 @@ class FeedModule implements Module {
 		}
 
 		$this->repository->delete_comment( $comment_id );
+
+		/**
+		 * Fires after a comment is deleted (so listeners can clean up
+		 * anything keyed to the comment id, e.g. attached media).
+		 *
+		 * @since 1.13.0
+		 * @param int $comment_id  Deleted comment ID.
+		 * @param int $activity_id Parent activity ID.
+		 */
+		do_action( 'bc_comment_deleted', $comment_id, (int) $comment->activity_id );
+
 		return rest_ensure_response( [ 'success' => true ] );
 	}
 

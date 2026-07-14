@@ -373,7 +373,12 @@ class ForumModule implements Module {
 		$title   = sanitize_text_field( $data['title'] ?? '' );
 		$content = (string) ( $data['content'] ?? '' );
 
-		if ( '' === $title || '' === trim( wp_strip_all_tags( $content ) ) ) {
+		// A topic's content may be media-only — same has_media contract used
+		// by post/comment creation; the media itself is uploaded and linked
+		// to this topic in a follow-up request to the /media endpoint.
+		$has_media = ! empty( $data['has_media'] );
+
+		if ( '' === $title || ( '' === trim( wp_strip_all_tags( $content ) ) && ! $has_media ) ) {
 			return new \WP_Error( 'bc_invalid', __( 'Title and content are required.', 'buddycommunity' ), [ 'status' => 400 ] );
 		}
 
@@ -493,10 +498,11 @@ class ForumModule implements Module {
 			return $denied;
 		}
 
-		$data    = $request->get_json_params();
-		$content = (string) ( $data['content'] ?? '' );
+		$data      = $request->get_json_params();
+		$content   = (string) ( $data['content'] ?? '' );
+		$has_media = ! empty( $data['has_media'] );
 
-		if ( '' === trim( wp_strip_all_tags( $content ) ) ) {
+		if ( '' === trim( wp_strip_all_tags( $content ) ) && ! $has_media ) {
 			return new \WP_Error( 'bc_invalid', __( 'Reply content is required.', 'buddycommunity' ), [ 'status' => 400 ] );
 		}
 

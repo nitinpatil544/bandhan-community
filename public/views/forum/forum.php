@@ -178,6 +178,17 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 						</div>
 					</div>
 					<div class="bc-forum__post-body" x-html="currentTopic.content_html"></div>
+					<template x-if="(currentTopic.media || []).length > 0">
+						<div class="bc-comment-media">
+							<template x-for="m in currentTopic.media" :key="m.id">
+								<a :href="m.url" target="_blank" rel="noopener noreferrer" class="bc-comment-media__item">
+									<img x-show="m.type === 'photo' || m.type === 'gif'" :src="m.thumbnail_url || m.url" :alt="m.alt_text || ''" loading="lazy">
+									<video x-show="m.type === 'video'" :src="m.url + '#t=0.1'" preload="metadata" muted playsinline></video>
+									<span x-show="m.type === 'document'" class="bc-comment-media__doc" x-text="(m.alt_text || 'File')"></span>
+								</a>
+							</template>
+						</div>
+					</template>
 					<div class="bc-forum__tags" x-show="currentTopic.tags && currentTopic.tags.length">
 						<template x-for="t in (currentTopic.tags || [])" :key="t.slug">
 							<span class="bc-forum__tag" x-text="t.tag"></span>
@@ -211,6 +222,17 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 									<span class="bc-forum__badge bc-forum__badge--solved" x-show="reply.is_best_answer"><?php esc_html_e( 'Best answer', 'buddycommunity' ); ?></span>
 								</div>
 								<div class="bc-forum__reply-body" x-html="reply.content_html"></div>
+								<template x-if="(reply.media || []).length > 0">
+									<div class="bc-comment-media">
+										<template x-for="m in reply.media" :key="m.id">
+											<a :href="m.url" target="_blank" rel="noopener noreferrer" class="bc-comment-media__item">
+												<img x-show="m.type === 'photo' || m.type === 'gif'" :src="m.thumbnail_url || m.url" :alt="m.alt_text || ''" loading="lazy">
+												<video x-show="m.type === 'video'" :src="m.url + '#t=0.1'" preload="metadata" muted playsinline></video>
+												<span x-show="m.type === 'document'" class="bc-comment-media__doc" x-text="(m.alt_text || 'File')"></span>
+											</a>
+										</template>
+									</div>
+								</template>
 								<div class="bc-forum__reply-actions">
 									<!-- Pro extension slot: reactions + "mark best answer" render here. -->
 									<span x-html="proReplyControls(reply)"></span>
@@ -226,8 +248,21 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 					<label class="bc-label" for="bc-forum-reply"><?php esc_html_e( 'Post a reply', 'buddycommunity' ); ?></label>
 					<textarea id="bc-forum-reply" class="bc-textarea" rows="4" x-model="newReply"
 						placeholder="<?php esc_attr_e( 'Write your reply…', 'buddycommunity' ); ?>"></textarea>
+					<div class="bc-comment-media-preview" x-show="newReplyMedia.length > 0" style="padding-left:0;margin-top:var(--bc-space-2)">
+						<template x-for="(f, idx) in newReplyMedia" :key="idx">
+							<div class="bc-comment-media-preview__chip">
+								<img x-show="f.isImage" :src="f.url" alt="">
+								<span x-show="! f.isImage" class="bc-comment-media-preview__ext" x-text="f.ext"></span>
+								<button type="button" class="bc-comment-media-preview__remove" x-on:click="newReplyMedia.splice(idx, 1)">&times;</button>
+							</div>
+						</template>
+					</div>
 					<div class="bc-forum__composer-actions">
-						<button type="button" class="bc-btn bc-btn--primary" x-on:click="postReply()" :disabled="posting || !newReply.trim()"
+						<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="$refs.newReplyFile.click()" :disabled="newReplyMedia.length >= 4" title="<?php esc_attr_e( 'Attach a photo, video, or file', 'buddycommunity' ); ?>">
+							<?php echo bc_icon_html( 'paperclip', '', 16 ); ?>
+						</button>
+						<input type="file" class="bc-sr-only" x-ref="newReplyFile" accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>" x-on:change="addReplyMedia($event)">
+						<button type="button" class="bc-btn bc-btn--primary" x-on:click="postReply()" :disabled="posting || (!newReply.trim() && !newReplyMedia.length)"
 							x-text="posting ? '<?php esc_html_e( 'Posting…', 'buddycommunity' ); ?>' : '<?php esc_html_e( 'Reply', 'buddycommunity' ); ?>'"></button>
 					</div>
 				</div>
@@ -286,6 +321,22 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 					<div class="bc-form-row">
 						<label class="bc-label"><?php esc_html_e( 'Content', 'buddycommunity' ); ?> <span aria-hidden="true">*</span></label>
 						<textarea class="bc-textarea" x-model="newTopic.content" rows="6"></textarea>
+					</div>
+					<div class="bc-form-row">
+						<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="$refs.newTopicFile.click()" :disabled="newTopicMedia.length >= 4">
+							<?php echo bc_icon_html( 'paperclip', '', 16 ); ?>
+							<?php esc_html_e( 'Attach media', 'buddycommunity' ); ?>
+						</button>
+						<input type="file" class="bc-sr-only" x-ref="newTopicFile" accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>" x-on:change="addTopicMedia($event)">
+						<div class="bc-comment-media-preview" x-show="newTopicMedia.length > 0" style="padding-left:0;margin-top:var(--bc-space-2)">
+							<template x-for="(f, idx) in newTopicMedia" :key="idx">
+								<div class="bc-comment-media-preview__chip">
+									<img x-show="f.isImage" :src="f.url" alt="">
+									<span x-show="! f.isImage" class="bc-comment-media-preview__ext" x-text="f.ext"></span>
+									<button type="button" class="bc-comment-media-preview__remove" x-on:click="newTopicMedia.splice(idx, 1)">&times;</button>
+								</div>
+							</template>
+						</div>
 					</div>
 					<!-- Pro extension slot: tags field renders here. -->
 					<div x-html="proTopicComposer"></div>
@@ -418,7 +469,9 @@ function bcForum() {
 
 		newForum: { name: '', description: '' },
 		newTopic: { title: '', content: '' },
+		newTopicMedia: [],
 		newReply: '',
+		newReplyMedia: [],
 		showCreateForum: false,
 		showCreateTopic: false,
 
@@ -548,18 +601,56 @@ function bcForum() {
 			finally { this.loading = false; }
 		},
 
+		/** Stage a file from the "Attach media" button (topic composer or reply box), max 4. */
+		addTopicMedia(event) { this._stageMedia(this.newTopicMedia, event); },
+		addReplyMedia(event) { this._stageMedia(this.newReplyMedia, event); },
+		_stageMedia(list, event) {
+			const file = event.target?.files?.[0];
+			event.target.value = '';
+			if (!file) return;
+			if (list.length >= 4) {
+				this.toast('warning', '<?php echo esc_js( __( 'You can attach up to 4 files.', 'buddycommunity' ) ); ?>');
+				return;
+			}
+			const isImage = file.type.startsWith('image/');
+			list.push({ file, isImage, url: isImage ? URL.createObjectURL(file) : '', ext: (file.name.split('.').pop() || '').toUpperCase() });
+		},
+
+		/** Upload every staged file, attaching each to the given topic/reply id. */
+		async uploadForumMedia(files, paramName, contextId) {
+			const uploaded = [];
+			for (const f of files) {
+				const form = new FormData();
+				form.append('file', f.file);
+				form.append(paramName, contextId);
+				try {
+					const res  = await fetch(`${this.restUrl}/media`, { method: 'POST', headers: { 'X-WP-Nonce': this.nonce }, body: form });
+					const json = await res.json().catch(() => ({}));
+					if (res.ok && json.success) { uploaded.push(json.data); }
+					else { this.toast('error', json.message || '<?php echo esc_js( __( 'A file failed to attach.', 'buddycommunity' ) ); ?>'); }
+				} catch (e) { this.toast('error', '<?php echo esc_js( __( 'A file failed to attach.', 'buddycommunity' ) ); ?>'); }
+				if (f.url) URL.revokeObjectURL(f.url);
+			}
+			return uploaded;
+		},
+
 		async createTopic() {
 			this.formError = '';
-			if (!this.newTopic.title.trim() || !this.newTopic.content.trim()) {
+			const hasMedia = this.newTopicMedia.length > 0;
+			if (!this.newTopic.title.trim() || (!this.newTopic.content.trim() && !hasMedia)) {
 				this.formError = '<?php echo esc_js( __( 'Title and content are required.', 'buddycommunity' ) ); ?>'; return;
 			}
 			this.saving = true;
 			try {
 				// Pro may have added fields (e.g. tags) onto newTopic.
-				const json = await this.req('POST', `/forums/${this.currentForum.id}/topics`, this.newTopic);
+				const json = await this.req('POST', `/forums/${this.currentForum.id}/topics`, { ...this.newTopic, has_media: hasMedia });
+				if (hasMedia) {
+					json.data.media = await this.uploadForumMedia(this.newTopicMedia, 'topic_id', json.data.id);
+				}
 				this.topics.unshift(json.data);
 				this.showCreateTopic = false;
 				this.newTopic = { title: '', content: '' };
+				this.newTopicMedia = [];
 				this.toast('success', '<?php echo esc_js( __( 'Topic posted!', 'buddycommunity' ) ); ?>');
 				this.openTopic(json.data);
 			} catch (e) { this.formError = e.message; }
@@ -589,12 +680,17 @@ function bcForum() {
 		},
 
 		async postReply() {
-			if (!this.newReply.trim()) return;
+			const hasMedia = this.newReplyMedia.length > 0;
+			if (!this.newReply.trim() && !hasMedia) return;
 			this.posting = true;
 			try {
-				const json = await this.req('POST', `/topics/${this.currentTopic.id}/replies`, { content: this.newReply });
+				const json = await this.req('POST', `/topics/${this.currentTopic.id}/replies`, { content: this.newReply, has_media: hasMedia });
+				if (hasMedia) {
+					json.data.media = await this.uploadForumMedia(this.newReplyMedia, 'reply_id', json.data.id);
+				}
 				this.replies.push(json.data);
 				this.newReply = '';
+				this.newReplyMedia = [];
 				this.currentTopic.reply_count = (this.currentTopic.reply_count || 0) + 1;
 				this.toast('success', '<?php echo esc_js( __( 'Reply posted!', 'buddycommunity' ) ); ?>');
 			} catch (e) { this.toast('error', e.message); }

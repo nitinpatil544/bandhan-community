@@ -24,6 +24,11 @@ class MessagingModule implements Module {
 		$loader->add_action( 'wp_ajax_bc_send_message',      $this, 'ajax_send_message' );
 		$loader->add_action( 'wp_ajax_bc_mark_message_read', $this, 'ajax_mark_read' );
 		$loader->add_action( 'wp_ajax_bc_delete_message',    $this, 'ajax_delete_message' );
+
+		// Update a media-only message's `type` once its first attachment lands
+		// (see MediaModule::rest_upload()).
+		$loader->add_action( 'bc_media_attached_to_message', $this, 'on_media_attached', 10, 2 );
+
 		add_shortcode( 'bc_messages', [ $this, 'render_shortcode' ] );
 	}
 
@@ -56,7 +61,12 @@ class MessagingModule implements Module {
 		$recipient_id = (int) ( $data['recipient_id'] ?? 0 );
 		$content      = sanitize_textarea_field( $data['content'] ?? '' );
 
-		if ( ! $recipient_id || ! $content )
+		// A message may contain only media (no text) — same has_media contract
+		// used by post/comment/topic creation; the media itself is uploaded
+		// and linked to this message in a follow-up request to /media.
+		$has_media = ! empty( $data['has_media'] );
+
+		if ( ! $recipient_id || ( ! $content && ! $has_media ) )
 			return new \WP_Error( 'bc_invalid', __( 'Recipient and content are required.', 'buddycommunity' ), [ 'status' => 400 ] );
 		if ( $recipient_id === $sender_id )
 			return new \WP_Error( 'bc_invalid', __( 'You cannot message yourself.', 'buddycommunity' ), [ 'status' => 400 ] );
@@ -139,7 +149,7 @@ class MessagingModule implements Module {
 
 	private function format_message( object $message ): array {
 		$user = get_userdata( (int) $message->sender_id );
-		return [
+		$payload = [
 			'id'              => (int) $message->id,
 			'conversation_id' => (int) $message->conversation_id,
 			'sender_id'       => (int) $message->sender_id,
@@ -151,6 +161,36 @@ class MessagingModule implements Module {
 			'created_at'      => $message->created_at,
 			'is_mine'         => (int) $message->sender_id === get_current_user_id(),
 		];
+
+		/**
+		 * Filter the formatted message payload (e.g. MediaModule attaches a
+		 * `media` array here for messages with attachments — Pro feature).
+		 *
+		 * @since 1.13.0
+		 * @param array  $payload Formatted message payload.
+		 * @param object $message Raw message row.
+		 */
+		return (array) apply_filters( 'bc_message_formatted', $payload, $message );
+	}
+
+	/**
+	 * Update a media-only message's `type` once its first attachment lands,
+	 * so the conversation list preview shows the right icon/label instead of
+	 * falling back to "No messages yet".
+	 */
+	public function on_media_attached( int $message_id, string $media_type ): void {
+		$message = $this->repository->get_message( $message_id );
+		if ( ! $message || '' !== trim( (string) $message->content ) || 'text' !== $message->type ) {
+			return; // Has real text already, or type was already updated.
+		}
+
+		$type = match ( $media_type ) {
+			'photo', 'gif' => 'image',
+			'video'        => 'video',
+			default        => 'file',
+		};
+
+		$this->repository->update_message_type( $message_id, $type );
 	}
 
 	private function format_conversation( object $conv, int $user_id ): array {

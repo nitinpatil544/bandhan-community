@@ -261,6 +261,17 @@ class MessageRepository extends Repository {
 		], [ '%d', '%d', '%s', '%s', '%s' ] );
 	}
 
+	/**
+	 * Update a message's `type` column — used once its first media attachment
+	 * is uploaded, so a media-only message (empty content) shows the right
+	 * icon/label in the conversation list preview instead of falling back to
+	 * "No messages yet".
+	 */
+	public function update_message_type( int $message_id, string $type ): void {
+		global $wpdb;
+		$wpdb->update( $this->table, [ 'type' => $type ], [ 'id' => $message_id ], [ '%s' ], [ '%d' ] );
+	}
+
 	public function get_message( int $id ): ?object {
 		global $wpdb;
 		return $wpdb->get_row( $wpdb->prepare(

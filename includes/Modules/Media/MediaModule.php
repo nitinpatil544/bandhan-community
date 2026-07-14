@@ -47,6 +47,13 @@ class MediaModule implements Module {
 	 */
 	private const DOC_EXTENSIONS = [ 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv' ];
 
+	/**
+	 * Max attachments allowed on a single comment, forum reply/topic, or
+	 * message (Pro feature — these are compact input rows, not the full
+	 * composer, so the cap is smaller than the feed's admin-configurable limit).
+	 */
+	private const MAX_CONTEXT_MEDIA = 4;
+
 	/** Default max file sizes in bytes per type (admin-adjustable, see max_size_for()). */
 	private const MAX_SIZES = [
 		'photo'    => 8 * 1024 * 1024,   //   8 MB
@@ -93,6 +100,18 @@ class MediaModule implements Module {
 
 		// Clean up media when an activity is deleted.
 		$loader->add_action( 'bc_activity_deleted', $this, 'on_activity_deleted', 10, 2 );
+
+		// Clean up media when a comment, forum topic/reply, or conversation is deleted.
+		$loader->add_action( 'bc_comment_deleted',       $this, 'on_comment_deleted', 10, 1 );
+		$loader->add_action( 'bc_forum_topic_deleted',   $this, 'on_topic_deleted', 10, 1 );
+		$loader->add_action( 'bc_forum_reply_deleted',   $this, 'on_reply_deleted', 10, 1 );
+		$loader->add_action( 'bc_conversation_deleted',  $this, 'on_conversation_deleted', 10, 1 );
+
+		// Render media galleries inside comments, forum posts, and messages.
+		$loader->add_filter( 'bc_comment_formatted',     $this, 'inject_comment_media', 20, 2 );
+		$loader->add_filter( 'bc_forum_format_topic',    $this, 'inject_topic_media', 20, 2 );
+		$loader->add_filter( 'bc_forum_format_reply',    $this, 'inject_reply_media', 20, 2 );
+		$loader->add_filter( 'bc_message_formatted',     $this, 'inject_message_media', 20, 2 );
 
 		// Add media type to composer toolbar (JS picks this up via inline data).
 		$loader->add_action( 'bc_composer_toolbar_buttons', $this, 'render_media_button' );
@@ -172,13 +191,50 @@ class MediaModule implements Module {
 			return new \WP_Error( 'bc_invalid_type', __( 'File type not allowed.', 'buddycommunity' ), [ 'status' => 415 ] );
 		}
 
-		// Photos and videos are free; document/file attachments require Pro.
-		if ( 'document' === $media_type && ! bc_media_files_enabled() ) {
+		// Photos and videos are free on the main feed; document/file
+		// attachments require Pro. Attaching *any* media type to a comment,
+		// forum topic/reply, or message is Pro-only — see bc_context_media_enabled().
+		$context_param = $this->resolve_context_param( $request );
+		if ( null !== $context_param && ! bc_context_media_enabled() ) {
+			return new \WP_Error(
+				'bc_pro_required',
+				__( 'Attaching media to comments, forum posts, and messages is a Pro feature.', 'buddycommunity' ),
+				[ 'status' => 403 ]
+			);
+		}
+
+		if ( 'document' === $media_type && null === $context_param && ! bc_media_files_enabled() ) {
 			return new \WP_Error(
 				'bc_pro_required',
 				__( 'File attachments are a Pro feature. You can still post photos and videos.', 'buddycommunity' ),
 				[ 'status' => 403 ]
 			);
+		}
+
+		// Comments / forum replies & topics / messages are compact input rows,
+		// not a full composer — cap the gallery so the thread stays readable.
+		if ( null !== $context_param ) {
+			$context_id = (int) $request->get_param( $context_param );
+			if ( $context_id > 0 ) {
+				$existing = match ( $context_param ) {
+					'comment_id' => $this->repository->get_by_comment( $context_id ),
+					'topic_id'   => $this->repository->get_by_topic( $context_id ),
+					'reply_id'   => $this->repository->get_by_reply( $context_id ),
+					'message_id' => $this->repository->get_by_message( $context_id ),
+					default      => [],
+				};
+				if ( count( $existing ) >= self::MAX_CONTEXT_MEDIA ) {
+					return new \WP_Error(
+						'bc_too_many_files',
+						sprintf(
+							/* translators: %d = max attachment count */
+							__( 'You can attach up to %d files here.', 'buddycommunity' ),
+							self::MAX_CONTEXT_MEDIA
+						),
+						[ 'status' => 400 ]
+					);
+				}
+			}
 		}
 
 		$max_size = $this->max_size_for( $media_type );
@@ -220,6 +276,10 @@ class MediaModule implements Module {
 		$url         = wp_get_attachment_url( $attachment_id );
 		$user_id     = get_current_user_id();
 		$activity_id = (int) $request->get_param( 'activity_id' );
+		$comment_id  = 'comment_id' === $context_param ? (int) $request->get_param( 'comment_id' ) : 0;
+		$topic_id    = 'topic_id'   === $context_param ? (int) $request->get_param( 'topic_id' )   : 0;
+		$reply_id    = 'reply_id'   === $context_param ? (int) $request->get_param( 'reply_id' )   : 0;
+		$message_id  = 'message_id' === $context_param ? (int) $request->get_param( 'message_id' ) : 0;
 		$is_bg_image = (bool) $request->get_param( 'is_bg_image' );
 		$is_document = 'document' === $media_type;
 		$alt_text    = sanitize_text_field( (string) ( $request->get_param( 'alt_text' ) ?? '' ) );
@@ -253,6 +313,10 @@ class MediaModule implements Module {
 		$media_id = $this->repository->create( [
 			'user_id'       => $user_id,
 			'activity_id'   => $activity_id ?: null,
+			'comment_id'    => $comment_id  ?: null,
+			'topic_id'      => $topic_id    ?: null,
+			'reply_id'      => $reply_id    ?: null,
+			'message_id'    => $message_id  ?: null,
 			'attachment_id' => $attachment_id,
 			'type'          => $media_type,
 			'url'           => $url,
@@ -274,6 +338,19 @@ class MediaModule implements Module {
 		 * @param string $media_type    photo|video|gif.
 		 */
 		do_action( 'bc_media_uploaded', $media_id, $attachment_id, $user_id, $media_type );
+
+		/**
+		 * Fires after media is attached to a message — lets MessagingModule
+		 * update the message's `type` column so a media-only message (empty
+		 * text) shows the right preview label instead of "No messages yet".
+		 *
+		 * @since 1.13.0
+		 * @param int    $message_id Message the media was attached to.
+		 * @param string $media_type photo|gif|video|document.
+		 */
+		if ( $message_id ) {
+			do_action( 'bc_media_attached_to_message', $message_id, $media_type );
+		}
 
 		return rest_ensure_response( [
 			'success'  => true,
@@ -324,6 +401,23 @@ class MediaModule implements Module {
 			'data'    => $result['items'],
 			'meta'    => [ 'next_cursor' => $result['next_cursor'] ],
 		] );
+	}
+
+	/**
+	 * Resolve which single context param (if any) this upload targets.
+	 * Exactly one of comment_id / reply_id / message_id may be sent — the
+	 * first one present with a positive value wins; a request with none of
+	 * them (or only activity_id) is a normal feed/story upload.
+	 *
+	 * @return string|null One of 'comment_id' | 'reply_id' | 'message_id', or null.
+	 */
+	private function resolve_context_param( \WP_REST_Request $request ): ?string {
+		foreach ( [ 'comment_id', 'topic_id', 'reply_id', 'message_id' ] as $param ) {
+			if ( (int) $request->get_param( $param ) > 0 ) {
+				return $param;
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -508,6 +602,90 @@ class MediaModule implements Module {
 		}
 		global $wpdb;
 		$wpdb->delete( $wpdb->prefix . 'bc_media', [ 'activity_id' => $activity_id ], [ '%d' ] );
+	}
+
+	/** Clean up media attached to a deleted comment. */
+	public function on_comment_deleted( int $comment_id ): void {
+		$this->repository->delete_by_context( 'comment_id', $comment_id );
+	}
+
+	/** Clean up media attached to a deleted forum topic. */
+	public function on_topic_deleted( int $topic_id ): void {
+		$this->repository->delete_by_context( 'topic_id', $topic_id );
+	}
+
+	/** Clean up media attached to a deleted forum reply. */
+	public function on_reply_deleted( int $reply_id ): void {
+		$this->repository->delete_by_context( 'reply_id', $reply_id );
+	}
+
+	/**
+	 * Clean up media attached to every message in a deleted conversation.
+	 * Individual messages aren't deleted one at a time in this plugin — only
+	 * whole conversations are — so this walks every message in one query.
+	 */
+	public function on_conversation_deleted( int $conversation_id ): void {
+		$this->repository->delete_by_conversation( $conversation_id );
+	}
+
+	// -------------------------------------------------------------------------
+	// Gallery injection for comments, forum topics/replies, and messages
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Add a `media` array to the formatted comment payload, matching the
+	 * `bc_comment_formatted` filter FeedModule::format_comment() already
+	 * exposes.
+	 *
+	 * @param array<string,mixed> $payload
+	 * @param object               $comment Raw comment row (has ->id).
+	 * @return array<string,mixed>
+	 */
+	public function inject_comment_media( array $payload, object $comment ): array {
+		$items = $this->repository->get_by_comment( (int) $comment->id );
+		if ( ! empty( $items ) ) {
+			$payload['media'] = $items;
+		}
+		return $payload;
+	}
+
+	/**
+	 * @param array<string,mixed> $payload
+	 * @param object               $topic Raw topic row (has ->id).
+	 * @return array<string,mixed>
+	 */
+	public function inject_topic_media( array $payload, object $topic ): array {
+		$items = $this->repository->get_by_topic( (int) $topic->id );
+		if ( ! empty( $items ) ) {
+			$payload['media'] = $items;
+		}
+		return $payload;
+	}
+
+	/**
+	 * @param array<string,mixed> $payload
+	 * @param object               $reply Raw reply row (has ->id).
+	 * @return array<string,mixed>
+	 */
+	public function inject_reply_media( array $payload, object $reply ): array {
+		$items = $this->repository->get_by_reply( (int) $reply->id );
+		if ( ! empty( $items ) ) {
+			$payload['media'] = $items;
+		}
+		return $payload;
+	}
+
+	/**
+	 * @param array<string,mixed> $payload
+	 * @param object               $message Raw message row (has ->id).
+	 * @return array<string,mixed>
+	 */
+	public function inject_message_media( array $payload, object $message ): array {
+		$items = $this->repository->get_by_message( (int) $message->id );
+		if ( ! empty( $items ) ) {
+			$payload['media'] = $items;
+		}
+		return $payload;
 	}
 
 	public function render_media_button( string $context ): void {

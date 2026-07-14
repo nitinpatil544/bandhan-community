@@ -1103,6 +1103,17 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 													x-text="timeAgo(comment.created_at)"></span>
 											</div>
 											<p class="bc-comment__text" x-html="comment.content_html" x-show="comment.content_html"></p><p class="bc-comment__text" x-text="comment.content" x-show="! comment.content_html"></p>
+											<template x-if="(comment.media || []).length > 0">
+												<div class="bc-comment-media">
+													<template x-for="m in comment.media" :key="m.id">
+														<a :href="m.url" target="_blank" rel="noopener noreferrer" class="bc-comment-media__item">
+															<img x-show="m.type === 'photo' || m.type === 'gif'" :src="m.thumbnail_url || m.url" :alt="m.alt_text || ''" loading="lazy">
+															<video x-show="m.type === 'video'" :src="m.url + '#t=0.1'" preload="metadata" muted playsinline></video>
+															<span x-show="m.type === 'document'" class="bc-comment-media__doc" x-text="(m.alt_text || 'File')"></span>
+														</a>
+													</template>
+												</div>
+											</template>
 										</div>
 										<div class="bc-comment__actions">
 											<?php if ( is_user_logged_in() ) : ?>
@@ -1162,6 +1173,17 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 																x-text="timeAgo(reply.created_at)"></span>
 														</div>
 														<p class="bc-comment__text" x-html="reply.content_html" x-show="reply.content_html"></p><p class="bc-comment__text" x-text="reply.content" x-show="! reply.content_html"></p>
+														<template x-if="(reply.media || []).length > 0">
+															<div class="bc-comment-media">
+																<template x-for="m in reply.media" :key="m.id">
+																	<a :href="m.url" target="_blank" rel="noopener noreferrer" class="bc-comment-media__item">
+																		<img x-show="m.type === 'photo' || m.type === 'gif'" :src="m.thumbnail_url || m.url" :alt="m.alt_text || ''" loading="lazy">
+																		<video x-show="m.type === 'video'" :src="m.url + '#t=0.1'" preload="metadata" muted playsinline></video>
+																		<span x-show="m.type === 'document'" class="bc-comment-media__doc" x-text="(m.alt_text || 'File')"></span>
+																	</a>
+																</template>
+															</div>
+														</template>
 													</div>
 													<div class="bc-comment__actions">
 														<button class="bc-comment__action bc-comment__action--delete"
@@ -1188,21 +1210,46 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					</div>
 
 					<?php if ( is_user_logged_in() ) : ?>
-					<div class="bc-comment-composer">
-						<?php bc_avatar( $current_user_id, 32, 'bc-avatar--sm' ); ?>
-						<input
-							type="text"
-							class="bc-input"
-							x-model="activity.newComment"
-							placeholder="<?php esc_attr_e( 'Write a comment…', 'buddycommunity' ); ?>"
-							:disabled="activity._commenting"
-							x-on:keydown.enter.prevent="submitComment(activity)">
-						<button class="bc-btn bc-btn--primary bc-btn--sm"
-							:disabled="! activity.newComment?.trim() || activity._commenting"
-							x-on:click="submitComment(activity)"
-							style="flex-shrink:0">
-							<?php esc_html_e( 'Send', 'buddycommunity' ); ?>
-						</button>
+					<div class="bc-comment-composer-wrap">
+						<template x-if="(activity.newCommentMedia || []).length > 0">
+							<div class="bc-comment-media-preview">
+								<template x-for="(f, idx) in activity.newCommentMedia" :key="idx">
+									<div class="bc-comment-media-preview__chip">
+										<img x-show="f.isImage" :src="f.url" alt="">
+										<span x-show="! f.isImage" class="bc-comment-media-preview__ext" x-text="f.ext"></span>
+										<button type="button" class="bc-comment-media-preview__remove"
+											x-on:click="activity.newCommentMedia.splice(idx, 1)"
+											aria-label="<?php esc_attr_e( 'Remove', 'buddycommunity' ); ?>">&times;</button>
+									</div>
+								</template>
+							</div>
+						</template>
+						<div class="bc-comment-composer">
+							<?php bc_avatar( $current_user_id, 32, 'bc-avatar--sm' ); ?>
+							<button type="button" class="bc-comment-composer__attach"
+								x-on:click="$refs['commentFile_' + activity.id].click()"
+								:disabled="(activity.newCommentMedia || []).length >= 4"
+								title="<?php esc_attr_e( 'Attach a photo, video, or file', 'buddycommunity' ); ?>"
+								aria-label="<?php esc_attr_e( 'Attach media', 'buddycommunity' ); ?>">
+								<?php echo bc_icon_html( 'paperclip', '', 18 ); ?>
+							</button>
+							<input type="file" class="bc-sr-only" :ref="'commentFile_' + activity.id"
+								accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>"
+								x-on:change="addCommentMedia(activity, $event)">
+							<input
+								type="text"
+								class="bc-input"
+								x-model="activity.newComment"
+								placeholder="<?php esc_attr_e( 'Write a comment…', 'buddycommunity' ); ?>"
+								:disabled="activity._commenting"
+								x-on:keydown.enter.prevent="submitComment(activity)">
+							<button class="bc-btn bc-btn--primary bc-btn--sm"
+								:disabled="(! activity.newComment?.trim() && ! (activity.newCommentMedia || []).length) || activity._commenting"
+								x-on:click="submitComment(activity)"
+								style="flex-shrink:0">
+								<?php esc_html_e( 'Send', 'buddycommunity' ); ?>
+							</button>
+						</div>
 					</div>
 					<?php endif; ?>
 				</div>
@@ -2637,22 +2684,70 @@ function bcFeed() {
 			return roots;
 		},
 
+		/** Stage a file picked from the comment composer's attach button (max 4). */
+		addCommentMedia( activity, event ) {
+			const file = event.target?.files?.[0];
+			event.target.value = '';
+			if ( ! file ) return;
+			if ( ! Array.isArray( activity.newCommentMedia ) ) activity.newCommentMedia = [];
+			if ( activity.newCommentMedia.length >= 4 ) {
+				window.bcToast?.warning( '<?php echo esc_js( __( 'You can attach up to 4 files.', 'buddycommunity' ) ); ?>' );
+				return;
+			}
+			const isImage = file.type.startsWith( 'image/' );
+			activity.newCommentMedia.push({
+				file,
+				isImage,
+				url: isImage ? URL.createObjectURL( file ) : '',
+				ext: ( file.name.split('.').pop() || '' ).toUpperCase(),
+			});
+		},
+
+		/** Upload every staged file for a comment/reply, attaching each to the given id. */
+		async uploadCommentMedia( files, paramName, contextId ) {
+			const uploaded = [];
+			for ( const f of files ) {
+				const form = new FormData();
+				form.append( 'file', f.file );
+				form.append( paramName, contextId );
+				try {
+					const res  = await fetch( `${this.restUrl}/media`, { method: 'POST', headers: { 'X-WP-Nonce': this.nonce }, body: form } );
+					const json = await res.json().catch( () => ({}) );
+					if ( res.ok && json.success ) {
+						uploaded.push( json.data );
+					} else {
+						window.bcToast?.error( json.message || '<?php echo esc_js( __( 'A file failed to attach.', 'buddycommunity' ) ); ?>' );
+					}
+				} catch ( e ) {
+					window.bcToast?.error( '<?php echo esc_js( __( 'A file failed to attach.', 'buddycommunity' ) ); ?>' );
+				}
+				if ( f.url ) URL.revokeObjectURL( f.url );
+			}
+			return uploaded;
+		},
+
 		async submitComment( activity ) {
-			const text = activity.newComment?.trim();
-			if ( ! text || activity._commenting ) return;
+			const text  = activity.newComment?.trim();
+			const files = activity.newCommentMedia || [];
+			if ( ( ! text && ! files.length ) || activity._commenting ) return;
 			activity._commenting = true;
 			try {
 				const r    = await fetch( `${this.restUrl}/feed/${activity.id}/comments`, {
 					method:  'POST',
 					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
-					body:    JSON.stringify({ content: text }),
+					body:    JSON.stringify({ content: text, has_media: files.length > 0 }),
 				} );
 				const json = await r.json();
 				if ( json.success ) {
+					const newComment = { ...json.data, replies: [], showReplyBox: false, replyText: '', _replying: false, media: [] };
+					if ( files.length ) {
+						newComment.media = await this.uploadCommentMedia( files, 'comment_id', json.data.id );
+					}
 					if ( ! Array.isArray( activity.comments ) ) activity.comments = [];
-					activity.comments.push({ ...json.data, replies: [], showReplyBox: false, replyText: '', _replying: false });
+					activity.comments.push( newComment );
 					activity.comment_count++;
-					activity.newComment = '';
+					activity.newComment      = '';
+					activity.newCommentMedia = [];
 				} else {
 					window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Could not post comment.', 'buddycommunity' ) ); ?>' );
 				}

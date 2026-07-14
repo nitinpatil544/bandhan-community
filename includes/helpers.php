@@ -161,6 +161,21 @@ if ( ! function_exists( 'bc_media_files_enabled' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_context_media_enabled' ) ) {
+	/**
+	 * Whether media attachments (photos, videos, documents) are available on
+	 * comments, forum topics/replies, and direct messages — a Pro feature,
+	 * gated the same authoritative way as bc_media_files_enabled(): directly
+	 * on the verified Pro licence, no public filter, so it cannot be unlocked
+	 * by a stray code snippet.
+	 *
+	 * @since 1.13.0
+	 */
+	function bc_context_media_enabled(): bool {
+		return bc_is_pro();
+	}
+}
+
 if ( ! function_exists( 'bc_media_accept_attr' ) ) {
 	/**
 	 * The value for a media upload input's `accept` attribute. Photos and videos

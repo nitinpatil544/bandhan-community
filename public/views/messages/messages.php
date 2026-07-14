@@ -222,7 +222,18 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 										:src="msg.sender_avatar" :alt="msg.sender_name"
 										class="bc-avatar bc-avatar--sm" loading="lazy" width="32" height="32">
 
-									<div class="bc-message__bubble" x-text="msg.content"></div>
+									<div class="bc-message__bubble" x-show="msg.content" x-text="msg.content"></div>
+									<template x-if="(msg.media || []).length > 0">
+										<div class="bc-comment-media">
+											<template x-for="m in msg.media" :key="m.id">
+												<a :href="m.url" target="_blank" rel="noopener noreferrer" class="bc-comment-media__item">
+													<img x-show="m.type === 'photo' || m.type === 'gif'" :src="m.thumbnail_url || m.url" :alt="m.alt_text || ''" loading="lazy">
+													<video x-show="m.type === 'video'" :src="m.url + '#t=0.1'" preload="metadata" muted playsinline></video>
+													<span x-show="m.type === 'document'" class="bc-comment-media__doc" x-text="(m.alt_text || 'File')"></span>
+												</a>
+											</template>
+										</div>
+									</template>
 									<time class="bc-message__time" :datetime="msg.created_at" x-text="formatTime(msg.created_at)"></time>
 								</div>
 							</div>
@@ -241,25 +252,48 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 					</div>
 
 					<!-- Input area -->
-					<div class="bc-chat__input-area">
-						<textarea
-							class="bc-textarea bc-chat__input"
-							x-model="newMessage"
-							x-on:keydown.enter.prevent="if(! $event.shiftKey) sendMessage()"
-							x-on:input="handleTyping()"
-							placeholder="<?php esc_attr_e( 'Type a message… (Enter to send, Shift+Enter for new line)', 'buddycommunity' ); ?>"
-							rows="1"
-							aria-label="<?php esc_attr_e( 'Message input', 'buddycommunity' ); ?>"
-							:disabled="sending"></textarea>
-						<button class="bc-btn bc-btn--primary bc-btn--icon"
-							x-on:click="sendMessage()"
-							:disabled="! newMessage.trim() || sending"
-							aria-label="<?php esc_attr_e( 'Send message', 'buddycommunity' ); ?>">
-							<span x-show="! sending"><?php bc_icon( 'send', '', 18 ); ?></span>
-							<span x-show="sending" class="bc-spinner bc-spinner--sm" role="status">
-								<span class="bc-sr-only"><?php esc_html_e( 'Sending…', 'buddycommunity' ); ?></span>
-							</span>
-						</button>
+					<div class="bc-chat__input-wrap">
+						<template x-if="newMessageMedia.length > 0">
+							<div class="bc-comment-media-preview" style="padding-left:0">
+								<template x-for="(f, idx) in newMessageMedia" :key="idx">
+									<div class="bc-comment-media-preview__chip">
+										<img x-show="f.isImage" :src="f.url" alt="">
+										<span x-show="! f.isImage" class="bc-comment-media-preview__ext" x-text="f.ext"></span>
+										<button type="button" class="bc-comment-media-preview__remove" x-on:click="newMessageMedia.splice(idx, 1)">&times;</button>
+									</div>
+								</template>
+							</div>
+						</template>
+						<div class="bc-chat__input-area">
+							<button type="button" class="bc-comment-composer__attach"
+								x-on:click="$refs.msgFile.click()"
+								:disabled="newMessageMedia.length >= 4"
+								title="<?php esc_attr_e( 'Attach a photo, video, or file', 'buddycommunity' ); ?>"
+								aria-label="<?php esc_attr_e( 'Attach media', 'buddycommunity' ); ?>">
+								<?php echo bc_icon_html( 'paperclip', '', 18 ); ?>
+							</button>
+							<input type="file" class="bc-sr-only" x-ref="msgFile"
+								accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>"
+								x-on:change="addMessageMedia($event)">
+							<textarea
+								class="bc-textarea bc-chat__input"
+								x-model="newMessage"
+								x-on:keydown.enter.prevent="if(! $event.shiftKey) sendMessage()"
+								x-on:input="handleTyping()"
+								placeholder="<?php esc_attr_e( 'Type a message… (Enter to send, Shift+Enter for new line)', 'buddycommunity' ); ?>"
+								rows="1"
+								aria-label="<?php esc_attr_e( 'Message input', 'buddycommunity' ); ?>"
+								:disabled="sending"></textarea>
+							<button class="bc-btn bc-btn--primary bc-btn--icon"
+								x-on:click="sendMessage()"
+								:disabled="(! newMessage.trim() && ! newMessageMedia.length) || sending"
+								aria-label="<?php esc_attr_e( 'Send message', 'buddycommunity' ); ?>">
+								<span x-show="! sending"><?php bc_icon( 'send', '', 18 ); ?></span>
+								<span x-show="sending" class="bc-spinner bc-spinner--sm" role="status">
+									<span class="bc-sr-only"><?php esc_html_e( 'Sending…', 'buddycommunity' ); ?></span>
+								</span>
+							</button>
+						</div>
 					</div>
 				</div>
 			</template>
@@ -372,6 +406,7 @@ function bcMessages() {
 		activeCid:            null,
 		activeConv:           null,
 		newMessage:           '',
+		newMessageMedia:      [],
 		sending:              false,
 		msgCursor:            0,
 		searchQuery:          '',
@@ -533,21 +568,56 @@ function bcMessages() {
 			} catch(e) {}
 		},
 
+		/** Stage a file from the message input's attach button, max 4. */
+		addMessageMedia( event ) {
+			const file = event.target?.files?.[0];
+			event.target.value = '';
+			if ( ! file ) return;
+			if ( this.newMessageMedia.length >= 4 ) {
+				window.bcToast?.warning( '<?php echo esc_js( __( 'You can attach up to 4 files.', 'buddycommunity' ) ); ?>' );
+				return;
+			}
+			const isImage = file.type.startsWith( 'image/' );
+			this.newMessageMedia.push({ file, isImage, url: isImage ? URL.createObjectURL( file ) : '', ext: ( file.name.split('.').pop() || '' ).toUpperCase() });
+		},
+
+		async uploadMessageMedia( files, messageId ) {
+			const uploaded = [];
+			for ( const f of files ) {
+				const form = new FormData();
+				form.append( 'file', f.file );
+				form.append( 'message_id', messageId );
+				try {
+					const res  = await fetch( `${this.restUrl}/media`, { method: 'POST', headers: { 'X-WP-Nonce': this.nonce }, body: form } );
+					const json = await res.json().catch( () => ({}) );
+					if ( res.ok && json.success ) { uploaded.push( json.data ); }
+					else { window.bcToast?.error( json.message || '<?php echo esc_js( __( 'A file failed to attach.', 'buddycommunity' ) ); ?>' ); }
+				} catch ( e ) { window.bcToast?.error( '<?php echo esc_js( __( 'A file failed to attach.', 'buddycommunity' ) ); ?>' ); }
+				if ( f.url ) URL.revokeObjectURL( f.url );
+			}
+			return uploaded;
+		},
+
 		async sendMessage() {
-			const content = this.newMessage.trim();
-			if ( ! content || this.sending ) return;
+			const content   = this.newMessage.trim();
+			const hasMedia  = this.newMessageMedia.length > 0;
+			if ( ( ! content && ! hasMedia ) || this.sending ) return;
 			this.sending = true;
 			const recipientId = this.activeConv?.other_user_id;
 			try {
 				const r    = await fetch( `${this.restUrl}/messages`, {
 					method:  'POST',
 					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce },
-					body:    JSON.stringify({ recipient_id: recipientId, content }),
+					body:    JSON.stringify({ recipient_id: recipientId, content, has_media: hasMedia }),
 				} );
 				const json = await r.json();
 				if ( json.success ) {
+					if ( hasMedia ) {
+						json.data.media = await this.uploadMessageMedia( this.newMessageMedia, json.data.id );
+					}
 					this.messages.push( json.data );
-					this.newMessage = '';
+					this.newMessage      = '';
+					this.newMessageMedia = [];
 					this.$nextTick( () => { this.scrollToBottom(); } );
 				}
 			} catch(e) {} finally { this.sending = false; }
