@@ -215,20 +215,32 @@ class GroupsModule implements Module {
 			return new \WP_Error( 'bc_invalid', __( 'Group name is required.', 'buddycommunity' ), [ 'status' => 400 ] );
 		}
 
-		// Free tier: 3 group limit.
+		// Free tier: 3 group limit, overridable per-plan by the Pro Membership
+		// module (bc_free_group_limit @ priority 20 — see docs/membership-plan.md
+		// §5). Previously this whole check was skipped once `bc_is_pro()` was
+		// true, which meant a Membership plan's `max_groups` capability could
+		// never actually apply — the filtered value was computed but never
+		// read. The limit now always applies; sites without Membership (or
+		// without Pro at all) simply keep getting the unfiltered default.
 		$free_limit = (int) apply_filters( 'bc_free_group_limit', 3, $user_id );
 		$user_count = $this->repository->count_user_groups( $user_id );
 
-		if ( ! bc_is_pro() && $user_count >= $free_limit ) {
-			return new \WP_Error(
-				'bc_group_limit',
-				sprintf(
+		if ( $user_count >= $free_limit ) {
+			// bc_is_pro() only tells us the message is about a plan cap, not
+			// a blanket "buy Pro" upsell — a Pro site can still cap groups
+			// per Membership plan (see the comment above).
+			$message = bc_is_pro()
+				? sprintf(
+					/* translators: %d = group limit */
+					__( 'Your plan allows up to %d groups.', 'buddycommunity' ),
+					$free_limit
+				)
+				: sprintf(
 					/* translators: %d = group limit */
 					__( 'Free accounts can create up to %d groups. Upgrade to Pro for unlimited groups.', 'buddycommunity' ),
 					$free_limit
-				),
-				[ 'status' => 403 ]
-			);
+				);
+			return new \WP_Error( 'bc_group_limit', $message, [ 'status' => 403 ] );
 		}
 
 		$slug       = $this->repository->unique_slug( sanitize_title( $name ) );
