@@ -372,6 +372,15 @@ class GroupsModule implements Module {
 
 		$can_join = ! $this->repository->is_member( $group_id, $user_id );
 
+		// Private and hidden groups are invite-only (that's the whole point of
+		// not listing them in the directory — see GroupRepository::get_groups()).
+		// Without this check, anyone who obtains the group ID or URL could
+		// self-join instantly, bypassing the invite requirement entirely.
+		$is_gated = $can_join && in_array( $group->visibility ?? 'public', [ 'private', 'hidden' ], true );
+		if ( $is_gated ) {
+			$can_join = $this->repository->is_invited( $group_id, $user_id );
+		}
+
 		/**
 		 * Filter whether a user can join a group.
 		 *
@@ -383,7 +392,10 @@ class GroupsModule implements Module {
 		$can_join = (bool) apply_filters( 'bc_user_can_join_group', $can_join, $user_id, $group_id );
 
 		if ( ! $can_join ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot join this group.', 'buddycommunity' ), [ 'status' => 403 ] );
+			$message = $is_gated
+				? __( 'This group is invite-only. Ask a group admin to invite you.', 'buddycommunity' )
+				: __( 'You cannot join this group.', 'buddycommunity' );
+			return new \WP_Error( 'bc_forbidden', $message, [ 'status' => 403 ] );
 		}
 
 		$this->repository->add_member( $group_id, $user_id, 'member' );
@@ -597,6 +609,10 @@ class GroupsModule implements Module {
 			'cover_url'    => $group->cover_url ?? '',
 			'created_at'   => $group->created_at,
 			'is_member'    => $user_id ? $this->repository->is_member( (int) $group->id, $user_id ) : false,
+			// Only meaningful for private/hidden groups, but harmless to include
+			// for all — lets the frontend show "Invite only" instead of a "Join"
+			// button that would just 403 (see rest_join_group's matching gate).
+			'is_invited'   => $user_id ? $this->repository->is_invited( (int) $group->id, $user_id ) : false,
 		];
 
 		/**

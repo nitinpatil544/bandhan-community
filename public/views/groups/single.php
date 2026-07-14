@@ -31,6 +31,11 @@ if ( ! $bc_group ) {
 $bc_group_id    = (int) $bc_group->id;
 $bc_current_uid = bc_current_user_id();
 $bc_is_member   = $bc_current_uid ? $bc_repo->is_member( $bc_group_id, $bc_current_uid ) : false;
+$bc_is_invited  = ( $bc_current_uid && ! $bc_is_member ) ? $bc_repo->is_invited( $bc_group_id, $bc_current_uid ) : false;
+// Private/hidden groups are invite-only — matches the server-side gate in
+// GroupsModule::rest_join_group(). Without this the button would submit and
+// simply 403.
+$bc_join_gated  = ! $bc_is_member && in_array( $bc_group->visibility ?? 'public', [ 'private', 'hidden' ], true ) && ! $bc_is_invited;
 $bc_role        = $bc_current_uid ? $bc_repo->get_member_role( $bc_group_id, $bc_current_uid ) : '';
 $bc_is_admin    = in_array( $bc_role, [ 'admin', 'moderator' ], true ) || current_user_can( 'manage_options' );
 $bc_rest_url    = esc_url( rest_url( BC_REST_NS ) );
@@ -256,11 +261,15 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								<?php bc_icon( 'plus', '', 14 ); ?> <?php esc_html_e( 'Invite', 'buddycommunity' ); ?>
 							</button>
 						<?php endif; ?>
-						<?php if ( ! $bc_is_member ) : ?>
+						<?php if ( $bc_join_gated ) : ?>
+							<span class="bc-btn bc-btn--secondary bc-btn--sm" style="pointer-events:none" title="<?php esc_attr_e( 'A group admin needs to invite you before you can join.', 'buddycommunity' ); ?>">
+								<?php bc_icon( 'lock', '', 14 ); ?> <?php esc_html_e( 'Invite only', 'buddycommunity' ); ?>
+							</span>
+						<?php elseif ( ! $bc_is_member ) : ?>
 							<button class="bc-btn bc-btn--primary bc-btn--sm"
 								:disabled="joining"
 								x-on:click="joinGroup()">
-								<span x-show="! joining">+ <?php esc_html_e( 'Join Group', 'buddycommunity' ); ?></span>
+								<span x-show="! joining">+ <?php echo $bc_is_invited ? esc_html__( 'Accept Invite', 'buddycommunity' ) : esc_html__( 'Join Group', 'buddycommunity' ); ?></span>
 								<span x-show="joining"><?php esc_html_e( 'Joining…', 'buddycommunity' ); ?></span>
 							</button>
 						<?php elseif ( $bc_role !== 'admin' ) : ?>
@@ -275,6 +284,10 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								<?php bc_icon( 'shield', '', 14 ); ?> <?php esc_html_e( 'Admin', 'buddycommunity' ); ?>
 							</span>
 						<?php endif; ?>
+					<?php elseif ( in_array( $bc_group->visibility ?? 'public', [ 'private', 'hidden' ], true ) ) : ?>
+						<span class="bc-btn bc-btn--secondary bc-btn--sm" style="pointer-events:none">
+							<?php bc_icon( 'lock', '', 14 ); ?> <?php esc_html_e( 'Invite only', 'buddycommunity' ); ?>
+						</span>
 					<?php else : ?>
 						<a href="<?php echo esc_url( wp_login_url( get_permalink() ) ); ?>"
 							class="bc-btn bc-btn--primary bc-btn--sm">
@@ -1296,7 +1309,11 @@ function bcGroupSingle() {
 			try {
 				const r    = await fetch( `${this.restUrl}/groups/${this.groupId}/members`, { method: 'POST', headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
-				if ( json.success ) window.location.reload();
+				if ( json.success ) {
+					window.location.reload();
+				} else {
+					window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Could not join this group.', 'buddycommunity' ) ); ?>' );
+				}
 			} catch(e) {} finally { this.joining = false; }
 		},
 
