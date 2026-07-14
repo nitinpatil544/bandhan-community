@@ -328,6 +328,19 @@ class MediaModule implements Module {
 			'alt_text'      => $alt_text,
 		] );
 
+		if ( false === $media_id ) {
+			// The WP attachment was created above, but the bc_media row failed
+			// (e.g. a pending DB migration hasn't run yet — see BC_DB_VERSION).
+			// Clean up the orphaned attachment and report a real error instead
+			// of returning a fake "success" with a broken record.
+			wp_delete_attachment( (int) $attachment_id, true );
+			return new \WP_Error(
+				'bc_media_save_failed',
+				__( 'The file uploaded but could not be saved. Please try again or contact the site admin.', 'buddycommunity' ),
+				[ 'status' => 500 ]
+			);
+		}
+
 		/**
 		 * Fires after a media file is uploaded.
 		 *
