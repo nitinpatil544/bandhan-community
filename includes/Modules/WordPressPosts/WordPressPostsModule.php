@@ -4,14 +4,16 @@
  * the Activity feed, kept in sync with the post's publish/edit/delete
  * lifecycle.
  *
- * Modeled directly on two existing patterns in this codebase:
- *   - ActivityStreamModule: auto-creates a feed activity from a system event
- *     (rather than the composer), links back to the source object via
- *     bc_activity_meta, and cleans up when the source object is gone.
- *   - EventsModule::inject_event_card(): renders a server-side HTML card
- *     into the activity's content via the bc_activity_content filter, so no
- *     frontend/template changes are needed — the feed already treats
- *     activity.content as pre-rendered HTML.
+ * Modeled directly on ActivityStreamModule: auto-creates a feed activity
+ * from a system event (rather than the composer), links back to the source
+ * object via bc_activity_meta, cleans up when the source object is gone,
+ * and reuses its is_stream / stream_card rendering system
+ * (bc_activity_formatted filter) instead of raw HTML in content. That's
+ * what makes the phrase render inline next to the author's name (e.g.
+ * "admin published a new post.") rather than on its own line, and keeps
+ * the post card visually consistent with the group/friend cards next to it
+ * in the feed. Doing this required adding a 'post' stream_card kind to
+ * feed.php and profile.php (both already had a 'user' and a 'group' kind).
  *
  * Only post_type 'post' is synced by default (filterable via
  * bc_wp_post_sync_post_types). Password-protected and private posts are
@@ -62,12 +64,9 @@ class WordPressPostsModule implements Module {
 		// treat as reversible (see remove_activity()).
 		$loader->add_action( 'before_delete_post', $this, 'on_before_delete_post', 10, 1 );
 
-		// Inject the post card into the announcement activity's content.
-		$loader->add_filter( 'bc_activity_content', $this, 'inject_post_card', 10, 3 );
-
-		// Inline CSS for the card, scoped to this feature (same pattern as
-		// EventsModule::print_feed_card_css()).
-		$loader->add_action( 'wp_head', $this, 'print_feed_card_css', 20 );
+		// Expose is_stream + stream_card fields to the feed, same mechanism
+		// ActivityStreamModule uses for its own group/friend cards.
+		$loader->add_filter( 'bc_activity_formatted', $this, 'format_wp_post_activity', 10, 2 );
 	}
 
 	public function register_rest_routes(): void {}
@@ -234,10 +233,11 @@ class WordPressPostsModule implements Module {
 
 	/**
 	 * Build the announcement phrase. Deliberately does NOT repeat the post
-	 * title — inject_post_card() renders the title (plus image/excerpt/link)
-	 * right below this phrase, so embedding it here too just duplicates it on
-	 * screen. $post is unused for now but kept in the signature in case a
-	 * future phrase variant needs it (e.g. distinguishing post formats).
+	 * title — format_wp_post_activity() renders the title (plus
+	 * image/excerpt/link) in the stream_card right below this phrase, so
+	 * embedding it here too would just duplicate it on screen. $post is
+	 * unused for now but kept in the signature in case a future phrase
+	 * variant needs it (e.g. distinguishing post formats).
 	 */
 	private function build_phrase( \WP_Post $post ): string {
 		return __( 'published a new post.', 'buddycommunity' );
@@ -279,39 +279,30 @@ class WordPressPostsModule implements Module {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * Append a compact post card (cover image, title, excerpt) to the
-	 * announcement activity's content. Reads the post fresh on every call, so
-	 * title/excerpt/thumbnail edits are always reflected without needing to
-	 * re-run upsert_activity().
+	 * Expose is_stream + a 'post' stream_card so the feed renders the phrase
+	 * inline next to the author's name (same as "joined the group X") with a
+	 * dedicated card underneath, instead of raw HTML inside a block-level
+	 * content div. Mirrors ActivityStreamModule::format_stream_activity().
+	 *
+	 * Reads the post fresh on every call, so title/excerpt/thumbnail edits
+	 * are always reflected without needing to re-run upsert_activity().
+	 *
+	 * @param array<string,mixed> $data
+	 * @return array<string,mixed>
 	 */
-	public function inject_post_card( string $content, int $activity_id, int $user_id ): string {
-		global $wpdb;
-		$meta_table = $wpdb->prefix . 'bc_activity_meta';
+	public function format_wp_post_activity( array $data, object $activity ): array {
+		if ( self::TYPE !== (string) $activity->type ) {
+			return $data;
+		}
 
-		$post_id = (int) $wpdb->get_var( $wpdb->prepare(
-			"SELECT meta_value FROM {$meta_table} WHERE activity_id = %d AND meta_key = %s LIMIT 1",
-			$activity_id,
-			self::META_KEY
-		) );
-
+		$post_id = (int) bc_get_activity_meta( (int) $activity->id, self::META_KEY );
 		if ( $post_id <= 0 ) {
-			return $content;
+			return $data;
 		}
 
 		$post = get_post( $post_id );
 		if ( ! $post || 'publish' !== $post->post_status ) {
-			return $content;
-		}
-
-		$url = (string) get_permalink( $post );
-
-		$cover      = '';
-		$thumb_url  = get_the_post_thumbnail_url( $post, 'medium' );
-		if ( $thumb_url ) {
-			$cover = sprintf(
-				'<div class="bc-post-card__cover" style="background-image:url(%s)"></div>',
-				esc_url( $thumb_url )
-			);
+			return $data;
 		}
 
 		// Built manually rather than via get_the_excerpt() — this filter can
@@ -320,33 +311,15 @@ class WordPressPostsModule implements Module {
 		$raw_excerpt = '' !== $post->post_excerpt ? $post->post_excerpt : $post->post_content;
 		$excerpt     = wp_trim_words( wp_strip_all_tags( strip_shortcodes( $raw_excerpt ) ), 24 );
 
-		$card = sprintf(
-			'<a class="bc-post-card" href="%s">%s<div class="bc-post-card__body"><span class="bc-post-card__badge">%s %s</span><span class="bc-post-card__title">%s</span>%s</div></a>',
-			esc_url( $url ),
-			$cover,
-			bc_icon_html( 'pencil', '', 12 ),
-			esc_html__( 'Blog Post', 'buddycommunity' ),
-			esc_html( get_the_title( $post ) ),
-			$excerpt ? '<span class="bc-post-card__excerpt">' . esc_html( $excerpt ) . '</span>' : ''
-		);
+		$data['is_stream']   = true;
+		$data['stream_card'] = [
+			'kind'    => 'post',
+			'name'    => get_the_title( $post ),
+			'url'     => (string) get_permalink( $post ),
+			'cover'   => (string) ( get_the_post_thumbnail_url( $post, 'medium' ) ?: '' ),
+			'excerpt' => $excerpt,
+		];
 
-		return $content . $card;
-	}
-
-	/**
-	 * Inline styles for the feed card (rendered inside an activity, which can
-	 * appear on any page that shows the feed) — same approach as
-	 * EventsModule::print_feed_card_css().
-	 */
-	public function print_feed_card_css(): void {
-		echo '<style id="bc-post-card-css">'
-			. '.bc-post-card{display:flex;gap:12px;text-decoration:none;border:1px solid var(--bc-border,#e5e7eb);border-radius:var(--bc-radius-md,12px);overflow:hidden;margin-top:10px;background:var(--bc-surface,#fff);transition:border-color .12s ease}'
-			. '.bc-post-card:hover{border-color:var(--bc-primary,#2563eb)}'
-			. '.bc-post-card__cover{flex:0 0 96px;background-size:cover;background-position:center;background-color:var(--bc-surface-alt,#f3f4f6)}'
-			. '.bc-post-card__body{display:flex;flex-direction:column;gap:3px;padding:10px 12px;min-width:0}'
-			. '.bc-post-card__badge{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--bc-primary,#2563eb)}'
-			. '.bc-post-card__title{font-weight:700;color:var(--bc-text,#111)}'
-			. '.bc-post-card__excerpt{font-size:.78rem;color:var(--bc-text-muted,#6b7280);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}'
-			. '</style>';
+		return $data;
 	}
 }

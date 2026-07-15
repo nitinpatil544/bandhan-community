@@ -7066,6 +7066,15 @@ ol.bc-rt-list { list-style: decimal; }
 .bc-usercard__btn { flex: 0 0 auto; padding: .45rem 1rem; border-radius: var(--bc-radius-md, 8px); background: var(--bc-primary-faint); color: var(--bc-primary); font-weight: 600; font-size: var(--bc-text-sm, .85rem); text-decoration: none; transition: background .12s ease, color .12s ease; }
 .bc-usercard__btn:hover { background: var(--bc-primary); color: #fff; }
 
+/* WordPress-post activity card (stream_card.kind === 'post') */
+.bc-postcard { display: flex; gap: var(--bc-space-3, 12px); margin: var(--bc-space-3, 12px) 0; border: 1px solid var(--bc-border); border-radius: var(--bc-radius-lg, 14px); overflow: hidden; background: var(--bc-surface); text-decoration: none; transition: border-color .12s ease; }
+.bc-postcard:hover { border-color: var(--bc-primary); }
+.bc-postcard__cover { flex: 0 0 96px; background-size: cover; background-position: center; background-color: var(--bc-surface-alt); }
+.bc-postcard__body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: var(--bc-space-3, 12px) var(--bc-space-4, 16px); }
+.bc-postcard__badge { display: flex; align-items: center; gap: .3rem; font-size: var(--bc-text-xs, .75rem); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--bc-primary); }
+.bc-postcard__title { font-weight: 700; color: var(--bc-text); font-size: var(--bc-text-base, 1rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bc-postcard__excerpt { font-size: var(--bc-text-xs, .75rem); color: var(--bc-text-muted); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
 /* Lightbox reaction wrap */
 .bc-lb-reaction-wrap { position: relative; display: inline-flex; }
 .bc-lb-reaction-wrap .bc-reaction-picker { bottom: calc(100% + 10px); left: 0; }

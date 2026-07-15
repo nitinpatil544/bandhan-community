@@ -588,7 +588,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							</template>
 
 							<!-- Activity-stream group card (join / create) -->
-							<template x-if="post.is_stream && post.stream_card && post.stream_card.kind !== 'user'">
+							<template x-if="post.is_stream && post.stream_card && post.stream_card.kind === 'group'">
 								<div class="bc-groupcard">
 									<a class="bc-groupcard__cover" :href="post.stream_card.url"
 										:style="post.stream_card.cover ? ('background-image:url(' + post.stream_card.cover + ')') : ''"></a>
@@ -607,6 +607,18 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 										<a class="bc-groupcard__btn" :href="post.stream_card.url"><?php esc_html_e( 'View group', 'buddycommunity' ); ?></a>
 									</div>
 								</div>
+							</template>
+
+							<!-- Activity-stream WordPress post card -->
+							<template x-if="post.is_stream && post.stream_card && post.stream_card.kind === 'post'">
+								<a class="bc-postcard" :href="post.stream_card.url">
+									<div class="bc-postcard__cover" x-show="post.stream_card.cover" :style="post.stream_card.cover ? ('background-image:url(' + post.stream_card.cover + ')') : ''"></div>
+									<div class="bc-postcard__body">
+										<span class="bc-postcard__badge"><?php bc_icon( 'pencil', '', 12 ); ?> <?php esc_html_e( 'Blog Post', 'buddycommunity' ); ?></span>
+										<span class="bc-postcard__title" x-text="post.stream_card.name"></span>
+										<span class="bc-postcard__excerpt" x-show="post.stream_card.excerpt" x-text="post.stream_card.excerpt"></span>
+									</div>
+								</a>
 							</template>
 
 							<!-- GIF attachment (Pro) -->
