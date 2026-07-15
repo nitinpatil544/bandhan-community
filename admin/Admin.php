@@ -256,6 +256,7 @@ class Admin {
 		register_setting( 'bc_settings_feed', 'bc_feed_tab_trending',  [ 'type' => 'boolean', 'default' => true,       'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_feed', 'bc_feed_tab_media',     [ 'type' => 'boolean', 'default' => true,       'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_feed', 'bc_composer_toolbar_style', [ 'type' => 'string', 'default' => 'icon', 'sanitize_callback' => [ $this, 'sanitize_toolbar_style' ] ] );
+		register_setting( 'bc_settings_feed', 'bc_wp_post_activity_enabled', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 
 		add_settings_section( 'bc_section_feed', '', '__return_empty_string', 'bc-settings-feed' );
 		add_settings_field( 'bc_feed_posts_per_page', __( 'Posts per page',          'buddycommunity' ), [ $this, 'field_posts_per_page' ],   'bc-settings-feed', 'bc_section_feed' );
@@ -265,6 +266,7 @@ class Admin {
 		add_settings_field( 'bc_rich_text_enabled',   __( 'Text formatting',         'buddycommunity' ), [ $this, 'field_rich_text' ],        'bc-settings-feed', 'bc_section_feed' );
 		add_settings_field( 'bc_feed_filter_tabs',    __( 'Feed filter tabs',        'buddycommunity' ), [ $this, 'field_feed_filter_tabs' ], 'bc-settings-feed', 'bc_section_feed' );
 		add_settings_field( 'bc_composer_toolbar_style', __( 'Composer toolbar buttons', 'buddycommunity' ), [ $this, 'field_composer_toolbar_style' ], 'bc-settings-feed', 'bc_section_feed' );
+		add_settings_field( 'bc_wp_post_activity_enabled', __( 'WordPress posts in feed', 'buddycommunity' ), [ $this, 'field_wp_post_activity_enabled' ], 'bc-settings-feed', 'bc_section_feed' );
 
 		// ── Users & Groups ────────────────────────────────────────────────────
 		register_setting( 'bc_settings_users_groups', 'bc_allow_registration',   [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
@@ -801,6 +803,16 @@ class Admin {
 			echo '<span>' . esc_html( $tab['label'] ) . '</span></label>';
 		}
 		echo '</div>';
+		echo '</fieldset>';
+	}
+
+	public function field_wp_post_activity_enabled(): void {
+		$value = $this->options->get_bool( 'wp_post_activity_enabled', true );
+		echo '<fieldset><label class="bc-check">';
+		echo '<input type="hidden" name="bc_wp_post_activity_enabled" value="0">';
+		echo '<input type="checkbox" name="bc_wp_post_activity_enabled" value="1" ' . checked( $value, true, false ) . '> ';
+		echo '<span>' . esc_html__( 'Announce new WordPress posts in the community feed', 'buddycommunity' ) . '</span></label>';
+		echo '<p class="description">' . esc_html__( 'When a blog post (post_type "post") is published, add a card for it to everyone\'s feed. Password-protected posts are never included. Applies only to the default "post" type unless a developer extends it with the bc_wp_post_sync_post_types filter.', 'buddycommunity' ) . '</p>';
 		echo '</fieldset>';
 	}
 

@@ -152,14 +152,21 @@ class WordPressPostsModule implements Module {
 			return false;
 		}
 
+		// Settings → Feed → "WordPress posts in feed" (bc_wp_post_activity_enabled
+		// option) is the on/off switch most admins will actually use; the filter
+		// below still lets a developer override it in code regardless of the
+		// stored option.
+		$enabled_by_default = (bool) get_option( 'bc_wp_post_activity_enabled', true );
+
 		/**
 		 * Filter whether WP-post activity syncing is enabled at all.
 		 *
 		 * @since 1.14.0
-		 * @param bool     $enabled Whether to sync (default true).
+		 * @param bool     $enabled Whether to sync (default: the Settings → Feed
+		 *                          toggle's value, itself defaulting to true).
 		 * @param \WP_Post $post    The post being considered.
 		 */
-		return (bool) apply_filters( 'bc_wp_post_activity_enabled', true, $post );
+		return (bool) apply_filters( 'bc_wp_post_activity_enabled', $enabled_by_default, $post );
 	}
 
 	/**
