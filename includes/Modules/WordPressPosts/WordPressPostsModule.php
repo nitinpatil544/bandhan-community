@@ -233,22 +233,14 @@ class WordPressPostsModule implements Module {
 	}
 
 	/**
-	 * Build the announcement phrase. The title is embedded at creation/update
-	 * time; the injected card (inject_post_card()) re-reads the live post on
-	 * every render, so it stays correct even between edits that don't call
-	 * upsert_activity() again.
+	 * Build the announcement phrase. Deliberately does NOT repeat the post
+	 * title — inject_post_card() renders the title (plus image/excerpt/link)
+	 * right below this phrase, so embedding it here too just duplicates it on
+	 * screen. $post is unused for now but kept in the signature in case a
+	 * future phrase variant needs it (e.g. distinguishing post formats).
 	 */
 	private function build_phrase( \WP_Post $post ): string {
-		$title = get_the_title( $post );
-		if ( '' === $title ) {
-			$title = __( '(untitled)', 'buddycommunity' );
-		}
-
-		return sprintf(
-			/* translators: %s: linked post title */
-			__( 'published a new post: %s', 'buddycommunity' ),
-			'<a href="' . esc_url( (string) get_permalink( $post ) ) . '">' . esc_html( $title ) . '</a>'
-		);
+		return __( 'published a new post.', 'buddycommunity' );
 	}
 
 	// -------------------------------------------------------------------------
