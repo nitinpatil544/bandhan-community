@@ -4922,8 +4922,16 @@ html[data-theme="dark"] {
   box-shadow: 0 0 0 1px var(--bc-border) inset;
 }
 
-/* The mobile "back" button reuses the right-arrow icon — flip it. */
-.bc-mobile-back { display: none; } /* shown only on mobile (see responsive block) */
+/* The mobile "back" button reuses the right-arrow icon — flip it.
+   The "hide by default" rule below MUST stay scoped to a min-width media
+   query. An earlier @media (max-width: 768px) block sets this same
+   selector to `display: inline-flex` (see responsive block) — an
+   unscoped `display: none` here has equal specificity and would win on
+   mobile too purely by appearing later in the file, permanently hiding
+   the chat "back to conversations" button on phones. */
+@media (min-width: 769px) {
+  .bc-mobile-back { display: none; }
+}
 .bc-mobile-back .bc-icon { transform: scaleX(-1); }
 
 /* ---- Bulk selection (notifications + messages) ---- */
