@@ -1,0 +1,19 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "buddycommunity/messages",
+	"version": "1.0.0",
+	"title": "Messages",
+	"category": "buddycommunity",
+	"icon": "email",
+	"description": "Displays the BuddyCommunity messages inbox. Visitors must be logged in to see it.",
+	"keywords": [ "community", "messages", "inbox", "buddycommunity" ],
+	"textdomain": "buddycommunity",
+	"supports": {
+		"html": false,
+		"multiple": true,
+		"align": [ "wide", "full" ]
+	},
+	"editorScript": "buddycommunity-block-messages-editor",
+	"render": "file:./render.php"
+}

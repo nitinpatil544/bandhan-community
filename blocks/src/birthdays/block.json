@@ -1,0 +1,18 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "buddycommunity/birthdays",
+	"version": "1.0.0",
+	"title": "Birthdays",
+	"category": "buddycommunity",
+	"icon": "calendar-alt",
+	"description": "Displays today's and upcoming member birthdays, respecting each member's own privacy choice.",
+	"keywords": [ "community", "birthdays", "buddycommunity" ],
+	"textdomain": "buddycommunity",
+	"supports": {
+		"html": false,
+		"multiple": true
+	},
+	"editorScript": "buddycommunity-block-birthdays-editor",
+	"render": "file:./render.php"
+}

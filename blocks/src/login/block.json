@@ -1,0 +1,18 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "buddycommunity/login",
+	"version": "1.0.0",
+	"title": "Login Form",
+	"category": "buddycommunity",
+	"icon": "unlock",
+	"description": "Displays the BuddyCommunity login card. Hidden automatically for visitors who are already logged in.",
+	"keywords": [ "community", "login", "sign in", "buddycommunity" ],
+	"textdomain": "buddycommunity",
+	"supports": {
+		"html": false,
+		"multiple": true
+	},
+	"editorScript": "buddycommunity-block-login-editor",
+	"render": "file:./render.php"
+}

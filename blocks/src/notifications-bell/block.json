@@ -1,0 +1,18 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "buddycommunity/notifications-bell",
+	"version": "1.0.0",
+	"title": "Notification Bell",
+	"category": "buddycommunity",
+	"icon": "bell",
+	"description": "Displays a notification bell with a live unread-count badge. Visible only to logged-in members.",
+	"keywords": [ "community", "notifications", "bell", "buddycommunity" ],
+	"textdomain": "buddycommunity",
+	"supports": {
+		"html": false,
+		"multiple": true
+	},
+	"editorScript": "buddycommunity-block-notifications-bell-editor",
+	"render": "file:./render.php"
+}

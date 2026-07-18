@@ -1,0 +1,25 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "buddycommunity/profile",
+	"version": "1.0.0",
+	"title": "Member Profile",
+	"category": "buddycommunity",
+	"icon": "id-alt",
+	"description": "Displays one member's BuddyCommunity profile. Leave the member unset to always show the current visitor's own profile.",
+	"keywords": [ "community", "profile", "member", "buddycommunity" ],
+	"textdomain": "buddycommunity",
+	"attributes": {
+		"userId": {
+			"type": "number",
+			"default": 0
+		}
+	},
+	"supports": {
+		"html": false,
+		"multiple": true,
+		"align": [ "wide", "full" ]
+	},
+	"editorScript": "buddycommunity-block-profile-editor",
+	"render": "file:./render.php"
+}
