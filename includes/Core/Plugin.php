@@ -26,6 +26,7 @@ use BuddyCommunity\Modules\Hashtags\HashtagsModule;
 use BuddyCommunity\Modules\Media\MediaModule;
 use BuddyCommunity\Modules\Birthdays\BirthdaysModule;
 use BuddyCommunity\Modules\WordPressPosts\WordPressPostsModule;
+use BuddyCommunity\Modules\Blocks\BlocksModule;
 use BuddyCommunity\Admin\Admin;
 
 /**
@@ -238,6 +239,7 @@ final class Plugin {
 			new MediaModule( $this ),
 			new BirthdaysModule( $this ),
 			new WordPressPostsModule( $this ),
+			new BlocksModule( $this ),
 		];
 
 		/**

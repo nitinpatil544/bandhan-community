@@ -1,0 +1,6 @@
+{
+  "name": "buddycommunity-blocks",
+  "version": "1.0.0",
+  "private": true,
+  "description": "No build step required for these blocks. Each block's editor UI (src/<block>/index.js) is a plain script written against WordPress core's own wp.blocks/wp.element/wp.blockEditor/wp.components/wp.i18n globals, registered directly in includes/Modules/Blocks/BlocksModule.php. This file exists only so an editor recognises the folder as a JS project; there is nothing to install or run here."
+}

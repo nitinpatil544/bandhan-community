@@ -1,0 +1,20 @@
+<?php
+/**
+ * Server-side render for buddycommunity/groups.
+ *
+ * Thin wrapper — reuses the existing [bc_groups] shortcode (GroupsModule::render_shortcode())
+ * verbatim, so markup and behaviour are identical to placing the shortcode
+ * directly. No block-specific logic lives here.
+ *
+ * @package BuddyCommunity\Modules\Blocks
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+$wrapper_attributes = get_block_wrapper_attributes( [ 'class' => 'bc-block bc-block-groups' ] );
+?>
+<div <?php echo $wrapper_attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+	<?php echo do_shortcode( '[bc_groups]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+</div>

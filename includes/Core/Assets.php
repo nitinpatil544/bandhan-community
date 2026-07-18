@@ -497,6 +497,18 @@ class Assets {
 					return true;
 				}
 			}
+
+			// Any BuddyCommunity Gutenberg block (buddycommunity/feed,
+			// buddycommunity/groups, …) anywhere in the current post. A block
+			// leaves `<!-- wp:buddycommunity/... -->` markup in post_content,
+			// not the shortcode text has_shortcode() looks for above, so
+			// without this check every block-only page would render with no
+			// CSS/JS at all. Checked as a namespace prefix (rather than
+			// looping has_block() per registered block name) so new blocks
+			// added later don't need a matching update here.
+			if ( str_contains( (string) $post->post_content, '<!-- wp:buddycommunity/' ) ) {
+				return true;
+			}
 		}
 
 		/**
