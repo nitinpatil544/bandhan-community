@@ -54,6 +54,21 @@ final class AuthModule implements Module {
 	private Plugin $plugin;
 
 	/**
+	 * Guards render_modal() against printing the popup markup more than once
+	 * per request. Needed now that the modal can reach the page three
+	 * different ways on the same request — the automatic wp_footer inject
+	 * (render_modal_in_footer()), the [bc_login]/[bc_register] shortcodes,
+	 * and the buddycommunity/login + buddycommunity/register blocks — any
+	 * combination of which could otherwise fire on one page (e.g. a Login
+	 * block dropped onto a community page that already auto-injects the
+	 * modal in its footer), producing two elements with the same ID/Alpine
+	 * scope and breaking both.
+	 *
+	 * @var array<string,bool>
+	 */
+	private array $modal_rendered = [ 'popup' => false, 'wall' => false ];
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Plugin $plugin The plugin instance.
@@ -413,8 +428,20 @@ final class AuthModule implements Module {
 		// Embedded [bc_login] / [bc_register] shortcode on a normal page.
 		$post = get_post();
 		if ( $post instanceof \WP_Post ) {
-			if ( has_shortcode( (string) $post->post_content, 'bc_login' )
-				|| has_shortcode( (string) $post->post_content, 'bc_register' ) ) {
+			$content = (string) $post->post_content;
+
+			if ( has_shortcode( $content, 'bc_login' ) || has_shortcode( $content, 'bc_register' ) ) {
+				return true;
+			}
+
+			// Same check for the buddycommunity/login and buddycommunity/register
+			// blocks (BlocksModule) — a block leaves `<!-- wp:buddycommunity/login -->`
+			// markup, not the shortcode text has_shortcode() looks for above, so
+			// without this the modal's CSS/JS (auth.css, bc-auth.js) would never
+			// load on a page built from those blocks and the modal would render
+			// completely unstyled. See Assets::is_plugin_page() for the matching fix.
+			if ( str_contains( $content, '<!-- wp:buddycommunity/login' )
+				|| str_contains( $content, '<!-- wp:buddycommunity/register' ) ) {
 				return true;
 			}
 		}
@@ -494,9 +521,20 @@ final class AuthModule implements Module {
 	/**
 	 * Render the auth modal partial.
 	 *
+	 * Idempotent per request/mode — see $modal_rendered for why. A second
+	 * call with the same $wall value is a silent no-op, not an error: the
+	 * first caller (whichever of footer-inject / shortcode / block ran
+	 * first) already put the modal on the page.
+	 *
 	 * @param bool $wall Whether it is rendered as a full-screen login wall.
 	 */
 	public function render_modal( bool $wall = false ): void {
+		$key = $wall ? 'wall' : 'popup';
+		if ( $this->modal_rendered[ $key ] ) {
+			return;
+		}
+		$this->modal_rendered[ $key ] = true;
+
 		bc_get_template(
 			'auth/auth-modal.php',
 			[
