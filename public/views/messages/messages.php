@@ -275,6 +275,18 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 							<input type="file" class="bc-sr-only" x-ref="msgFile"
 								accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>"
 								x-on:change="addMessageMedia($event)">
+							<div class="bc-emoji-wrap" x-on:click.outside="showEmoji = false">
+								<button type="button" class="bc-comment-composer__attach"
+									x-on:click="showEmoji = ! showEmoji"
+									:aria-expanded="showEmoji ? 'true' : 'false'"
+									title="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>"
+									aria-label="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>">
+									<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
+								</button>
+								<div class="bc-emoji-pop" x-show="showEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
+									<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="newMessage += $event.detail.unicode"></emoji-picker>
+								</div>
+							</div>
 							<textarea
 								class="bc-textarea bc-chat__input"
 								x-model="newMessage"
@@ -380,6 +392,18 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 							rows="4"
 							placeholder="<?php esc_attr_e( 'Write your message…', 'buddycommunity' ); ?>"
 							:disabled="! selectedRecipient"></textarea>
+						<div class="bc-emoji-wrap" style="margin-top:var(--bc-space-2)" x-on:click.outside="showFirstEmoji = false">
+							<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm"
+								x-on:click="showFirstEmoji = ! showFirstEmoji"
+								:aria-expanded="showFirstEmoji ? 'true' : 'false'"
+								:disabled="! selectedRecipient"
+								title="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>">
+								<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
+							</button>
+							<div class="bc-emoji-pop" x-show="showFirstEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
+								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="firstMessage += $event.detail.unicode"></emoji-picker>
+							</div>
+						</div>
 					</div>
 				</div>
 				<div class="bc-modal__footer">
@@ -407,6 +431,8 @@ function bcMessages() {
 		activeConv:           null,
 		newMessage:           '',
 		newMessageMedia:      [],
+		showEmoji:            false,  // chat composer emoji popover
+		showFirstEmoji:       false,  // new-conversation modal emoji popover
 		sending:              false,
 		msgCursor:            0,
 		searchQuery:          '',
@@ -721,4 +747,9 @@ function bcMessages() {
 		},
 	};
 }
+</script>
+
+<?php // Emoji-picker web component — same locally-bundled copy the feed uses (no CDN, per WP.org guideline 8). ?>
+<script type="module">
+	import '<?php echo esc_url( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/index.js' ); ?>';
 </script>

@@ -258,6 +258,15 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 						</template>
 					</div>
 					<div class="bc-forum__composer-actions">
+						<div class="bc-emoji-wrap" x-on:click.outside="showReplyEmoji = false">
+							<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="showReplyEmoji = ! showReplyEmoji"
+								:aria-expanded="showReplyEmoji ? 'true' : 'false'" title="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>">
+								<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
+							</button>
+							<div class="bc-emoji-pop" x-show="showReplyEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
+								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="newReply += $event.detail.unicode"></emoji-picker>
+							</div>
+						</div>
 						<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="$refs.newReplyFile.click()" :disabled="newReplyMedia.length >= 4" title="<?php esc_attr_e( 'Attach a photo, video, or file', 'buddycommunity' ); ?>">
 							<?php echo bc_icon_html( 'paperclip', '', 16 ); ?>
 						</button>
@@ -322,7 +331,16 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 						<label class="bc-label"><?php esc_html_e( 'Content', 'buddycommunity' ); ?> <span aria-hidden="true">*</span></label>
 						<textarea class="bc-textarea" x-model="newTopic.content" rows="6"></textarea>
 					</div>
-					<div class="bc-form-row">
+					<div class="bc-form-row" style="display:flex;gap:var(--bc-space-2);align-items:center;flex-wrap:wrap">
+						<div class="bc-emoji-wrap" x-on:click.outside="showTopicEmoji = false">
+							<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="showTopicEmoji = ! showTopicEmoji"
+								:aria-expanded="showTopicEmoji ? 'true' : 'false'" title="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>">
+								<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
+							</button>
+							<div class="bc-emoji-pop" x-show="showTopicEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
+								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="newTopic.content += $event.detail.unicode"></emoji-picker>
+							</div>
+						</div>
 						<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="$refs.newTopicFile.click()" :disabled="newTopicMedia.length >= 4">
 							<?php echo bc_icon_html( 'paperclip', '', 16 ); ?>
 							<?php esc_html_e( 'Attach media', 'buddycommunity' ); ?>
@@ -466,6 +484,10 @@ function bcForum() {
 		currentTopic: null,
 		nextCursor: 0,
 		topicSearch: '',
+
+		// Emoji popovers (reply composer + new-topic modal).
+		showReplyEmoji: false,
+		showTopicEmoji: false,
 
 		newForum: { name: '', description: '' },
 		newTopic: { title: '', content: '' },
@@ -753,4 +775,9 @@ function bcForum() {
 	};
 }
 window.bcForum = bcForum;
+</script>
+
+<?php // Emoji-picker web component — same locally-bundled copy the feed uses (no CDN, per WP.org guideline 8). ?>
+<script type="module">
+	import '<?php echo esc_url( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/index.js' ); ?>';
 </script>

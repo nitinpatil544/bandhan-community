@@ -6065,6 +6065,12 @@ html[data-theme="dark"] {
    its top (search bar + category tabs) via the body's own scroll overflow. */
 .bc-composer-modal .bc-modal__body { overflow: visible; }
 
+/* Same clipping fix for any other modal that now contains an emoji popover
+   (forum's New Topic modal, messages' New Conversation modal). :has() is
+   progressive enhancement -- without it the popup may clip inside a modal,
+   but everything else still works. */
+.bc-modal__body:has(.bc-emoji-wrap) { overflow: visible; }
+
 /* Full searchable emoji web component (emoji-picker-element), themed to match. */
 .bc-emoji-picker {
   display: block;
