@@ -47,65 +47,22 @@ class BlocksModule implements Module {
 	 * @var array<string, array{title:string, icon:string, description:string}>
 	 */
 	private const BLOCKS = [
-		'feed'                => [
-			'title'       => 'Community Feed',
-			'icon'        => 'admin-comments',
-			'description' => 'Displays the BuddyCommunity activity feed. Visitors must be logged in to see it.',
-		],
-		'groups'              => [
+		// NOTE: currently limited to Members + Groups on purpose. The other
+		// wrapper blocks (feed, search, login/register, profile, birthdays,
+		// messages, notifications-bell, trending-hashtags, forum) were removed
+		// pending rework — they'll be reintroduced here (block folder under
+		// blocks/src/ plus an entry in this array) once each is fully
+		// functional. register_blocks() already skips any entry whose folder
+		// is missing, so reintroduction is additive and safe.
+		'groups'  => [
 			'title'       => 'Community Groups',
 			'icon'        => 'groups',
 			'description' => 'Displays the BuddyCommunity groups directory.',
 		],
-		'members'             => [
+		'members' => [
 			'title'       => 'Community Members',
 			'icon'        => 'admin-users',
 			'description' => 'Displays the BuddyCommunity members directory.',
-		],
-		'notifications-bell'  => [
-			'title'       => 'Notification Bell',
-			'icon'        => 'bell',
-			'description' => 'Displays a notification bell with a live unread-count badge. Visible only to logged-in members.',
-		],
-		'trending-hashtags'   => [
-			'title'       => 'Trending Hashtags',
-			'icon'        => 'tag',
-			'description' => 'Displays a list of trending hashtags.',
-		],
-		'search'              => [
-			'title'       => 'Community Search',
-			'icon'        => 'search',
-			'description' => 'Displays the BuddyCommunity search page (members, groups, posts).',
-		],
-		'login'               => [
-			'title'       => 'Login Form',
-			'icon'        => 'unlock',
-			'description' => 'Displays the BuddyCommunity login card. Hidden automatically for logged-in visitors.',
-		],
-		'register'            => [
-			'title'       => 'Registration Form',
-			'icon'        => 'plus-alt',
-			'description' => 'Displays the BuddyCommunity registration card. Hidden automatically for logged-in visitors.',
-		],
-		'profile'             => [
-			'title'       => 'Member Profile',
-			'icon'        => 'id-alt',
-			'description' => 'Displays one member\'s BuddyCommunity profile.',
-		],
-		'birthdays'           => [
-			'title'       => 'Birthdays',
-			'icon'        => 'calendar-alt',
-			'description' => 'Displays today\'s and upcoming member birthdays.',
-		],
-		'messages'            => [
-			'title'       => 'Messages',
-			'icon'        => 'email',
-			'description' => 'Displays the BuddyCommunity messages inbox.',
-		],
-		'forum'               => [
-			'title'       => 'Forum',
-			'icon'        => 'megaphone',
-			'description' => 'Displays the BuddyCommunity forum.',
 		],
 	];
 
