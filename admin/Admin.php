@@ -396,6 +396,28 @@ class Admin {
 		add_settings_field( 'bc_dashboard_banner_enabled', __( 'Welcome banner', 'buddycommunity' ), [ $this, 'field_dashboard_banner_enabled' ], 'bc-settings-appearance', 'bc_section_appearance' );
 		add_settings_field( 'bc_dashboard_banner_text',    __( 'Banner text',    'buddycommunity' ), [ $this, 'field_dashboard_banner_text' ],    'bc-settings-appearance', 'bc_section_appearance' );
 
+		// ── Footer ────────────────────────────────────────────────────────────
+		// Community footer + copyright bar (FooterModule). The two JSON list
+		// options (links/social) are only ever written through their dedicated
+		// sanitizers below, which decode → validate each row → re-encode, so
+		// nothing unvalidated is ever stored.
+		register_setting( 'bc_settings_footer', 'bc_footer_enabled',         [ 'type' => 'boolean', 'default' => false, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_footer', 'bc_footer_copyright',       [ 'type' => 'string',  'default' => '',    'sanitize_callback' => 'sanitize_text_field' ] );
+		register_setting( 'bc_settings_footer', 'bc_footer_links',           [ 'type' => 'string',  'default' => '',    'sanitize_callback' => [ $this, 'sanitize_footer_links' ] ] );
+		register_setting( 'bc_settings_footer', 'bc_footer_social',          [ 'type' => 'string',  'default' => '',    'sanitize_callback' => [ $this, 'sanitize_footer_social' ] ] );
+		register_setting( 'bc_settings_footer', 'bc_footer_contact_email',   [ 'type' => 'string',  'default' => '',    'sanitize_callback' => 'sanitize_email' ] );
+		register_setting( 'bc_settings_footer', 'bc_footer_contact_phone',   [ 'type' => 'string',  'default' => '',    'sanitize_callback' => 'sanitize_text_field' ] );
+		register_setting( 'bc_settings_footer', 'bc_footer_contact_address', [ 'type' => 'string',  'default' => '',    'sanitize_callback' => 'sanitize_text_field' ] );
+
+		add_settings_section( 'bc_section_footer', '', '__return_empty_string', 'bc-settings-footer' );
+		add_settings_field( 'bc_footer_enabled',         __( 'Community footer', 'buddycommunity' ), [ $this, 'field_footer_enabled' ],         'bc-settings-footer', 'bc_section_footer' );
+		add_settings_field( 'bc_footer_copyright',       __( 'Copyright text',   'buddycommunity' ), [ $this, 'field_footer_copyright' ],       'bc-settings-footer', 'bc_section_footer' );
+		add_settings_field( 'bc_footer_links',           __( 'Footer links',     'buddycommunity' ), [ $this, 'field_footer_links' ],           'bc-settings-footer', 'bc_section_footer' );
+		add_settings_field( 'bc_footer_social',          __( 'Social links',     'buddycommunity' ), [ $this, 'field_footer_social' ],          'bc-settings-footer', 'bc_section_footer' );
+		add_settings_field( 'bc_footer_contact_email',   __( 'Contact email',    'buddycommunity' ), [ $this, 'field_footer_contact_email' ],   'bc-settings-footer', 'bc_section_footer' );
+		add_settings_field( 'bc_footer_contact_phone',   __( 'Contact phone',    'buddycommunity' ), [ $this, 'field_footer_contact_phone' ],   'bc-settings-footer', 'bc_section_footer' );
+		add_settings_field( 'bc_footer_contact_address', __( 'Address',          'buddycommunity' ), [ $this, 'field_footer_contact_address' ], 'bc-settings-footer', 'bc_section_footer' );
+
 		// ── Advanced ──────────────────────────────────────────────────────────
 		register_setting( 'bc_settings_advanced', 'bc_remove_data_on_uninstall', [ 'type' => 'boolean', 'default' => false, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 
@@ -428,6 +450,62 @@ class Admin {
 	public function sanitize_theme_mode( mixed $value ): string {
 		$value = is_string( $value ) ? $value : '';
 		return in_array( $value, [ 'light', 'dark', 'device' ], true ) ? $value : 'device';
+	}
+
+	/**
+	 * Sanitize the footer custom-links JSON ({label, url} rows). Decodes,
+	 * validates each row (non-empty label, valid http/https URL), re-encodes.
+	 * Any malformed input collapses to '' (empty list) — never stored raw.
+	 */
+	public function sanitize_footer_links( mixed $value ): string {
+		$decoded = json_decode( is_string( $value ) ? $value : '', true );
+		if ( ! is_array( $decoded ) ) {
+			return '';
+		}
+
+		$rows = [];
+		foreach ( $decoded as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			$label = sanitize_text_field( is_scalar( $row['label'] ?? null ) ? (string) $row['label'] : '' );
+			$url   = esc_url_raw( is_scalar( $row['url'] ?? null ) ? (string) $row['url'] : '', [ 'http', 'https' ] );
+			if ( '' === $label || '' === $url ) {
+				continue;
+			}
+			$rows[] = [ 'label' => $label, 'url' => $url ];
+		}
+
+		return $rows ? (string) wp_json_encode( $rows ) : '';
+	}
+
+	/**
+	 * Sanitize the footer social-links JSON ({platform, url} rows). Platform
+	 * must be in FooterModule's whitelist; URL must be http/https. Same
+	 * decode → validate → re-encode contract as sanitize_footer_links().
+	 */
+	public function sanitize_footer_social( mixed $value ): string {
+		$decoded = json_decode( is_string( $value ) ? $value : '', true );
+		if ( ! is_array( $decoded ) ) {
+			return '';
+		}
+
+		$platforms = \BuddyCommunity\Modules\Footer\FooterModule::get_platforms();
+
+		$rows = [];
+		foreach ( $decoded as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			$platform = is_scalar( $row['platform'] ?? null ) ? (string) $row['platform'] : '';
+			$url      = esc_url_raw( is_scalar( $row['url'] ?? null ) ? (string) $row['url'] : '', [ 'http', 'https' ] );
+			if ( '' === $url || ! isset( $platforms[ $platform ] ) ) {
+				continue;
+			}
+			$rows[] = [ 'platform' => $platform, 'url' => $url ];
+		}
+
+		return $rows ? (string) wp_json_encode( $rows ) : '';
 	}
 
 	/**
@@ -736,6 +814,133 @@ class Admin {
 			esc_html__( 'Custom text for the welcome banner. Leave empty to use the default: “%s”.', 'buddycommunity' ),
 			esc_html( $default )
 		) . '</p>';
+	}
+
+	// -------------------------------------------------------------------------
+	// Settings field renderers — Footer
+	// -------------------------------------------------------------------------
+
+	public function field_footer_enabled(): void {
+		$value = $this->options->get_bool( 'footer_enabled', false );
+		echo '<fieldset><label class="bc-check">';
+		echo '<input type="hidden" name="bc_footer_enabled" value="0">';
+		echo '<input type="checkbox" name="bc_footer_enabled" value="1" ' . checked( $value, true, false ) . '> ';
+		echo '<span>' . esc_html__( 'Show a footer bar at the bottom of every community page', 'buddycommunity' ) . '</span></label>';
+		echo '<p class="description">' . esc_html__( 'Appears on the feed, groups, members, messages, and profile pages — in both standalone and embedded modes.', 'buddycommunity' ) . '</p>';
+		echo '</fieldset>';
+	}
+
+	public function field_footer_copyright(): void {
+		$value   = $this->options->get_string( 'footer_copyright', '' );
+		$default = sprintf(
+			/* translators: 1: current year, 2: site name */
+			__( '© %1$s %2$s. All rights reserved.', 'buddycommunity' ),
+			gmdate( 'Y' ),
+			get_bloginfo( 'name' )
+		);
+		echo '<input type="text" name="bc_footer_copyright" value="' . esc_attr( $value ) . '" class="regular-text" placeholder="' . esc_attr( $default ) . '">';
+		echo '<p class="description">' . sprintf(
+			/* translators: 1: the {year} placeholder literal, 2: the default copyright line */
+			esc_html__( 'Use %1$s to always show the current year. Leave empty for the default: “%2$s”.', 'buddycommunity' ),
+			'<code>{year}</code>',
+			esc_html( $default )
+		) . '</p>';
+	}
+
+	/**
+	 * Repeater field for custom footer links ({label, url} rows). Rows are
+	 * edited in plain inputs; a tiny inline script serialises them into the
+	 * hidden bc_footer_links input as JSON on form submit. The JSON is then
+	 * validated server-side by sanitize_footer_links() — the JS is a
+	 * convenience, not a trust boundary.
+	 */
+	public function field_footer_links(): void {
+		$rows = json_decode( $this->options->get_string( 'footer_links', '' ), true );
+		$rows = is_array( $rows ) ? $rows : [];
+		$this->render_footer_repeater( 'links', $rows );
+		echo '<p class="description">' . esc_html__( 'Custom links shown in the footer, e.g. Privacy Policy, Terms, About.', 'buddycommunity' ) . '</p>';
+	}
+
+	/**
+	 * Repeater field for social links ({platform, url} rows). Same
+	 * serialise-to-hidden-JSON mechanism as field_footer_links().
+	 */
+	public function field_footer_social(): void {
+		$rows = json_decode( $this->options->get_string( 'footer_social', '' ), true );
+		$rows = is_array( $rows ) ? $rows : [];
+		$this->render_footer_repeater( 'social', $rows );
+		echo '<p class="description">' . esc_html__( 'Social profiles shown as icons in the footer.', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_footer_contact_email(): void {
+		$value = $this->options->get_string( 'footer_contact_email', '' );
+		echo '<input type="email" name="bc_footer_contact_email" value="' . esc_attr( $value ) . '" class="regular-text" placeholder="hello@example.com">';
+	}
+
+	public function field_footer_contact_phone(): void {
+		$value = $this->options->get_string( 'footer_contact_phone', '' );
+		echo '<input type="text" name="bc_footer_contact_phone" value="' . esc_attr( $value ) . '" class="regular-text" placeholder="+1 555 000 0000">';
+	}
+
+	public function field_footer_contact_address(): void {
+		$value = $this->options->get_string( 'footer_contact_address', '' );
+		echo '<input type="text" name="bc_footer_contact_address" value="' . esc_attr( $value ) . '" class="regular-text" placeholder="' . esc_attr__( 'City, Country', 'buddycommunity' ) . '">';
+	}
+
+	/**
+	 * Shared renderer for the two footer repeaters. $kind is 'links'
+	 * (label + url inputs) or 'social' (platform select + url input).
+	 *
+	 * @param string                          $kind 'links' | 'social'.
+	 * @param array<int,array<string,string>> $rows Current rows.
+	 */
+	private function render_footer_repeater( string $kind, array $rows ): void {
+		$is_social = ( 'social' === $kind );
+		$platforms = \BuddyCommunity\Modules\Footer\FooterModule::get_platforms();
+
+		echo '<div class="bc-footer-repeater" data-bc-repeater="' . esc_attr( $kind ) . '">';
+		echo '<input type="hidden" name="bc_footer_' . esc_attr( $kind ) . '" value="' . esc_attr( $rows ? (string) wp_json_encode( $rows ) : '' ) . '">';
+		echo '<div class="bc-footer-repeater__rows">';
+
+		foreach ( $rows as $row ) {
+			$this->render_footer_repeater_row( $kind, $row, $platforms );
+		}
+
+		echo '</div>';
+		echo '<button type="button" class="button bc-footer-repeater__add">' . esc_html(
+			$is_social ? __( '+ Add social link', 'buddycommunity' ) : __( '+ Add link', 'buddycommunity' )
+		) . '</button>';
+
+		// Row template for the "+ Add" button (cloned by JS).
+		echo '<template class="bc-footer-repeater__tpl">';
+		$this->render_footer_repeater_row( $kind, [], $platforms );
+		echo '</template>';
+		echo '</div>';
+	}
+
+	/**
+	 * One repeater row: [platform select | label input] + url input + remove.
+	 *
+	 * @param string                              $kind      'links' | 'social'.
+	 * @param array<string,string>                $row       Row values (empty for the template).
+	 * @param array<string,array{label:string}>   $platforms Platform catalogue.
+	 */
+	private function render_footer_repeater_row( string $kind, array $row, array $platforms ): void {
+		echo '<div class="bc-footer-repeater__row" style="display:flex;gap:8px;margin-bottom:8px;align-items:center;">';
+
+		if ( 'social' === $kind ) {
+			echo '<select data-bc-field="platform">';
+			foreach ( $platforms as $key => $meta ) {
+				echo '<option value="' . esc_attr( $key ) . '" ' . selected( $row['platform'] ?? '', $key, false ) . '>' . esc_html( $meta['label'] ) . '</option>';
+			}
+			echo '</select>';
+		} else {
+			echo '<input type="text" data-bc-field="label" value="' . esc_attr( $row['label'] ?? '' ) . '" placeholder="' . esc_attr__( 'Label', 'buddycommunity' ) . '" style="width:160px;">';
+		}
+
+		echo '<input type="url" data-bc-field="url" value="' . esc_attr( $row['url'] ?? '' ) . '" placeholder="https://" class="regular-text" style="flex:1;">';
+		echo '<button type="button" class="button bc-footer-repeater__remove" aria-label="' . esc_attr__( 'Remove', 'buddycommunity' ) . '">&times;</button>';
+		echo '</div>';
 	}
 
 	// -------------------------------------------------------------------------

@@ -24,7 +24,7 @@ if ( $demo_error ) {
  * @since 1.4.0
  * @param string[] $valid_tabs Default tab keys.
  */
-$valid_tabs  = (array) apply_filters( 'bc_admin_settings_tabs', [ 'modules', 'pages', 'feed', 'users-groups', 'search', 'moderation', 'notifications', 'appearance', 'demo-data', 'advanced' ] );
+$valid_tabs  = (array) apply_filters( 'bc_admin_settings_tabs', [ 'modules', 'pages', 'feed', 'users-groups', 'search', 'moderation', 'notifications', 'appearance', 'footer', 'demo-data', 'advanced' ] );
 $active_tab  = isset( $_GET['tab'] ) && in_array( $_GET['tab'], $valid_tabs, true )
 	? sanitize_key( $_GET['tab'] )
 	: 'modules';
@@ -186,6 +186,11 @@ foreach ( $page_map as $opt => $p ) {
 		   class="bc-filter-tab <?php echo $active_tab === 'appearance' ? 'bc-filter-tab--active' : ''; ?>">
 			<span class="dashicons dashicons-art" style="font-size:14px;width:14px;height:14px;line-height:1.2"></span>
 			<?php esc_html_e( 'Appearance', 'buddycommunity' ); ?>
+		</a>
+		<a href="<?php echo esc_url( $tab_url( 'footer' ) ); ?>"
+		   class="bc-filter-tab <?php echo $active_tab === 'footer' ? 'bc-filter-tab--active' : ''; ?>">
+			<span class="dashicons dashicons-editor-insertmore" style="font-size:14px;width:14px;height:14px;line-height:1.2"></span>
+			<?php esc_html_e( 'Footer', 'buddycommunity' ); ?>
 		</a>
 		<a href="<?php echo esc_url( $tab_url( 'demo-data' ) ); ?>"
 		   class="bc-filter-tab <?php echo $active_tab === 'demo-data' ? 'bc-filter-tab--active' : ''; ?>">
@@ -684,6 +689,67 @@ foreach ( $page_map as $opt => $p ) {
 					<?php submit_button( __( 'Save Settings', 'buddycommunity' ), 'primary', 'submit', true, [ 'style' => 'font-size:13px;padding:8px 20px;height:auto' ] ); ?>
 				</div>
 			</form>
+
+			<?php elseif ( $active_tab === 'footer' ) : ?>
+
+			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
+			<form method="post" action="options.php" id="bc-footer-settings-form">
+				<?php settings_fields( 'bc_settings_footer' ); ?>
+				<div class="bc-settings-section">
+					<h2 class="bc-settings-section__title">
+						<span class="dashicons dashicons-editor-insertmore" style="font-size:14px;width:14px;height:14px;line-height:1.2;color:var(--bc-a-primary)"></span>
+						<?php esc_html_e( 'Community Footer', 'buddycommunity' ); ?>
+					</h2>
+					<div class="bc-settings-section__body">
+						<table class="form-table" role="presentation"><tbody>
+							<?php do_settings_fields( 'bc-settings-footer', 'bc_section_footer' ); ?>
+						</tbody></table>
+					</div>
+				</div>
+				<div style="padding:4px 0">
+					<?php submit_button( __( 'Save Settings', 'buddycommunity' ), 'primary', 'submit', true, [ 'style' => 'font-size:13px;padding:8px 20px;height:auto' ] ); ?>
+				</div>
+			</form>
+			<script>
+			// Footer repeaters (links + social): add/remove rows, and serialise
+			// all rows into the hidden JSON input on submit. The server-side
+			// sanitizers (Admin::sanitize_footer_links/_social) re-validate
+			// everything, so this JS is a convenience, not a trust boundary.
+			( function () {
+				function serialise( repeater ) {
+					var rows = [];
+					repeater.querySelectorAll( '.bc-footer-repeater__rows .bc-footer-repeater__row' ).forEach( function ( row ) {
+						var data = {};
+						row.querySelectorAll( '[data-bc-field]' ).forEach( function ( input ) {
+							data[ input.getAttribute( 'data-bc-field' ) ] = input.value.trim();
+						} );
+						// Keep only complete rows — matches the server-side rule.
+						var complete = Object.keys( data ).every( function ( k ) { return data[ k ] !== ''; } );
+						if ( complete ) rows.push( data );
+					} );
+					repeater.querySelector( 'input[type="hidden"]' ).value = rows.length ? JSON.stringify( rows ) : '';
+				}
+
+				document.querySelectorAll( '.bc-footer-repeater' ).forEach( function ( repeater ) {
+					repeater.querySelector( '.bc-footer-repeater__add' ).addEventListener( 'click', function () {
+						var tpl = repeater.querySelector( '.bc-footer-repeater__tpl' );
+						repeater.querySelector( '.bc-footer-repeater__rows' ).appendChild( tpl.content.cloneNode( true ) );
+					} );
+
+					repeater.addEventListener( 'click', function ( e ) {
+						var btn = e.target.closest( '.bc-footer-repeater__remove' );
+						if ( btn ) btn.closest( '.bc-footer-repeater__row' ).remove();
+					} );
+				} );
+
+				var form = document.getElementById( 'bc-footer-settings-form' );
+				if ( form ) {
+					form.addEventListener( 'submit', function () {
+						document.querySelectorAll( '.bc-footer-repeater' ).forEach( serialise );
+					} );
+				}
+			} )();
+			</script>
 
 			<?php elseif ( $active_tab === 'demo-data' ) :
 				$bc_demo_manager      = new \BuddyCommunity\Core\DemoData\DemoDataManager();

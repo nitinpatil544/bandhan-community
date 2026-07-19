@@ -7128,3 +7128,115 @@ ol.bc-rt-list { list-style: decimal; }
     border-radius: var(--bc-radius-md) var(--bc-radius-md) 0 0;
   }
 }
+
+/* ==========================================================================
+   Community footer (FooterModule — Settings → Footer)
+   Rendered on bc_dashboard_after, inside the dashboard shell, so it inherits
+   the design tokens (light/dark mode + brand colour) automatically.
+   ========================================================================== */
+
+.bc-footer {
+  margin-top: var(--bc-space-6, 32px);
+  border-top: 1px solid var(--bc-border);
+  background: var(--bc-surface);
+}
+
+.bc-footer__inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--bc-space-5, 24px) var(--bc-space-4, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--bc-space-4, 16px);
+}
+
+.bc-footer__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--bc-space-4, 16px);
+}
+
+.bc-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bc-space-2, 8px) var(--bc-space-4, 16px);
+}
+
+.bc-footer__link {
+  color: var(--bc-text-muted);
+  font-size: var(--bc-text-sm, .875rem);
+  text-decoration: none;
+  transition: color var(--bc-duration-base, 200ms);
+}
+
+.bc-footer__link:hover {
+  color: var(--bc-primary);
+}
+
+.bc-footer__contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bc-space-2, 8px) var(--bc-space-4, 16px);
+}
+
+.bc-footer__contact-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--bc-text-muted);
+  font-size: var(--bc-text-sm, .875rem);
+  text-decoration: none;
+}
+
+.bc-footer__contact-item .bc-icon { flex: none; }
+
+a.bc-footer__contact-item:hover { color: var(--bc-primary); }
+
+.bc-footer__social {
+  display: flex;
+  align-items: center;
+  gap: var(--bc-space-2, 8px);
+}
+
+.bc-footer__social-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--bc-text-muted);
+  border: 1px solid var(--bc-border);
+  transition: color var(--bc-duration-base, 200ms), border-color var(--bc-duration-base, 200ms), background var(--bc-duration-base, 200ms);
+}
+
+.bc-footer__social-link:hover {
+  color: var(--bc-primary);
+  border-color: var(--bc-primary);
+  background: var(--bc-primary-faint, rgba(79, 70, 229, .12));
+}
+
+.bc-footer__copyright {
+  color: var(--bc-text-muted);
+  font-size: var(--bc-text-xs, .75rem);
+  text-align: center;
+  padding-top: var(--bc-space-3, 12px);
+  border-top: 1px solid var(--bc-border);
+}
+
+/* Mobile: stack the three groups vertically, centred. */
+@media (max-width: 768px) {
+  .bc-footer__top {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .bc-footer__links,
+  .bc-footer__contact {
+    justify-content: center;
+  }
+}

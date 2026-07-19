@@ -27,6 +27,7 @@ use BuddyCommunity\Modules\Media\MediaModule;
 use BuddyCommunity\Modules\Birthdays\BirthdaysModule;
 use BuddyCommunity\Modules\WordPressPosts\WordPressPostsModule;
 use BuddyCommunity\Modules\Blocks\BlocksModule;
+use BuddyCommunity\Modules\Footer\FooterModule;
 use BuddyCommunity\Admin\Admin;
 
 /**
@@ -240,6 +241,7 @@ final class Plugin {
 			new BirthdaysModule( $this ),
 			new WordPressPostsModule( $this ),
 			new BlocksModule( $this ),
+			new FooterModule( $this ),
 		];
 
 		/**
