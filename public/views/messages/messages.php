@@ -396,7 +396,6 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 							<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm"
 								x-on:click="showFirstEmoji = ! showFirstEmoji"
 								:aria-expanded="showFirstEmoji ? 'true' : 'false'"
-								:disabled="! selectedRecipient"
 								title="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>">
 								<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
 							</button>

@@ -876,6 +876,20 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								<?php if ( is_user_logged_in() ) : ?>
 								<div class="bc-comment-composer">
 									<?php bc_avatar( $bc_current_uid, 32, 'bc-avatar--sm' ); ?>
+									<div class="bc-emoji-wrap" x-on:click.outside="post._showEmoji = false">
+										<button type="button" class="bc-comment-composer__attach"
+											x-on:click="post._showEmoji = ! post._showEmoji"
+											:aria-expanded="post._showEmoji ? 'true' : 'false'"
+											title="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>"
+											aria-label="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>">
+											<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
+										</button>
+										<template x-if="post._showEmoji">
+											<div class="bc-emoji-pop" aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
+												<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="post.newComment = ( post.newComment || '' ) + $event.detail.unicode"></emoji-picker>
+											</div>
+										</template>
+									</div>
 									<input type="text" class="bc-input"
 										x-model="post.newComment"
 										placeholder="<?php esc_attr_e( 'Write a comment…', 'buddycommunity' ); ?>"
@@ -2222,4 +2236,9 @@ function bcProfile() {
 
 	};
 }
+</script>
+
+<?php // Emoji-picker web component — same locally-bundled copy the feed uses (no CDN, per WP.org guideline 8). ?>
+<script type="module">
+	import '<?php echo esc_url( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/index.js' ); ?>';
 </script>

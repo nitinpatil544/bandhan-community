@@ -1259,6 +1259,21 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									:disabled="(activity.newCommentMedia || []).length >= 4"
 									x-on:change="addCommentMedia(activity, $event)">
 							</label>
+							<div class="bc-emoji-wrap" x-on:click.outside="activity._showEmoji = false">
+								<button type="button" class="bc-comment-composer__attach"
+									x-on:click="activity._showEmoji = ! activity._showEmoji"
+									:aria-expanded="activity._showEmoji ? 'true' : 'false'"
+									title="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>"
+									aria-label="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>">
+									<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
+								</button>
+								<?php // x-if (not x-show): pickers render per activity, so only mount the heavy web component while open. ?>
+								<template x-if="activity._showEmoji">
+									<div class="bc-emoji-pop" aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
+										<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="activity.newComment = ( activity.newComment || '' ) + $event.detail.unicode"></emoji-picker>
+									</div>
+								</template>
+							</div>
 							<input
 								type="text"
 								class="bc-input"
@@ -1589,6 +1604,20 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 										rows="2"
 										placeholder="<?php esc_attr_e( 'Write a comment…', 'buddycommunity' ); ?>"
 										x-on:keydown.enter.prevent="if(! $event.shiftKey) submitComment(feedLbActivity)"></textarea>
+								<div class="bc-emoji-wrap" x-on:click.outside="feedLbActivity._showEmoji = false">
+									<button type="button" class="bc-comment-composer__attach"
+										x-on:click="feedLbActivity._showEmoji = ! feedLbActivity._showEmoji"
+										:aria-expanded="feedLbActivity._showEmoji ? 'true' : 'false'"
+										title="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>"
+										aria-label="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>">
+										<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
+									</button>
+									<template x-if="feedLbActivity._showEmoji">
+										<div class="bc-emoji-pop" aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
+											<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="feedLbActivity.newComment = ( feedLbActivity.newComment || '' ) + $event.detail.unicode"></emoji-picker>
+										</div>
+									</template>
+								</div>
 								<button class="bc-btn bc-btn--primary bc-btn--sm"
 										:disabled="! feedLbActivity.newComment?.trim() || feedLbActivity._commenting"
 										x-on:click="submitComment(feedLbActivity)">
