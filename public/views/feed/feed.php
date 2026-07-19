@@ -331,7 +331,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								<span class="bc-composer__tool-label"><?php esc_html_e( 'Emoji', 'buddycommunity' ); ?></span>
 							</button>
 							<div class="bc-emoji-pop" x-show="showEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
-								<emoji-picker class="bc-emoji-picker light" x-on:emoji-click="insertEmoji($event.detail.unicode)"></emoji-picker>
+								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="insertEmoji($event.detail.unicode)"></emoji-picker>
 							</div>
 						</div>
 
@@ -1605,9 +1605,15 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 	</template>
 </div>
 
-<?php // Full searchable emoji picker (same web component as the Reactions admin). ?>
+<?php
+// Full searchable emoji picker (same web component as the Reactions admin).
+// Bundled locally (public/assets/vendor/emoji-picker-element/, Apache-2.0) —
+// WordPress.org guideline 8 forbids loading JS from third-party CDNs. The
+// matching <emoji-picker> tags set data-source to the bundled data.json so
+// the component never falls back to its default jsDelivr data URL either.
+?>
 <script type="module">
-	import 'https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js';
+	import '<?php echo esc_url( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/index.js' ); ?>';
 </script>
 
 <script>

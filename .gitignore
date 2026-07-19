@@ -3,7 +3,9 @@
 
 # Dependencies
 node_modules/
-vendor/
+# Composer packages (root only — public/assets/vendor/ holds bundled runtime
+# assets like the emoji picker and MUST be committed/shipped)
+/vendor/
 
 # Build output
 dist/

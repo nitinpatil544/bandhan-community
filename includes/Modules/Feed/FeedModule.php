@@ -206,14 +206,7 @@ class FeedModule implements Module {
 		try {
 			return $this->build_feed_response( $request );
 		} catch ( \Throwable $e ) {
-			error_log( '[BuddyCommunity] feed read error: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine() );
-			// TEMP diagnostic — written to a file inside the plugin dir so the full
-			// stack trace can be inspected. Remove once the cause is found.
-			@file_put_contents(
-				BC_PLUGIN_DIR . 'bc-feed-error.log',
-				gmdate( 'c' ) . "  " . $e->getMessage() . "\n" . $e->getTraceAsString() . "\n\n",
-				FILE_APPEND
-			);
+			bc_log( 'feed read error: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine() );
 			return rest_ensure_response( [
 				'success' => false,
 				'data'    => [],
@@ -282,7 +275,7 @@ class FeedModule implements Module {
 			try {
 				$data[] = $this->format_activity( $item );
 			} catch ( \Throwable $e ) {
-				error_log( '[BuddyCommunity] feed item format error (id ' . ( $item->id ?? '?' ) . '): ' . $e->getMessage() );
+				bc_log( 'feed item format error (id ' . ( $item->id ?? '?' ) . '): ' . $e->getMessage() );
 			}
 		}
 
@@ -376,7 +369,7 @@ class FeedModule implements Module {
 		if ( ! $activity_id ) {
 			global $wpdb;
 			if ( $wpdb->last_error ) {
-				error_log( '[BuddyCommunity] Post insert failed: ' . $wpdb->last_error );
+				bc_log( 'Post insert failed: ' . $wpdb->last_error );
 			}
 			return new \WP_Error( 'bc_post_failed', __( 'Failed to create post. Please try again.', 'buddycommunity' ), [ 'status' => 500 ] );
 		}

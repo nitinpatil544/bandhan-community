@@ -367,7 +367,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 								<span class="bc-composer__tool-label"><?php esc_html_e( 'Emoji', 'buddycommunity' ); ?></span>
 							</button>
 							<div class="bc-emoji-pop" x-show="showEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
-								<emoji-picker class="bc-emoji-picker light" x-on:emoji-click="insertEmoji($event.detail.unicode)"></emoji-picker>
+								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="insertEmoji($event.detail.unicode)"></emoji-picker>
 							</div>
 						</div>
 					</div>
@@ -476,9 +476,9 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 if ( ! defined( 'BC_COMPOSER_KIT_PRINTED' ) ) :
 	define( 'BC_COMPOSER_KIT_PRINTED', true );
 ?>
-<?php // Emoji-picker web component — same import as in feed.php, loaded once per page. ?>
+<?php // Emoji-picker web component — same locally-bundled import as in feed.php (WP.org guideline 8: no CDN JS), loaded once per page. ?>
 <script type="module">
-	import 'https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js';
+	import '<?php echo esc_url( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/index.js' ); ?>';
 </script>
 
 <script>

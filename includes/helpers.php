@@ -295,6 +295,24 @@ if ( ! function_exists( 'bc_avatar' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_log' ) ) {
+	/**
+	 * Log a debug message to the PHP error log — only when WP_DEBUG is on.
+	 *
+	 * Production sites (WP_DEBUG off) never write anything, per WordPress.org
+	 * plugin-review expectations: development functions like error_log() must
+	 * not run unconditionally in released code.
+	 *
+	 * @param string $message The message (the "[BuddyCommunity]" prefix is added here).
+	 */
+	function bc_log( string $message ): void {
+		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- intentionally gated behind WP_DEBUG.
+			error_log( '[BuddyCommunity] ' . $message );
+		}
+	}
+}
+
 if ( ! function_exists( 'bc_icon' ) ) {
 	/**
 	 * Output an inline SVG icon from the plugin's sprite sheet.

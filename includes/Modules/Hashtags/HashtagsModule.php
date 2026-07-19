@@ -130,7 +130,7 @@ class HashtagsModule implements Module {
 
 			return is_string( $out ) ? $out : $content;
 		} catch ( \Throwable $e ) {
-			error_log( '[BuddyCommunity] hashtag linkify error: ' . $e->getMessage() );
+			bc_log( 'hashtag linkify error: ' . $e->getMessage() );
 			return $content;
 		}
 	}
