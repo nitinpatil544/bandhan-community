@@ -6061,6 +6061,16 @@ html[data-theme="dark"] {
   box-shadow: var(--bc-shadow-lg, 0 8px 24px rgba(0,0,0,.12));
   border: 1px solid var(--bc-border);
 }
+
+/* Inside a modal the emoji button usually sits at the card's LEFT edge, so a
+   right-anchored popup extends leftward past the modal boundary and gets
+   clipped by the modal's own overflow:hidden (rounded corners) -- leaving a
+   narrow two-column sliver. Flip the anchor so it opens rightward, into the
+   modal's interior. */
+.bc-modal .bc-emoji-pop {
+  right: auto;
+  left: 0;
+}
 /* Let the composer body show the upward-opening emoji popup instead of clipping
    its top (search bar + category tabs) via the body's own scroll overflow. */
 .bc-composer-modal .bc-modal__body { overflow: visible; }
