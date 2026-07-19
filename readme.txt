@@ -4,7 +4,7 @@ Tags: community, social network, activity feed, user profiles, groups
 Requires at least: 6.3
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 1.8.0
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -80,18 +80,10 @@ BuddyCommunity is a standalone community plugin — it does not require BuddyPre
 
 == Changelog ==
 
-= 1.8.0 =
-* New: Gutenberg blocks for the Members and Groups directories (work in the block editor and block-based widget areas).
-* New: Admin-editable Community Footer — copyright text with {year} placeholder, custom links, contact details, and social icons.
-* New: WordPress blog posts can be announced in the activity feed (Settings → Feed).
-* Improved: private and hidden groups now require an invite to join.
-* Fixed: mobile back button in Messages; group picker dropdown clipping in admin.
-* All third-party front-end assets are now bundled locally.
-
 = 1.0.0 =
-* Initial release.
+* Initial release — profiles, activity feed, groups, friends & follow, private messaging, forums, notifications, member search, moderation, Gutenberg blocks for the Members and Groups directories, and an admin-editable community footer.
 
 == Upgrade Notice ==
 
-= 1.8.0 =
-Adds Gutenberg blocks, an editable community footer, and important group-privacy fixes. All external front-end assets are now bundled locally.
+= 1.0.0 =
+Initial release.
