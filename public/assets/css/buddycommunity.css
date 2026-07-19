@@ -7223,8 +7223,23 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
   color: var(--bc-text-muted);
   font-size: var(--bc-text-xs, .75rem);
   text-align: center;
+}
+
+/* The divider above the copyright only makes sense when the links/contact/
+   social section is actually rendered above it. Scoped with a sibling
+   selector so a copyright-only footer doesn't show a stray line + dead
+   space under the footer's own top border. */
+.bc-footer__top + .bc-footer__copyright {
   padding-top: var(--bc-space-3, 12px);
   border-top: 1px solid var(--bc-border);
+}
+
+/* Copyright-only footer: slim the vertical padding down to a compact bar.
+   :has() is progressive enhancement -- browsers without it just keep the
+   regular padding, which is correct, only roomier. */
+.bc-footer__inner:not(:has(.bc-footer__top)) {
+  padding-top: var(--bc-space-3, 12px);
+  padding-bottom: var(--bc-space-3, 12px);
 }
 
 /* Mobile: stack the three groups vertically, centred. */
