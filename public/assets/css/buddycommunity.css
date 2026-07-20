@@ -507,8 +507,19 @@
 .bc-btn--pill{ border-radius: var(--bc-radius-full); }
 .bc-btn--full{ width: 100%; }
 
-/* States */
-.bc-btn:disabled,
+/* States.
+   Disabled: dim + not-allowed cursor. Deliberately NO pointer-events:none —
+   the browser already blocks clicks on a disabled <button>, and
+   pointer-events:none additionally suppressed ALL cursor feedback and
+   tooltips, which made temporarily-busy buttons (e.g. Settings → Blocked
+   members → Unblock while its request runs) look permanently dead. */
+.bc-btn:disabled {
+  cursor:  not-allowed;
+  opacity: .6;
+}
+
+/* Loading: a non-native state (class, not attribute), so here
+   pointer-events:none IS needed to block clicks while the spinner shows. */
 .bc-btn--loading {
   position:       relative;
   cursor:         wait;
