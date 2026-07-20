@@ -79,6 +79,41 @@ class FriendRepository extends Repository {
 		], [ '%d', '%d', '%s' ] );
 	}
 
+	/**
+	 * Users this person has blocked (initiator side ONLY — people who blocked
+	 * *them* are deliberately not included: you manage your own block list,
+	 * and never learn who blocked you). Formatted for the Settings screen.
+	 *
+	 * @return array<int, array{user_id:int, name:string, username:string, avatar_url:string}>
+	 */
+	public function get_blocked_users( int $blocker_id ): array {
+		global $wpdb;
+
+		$ids = $wpdb->get_col( $wpdb->prepare(
+			"SELECT friend_id FROM {$this->table}
+			 WHERE initiator_id = %d AND status = 'blocked'
+			 ORDER BY id DESC",
+			$blocker_id
+		) );
+
+		$out = [];
+		foreach ( array_map( 'intval', (array) $ids ) as $uid ) {
+			$user = get_userdata( $uid );
+			if ( ! $user ) {
+				continue; // Deleted account — skip, never fatal.
+			}
+			$custom_av = (string) get_user_meta( $uid, 'bc_avatar_url', true );
+			$out[]     = [
+				'user_id'    => $uid,
+				'name'       => $user->display_name,
+				'username'   => $user->user_login,
+				'avatar_url' => $custom_av ?: get_avatar_url( $uid, [ 'size' => 64 ] ),
+			];
+		}
+
+		return $out;
+	}
+
 	public function unblock_user( int $blocker_id, int $blocked_id ): void {
 		global $wpdb;
 

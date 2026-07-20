@@ -167,6 +167,35 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			?>
 		</div>
 
+		<!-- Blocked members -->
+		<div class="bc-card bc-settings-card">
+			<h3 class="bc-settings-card__title"><?php bc_icon( 'shield', '', 16 ); ?> <?php esc_html_e( 'Blocked members', 'buddycommunity' ); ?></h3>
+			<p class="bc-setting-row__hint" style="margin:0 0 var(--bc-space-3,12px)">
+				<?php esc_html_e( 'Blocked members cannot see your posts or message you, and you will not see theirs. Unblock someone to restore visibility for both of you.', 'buddycommunity' ); ?>
+			</p>
+
+			<template x-if="blockedLoaded && blocked.length === 0">
+				<p style="font-size:var(--bc-text-sm);color:var(--bc-text-muted);margin:0">
+					<?php esc_html_e( 'You have not blocked anyone.', 'buddycommunity' ); ?>
+				</p>
+			</template>
+
+			<template x-for="b in blocked" :key="b.user_id">
+				<div class="bc-blocked-row">
+					<img :src="b.avatar_url" :alt="b.name" class="bc-blocked-row__avatar" width="36" height="36" loading="lazy">
+					<span class="bc-blocked-row__main">
+						<span class="bc-blocked-row__name" x-text="b.name"></span>
+						<span class="bc-blocked-row__username" x-text="'@' + b.username"></span>
+					</span>
+					<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm"
+						:disabled="b._busy"
+						x-on:click="unblock(b)">
+						<?php esc_html_e( 'Unblock', 'buddycommunity' ); ?>
+					</button>
+				</div>
+			</template>
+		</div>
+
 		<div class="bc-settings-app__actions">
 			<button class="bc-btn bc-btn--primary" :disabled="saving" x-on:click="save()">
 				<span x-show="! saving"><?php esc_html_e( 'Save settings', 'buddycommunity' ); ?></span>
@@ -182,6 +211,12 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	.bc-settings-app__title { margin:0; font-size:var(--bc-text-xl,1.25rem); font-weight:700; color:var(--bc-text); }
 	.bc-settings-app__subtitle { margin:.25rem 0 0; color:var(--bc-text-muted); font-size:var(--bc-text-sm,.875rem); }
 	.bc-settings-card { padding:var(--bc-space-5,20px); margin-bottom:var(--bc-space-4,16px); }
+	.bc-blocked-row { display:flex; align-items:center; gap:var(--bc-space-3,12px); padding:var(--bc-space-2,8px) 0; border-top:1px solid var(--bc-border); }
+	.bc-blocked-row:first-of-type { border-top:none; }
+	.bc-blocked-row__avatar { border-radius:50%; flex:none; }
+	.bc-blocked-row__main { display:flex; flex-direction:column; flex:1; min-width:0; }
+	.bc-blocked-row__name { font-weight:600; color:var(--bc-text); font-size:var(--bc-text-sm,.875rem); }
+	.bc-blocked-row__username { color:var(--bc-text-muted); font-size:var(--bc-text-xs,.75rem); }
 	.bc-settings-card__title { display:flex; align-items:center; gap:.5rem; margin:0 0 var(--bc-space-2,8px); font-size:var(--bc-text-base,1rem); font-weight:700; color:var(--bc-text); }
 	.bc-setting-row { display:flex; align-items:center; justify-content:space-between; gap:var(--bc-space-4,16px); padding:var(--bc-space-3,12px) 0; border-bottom:1px solid var(--bc-border); }
 	.bc-setting-row:last-child { border-bottom:0; }
@@ -208,10 +243,14 @@ function bcMemberSettings() {
 		saving: false,
 		form: {},
 
+		blocked:       [],
+		blockedLoaded: false,
+
 		init() {
 			this.restUrl = this.$el.dataset.rest;
 			this.nonce   = this.$el.dataset.nonce;
 			this.load();
+			this.loadBlocked();
 		},
 
 		async load() {
@@ -221,6 +260,35 @@ function bcMemberSettings() {
 				const json = await res.json();
 				if (json.success) this.form = json.data;
 			} catch (e) {} finally { this.loading = false; }
+		},
+
+		async loadBlocked() {
+			try {
+				const res  = await fetch(`${this.restUrl}/me/blocked`, { headers: { 'X-WP-Nonce': this.nonce } });
+				const json = await res.json();
+				if (json.success) this.blocked = json.data;
+			} catch (e) {} finally { this.blockedLoaded = true; }
+		},
+
+		async unblock(b) {
+			b._busy = true;
+			try {
+				const res  = await fetch(`${this.restUrl}/users/${b.user_id}/block`, {
+					method: 'DELETE',
+					headers: { 'X-WP-Nonce': this.nonce },
+				});
+				const json = await res.json();
+				if (json.success) {
+					this.blocked = this.blocked.filter(x => x.user_id !== b.user_id);
+					window.bcToast?.success(json.message || '<?php echo esc_js( __( 'User unblocked.', 'buddycommunity' ) ); ?>');
+				} else {
+					window.bcToast?.error(json.message || '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>');
+				}
+			} catch (e) {
+				window.bcToast?.error('<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>');
+			} finally {
+				b._busy = false;
+			}
 		},
 
 		async save() {

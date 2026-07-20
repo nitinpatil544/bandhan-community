@@ -94,6 +94,15 @@ class FriendsModule implements Module {
 			],
 		] );
 
+		// The current user's own block list (Settings → Blocked members).
+		register_rest_route( BC_REST_NS, '/me/blocked', [
+			[
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'rest_blocked_list' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+		] );
+
 		// Mute / unmute (one-directional, private — see bc_mute_user()).
 		register_rest_route( BC_REST_NS, '/users/(?P<id>\d+)/mute', [
 			[
@@ -225,6 +234,13 @@ class FriendsModule implements Module {
 	public function rest_unblock_user( \WP_REST_Request $request ): \WP_REST_Response {
 		$this->repository->unblock_user( get_current_user_id(), (int) $request->get_param( 'id' ) );
 		return rest_ensure_response( [ 'success' => true, 'message' => __( 'User unblocked.', 'buddycommunity' ) ] );
+	}
+
+	public function rest_blocked_list( \WP_REST_Request $request ): \WP_REST_Response {
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => $this->repository->get_blocked_users( get_current_user_id() ),
+		] );
 	}
 
 	public function rest_mute_user( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
