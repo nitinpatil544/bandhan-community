@@ -297,8 +297,9 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						</a>
 					<?php endif; ?>
 
-					<?php if ( $bc_current_uid && ! $bc_is_admin ) : ?>
-						<!-- Group options: Mute / Report (admins manage the group instead). -->
+					<?php if ( $bc_current_uid ) : ?>
+						<!-- Group options: Mute (everyone) / Report (hidden for this
+						     group's own managers, who manage instead of reporting). -->
 						<div class="bc-dropdown" style="position:relative" x-on:click.outside="groupMenuOpen = false">
 							<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm bc-btn--icon"
 								:aria-expanded="groupMenuOpen ? 'true' : 'false'"
@@ -310,10 +311,12 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								<button type="button" class="bc-dropdown__item"
 									x-on:click="groupMenuOpen = false; toggleGroupMute()"
 									x-text="groupMuted ? '<?php echo esc_js( __( 'Unmute group', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Mute group', 'buddycommunity' ) ); ?>'"></button>
+								<?php if ( ! $bc_is_admin ) : ?>
 								<button type="button" class="bc-dropdown__item bc-dropdown__item--danger"
 									x-on:click="groupMenuOpen = false; reportGroup()">
 									<?php esc_html_e( 'Report group', 'buddycommunity' ); ?>
 								</button>
+								<?php endif; ?>
 							</div>
 						</div>
 					<?php endif; ?>
