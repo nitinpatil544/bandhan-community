@@ -270,23 +270,40 @@ function bcMemberSettings() {
 			} catch (e) {} finally { this.blockedLoaded = true; }
 		},
 
+		notify(ok, msg) {
+			// bcToast when available; alert() fallback so a failure is never
+			// silent (a silent failure here reads as "the button is broken").
+			if (window.bcToast) { ok ? window.bcToast.success(msg) : window.bcToast.error(msg); }
+			else if (! ok) { alert(msg); }
+		},
+
 		async unblock(b) {
+			if (b._busy) return;
 			b._busy = true;
+			// Hard timeout: without it, a request that never settles leaves
+			// _busy stuck true forever, and .bc-btn:disabled has
+			// pointer-events:none — the button would look permanently dead.
+			const ctrl  = new AbortController();
+			const timer = setTimeout(() => ctrl.abort(), 15000);
 			try {
 				const res  = await fetch(`${this.restUrl}/users/${b.user_id}/block`, {
 					method: 'DELETE',
 					headers: { 'X-WP-Nonce': this.nonce },
+					signal: ctrl.signal,
 				});
 				const json = await res.json();
 				if (json.success) {
 					this.blocked = this.blocked.filter(x => x.user_id !== b.user_id);
-					window.bcToast?.success(json.message || '<?php echo esc_js( __( 'User unblocked.', 'buddycommunity' ) ); ?>');
+					this.notify(true, json.message || '<?php echo esc_js( __( 'User unblocked.', 'buddycommunity' ) ); ?>');
 				} else {
-					window.bcToast?.error(json.message || '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>');
+					console.error('[BuddyCommunity] unblock failed', res.status, json);
+					this.notify(false, json.message || '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>');
 				}
 			} catch (e) {
-				window.bcToast?.error('<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>');
+				console.error('[BuddyCommunity] unblock request error', e);
+				this.notify(false, '<?php echo esc_js( __( 'Could not reach the server. Please try again.', 'buddycommunity' ) ); ?>');
 			} finally {
+				clearTimeout(timer);
 				b._busy = false;
 			}
 		},
