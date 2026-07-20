@@ -375,6 +375,85 @@ if ( ! function_exists( 'bc_unmute_user' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_get_muted_group_ids' ) ) {
+	/**
+	 * IDs of groups the given user has muted. A muted group's posts are
+	 * hidden from the user's MAIN feed only — the group's own page still
+	 * shows everything (the user chose to visit it), and membership is
+	 * unaffected. Stored like bc_muted_users, as a user-meta array.
+	 *
+	 * @param int $user_id The muter.
+	 * @return int[]
+	 */
+	function bc_get_muted_group_ids( int $user_id ): array {
+		if ( $user_id <= 0 ) {
+			return [];
+		}
+		$ids = get_user_meta( $user_id, 'bc_muted_groups', true );
+		return is_array( $ids ) ? array_values( array_filter( array_map( 'intval', $ids ) ) ) : [];
+	}
+}
+
+if ( ! function_exists( 'bc_is_group_muted' ) ) {
+	/**
+	 * Whether $user_id has muted group $group_id.
+	 */
+	function bc_is_group_muted( int $user_id, int $group_id ): bool {
+		return in_array( $group_id, bc_get_muted_group_ids( $user_id ), true );
+	}
+}
+
+if ( ! function_exists( 'bc_mute_group' ) ) {
+	/**
+	 * Mute a group for a user. Idempotent.
+	 */
+	function bc_mute_group( int $user_id, int $group_id ): bool {
+		if ( $user_id <= 0 || $group_id <= 0 ) {
+			return false;
+		}
+		$ids = bc_get_muted_group_ids( $user_id );
+		if ( in_array( $group_id, $ids, true ) ) {
+			return true;
+		}
+		$ids[] = $group_id;
+		update_user_meta( $user_id, 'bc_muted_groups', $ids );
+
+		/**
+		 * Fires after a user mutes a group.
+		 *
+		 * @since 1.0.0
+		 * @param int $user_id  The muter.
+		 * @param int $group_id The muted group.
+		 */
+		do_action( 'bc_group_muted', $user_id, $group_id );
+		return true;
+	}
+}
+
+if ( ! function_exists( 'bc_unmute_group' ) ) {
+	/**
+	 * Unmute a group for a user. Idempotent.
+	 */
+	function bc_unmute_group( int $user_id, int $group_id ): bool {
+		$ids = bc_get_muted_group_ids( $user_id );
+		$new = array_values( array_diff( $ids, [ $group_id ] ) );
+		if ( count( $new ) === count( $ids ) ) {
+			return true;
+		}
+		update_user_meta( $user_id, 'bc_muted_groups', $new );
+
+		/**
+		 * Fires after a user unmutes a group.
+		 *
+		 * @since 1.0.0
+		 * @param int $user_id  The muter.
+		 * @param int $group_id The unmuted group.
+		 */
+		do_action( 'bc_group_unmuted', $user_id, $group_id );
+		return true;
+	}
+}
+
 if ( ! function_exists( 'bc_get_blocked_pair_ids' ) ) {
 	/**
 	 * IDs of every user with a block in EITHER direction relative to $user_id

@@ -38,6 +38,8 @@ $bc_is_invited  = ( $bc_current_uid && ! $bc_is_member ) ? $bc_repo->is_invited(
 $bc_join_gated  = ! $bc_is_member && in_array( $bc_group->visibility ?? 'public', [ 'private', 'hidden' ], true ) && ! $bc_is_invited;
 $bc_role        = $bc_current_uid ? $bc_repo->get_member_role( $bc_group_id, $bc_current_uid ) : '';
 $bc_is_admin    = in_array( $bc_role, [ 'admin', 'moderator' ], true ) || current_user_can( 'manage_options' );
+// Group-level moderation menu state (Mute group / Report group).
+$bc_group_muted = $bc_current_uid ? bc_is_group_muted( $bc_current_uid, $bc_group_id ) : false;
 $bc_rest_url    = esc_url( rest_url( BC_REST_NS ) );
 $bc_nonce       = wp_create_nonce( 'wp_rest' );
 $bc_avatar_url        = $bc_group->avatar_url ?? '';
@@ -293,6 +295,27 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							class="bc-btn bc-btn--primary bc-btn--sm">
 							+ <?php esc_html_e( 'Join Group', 'buddycommunity' ); ?>
 						</a>
+					<?php endif; ?>
+
+					<?php if ( $bc_current_uid && ! $bc_is_admin ) : ?>
+						<!-- Group options: Mute / Report (admins manage the group instead). -->
+						<div class="bc-dropdown" style="position:relative" x-on:click.outside="groupMenuOpen = false">
+							<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm bc-btn--icon"
+								:aria-expanded="groupMenuOpen ? 'true' : 'false'"
+								aria-label="<?php esc_attr_e( 'Group options', 'buddycommunity' ); ?>"
+								x-on:click="groupMenuOpen = ! groupMenuOpen">
+								<?php bc_icon( 'dots', '', 16 ); ?>
+							</button>
+							<div class="bc-dropdown__menu" x-show="groupMenuOpen" x-transition x-cloak style="right:0;left:auto;top:calc(100% + 6px)">
+								<button type="button" class="bc-dropdown__item"
+									x-on:click="groupMenuOpen = false; toggleGroupMute()"
+									x-text="groupMuted ? '<?php echo esc_js( __( 'Unmute group', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Mute group', 'buddycommunity' ) ); ?>'"></button>
+								<button type="button" class="bc-dropdown__item bc-dropdown__item--danger"
+									x-on:click="groupMenuOpen = false; reportGroup()">
+									<?php esc_html_e( 'Report group', 'buddycommunity' ); ?>
+								</button>
+							</div>
+						</div>
 					<?php endif; ?>
 
 					<?php do_action( 'bc_group_action_buttons', $bc_group_id ); ?>
@@ -1171,6 +1194,10 @@ function bcGroupSingle() {
 		posting:        false,
 		joining:        false,
 		leaving:        false,
+
+		// Group moderation menu (Mute / Report) — seeded server-side.
+		groupMenuOpen:  false,
+		groupMuted:     <?php echo $bc_group_muted ? 'true' : 'false'; ?>,
 		showEdit:       false,
 		saving:         false,
 		editError:      '',
@@ -1634,6 +1661,38 @@ function bcGroupSingle() {
 				window.bcToast?.error( '<?php echo esc_js( __( 'Could not delete post.', 'buddycommunity' ) ); ?>' );
 			}
 		},
+		async toggleGroupMute() {
+			try {
+				const r = await fetch( `${this.restUrl}/groups/${this.groupId}/mute`, {
+					method: this.groupMuted ? 'DELETE' : 'POST',
+					headers: { 'X-WP-Nonce': this.nonce },
+				} );
+				const json = await r.json();
+				if ( json.success ) {
+					this.groupMuted = ! this.groupMuted;
+					window.bcToast?.success( json.message );
+				} else {
+					window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>' );
+				}
+			} catch (e) {
+				window.bcToast?.error( '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>' );
+			}
+		},
+
+		async reportGroup() {
+			// Same lightweight prompt flow reportPost() uses on this page.
+			const reason = window.prompt( '<?php echo esc_js( __( 'Why are you reporting this group?', 'buddycommunity' ) ); ?>' );
+			if ( ! reason || ! reason.trim() ) return;
+			try {
+				const r = await fetch( `${this.restUrl}/reports`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce }, body: JSON.stringify({ object_type: 'group', object_id: this.groupId, reason: reason.trim() }) } );
+				const json = await r.json();
+				if ( json.success ) { window.bcToast?.success( json.message || '<?php echo esc_js( __( 'Report submitted. Thank you.', 'buddycommunity' ) ); ?>' ); }
+				else { window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Could not submit report.', 'buddycommunity' ) ); ?>' ); }
+			} catch (e) {
+				window.bcToast?.error( '<?php echo esc_js( __( 'Could not submit report.', 'buddycommunity' ) ); ?>' );
+			}
+		},
+
 		async reportPost( item ) {
 			item.showMenu = false;
 			const reason = window.prompt( '<?php echo esc_js( __( 'Why are you reporting this post?', 'buddycommunity' ) ); ?>' );

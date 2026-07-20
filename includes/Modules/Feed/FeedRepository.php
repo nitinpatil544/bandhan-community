@@ -55,6 +55,17 @@ class FeedRepository extends Repository {
 			$where_parts[] = 'a.user_id NOT IN (' . implode( ',', array_map( 'intval', $excluded_authors ) ) . ')';
 		}
 
+		// Muted GROUPS are hidden from the main feed only — never when the
+		// viewer explicitly opens that group's page (group_id arg set), where
+		// they've chosen to look at it. Ungrouped posts (group_id NULL) are
+		// always unaffected.
+		if ( empty( $args['group_id'] ) ) {
+			$muted_groups = bc_get_muted_group_ids( $current_uid );
+			if ( $muted_groups ) {
+				$where_parts[] = '(a.group_id IS NULL OR a.group_id NOT IN (' . implode( ',', array_map( 'intval', $muted_groups ) ) . '))';
+			}
+		}
+
 		// Always LEFT JOIN bc_groups so that g.visibility is available in WHERE
 		// conditions without repeating the join for each code path below.
 		$join = "LEFT JOIN {$wpdb->prefix}bc_groups g ON g.id = a.group_id";

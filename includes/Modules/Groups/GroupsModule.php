@@ -95,6 +95,21 @@ class GroupsModule implements Module {
 			],
 		] );
 
+		// Mute / unmute a group (hide its posts from the viewer's MAIN feed
+		// only — see bc_mute_group()).
+		register_rest_route( BC_REST_NS, '/groups/(?P<id>\d+)/mute', [
+			[
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'rest_mute_group' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+			[
+				'methods'             => \WP_REST_Server::DELETABLE,
+				'callback'            => [ $this, 'rest_unmute_group' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+		] );
+
 		register_rest_route( BC_REST_NS, '/groups/(?P<id>\d+)/members/(?P<user_id>\d+)', [
 			[
 				'methods'             => \WP_REST_Server::DELETABLE,
@@ -358,7 +373,35 @@ class GroupsModule implements Module {
 	public function rest_list_members( \WP_REST_Request $request ): \WP_REST_Response {
 		$group_id = (int) $request->get_param( 'id' );
 		$members  = $this->repository->get_members( $group_id );
+
+		// Blocked users (either direction) are hidden from each other
+		// everywhere — including shared groups' member lists. Same rule the
+		// members directory applies (see SearchModule::search_members()).
+		$blocked = bc_get_blocked_pair_ids( get_current_user_id() );
+		if ( $blocked ) {
+			$members = array_values( array_filter(
+				$members,
+				static fn( $m ) => ! in_array( (int) ( $m->user_id ?? $m['user_id'] ?? 0 ), $blocked, true )
+			) );
+		}
+
 		return rest_ensure_response( [ 'success' => true, 'data' => $members ] );
+	}
+
+	public function rest_mute_group( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		$group_id = (int) $request->get_param( 'id' );
+		if ( ! $this->repository->get_group( $group_id ) ) {
+			return new \WP_Error( 'bc_not_found', __( 'Group not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+		}
+
+		bc_mute_group( get_current_user_id(), $group_id );
+
+		return rest_ensure_response( [ 'success' => true, 'message' => __( 'Group muted. Its posts will no longer appear in your main feed.', 'buddycommunity' ) ] );
+	}
+
+	public function rest_unmute_group( \WP_REST_Request $request ): \WP_REST_Response {
+		bc_unmute_group( get_current_user_id(), (int) $request->get_param( 'id' ) );
+		return rest_ensure_response( [ 'success' => true, 'message' => __( 'Group unmuted.', 'buddycommunity' ) ] );
 	}
 
 	public function rest_join_group( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {

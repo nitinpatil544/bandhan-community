@@ -122,6 +122,14 @@ $tab_labels = [
 							$snippet = $reported_user->display_name . ' (@' . $reported_user->user_login . ')';
 							$link    = function_exists( 'bc_member_url' ) ? bc_member_url( $reported_user->user_login ) : '';
 						}
+					} elseif ( 'group' === $obj_type ) {
+						// Reported GROUP (front-end "Report group" on the group
+						// header menu): show the group's name, linked to it.
+						$reported_group = $wpdb->get_row( $wpdb->prepare( "SELECT name, slug FROM {$wpdb->prefix}bc_groups WHERE id = %d", $obj_id ) );
+						if ( $reported_group ) {
+							$snippet = (string) $reported_group->name;
+							$link    = home_url( '/groups/' . $reported_group->slug . '/' );
+						}
 					}
 				}
 			?>
