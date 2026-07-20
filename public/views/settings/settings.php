@@ -187,8 +187,10 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 						<span class="bc-blocked-row__name" x-text="b.name"></span>
 						<span class="bc-blocked-row__username" x-text="'@' + b.username"></span>
 					</span>
+					<?php // No :disabled while busy — unblock() has its own re-entry
+					// guard, and a hung request must never leave this button
+					// looking dead (see the AbortController timeout in unblock()). ?>
 					<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm"
-						:disabled="b._busy"
 						x-on:click="unblock(b)">
 						<?php esc_html_e( 'Unblock', 'buddycommunity' ); ?>
 					</button>
@@ -286,9 +288,13 @@ function bcMemberSettings() {
 			const ctrl  = new AbortController();
 			const timer = setTimeout(() => ctrl.abort(), 15000);
 			try {
+				// POST + X-HTTP-Method-Override instead of a literal DELETE:
+				// WordPress core translates the override server-side, and this
+				// sidesteps local servers/proxies that hang or reject DELETE
+				// requests (observed: DELETE hanging while POST works fine).
 				const res  = await fetch(`${this.restUrl}/users/${b.user_id}/block`, {
-					method: 'DELETE',
-					headers: { 'X-WP-Nonce': this.nonce },
+					method: 'POST',
+					headers: { 'X-WP-Nonce': this.nonce, 'X-HTTP-Method-Override': 'DELETE' },
 					signal: ctrl.signal,
 				});
 				const json = await res.json();

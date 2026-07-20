@@ -432,11 +432,13 @@ function bcMembers() {
 		// ── Mute / Block / Report (card "..." menu) ──────────────────────────
 
 		async toggleMute( member ) {
-			const method = member.is_muted ? 'DELETE' : 'POST';
+			// POST + override header instead of literal DELETE — some local
+			// servers hang/reject DELETE; WP core translates the override.
+			const unmuting = member.is_muted;
 			try {
 				const res  = await fetch( `${this.restUrl}/users/${member.user_id}/mute`, {
-					method,
-					headers: { 'X-WP-Nonce': this.nonce },
+					method:  'POST',
+					headers: { 'X-WP-Nonce': this.nonce, ...( unmuting ? { 'X-HTTP-Method-Override': 'DELETE' } : {} ) },
 				} );
 				const json = await res.json();
 				if ( json.success ) {

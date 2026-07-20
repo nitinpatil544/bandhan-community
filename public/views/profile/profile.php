@@ -1548,9 +1548,11 @@ function bcProfile() {
 
 		async modToggleMute() {
 			try {
+				// POST + override header instead of literal DELETE — some local
+				// servers hang/reject DELETE; WP core translates the override.
 				const res  = await fetch( `${this.restUrl}/users/${this.userId}/mute`, {
-					method: this.modMuted ? 'DELETE' : 'POST',
-					headers: { 'X-WP-Nonce': this.nonce },
+					method:  'POST',
+					headers: { 'X-WP-Nonce': this.nonce, ...( this.modMuted ? { 'X-HTTP-Method-Override': 'DELETE' } : {} ) },
 				} );
 				const json = await res.json();
 				if ( json.success ) {
@@ -1569,9 +1571,10 @@ function bcProfile() {
 				return;
 			}
 			try {
+				// POST + override header instead of literal DELETE (see modToggleMute).
 				const res  = await fetch( `${this.restUrl}/users/${this.userId}/block`, {
-					method: this.modBlocked ? 'DELETE' : 'POST',
-					headers: { 'X-WP-Nonce': this.nonce },
+					method:  'POST',
+					headers: { 'X-WP-Nonce': this.nonce, ...( this.modBlocked ? { 'X-HTTP-Method-Override': 'DELETE' } : {} ) },
 				} );
 				const json = await res.json();
 				if ( json.success ) {

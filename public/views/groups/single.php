@@ -1663,9 +1663,11 @@ function bcGroupSingle() {
 		},
 		async toggleGroupMute() {
 			try {
+				// POST + override header instead of literal DELETE — some local
+				// servers hang/reject DELETE; WP core translates the override.
 				const r = await fetch( `${this.restUrl}/groups/${this.groupId}/mute`, {
-					method: this.groupMuted ? 'DELETE' : 'POST',
-					headers: { 'X-WP-Nonce': this.nonce },
+					method:  'POST',
+					headers: { 'X-WP-Nonce': this.nonce, ...( this.groupMuted ? { 'X-HTTP-Method-Override': 'DELETE' } : {} ) },
 				} );
 				const json = await r.json();
 				if ( json.success ) {
