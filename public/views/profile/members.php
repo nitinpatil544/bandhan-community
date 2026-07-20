@@ -87,6 +87,32 @@ $bc_current_user_id = bc_current_user_id();
 						: 'background:' + memberColor(member.name)">
 				</div>
 
+				<?php if ( is_user_logged_in() ) : ?>
+				<!-- Member options: Mute / Block / Report (never on your own card). -->
+				<div class="bc-member-card__menu bc-dropdown" x-show="member.user_id !== currentUserId">
+					<button type="button" class="bc-member-card__menu-btn"
+						:aria-expanded="member._showMenu ? 'true' : 'false'"
+						aria-label="<?php esc_attr_e( 'Member options', 'buddycommunity' ); ?>"
+						x-on:click.prevent="member._showMenu = ! member._showMenu">
+						<?php bc_icon( 'dots', '', 16 ); ?>
+					</button>
+					<div class="bc-dropdown__menu" x-show="member._showMenu" x-transition x-cloak
+						x-on:click.outside="member._showMenu = false">
+						<button type="button" class="bc-dropdown__item"
+							x-on:click="member._showMenu = false; toggleMute(member)"
+							x-text="member.is_muted ? '<?php echo esc_js( __( 'Unmute', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Mute', 'buddycommunity' ) ); ?>'"></button>
+						<button type="button" class="bc-dropdown__item bc-dropdown__item--danger"
+							x-on:click="member._showMenu = false; blockMember(member)">
+							<?php esc_html_e( 'Block', 'buddycommunity' ); ?>
+						</button>
+						<button type="button" class="bc-dropdown__item bc-dropdown__item--danger"
+							x-on:click="member._showMenu = false; openReport(member)">
+							<?php esc_html_e( 'Report', 'buddycommunity' ); ?>
+						</button>
+					</div>
+				</div>
+				<?php endif; ?>
+
 				<!-- Body -->
 				<div class="bc-member-card__body">
 
@@ -234,9 +260,52 @@ $bc_current_user_id = bc_current_user_id();
 		<span class="bc-sr-only"><?php esc_html_e( 'Loading more members…', 'buddycommunity' ); ?></span>
 	</div>
 
+	<!-- ── Report member modal ──────────────────────────────────────────── -->
+	<template x-if="reportOpen">
+		<div class="bc-overlay" x-on:click.self="reportOpen = false" x-on:keydown.escape.window="reportOpen = false" role="dialog" aria-modal="true" aria-labelledby="bc-report-member-title">
+			<div class="bc-modal">
+				<div class="bc-modal__header">
+					<h3 class="bc-modal__title" id="bc-report-member-title">
+						<?php esc_html_e( 'Report', 'buddycommunity' ); ?> <span x-text="reportTarget?.name"></span>
+					</h3>
+					<button class="bc-modal__close" x-on:click="reportOpen = false" aria-label="<?php esc_attr_e( 'Close', 'buddycommunity' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+				</div>
+				<div class="bc-modal__body">
+					<div class="bc-form-group">
+						<label class="bc-label" for="bc-report-reason"><?php esc_html_e( 'Reason', 'buddycommunity' ); ?> <span aria-hidden="true">*</span></label>
+						<select id="bc-report-reason" class="bc-input" x-model="reportReason">
+							<option value=""><?php esc_html_e( 'Select a reason…', 'buddycommunity' ); ?></option>
+							<option value="spam"><?php esc_html_e( 'Spam or fake account', 'buddycommunity' ); ?></option>
+							<option value="harassment"><?php esc_html_e( 'Harassment or bullying', 'buddycommunity' ); ?></option>
+							<option value="inappropriate"><?php esc_html_e( 'Inappropriate content', 'buddycommunity' ); ?></option>
+							<option value="impersonation"><?php esc_html_e( 'Impersonation', 'buddycommunity' ); ?></option>
+							<option value="other"><?php esc_html_e( 'Other', 'buddycommunity' ); ?></option>
+						</select>
+					</div>
+					<div class="bc-form-group">
+						<label class="bc-label" for="bc-report-details"><?php esc_html_e( 'Details (optional)', 'buddycommunity' ); ?></label>
+						<textarea id="bc-report-details" class="bc-textarea" rows="3" x-model="reportDetails"
+							placeholder="<?php esc_attr_e( 'Anything the moderators should know…', 'buddycommunity' ); ?>"></textarea>
+					</div>
+				</div>
+				<div class="bc-modal__footer">
+					<button class="bc-btn bc-btn--secondary" x-on:click="reportOpen = false"><?php esc_html_e( 'Cancel', 'buddycommunity' ); ?></button>
+					<button class="bc-btn bc-btn--primary" :disabled="! reportReason || reportBusy" x-on:click="submitReport()">
+						<?php esc_html_e( 'Submit Report', 'buddycommunity' ); ?>
+					</button>
+				</div>
+			</div>
+		</div>
+	</template>
+
 </div><!-- /#bc-members-app -->
 
 <style>
+.bc-member-card{position:relative}
+.bc-member-card__menu{position:absolute;top:10px;right:10px;z-index:5}
+.bc-member-card__menu-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;border:none;cursor:pointer;background:var(--bc-surface);color:var(--bc-text);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.bc-member-card__menu-btn:hover{background:var(--bc-surface-alt,var(--bc-surface))}
+.bc-member-card__menu .bc-dropdown__menu{right:0;left:auto;top:calc(100% + 6px)}
 .bc-member-card__actions--solo{justify-content:center}
 .bc-member-card__types{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:4px 0 6px}
 .bc-type-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid transparent;line-height:1.6;white-space:nowrap}
@@ -359,6 +428,90 @@ function bcMembers() {
 			for ( let i = 0; i < s.length; i++ ) h = ( h * 31 + s.charCodeAt(i) ) >>> 0;
 			return palette[ h % palette.length ];
 		},
+
+		// ── Mute / Block / Report (card "..." menu) ──────────────────────────
+
+		async toggleMute( member ) {
+			const method = member.is_muted ? 'DELETE' : 'POST';
+			try {
+				const res  = await fetch( `${this.restUrl}/users/${member.user_id}/mute`, {
+					method,
+					headers: { 'X-WP-Nonce': this.nonce },
+				} );
+				const json = await res.json();
+				if ( json.success ) {
+					member.is_muted = ! member.is_muted;
+					if ( window.bcToast ) bcToast.success( json.message );
+				} else if ( window.bcToast ) {
+					bcToast.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>' );
+				}
+			} catch ( err ) {
+				if ( window.bcToast ) bcToast.error( '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>' );
+			}
+		},
+
+		async blockMember( member ) {
+			if ( ! confirm( '<?php echo esc_js( __( 'Block this member? You will no longer see each other anywhere in the community, and any friendship will be removed.', 'buddycommunity' ) ); ?>' ) ) {
+				return;
+			}
+			try {
+				const res  = await fetch( `${this.restUrl}/users/${member.user_id}/block`, {
+					method: 'POST',
+					headers: { 'X-WP-Nonce': this.nonce },
+				} );
+				const json = await res.json();
+				if ( json.success ) {
+					// Blocked users vanish from the directory — remove the card.
+					this.members = this.members.filter( m => m.user_id !== member.user_id );
+					if ( window.bcToast ) bcToast.success( json.message );
+				} else if ( window.bcToast ) {
+					bcToast.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>' );
+				}
+			} catch ( err ) {
+				if ( window.bcToast ) bcToast.error( '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>' );
+			}
+		},
+
+		openReport( member ) {
+			this.reportTarget  = member;
+			this.reportReason  = '';
+			this.reportDetails = '';
+			this.reportOpen    = true;
+		},
+
+		async submitReport() {
+			if ( ! this.reportTarget || ! this.reportReason ) return;
+			this.reportBusy = true;
+			try {
+				const res  = await fetch( `${this.restUrl}/reports`, {
+					method:  'POST',
+					headers: { 'X-WP-Nonce': this.nonce, 'Content-Type': 'application/json' },
+					body: JSON.stringify( {
+						object_type: 'user',
+						object_id:   this.reportTarget.user_id,
+						reason:      this.reportReason,
+						details:     this.reportDetails,
+					} ),
+				} );
+				const json = await res.json();
+				if ( json.success ) {
+					this.reportOpen = false;
+					if ( window.bcToast ) bcToast.success( '<?php echo esc_js( __( 'Report submitted. Thank you.', 'buddycommunity' ) ); ?>' );
+				} else if ( window.bcToast ) {
+					bcToast.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>' );
+				}
+			} catch ( err ) {
+				if ( window.bcToast ) bcToast.error( '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>' );
+			} finally {
+				this.reportBusy = false;
+			}
+		},
+
+		reportTarget:  null,
+		reportOpen:    false,
+		reportReason:  '',
+		reportDetails: '',
+		reportBusy:    false,
 	};
 }
 </script>

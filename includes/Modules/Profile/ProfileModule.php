@@ -224,6 +224,9 @@ class ProfileModule implements Module {
 			'post_count'   => $this->repository->get_post_count( $user_id ),
 			'group_count'  => $this->repository->get_group_count( $user_id ),
 			'joined'       => $user->user_registered,
+			// Viewer-relative moderation state, for the profile "..." menu.
+			'is_muted'     => $viewer_id ? bc_is_muted( $viewer_id, $user_id ) : false,
+			'is_blocked'   => $viewer_id ? in_array( $user_id, bc_get_blocked_pair_ids( $viewer_id ), true ) : false,
 		];
 
 		/**

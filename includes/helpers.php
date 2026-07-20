@@ -295,6 +295,143 @@ if ( ! function_exists( 'bc_avatar' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_get_muted_ids' ) ) {
+	/**
+	 * IDs of users the given user has muted.
+	 *
+	 * Mute is one-directional and private (unlike block): the muted user's
+	 * posts/comments disappear from the muter's feed, but the muted user is
+	 * unaffected and unaware. Stored as a user-meta array — no table needed.
+	 *
+	 * @param int $user_id The muter.
+	 * @return int[]
+	 */
+	function bc_get_muted_ids( int $user_id ): array {
+		if ( $user_id <= 0 ) {
+			return [];
+		}
+		$ids = get_user_meta( $user_id, 'bc_muted_users', true );
+		return is_array( $ids ) ? array_values( array_filter( array_map( 'intval', $ids ) ) ) : [];
+	}
+}
+
+if ( ! function_exists( 'bc_is_muted' ) ) {
+	/**
+	 * Whether $user_id has muted $target_id.
+	 */
+	function bc_is_muted( int $user_id, int $target_id ): bool {
+		return in_array( $target_id, bc_get_muted_ids( $user_id ), true );
+	}
+}
+
+if ( ! function_exists( 'bc_mute_user' ) ) {
+	/**
+	 * Mute a user. Idempotent; refuses self-mutes.
+	 */
+	function bc_mute_user( int $user_id, int $target_id ): bool {
+		if ( $user_id <= 0 || $target_id <= 0 || $user_id === $target_id ) {
+			return false;
+		}
+		$ids = bc_get_muted_ids( $user_id );
+		if ( in_array( $target_id, $ids, true ) ) {
+			return true;
+		}
+		$ids[] = $target_id;
+		update_user_meta( $user_id, 'bc_muted_users', $ids );
+
+		/**
+		 * Fires after a user mutes another user.
+		 *
+		 * @since 1.0.0
+		 * @param int $user_id   The muter.
+		 * @param int $target_id The muted user.
+		 */
+		do_action( 'bc_user_muted', $user_id, $target_id );
+		return true;
+	}
+}
+
+if ( ! function_exists( 'bc_unmute_user' ) ) {
+	/**
+	 * Unmute a user. Idempotent.
+	 */
+	function bc_unmute_user( int $user_id, int $target_id ): bool {
+		$ids = bc_get_muted_ids( $user_id );
+		$new = array_values( array_diff( $ids, [ $target_id ] ) );
+		if ( count( $new ) === count( $ids ) ) {
+			return true;
+		}
+		update_user_meta( $user_id, 'bc_muted_users', $new );
+
+		/**
+		 * Fires after a user unmutes another user.
+		 *
+		 * @since 1.0.0
+		 * @param int $user_id   The muter.
+		 * @param int $target_id The unmuted user.
+		 */
+		do_action( 'bc_user_unmuted', $user_id, $target_id );
+		return true;
+	}
+}
+
+if ( ! function_exists( 'bc_get_blocked_pair_ids' ) ) {
+	/**
+	 * IDs of every user with a block in EITHER direction relative to $user_id
+	 * (users they blocked + users who blocked them). Blocking is mutual
+	 * invisibility: both sides disappear from each other's feeds, directories,
+	 * and search.
+	 *
+	 * @param int $user_id The viewer.
+	 * @return int[]
+	 */
+	function bc_get_blocked_pair_ids( int $user_id ): array {
+		if ( $user_id <= 0 ) {
+			return [];
+		}
+		global $wpdb;
+		$table = $wpdb->prefix . 'bc_friendships';
+
+		$ids = $wpdb->get_col( $wpdb->prepare(
+			"SELECT CASE WHEN initiator_id = %d THEN friend_id ELSE initiator_id END
+			 FROM {$table}
+			 WHERE status = 'blocked' AND (initiator_id = %d OR friend_id = %d)",
+			$user_id,
+			$user_id,
+			$user_id
+		) );
+
+		return array_values( array_unique( array_map( 'intval', (array) $ids ) ) );
+	}
+}
+
+if ( ! function_exists( 'bc_excluded_author_ids' ) ) {
+	/**
+	 * All author IDs whose content the viewer should never see in feeds and
+	 * comment lists: blocked (both directions) plus muted. Central helper so
+	 * every content query applies the same rule.
+	 *
+	 * @param int $viewer_id The viewer (0 = guest, nothing excluded).
+	 * @return int[]
+	 */
+	function bc_excluded_author_ids( int $viewer_id ): array {
+		if ( $viewer_id <= 0 ) {
+			return [];
+		}
+		$ids = array_merge( bc_get_blocked_pair_ids( $viewer_id ), bc_get_muted_ids( $viewer_id ) );
+
+		/**
+		 * Filter the author IDs excluded from the viewer's feeds/comments.
+		 *
+		 * @since 1.0.0
+		 * @param int[] $ids       Excluded author IDs.
+		 * @param int   $viewer_id The viewer.
+		 */
+		$ids = (array) apply_filters( 'bc_excluded_author_ids', $ids, $viewer_id );
+		return array_values( array_unique( array_map( 'intval', $ids ) ) );
+	}
+}
+
 if ( ! function_exists( 'bc_log' ) ) {
 	/**
 	 * Log a debug message to the PHP error log — only when WP_DEBUG is on.

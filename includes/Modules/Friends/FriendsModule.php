@@ -93,6 +93,20 @@ class FriendsModule implements Module {
 				'permission_callback' => [ $this, 'rest_require_login' ],
 			],
 		] );
+
+		// Mute / unmute (one-directional, private — see bc_mute_user()).
+		register_rest_route( BC_REST_NS, '/users/(?P<id>\d+)/mute', [
+			[
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'rest_mute_user' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+			[
+				'methods'             => \WP_REST_Server::DELETABLE,
+				'callback'            => [ $this, 'rest_unmute_user' ],
+				'permission_callback' => [ $this, 'rest_require_login' ],
+			],
+		] );
 	}
 
 	// -------------------------------------------------------------------------
@@ -189,21 +203,49 @@ class FriendsModule implements Module {
 		] );
 	}
 
-	public function rest_block_user( \WP_REST_Request $request ): \WP_REST_Response {
+	public function rest_block_user( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$blocker_id = get_current_user_id();
 		$blocked_id = (int) $request->get_param( 'id' );
+
+		if ( $blocker_id === $blocked_id ) {
+			return new \WP_Error( 'bc_invalid', __( 'You cannot block yourself.', 'buddycommunity' ), [ 'status' => 400 ] );
+		}
+		if ( ! get_userdata( $blocked_id ) ) {
+			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+		}
 
 		$this->repository->block_user( $blocker_id, $blocked_id );
 
 		/** @since 1.0.0 */
 		do_action( 'bc_user_blocked', $blocker_id, $blocked_id );
 
-		return rest_ensure_response( [ 'success' => true ] );
+		return rest_ensure_response( [ 'success' => true, 'message' => __( 'User blocked.', 'buddycommunity' ) ] );
 	}
 
 	public function rest_unblock_user( \WP_REST_Request $request ): \WP_REST_Response {
 		$this->repository->unblock_user( get_current_user_id(), (int) $request->get_param( 'id' ) );
-		return rest_ensure_response( [ 'success' => true ] );
+		return rest_ensure_response( [ 'success' => true, 'message' => __( 'User unblocked.', 'buddycommunity' ) ] );
+	}
+
+	public function rest_mute_user( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		$user_id   = get_current_user_id();
+		$target_id = (int) $request->get_param( 'id' );
+
+		if ( $user_id === $target_id ) {
+			return new \WP_Error( 'bc_invalid', __( 'You cannot mute yourself.', 'buddycommunity' ), [ 'status' => 400 ] );
+		}
+		if ( ! get_userdata( $target_id ) ) {
+			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+		}
+
+		bc_mute_user( $user_id, $target_id );
+
+		return rest_ensure_response( [ 'success' => true, 'message' => __( 'User muted. You will no longer see their posts.', 'buddycommunity' ) ] );
+	}
+
+	public function rest_unmute_user( \WP_REST_Request $request ): \WP_REST_Response {
+		bc_unmute_user( get_current_user_id(), (int) $request->get_param( 'id' ) );
+		return rest_ensure_response( [ 'success' => true, 'message' => __( 'User unmuted.', 'buddycommunity' ) ] );
 	}
 
 	// -------------------------------------------------------------------------

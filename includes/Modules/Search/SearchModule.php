@@ -196,6 +196,14 @@ class SearchModule implements Module {
 			$args['search_columns'] = [ 'user_login', 'display_name', 'user_email' ];
 		}
 
+		// Blocked users (either direction) are hidden from the directory and
+		// member search entirely — mutual invisibility. Muted users stay
+		// listed on purpose: mute only silences their content in feeds.
+		$blocked_pair_ids = bc_get_blocked_pair_ids( get_current_user_id() );
+		if ( $blocked_pair_ids ) {
+			$args['exclude'] = $blocked_pair_ids;
+		}
+
 		// Always exclude pending and rejected members from public listings.
 		// Users with no bc_auth_status meta are treated as approved (admins, legacy users).
 		$status_clause = [
@@ -290,6 +298,9 @@ class SearchModule implements Module {
 				'is_online'         => $last_active >= $fifteen_ago_ts,
 				'friendship_status' => $friend_statuses[ $uid ] ?? 'none',
 				'profile_url'       => bc_member_url( $user->user_login ),
+				// Blocked users never appear in results (excluded above), so
+				// only the mute state is needed for the card's "..." menu.
+				'is_muted'          => $current_user_id ? bc_is_muted( $current_user_id, $uid ) : false,
 			];
 
 			/**

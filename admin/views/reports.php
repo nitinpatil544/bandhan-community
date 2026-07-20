@@ -113,6 +113,15 @@ $tab_labels = [
 					} elseif ( 'comment' === $obj_type ) {
 						$raw     = $wpdb->get_var( $wpdb->prepare( "SELECT content FROM {$wpdb->prefix}bc_comments WHERE id = %d", $obj_id ) );
 						$snippet = ( null !== $raw ) ? wp_trim_words( wp_strip_all_tags( (string) $raw ), 16, '…' ) : '';
+					} elseif ( 'user' === $obj_type ) {
+						// Reported MEMBER (front-end "Report" on member cards /
+						// profile menus): show who was reported, linked to their
+						// profile so moderators can review the account itself.
+						$reported_user = get_userdata( $obj_id );
+						if ( $reported_user ) {
+							$snippet = $reported_user->display_name . ' (@' . $reported_user->user_login . ')';
+							$link    = function_exists( 'bc_member_url' ) ? bc_member_url( $reported_user->user_login ) : '';
+						}
 					}
 				}
 			?>
@@ -172,7 +181,10 @@ $tab_labels = [
 							data-report-id="<?php echo esc_attr( $report->id ); ?>">
 							<?php esc_html_e( 'Dismiss', 'buddycommunity' ); ?>
 						</button>
-						<?php if ( $obj_id ) : ?>
+						<?php // "Delete & resolve" only applies to content reports — a reported
+						// member has no single piece of content to delete (moderators can
+						// review the linked profile and act from Users instead). ?>
+						<?php if ( $obj_id && in_array( $obj_type, [ 'activity', 'comment' ], true ) ) : ?>
 						<button class="bc-action-btn bc-action-btn--danger"
 							data-bc-mod-action="delete_content"
 							data-report-id="<?php echo esc_attr( $report->id ); ?>"

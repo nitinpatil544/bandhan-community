@@ -47,6 +47,14 @@ class FeedRepository extends Repository {
 		];
 		$values      = [];
 
+		// Blocked (either direction) + muted authors are invisible to this
+		// viewer — see bc_excluded_author_ids(). IDs are already ints from the
+		// helper; re-cast anyway before interpolating into the IN() list.
+		$excluded_authors = bc_excluded_author_ids( $current_uid );
+		if ( $excluded_authors ) {
+			$where_parts[] = 'a.user_id NOT IN (' . implode( ',', array_map( 'intval', $excluded_authors ) ) . ')';
+		}
+
 		// Always LEFT JOIN bc_groups so that g.visibility is available in WHERE
 		// conditions without repeating the join for each code path below.
 		$join = "LEFT JOIN {$wpdb->prefix}bc_groups g ON g.id = a.group_id";
@@ -407,9 +415,19 @@ class FeedRepository extends Repository {
 	public function get_comments( int $activity_id, int $limit = 50 ): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'bc_comments';
+
+		// Same blocked/muted exclusion the feed applies (bc_excluded_author_ids)
+		// so a blocked/muted user's comments disappear along with their posts.
+		$exclude_sql      = '';
+		$excluded_authors = bc_excluded_author_ids( get_current_user_id() );
+		if ( $excluded_authors ) {
+			$exclude_sql = ' AND user_id NOT IN (' . implode( ',', array_map( 'intval', $excluded_authors ) ) . ')';
+		}
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $exclude_sql is built from ints only.
 		return $wpdb->get_results( $wpdb->prepare(
 			"SELECT * FROM {$table}
-			 WHERE activity_id = %d AND status = 'approved' AND deleted_at IS NULL
+			 WHERE activity_id = %d AND status = 'approved' AND deleted_at IS NULL{$exclude_sql}
 			 ORDER BY created_at ASC LIMIT %d",
 			$activity_id, $limit
 		) ) ?: [];

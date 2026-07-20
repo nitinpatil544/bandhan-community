@@ -87,9 +87,16 @@ $bc_is_following    = false;
 $bc_follower_count  = 0;
 $bc_following_count = 0;
 
+$bc_is_muted_user   = false;
+$bc_is_blocked_user = false;
+
 if ( ! $bc_is_own && $bc_current_uid ) {
 	$bc_friend_repo   = new \BuddyCommunity\Modules\Friends\FriendRepository();
 	$bc_friend_status = $bc_friend_repo->get_friendship_status( $bc_current_uid, $bc_uid );
+
+	// Moderation state for the header "..." menu (Mute / Block / Report).
+	$bc_is_muted_user   = bc_is_muted( $bc_current_uid, $bc_uid );
+	$bc_is_blocked_user = ( 'blocked' === $bc_friend_status );
 
 	if ( $bc_follow_enabled ) {
 		$bc_follow_repo     = new \BuddyCommunity\Modules\Follow\FollowRepository();
@@ -375,6 +382,28 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 							<?php esc_html_e( 'Message', 'buddycommunity' ); ?>
 						</a>
+
+						<!-- Member options: Mute / Block-Unblock / Report -->
+						<div class="bc-dropdown" style="position:relative" x-on:click.outside="modShowMenu = false">
+							<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm bc-btn--icon"
+								:aria-expanded="modShowMenu ? 'true' : 'false'"
+								aria-label="<?php esc_attr_e( 'Member options', 'buddycommunity' ); ?>"
+								x-on:click="modShowMenu = ! modShowMenu">
+								<?php bc_icon( 'dots', '', 16 ); ?>
+							</button>
+							<div class="bc-dropdown__menu" x-show="modShowMenu" x-transition x-cloak style="right:0;left:auto;top:calc(100% + 6px)">
+								<button type="button" class="bc-dropdown__item"
+									x-on:click="modShowMenu = false; modToggleMute()"
+									x-text="modMuted ? '<?php echo esc_js( __( 'Unmute', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Mute', 'buddycommunity' ) ); ?>'"></button>
+								<button type="button" class="bc-dropdown__item bc-dropdown__item--danger"
+									x-on:click="modShowMenu = false; modToggleBlock()"
+									x-text="modBlocked ? '<?php echo esc_js( __( 'Unblock', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Block', 'buddycommunity' ) ); ?>'"></button>
+								<button type="button" class="bc-dropdown__item bc-dropdown__item--danger"
+									x-on:click="modShowMenu = false; modReportOpen = true">
+									<?php esc_html_e( 'Report', 'buddycommunity' ); ?>
+								</button>
+							</div>
+						</div>
 					<?php endif; ?>
 
 					<?php do_action( 'bc_profile_action_buttons', $bc_uid ); ?>
@@ -1414,6 +1443,47 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 			</div>
 		</div>
 	</template>
+
+	<!-- ── Report member modal ──────────────────────────────────────────── -->
+	<template x-if="modReportOpen">
+		<div class="bc-overlay" x-on:click.self="modReportOpen = false" x-on:keydown.escape.window="modReportOpen = false" role="dialog" aria-modal="true" aria-labelledby="bc-report-user-title">
+			<div class="bc-modal">
+				<div class="bc-modal__header">
+					<h3 class="bc-modal__title" id="bc-report-user-title">
+						<?php
+						/* translators: %s: member display name */
+						echo esc_html( sprintf( __( 'Report %s', 'buddycommunity' ), $bc_profile_user->display_name ) );
+						?>
+					</h3>
+					<button class="bc-modal__close" x-on:click="modReportOpen = false" aria-label="<?php esc_attr_e( 'Close', 'buddycommunity' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+				</div>
+				<div class="bc-modal__body">
+					<div class="bc-form-group">
+						<label class="bc-label" for="bc-report-user-reason"><?php esc_html_e( 'Reason', 'buddycommunity' ); ?> <span aria-hidden="true">*</span></label>
+						<select id="bc-report-user-reason" class="bc-input" x-model="modReportReason">
+							<option value=""><?php esc_html_e( 'Select a reason…', 'buddycommunity' ); ?></option>
+							<option value="spam"><?php esc_html_e( 'Spam or fake account', 'buddycommunity' ); ?></option>
+							<option value="harassment"><?php esc_html_e( 'Harassment or bullying', 'buddycommunity' ); ?></option>
+							<option value="inappropriate"><?php esc_html_e( 'Inappropriate content', 'buddycommunity' ); ?></option>
+							<option value="impersonation"><?php esc_html_e( 'Impersonation', 'buddycommunity' ); ?></option>
+							<option value="other"><?php esc_html_e( 'Other', 'buddycommunity' ); ?></option>
+						</select>
+					</div>
+					<div class="bc-form-group">
+						<label class="bc-label" for="bc-report-user-details"><?php esc_html_e( 'Details (optional)', 'buddycommunity' ); ?></label>
+						<textarea id="bc-report-user-details" class="bc-textarea" rows="3" x-model="modReportDetails"
+							placeholder="<?php esc_attr_e( 'Anything the moderators should know…', 'buddycommunity' ); ?>"></textarea>
+					</div>
+				</div>
+				<div class="bc-modal__footer">
+					<button class="bc-btn bc-btn--secondary" x-on:click="modReportOpen = false"><?php esc_html_e( 'Cancel', 'buddycommunity' ); ?></button>
+					<button class="bc-btn bc-btn--primary" :disabled="! modReportReason || modReportBusy" x-on:click="modSubmitReport()">
+						<?php esc_html_e( 'Submit Report', 'buddycommunity' ); ?>
+					</button>
+				</div>
+			</div>
+		</div>
+	</template>
 </div>
 
 <style>
@@ -1466,6 +1536,86 @@ function bcProfile() {
 		userId:        <?php echo (int) $bc_uid; ?>,
 		restUrl:       '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
 		nonce:         '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
+
+		// Moderation menu (Mute / Block / Report) — seeded server-side.
+		modShowMenu:      false,
+		modMuted:         <?php echo $bc_is_muted_user ? 'true' : 'false'; ?>,
+		modBlocked:       <?php echo $bc_is_blocked_user ? 'true' : 'false'; ?>,
+		modReportOpen:    false,
+		modReportReason:  '',
+		modReportDetails: '',
+		modReportBusy:    false,
+
+		async modToggleMute() {
+			try {
+				const res  = await fetch( `${this.restUrl}/users/${this.userId}/mute`, {
+					method: this.modMuted ? 'DELETE' : 'POST',
+					headers: { 'X-WP-Nonce': this.nonce },
+				} );
+				const json = await res.json();
+				if ( json.success ) {
+					this.modMuted = ! this.modMuted;
+					if ( window.bcToast ) bcToast.success( json.message );
+				} else if ( window.bcToast ) {
+					bcToast.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>' );
+				}
+			} catch ( e ) {
+				if ( window.bcToast ) bcToast.error( '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>' );
+			}
+		},
+
+		async modToggleBlock() {
+			if ( ! this.modBlocked && ! confirm( '<?php echo esc_js( __( 'Block this member? You will no longer see each other anywhere in the community, and any friendship will be removed.', 'buddycommunity' ) ); ?>' ) ) {
+				return;
+			}
+			try {
+				const res  = await fetch( `${this.restUrl}/users/${this.userId}/block`, {
+					method: this.modBlocked ? 'DELETE' : 'POST',
+					headers: { 'X-WP-Nonce': this.nonce },
+				} );
+				const json = await res.json();
+				if ( json.success ) {
+					this.modBlocked = ! this.modBlocked;
+					if ( this.modBlocked ) this.friendStatus = 'blocked';
+					if ( window.bcToast ) bcToast.success( json.message );
+					// Their content visibility changed everywhere — reload so the
+					// page reflects it (posts, comments, buttons).
+					window.location.reload();
+				} else if ( window.bcToast ) {
+					bcToast.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>' );
+				}
+			} catch ( e ) {
+				if ( window.bcToast ) bcToast.error( '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>' );
+			}
+		},
+
+		async modSubmitReport() {
+			if ( ! this.modReportReason ) return;
+			this.modReportBusy = true;
+			try {
+				const res  = await fetch( `${this.restUrl}/reports`, {
+					method:  'POST',
+					headers: { 'X-WP-Nonce': this.nonce, 'Content-Type': 'application/json' },
+					body: JSON.stringify( {
+						object_type: 'user',
+						object_id:   this.userId,
+						reason:      this.modReportReason,
+						details:     this.modReportDetails,
+					} ),
+				} );
+				const json = await res.json();
+				if ( json.success ) {
+					this.modReportOpen = false;
+					if ( window.bcToast ) bcToast.success( '<?php echo esc_js( __( 'Report submitted. Thank you.', 'buddycommunity' ) ); ?>' );
+				} else if ( window.bcToast ) {
+					bcToast.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>' );
+				}
+			} catch ( e ) {
+				if ( window.bcToast ) bcToast.error( '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>' );
+			} finally {
+				this.modReportBusy = false;
+			}
+		},
 		// Canonical base path for this member profile, e.g. "/members/puja/".
 		// Used by switchTab() so tab slugs always replace each other instead of
 		// stacking (the bug that produced /members/puja/media/about/media/).
