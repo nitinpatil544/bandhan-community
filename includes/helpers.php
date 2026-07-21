@@ -340,12 +340,7 @@ if ( ! function_exists( 'bc_rate_limit' ) ) {
 		$limit  = max( 1, (int) ( $config['limit'] ?? $limit ) );
 		$window = max( 1, (int) ( $config['window'] ?? $window ) );
 
-		$uid = get_current_user_id();
-		$who = $uid > 0
-			? 'u' . $uid
-			: 'ip' . md5( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- hashed, never output.
-
-		$key   = 'bc_rl_' . sanitize_key( $action ) . '_' . $who;
+		$key   = bc_rate_limit_key( $action );
 		$count = (int) get_transient( $key );
 
 		if ( $count >= $limit ) {
@@ -362,6 +357,51 @@ if ( ! function_exists( 'bc_rate_limit' ) ) {
 		set_transient( $key, $count + 1, $window );
 
 		return true;
+	}
+}
+
+if ( ! function_exists( 'bc_rate_limit_key' ) ) {
+	/**
+	 * Transient key identifying "who" for a rate-limited action: the
+	 * logged-in user ID, or a hash of the client IP for guests.
+	 *
+	 * REMOTE_ADDR only by default — proxy headers are spoofable and are
+	 * deliberately not trusted. Sites behind a trusted reverse proxy or CDN
+	 * (where REMOTE_ADDR is the proxy and all guests would otherwise share
+	 * one counter) should supply the real client IP:
+	 *
+	 *   add_filter( 'bc_rate_limit_identity', function () {
+	 *       return $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'];
+	 *   } );
+	 */
+	function bc_rate_limit_key( string $action ): string {
+		$uid = get_current_user_id();
+
+		if ( $uid > 0 ) {
+			$who = 'u' . $uid;
+		} else {
+			/**
+			 * Filter the identity string used for guest rate limiting.
+			 *
+			 * @since 1.0.0
+			 * @param string $identity Default: the REMOTE_ADDR client IP.
+			 */
+			$identity = (string) apply_filters( 'bc_rate_limit_identity', (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- hashed below, never output.
+			$who      = 'ip' . md5( $identity );
+		}
+
+		return 'bc_rl_' . sanitize_key( $action ) . '_' . $who;
+	}
+}
+
+if ( ! function_exists( 'bc_rate_limit_reset' ) ) {
+	/**
+	 * Clear the caller's counter for an action. Used after a SUCCESSFUL
+	 * login so only failed attempts accumulate — otherwise an office or
+	 * household sharing one IP could be locked out by normal logins.
+	 */
+	function bc_rate_limit_reset( string $action ): void {
+		delete_transient( bc_rate_limit_key( $action ) );
 	}
 }
 

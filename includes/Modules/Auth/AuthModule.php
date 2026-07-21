@@ -642,6 +642,11 @@ final class AuthModule implements Module {
 			);
 		}
 
+		// Successful login: clear this IP's attempt counter so only FAILED
+		// attempts accumulate — a shared IP (office, school, household) must
+		// never be locked out by normal successful logins.
+		bc_rate_limit_reset( 'login' );
+
 		wp_set_current_user( $user->ID );
 
 		wp_send_json_success(
