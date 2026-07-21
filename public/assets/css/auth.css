@@ -109,6 +109,12 @@ body.bc-auth-wall-body {
 	font-size: var(--bc-text-xl, 1.25rem);
 	font-weight: 700;
 	line-height: 1.25;
+	/* Explicit colour: as an <h2> the title would otherwise inherit only the
+	   token, letting the active theme's own `h2 { color }` rule win (real
+	   specificity beats inheritance) — which made the title dark-on-dark in
+	   the popup, where theme styles are not dequeued. The subtitle already
+	   sets its colour, which is why only the title was affected. */
+	color: var(--bc-text);
 }
 
 .bc-auth__subtitle {
