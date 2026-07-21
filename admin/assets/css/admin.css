@@ -1458,3 +1458,44 @@
   .bc-settings-topbar, .bc-settings-nav { display: none !important; }
   .bc-settings-layout { grid-template-columns: 1fr; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Settings helper note (info callout) + field warning                */
+/* ------------------------------------------------------------------ */
+.bc-settings-note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 20px;
+  padding: 14px 16px;
+  background: var(--bc-a-bg, #f7f8fc);
+  border: 1px solid var(--bc-a-border, #e4e7f1);
+  border-radius: 10px;
+}
+
+.bc-settings-note__icon {
+  flex: none;
+  color: var(--bc-a-primary, #5b6af0);
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  line-height: 1.4;
+}
+
+.bc-settings-note__body {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--bc-a-text-2, #6b7094);
+}
+
+.bc-settings-note__body p {
+  margin: 0 0 6px;
+}
+
+.bc-settings-note__body p:last-child {
+  margin: 0;
+}
+
+.bc-field-warning {
+  color: var(--bc-a-error, #b32d2e);
+}

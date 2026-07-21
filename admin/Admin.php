@@ -1094,7 +1094,7 @@ class Admin {
 		echo '<span>' . esc_html__( 'Send all login and register links to the community login pages', 'buddycommunity' ) . '</span></label>';
 		echo '<p class="description">' . esc_html__( 'Theme login/register buttons and the default WordPress login page (wp-login.php) will open the community login/registration screen instead. Password reset, logout, and admin sign-in still use the WordPress defaults. You can always reach the WordPress login form at wp-login.php?bc_default=1.', 'buddycommunity' ) . '</p>';
 		if ( ! $has_page ) {
-			echo '<p class="description" style="color:var(--bc-a-error,#b32d2e)">' . esc_html__( 'Assign a community page first (Settings → Pages) — otherwise there is nowhere to send these links, so the setting will have no effect.', 'buddycommunity' ) . '</p>';
+			echo '<p class="description bc-field-warning">' . esc_html__( 'Assign a community page first (Settings → Pages) — otherwise there is nowhere to send these links, so the setting will have no effect.', 'buddycommunity' ) . '</p>';
 		}
 		echo '</fieldset>';
 	}
