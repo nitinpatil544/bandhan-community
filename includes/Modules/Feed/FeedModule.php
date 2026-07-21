@@ -304,6 +304,12 @@ class FeedModule implements Module {
 		$user_id = get_current_user_id();
 		$data    = $request->get_json_params();
 
+		// Anti-flood: 15 posts / 5 minutes (tunable via bc_rate_limit_config).
+		$limited = bc_rate_limit( 'post_create', 15, 5 * MINUTE_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return $limited;
+		}
+
 		// Strips all tags except inside ``` code fences (displayed escaped).
 		$content = bc_sanitize_post_content( (string) ( $data['content'] ?? '' ) );
 
@@ -921,6 +927,12 @@ class FeedModule implements Module {
 		$activity_id = (int) $request->get_param( 'id' );
 		$user_id     = get_current_user_id();
 		$data        = $request->get_json_params();
+
+		// Anti-flood: 30 comments / 5 minutes (tunable via bc_rate_limit_config).
+		$limited = bc_rate_limit( 'comment_create', 30, 5 * MINUTE_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return $limited;
+		}
 
 		$content = sanitize_textarea_field( trim( $data['content'] ?? '' ) );
 

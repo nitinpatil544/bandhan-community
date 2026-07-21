@@ -605,6 +605,12 @@ final class AuthModule implements Module {
 			wp_send_json_success( [ 'redirect' => self::redirect_url() ] );
 		}
 
+		// Brute-force protection: 10 attempts / 10 minutes per IP.
+		$limited = bc_rate_limit( 'login', 10, 10 * MINUTE_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			wp_send_json_error( [ 'message' => $limited->get_error_message() ], 429 );
+		}
+
 		$login    = isset( $_POST['log'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['log'] ) ) : '';
 		$password = isset( $_POST['pwd'] ) ? (string) wp_unslash( $_POST['pwd'] ) : '';
 		$remember = ! empty( $_POST['rememberme'] );
@@ -654,6 +660,12 @@ final class AuthModule implements Module {
 
 		if ( ! self::registration_enabled() ) {
 			wp_send_json_error( [ 'message' => __( 'Registration is currently disabled.', 'buddycommunity' ) ], 403 );
+		}
+
+		// Anti-spam: 5 account registrations / hour per IP.
+		$limited = bc_rate_limit( 'register', 5, HOUR_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			wp_send_json_error( [ 'message' => $limited->get_error_message() ], 429 );
 		}
 
 		if ( is_user_logged_in() ) {

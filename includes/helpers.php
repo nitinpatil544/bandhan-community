@@ -295,6 +295,76 @@ if ( ! function_exists( 'bc_avatar' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_rate_limit' ) ) {
+	/**
+	 * Fixed-window rate limiter for write actions (posting, messaging,
+	 * registering, reporting, …). Returns true when the action may proceed,
+	 * or a WP_Error (HTTP 429) when the caller has exceeded the window.
+	 *
+	 * Keyed per logged-in user, falling back to the client IP for guests
+	 * (REMOTE_ADDR only — proxy headers are spoofable and deliberately not
+	 * trusted). Counters live in transients, so persistent object caches are
+	 * used automatically when present.
+	 *
+	 * Administrators (manage_options) are exempt, and the whole mechanism
+	 * can be disabled or tuned per-action with the filters below.
+	 *
+	 * @param string $action  Action slug, e.g. 'post_create'.
+	 * @param int    $limit   Max actions per window.
+	 * @param int    $window  Window length in seconds.
+	 * @return true|\WP_Error
+	 */
+	function bc_rate_limit( string $action, int $limit, int $window ) {
+		/**
+		 * Master switch for BuddyCommunity rate limiting.
+		 *
+		 * @since 1.0.0
+		 * @param bool $enabled Default true.
+		 */
+		if ( ! (bool) apply_filters( 'bc_rate_limiting_enabled', true ) ) {
+			return true;
+		}
+
+		if ( function_exists( 'current_user_can' ) && current_user_can( 'manage_options' ) ) {
+			return true;
+		}
+
+		/**
+		 * Tune a specific action's limit/window.
+		 *
+		 * @since 1.0.0
+		 * @param array{limit:int, window:int} $config Current config.
+		 * @param string                       $action The action slug.
+		 */
+		$config = (array) apply_filters( 'bc_rate_limit_config', [ 'limit' => $limit, 'window' => $window ], $action );
+		$limit  = max( 1, (int) ( $config['limit'] ?? $limit ) );
+		$window = max( 1, (int) ( $config['window'] ?? $window ) );
+
+		$uid = get_current_user_id();
+		$who = $uid > 0
+			? 'u' . $uid
+			: 'ip' . md5( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- hashed, never output.
+
+		$key   = 'bc_rl_' . sanitize_key( $action ) . '_' . $who;
+		$count = (int) get_transient( $key );
+
+		if ( $count >= $limit ) {
+			return new \WP_Error(
+				'bc_rate_limited',
+				__( 'You are doing that too often. Please wait a moment and try again.', 'buddycommunity' ),
+				[ 'status' => 429 ]
+			);
+		}
+
+		// Not atomic (get+set), which is acceptable here: a rare lost
+		// increment under heavy concurrency only makes the limit slightly
+		// more permissive, never stricter.
+		set_transient( $key, $count + 1, $window );
+
+		return true;
+	}
+}
+
 if ( ! function_exists( 'bc_get_muted_ids' ) ) {
 	/**
 	 * IDs of users the given user has muted.

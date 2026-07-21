@@ -132,6 +132,12 @@ class FriendsModule implements Module {
 		$sender_id   = get_current_user_id();
 		$receiver_id = (int) $request->get_param( 'id' );
 
+		// Anti-abuse: 20 friend requests / hour (tunable via bc_rate_limit_config).
+		$limited = bc_rate_limit( 'friend_request', 20, HOUR_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return $limited;
+		}
+
 		// Reuses the same bc_user_can_follow capability FollowModule checks —
 		// "follow & connect" is one plan capability covering both following
 		// and sending friend requests (see docs/membership-plan.md).

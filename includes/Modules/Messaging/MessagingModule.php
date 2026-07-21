@@ -58,6 +58,13 @@ class MessagingModule implements Module {
 	public function rest_send_message( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$sender_id    = get_current_user_id();
 		$data         = $request->get_json_params();
+
+		// Anti-flood: 60 messages / 5 minutes — generous for real chat, a wall
+		// for spam loops (tunable via bc_rate_limit_config).
+		$limited = bc_rate_limit( 'message_send', 60, 5 * MINUTE_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return $limited;
+		}
 		$recipient_id = (int) ( $data['recipient_id'] ?? 0 );
 		$content      = sanitize_textarea_field( $data['content'] ?? '' );
 

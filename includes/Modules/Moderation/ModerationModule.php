@@ -69,6 +69,12 @@ class ModerationModule implements Module {
 		$reporter_id = get_current_user_id();
 		$data        = $request->get_json_params();
 
+		// Anti-abuse: 10 reports / hour (tunable via bc_rate_limit_config).
+		$limited = bc_rate_limit( 'report_create', 10, HOUR_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return $limited;
+		}
+
 		$object_type = sanitize_key( $data['object_type'] ?? '' );
 		$object_id   = (int) ( $data['object_id'] ?? 0 );
 		$reason      = sanitize_text_field( $data['reason'] ?? '' );
