@@ -26,7 +26,8 @@ BuddyCommunity turns your WordPress site into a modern social community. It ship
 * **Member Search & Directory** — searchable members and groups directories.
 * **Community Footer** — admin-editable footer with copyright, links, contact details, and social icons.
 * **Gutenberg Blocks** — drop the Members or Groups directory into any page or widget area.
-* **Moderation** — content reporting, a moderation queue, and member approval.
+* **Moderation** — content reporting, a moderation queue, member approval, and mute/block controls.
+* **GDPR ready** — integrates with WordPress's personal data export and erasure tools (Tools → Export/Erase Personal Data) and suggests privacy-policy text.
 * **Admin Settings** — every feature is configurable from a single settings screen; modules you don't need can be switched off.
 
 **Developer friendly**
@@ -61,6 +62,10 @@ Community sections are available as shortcodes (e.g. `[bc_feed]`, `[bc_groups]`,
 = Is my members' data sent anywhere? =
 
 No. All community data is stored in your own WordPress database. The plugin makes no external requests apart from the optional Google Fonts stylesheet (see External services).
+
+= Does it support GDPR data requests? =
+
+Yes. Community data (profiles, posts, comments, messages, connections, group memberships, forum contributions, reports) is registered with WordPress's built-in privacy tools, so Tools → Export Personal Data and Tools → Erase Personal Data cover it. Suggested privacy-policy text is provided under Settings → Privacy.
 
 = Does it delete data when I uninstall it? =
 

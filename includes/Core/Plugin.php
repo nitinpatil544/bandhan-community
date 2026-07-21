@@ -28,6 +28,7 @@ use BuddyCommunity\Modules\Birthdays\BirthdaysModule;
 use BuddyCommunity\Modules\WordPressPosts\WordPressPostsModule;
 use BuddyCommunity\Modules\Blocks\BlocksModule;
 use BuddyCommunity\Modules\Footer\FooterModule;
+use BuddyCommunity\Modules\Privacy\PrivacyModule;
 use BuddyCommunity\Admin\Admin;
 
 /**
@@ -242,6 +243,7 @@ final class Plugin {
 			new WordPressPostsModule( $this ),
 			new BlocksModule( $this ),
 			new FooterModule( $this ),
+			new PrivacyModule( $this ),
 		];
 
 		/**
