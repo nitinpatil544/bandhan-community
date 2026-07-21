@@ -979,6 +979,24 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					</a>
 				</template>
 
+				<template x-if="activity.is_stream && activity.stream_card && activity.stream_card.kind === 'wc'">
+					<a class="bc-postcard bc-postcard--wc" :href="activity.stream_card.url">
+						<div class="bc-postcard__cover" x-show="activity.stream_card.cover" :style="activity.stream_card.cover ? ('background-image:url(' + activity.stream_card.cover + ')') : ''"></div>
+						<div class="bc-postcard__body">
+							<span class="bc-postcard__badge">
+								<template x-if="activity.stream_card.rating > 0">
+									<span class="bc-wc-stars" :aria-label="activity.stream_card.rating + ' / 5'"><span class="bc-wc-stars__on" :style="'width:' + (activity.stream_card.rating * 20) + '%'">★★★★★</span><span class="bc-wc-stars__off">★★★★★</span></span>
+								</template>
+								<template x-if="! (activity.stream_card.rating > 0)">
+									<span><?php bc_icon( 'bookmark', '', 12 ); ?> <?php esc_html_e( 'Purchased', 'buddycommunity' ); ?></span>
+								</template>
+							</span>
+							<span class="bc-postcard__title" x-text="activity.stream_card.name"></span>
+							<span class="bc-postcard__excerpt" x-show="activity.stream_card.excerpt" x-text="activity.stream_card.excerpt"></span>
+						</div>
+					</a>
+				</template>
+
 				<!-- Content (edit mode) -->
 				<div class="bc-activity-item__edit" x-show="activity.editing" x-cloak style="margin-bottom:var(--bc-space-4)">
 					<?php if ( bc_rich_text_enabled() ) : ?>

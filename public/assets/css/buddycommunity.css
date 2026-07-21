@@ -7282,3 +7282,54 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
     justify-content: center;
   }
 }
+
+/* ==========================================================================
+   WooCommerce social loop — star rating + Store profile tab
+   ========================================================================== */
+
+/* Overlay-fill star rating used in the feed review card badge. */
+.bc-wc-stars { position: relative; display: inline-block; font-size: 12px; line-height: 1; letter-spacing: 1px; }
+.bc-wc-stars__off { color: var(--bc-border); }
+.bc-wc-stars__on {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--bc-accent, #f59e0b);
+}
+
+.bc-postcard--wc .bc-postcard__badge { align-items: center; }
+
+/* Store tab grid of purchased products. */
+.bc-store-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--bc-space-3, 12px);
+}
+
+.bc-store-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-md, 10px);
+  overflow: hidden;
+  background: var(--bc-surface);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color var(--bc-duration-base, 200ms), transform var(--bc-duration-base, 200ms);
+}
+
+.bc-store-card:hover { border-color: var(--bc-primary); transform: translateY(-2px); }
+
+.bc-store-card__thumb {
+  aspect-ratio: 1 / 1;
+  background-size: cover;
+  background-position: center;
+  background-color: var(--bc-surface-alt);
+}
+
+.bc-store-card__body { padding: var(--bc-space-3, 12px); display: flex; flex-direction: column; gap: 2px; }
+.bc-store-card__name { font-weight: 600; font-size: var(--bc-text-sm, .875rem); }
+.bc-store-card__date { color: var(--bc-text-muted); font-size: var(--bc-text-xs, .75rem); }
+.bc-store-tab__empty { color: var(--bc-text-muted); font-size: var(--bc-text-sm, .875rem); }

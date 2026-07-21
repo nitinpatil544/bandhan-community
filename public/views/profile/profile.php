@@ -650,6 +650,24 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								</a>
 							</template>
 
+							<template x-if="post.is_stream && post.stream_card && post.stream_card.kind === 'wc'">
+								<a class="bc-postcard bc-postcard--wc" :href="post.stream_card.url">
+									<div class="bc-postcard__cover" x-show="post.stream_card.cover" :style="post.stream_card.cover ? ('background-image:url(' + post.stream_card.cover + ')') : ''"></div>
+									<div class="bc-postcard__body">
+										<span class="bc-postcard__badge">
+											<template x-if="post.stream_card.rating > 0">
+												<span class="bc-wc-stars" :aria-label="post.stream_card.rating + ' / 5'"><span class="bc-wc-stars__on" :style="'width:' + (post.stream_card.rating * 20) + '%'">★★★★★</span><span class="bc-wc-stars__off">★★★★★</span></span>
+											</template>
+											<template x-if="! (post.stream_card.rating > 0)">
+												<span><?php bc_icon( 'bookmark', '', 12 ); ?> <?php esc_html_e( 'Purchased', 'buddycommunity' ); ?></span>
+											</template>
+										</span>
+										<span class="bc-postcard__title" x-text="post.stream_card.name"></span>
+										<span class="bc-postcard__excerpt" x-show="post.stream_card.excerpt" x-text="post.stream_card.excerpt"></span>
+									</div>
+								</a>
+							</template>
+
 							<!-- GIF attachment (Pro) -->
 							<template x-if="post.gif && post.gif.url">
 								<div class="bc-activity-gif">
