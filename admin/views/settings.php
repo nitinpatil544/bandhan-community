@@ -579,21 +579,26 @@ foreach ( $page_map as $opt => $p ) {
 						<table class="form-table" role="presentation"><tbody>
 							<?php do_settings_fields( 'bc-settings-users-groups', 'bc_section_users' ); ?>
 						</tbody></table>
-						<p class="description" style="padding:0 0 8px">
-							<?php
-							printf(
-								/* translators: %s = link to the Groups module settings panel */
-								esc_html__( 'Looking for group settings (limits, privacy, type badges)? They now live with the module: %s.', 'buddycommunity' ),
-								'<a href="' . esc_url( bc_module_settings_url( 'groups' ) ) . '">' . esc_html__( 'Modules → Groups', 'buddycommunity' ) . '</a>'
-							);
-							echo '<br>';
-							printf(
-								/* translators: %s = link to the Profile Fields manager */
-								esc_html__( 'Custom member profile fields (registration, profiles, directory) are managed under %s.', 'buddycommunity' ),
-								'<a href="' . esc_url( add_query_arg( 'page', 'bc-profile-fields', admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'BuddyCommunity → Profile Fields', 'buddycommunity' ) . '</a>'
-							);
-							?>
-						</p>
+						<div class="bc-settings-notes" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--bc-a-border,#e2e4e9)">
+							<p class="description" style="margin:0 0 8px">
+								<?php
+								printf(
+									/* translators: %s = link to the Groups module settings panel */
+									esc_html__( 'Looking for group settings (limits, privacy, type badges)? They now live with the module: %s.', 'buddycommunity' ),
+									'<a href="' . esc_url( bc_module_settings_url( 'groups' ) ) . '">' . esc_html__( 'Modules → Groups', 'buddycommunity' ) . '</a>'
+								);
+								?>
+							</p>
+							<p class="description" style="margin:0">
+								<?php
+								printf(
+									/* translators: %s = link to the Profile Fields manager */
+									esc_html__( 'Custom member profile fields (registration, profiles, directory) are managed under %s.', 'buddycommunity' ),
+									'<a href="' . esc_url( add_query_arg( 'page', 'bc-profile-fields', admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'BuddyCommunity → Profile Fields', 'buddycommunity' ) . '</a>'
+								);
+								?>
+							</p>
+						</div>
 					</div>
 				</div>
 				<div style="padding:4px 0">
