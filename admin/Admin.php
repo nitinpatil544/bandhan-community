@@ -272,6 +272,7 @@ class Admin {
 		register_setting( 'bc_settings_users_groups', 'bc_allow_registration',   [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_users_groups', 'bc_auth_login_wall',      [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_users_groups', 'bc_auth_require_approval', [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_users_groups', 'bc_auth_override_wp_login', [ 'type' => 'boolean', 'default' => false, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_users_groups', 'bc_profile_bio_limit',    [ 'type' => 'integer', 'default' => 200 ] );
 		register_setting( 'bc_settings_users_groups', 'bc_avatar_max_size_kb',   [ 'type' => 'integer', 'default' => 2048 ] );
 		register_setting( 'bc_settings_users_groups', 'bc_default_privacy',      [ 'type' => 'string',  'default' => 'public' ] );
@@ -283,6 +284,7 @@ class Admin {
 		add_settings_field( 'bc_allow_registration',   __( 'Allow registration',         'buddycommunity' ), [ $this, 'field_allow_registration' ],   'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_auth_login_wall',      __( 'Login wall',                 'buddycommunity' ), [ $this, 'field_login_wall' ],          'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_auth_require_approval', __( 'Approve new members',       'buddycommunity' ), [ $this, 'field_require_approval' ],     'bc-settings-users-groups', 'bc_section_users' );
+		add_settings_field( 'bc_auth_override_wp_login', __( 'Community login pages',     'buddycommunity' ), [ $this, 'field_override_wp_login' ],    'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_profile_bio_limit',    __( 'Bio character limit',         'buddycommunity' ), [ $this, 'field_profile_bio_limit' ],    'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_avatar_max_size_kb',   __( 'Avatar max size',             'buddycommunity' ), [ $this, 'field_avatar_max_size' ],       'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_default_privacy',      __( 'Default profile visibility',  'buddycommunity' ), [ $this, 'field_default_privacy' ],      'bc-settings-users-groups', 'bc_section_users' );
@@ -1077,6 +1079,24 @@ class Admin {
 		echo '<input type="checkbox" name="bc_auth_login_wall" value="1" ' . checked( $value, true, false ) . '> ';
 		echo esc_html__( 'Require visitors to log in before viewing the community (shows the login/register popup instead)', 'buddycommunity' );
 		echo '</label></fieldset>';
+	}
+
+	/**
+	 * Render the "Community login pages" toggle — redirect WordPress + theme
+	 * login/register links to the plugin's auth screen.
+	 */
+	public function field_override_wp_login(): void {
+		$value       = $this->options->get_bool( 'auth_override_wp_login', false );
+		$has_page    = (bool) \BuddyCommunity\Modules\Auth\AuthModule::auth_page_url( 'login' );
+		echo '<fieldset><label class="bc-check">';
+		echo '<input type="hidden" name="bc_auth_override_wp_login" value="0">';
+		echo '<input type="checkbox" name="bc_auth_override_wp_login" value="1" ' . checked( $value, true, false ) . '> ';
+		echo '<span>' . esc_html__( 'Send all login and register links to the community login pages', 'buddycommunity' ) . '</span></label>';
+		echo '<p class="description">' . esc_html__( 'Theme login/register buttons and the default WordPress login page (wp-login.php) will open the community login/registration screen instead. Password reset, logout, and admin sign-in still use the WordPress defaults. You can always reach the WordPress login form at wp-login.php?bc_default=1.', 'buddycommunity' ) . '</p>';
+		if ( ! $has_page ) {
+			echo '<p class="description" style="color:var(--bc-a-error,#b32d2e)">' . esc_html__( 'Assign a community page first (Settings → Pages) — otherwise there is nowhere to send these links, so the setting will have no effect.', 'buddycommunity' ) . '</p>';
+		}
+		echo '</fieldset>';
 	}
 
 	/**

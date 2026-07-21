@@ -26,13 +26,23 @@ $bc_auth_can_register = ! isset( $bc_auth_can_register ) || $bc_auth_can_registe
 $bc_auth_redirect     = isset( $bc_auth_redirect ) ? (string) $bc_auth_redirect : home_url( '/' );
 $bc_site_name         = get_bloginfo( 'name' );
 
+// Which tab to open on. Set by the login-page override redirect
+// (?bc_auth=login|register) so a link like "Register" lands on the register
+// tab. Falls back to 'login'. Only honour 'register' if registration is on.
+$bc_auth_open_tab = isset( $bc_auth_open_tab ) ? (string) $bc_auth_open_tab : '';
+if ( 'register' === $bc_auth_open_tab && ! $bc_auth_can_register ) {
+	$bc_auth_open_tab = 'login';
+}
+$bc_auth_tab = 'register' === $bc_auth_open_tab ? 'register' : 'login';
+
 // On the wall the modal is always open and cannot be dismissed; as a popup it
-// starts closed and opens on a [data-bc-auth] trigger click.
-$bc_open_init = $bc_auth_wall ? 'true' : 'false';
+// starts closed and opens on a [data-bc-auth] trigger click — but also opens
+// immediately when a specific tab was requested via the URL (the override).
+$bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false';
 ?>
 <div
 	class="bc-auth <?php echo $bc_auth_wall ? 'bc-auth--wall' : 'bc-auth--popup'; ?>"
-	x-data="bcAuth({ open: <?php echo esc_attr( $bc_open_init ); ?>, wall: <?php echo $bc_auth_wall ? 'true' : 'false'; ?>, tab: 'login' })"
+	x-data="bcAuth({ open: <?php echo esc_attr( $bc_open_init ); ?>, wall: <?php echo $bc_auth_wall ? 'true' : 'false'; ?>, tab: '<?php echo esc_js( $bc_auth_tab ); ?>' })"
 	x-cloak
 	@keydown.escape.window="!wall && close()"
 	@bc-auth-open.window="openTab($event.detail || 'login')"

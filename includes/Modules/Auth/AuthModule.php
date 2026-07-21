@@ -124,6 +124,15 @@ final class AuthModule implements Module {
 		// group invite candidates, @mention search, and any future query.
 		// The admin panel is exempted so the Members approval screen still works.
 		add_action( 'pre_get_users', [ $this, 'exclude_unapproved_from_user_queries' ] );
+
+		// Optional: redirect WordPress + theme login/register links to the
+		// community auth screen (Settings → Users & Groups → "Community login
+		// pages"). The filters retarget every wp_login_url()/wp_registration_url()
+		// call site (theme links, comment forms, meta widget, …); the
+		// login_init redirect catches anyone hitting wp-login.php directly.
+		$loader->add_filter( 'login_url', $this, 'filter_login_url', 10, 2 );
+		$loader->add_filter( 'register_url', $this, 'filter_register_url', 10, 1 );
+		$loader->add_action( 'login_init', $this, 'maybe_redirect_wp_login' );
 	}
 
 	/**
@@ -407,6 +416,179 @@ final class AuthModule implements Module {
 		return home_url( '/' );
 	}
 
+	/**
+	 * Whether the "use community login pages" override is enabled — sending
+	 * theme and default WordPress login/register links to the plugin's auth
+	 * screen instead of wp-login.php.
+	 */
+	public static function override_wp_login_enabled(): bool {
+		$enabled = (bool) get_option( 'bc_auth_override_wp_login', false );
+
+		/**
+		 * Filter whether WordPress login/register links are redirected to the
+		 * community auth screen.
+		 *
+		 * @since 1.0.0
+		 * @param bool $enabled Default from the bc_auth_override_wp_login option.
+		 */
+		return (bool) apply_filters( 'bc_auth_override_wp_login', $enabled );
+	}
+
+	/**
+	 * URL of the community auth screen (a community page that renders the auth
+	 * modal / login wall), with a `bc_auth` query arg so the correct tab opens
+	 * and the modal auto-opens even when the login wall is off.
+	 *
+	 * Returns '' when no suitable community page exists yet — callers must then
+	 * fall back to the native URL, so enabling the override can never strand
+	 * visitors on a page that has no auth screen (and never lock admins out).
+	 *
+	 * @param string $tab         'login' | 'register'.
+	 * @param string $redirect_to Optional post-login destination to preserve.
+	 */
+	public static function auth_page_url( string $tab = 'login', string $redirect_to = '' ): string {
+		$tab = 'register' === $tab ? 'register' : 'login';
+
+		// Prefer the feed page; fall back to any assigned community page. These
+		// pages render the auth modal in their footer, so the screen works on
+		// them regardless of the login-wall setting.
+		$page_id = (int) get_option( 'bc_page_feed' );
+		if ( ! $page_id ) {
+			foreach ( array_keys( bc_community_pages() ) as $opt ) {
+				$candidate = (int) get_option( $opt );
+				if ( $candidate ) {
+					$page_id = $candidate;
+					break;
+				}
+			}
+		}
+
+		$base = $page_id ? get_permalink( $page_id ) : '';
+		if ( ! $base ) {
+			return ''; // No community page — signal callers to use the native URL.
+		}
+
+		$args = [ 'bc_auth' => $tab ];
+		if ( '' !== $redirect_to ) {
+			// add_query_arg() URL-encodes values itself — do not pre-encode.
+			$args['redirect_to'] = $redirect_to;
+		}
+
+		return add_query_arg( $args, $base );
+	}
+
+	/**
+	 * The tab requested via ?bc_auth=… on the current request, or '' if none.
+	 * Used to auto-open the footer modal on the right tab after a redirect.
+	 */
+	public static function requested_auth_tab(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display hint, no state change.
+		$tab = isset( $_GET['bc_auth'] ) ? sanitize_key( wp_unslash( (string) $_GET['bc_auth'] ) ) : '';
+		return in_array( $tab, [ 'login', 'register' ], true ) ? $tab : '';
+	}
+
+	// -------------------------------------------------------------------------
+	// WordPress login/register override
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Filter callback for `login_url`: point WordPress + theme login links at
+	 * the community auth screen. Falls back to the native URL when the
+	 * override is off or no community page is available.
+	 *
+	 * @param string $login_url   The WordPress login URL.
+	 * @param string $redirect    The post-login redirect path, if any.
+	 */
+	public function filter_login_url( string $login_url, string $redirect = '' ): string {
+		if ( ! self::override_wp_login_enabled() ) {
+			return $login_url;
+		}
+		$url = self::auth_page_url( 'login', $redirect );
+		return '' !== $url ? $url : $login_url;
+	}
+
+	/**
+	 * Filter callback for `register_url`.
+	 *
+	 * @param string $register_url The WordPress registration URL.
+	 */
+	public function filter_register_url( string $register_url ): string {
+		if ( ! self::override_wp_login_enabled() || ! self::registration_enabled() ) {
+			return $register_url;
+		}
+		$url = self::auth_page_url( 'register' );
+		return '' !== $url ? $url : $register_url;
+	}
+
+	/**
+	 * Redirect direct hits to wp-login.php's login/register views to the
+	 * community auth screen. Runs on `login_init`.
+	 *
+	 * Deliberately narrow: only plain GET views of the default `login` and
+	 * `register` actions are intercepted. Everything else — logout,
+	 * lost-password and reset flows, password-protected-post prompts, the
+	 * admin-email confirmation, interim-login (the wp-admin session-expired
+	 * modal), and ALL POST submissions — passes through untouched so no core
+	 * auth flow breaks. `?bc_default=1` is an always-open escape hatch to the
+	 * native form, so enabling this can never lock an admin out.
+	 */
+	public function maybe_redirect_wp_login(): void {
+		if ( ! self::override_wp_login_enabled() ) {
+			return;
+		}
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			return;
+		}
+
+		// Only intercept simple page views, never form submissions.
+		$method = strtoupper( isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['REQUEST_METHOD'] ) ) : 'GET' );
+		if ( 'GET' !== $method ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only routing of a public page view.
+		$action = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( (string) $_GET['action'] ) ) : 'login';
+
+		// Escape hatch + interim-login (wp-admin re-auth modal) always pass.
+		if ( isset( $_GET['bc_default'] ) || isset( $_GET['interim-login'] ) ) {
+			return;
+		}
+
+		/**
+		 * Allow finer control over which wp-login.php actions are intercepted.
+		 *
+		 * @since 1.0.0
+		 * @param bool   $intercept Whether to redirect this action.
+		 * @param string $action    The wp-login.php action (default 'login').
+		 */
+		if ( ! (bool) apply_filters( 'bc_auth_intercept_wp_login', true, $action ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only, validated by wp_validate_redirect downstream.
+		$redirect_to = isset( $_GET['redirect_to'] ) ? esc_url_raw( wp_unslash( (string) $_GET['redirect_to'] ) ) : '';
+
+		if ( 'login' === $action ) {
+			$url = self::auth_page_url( 'login', $redirect_to );
+			if ( '' !== $url ) {
+				wp_safe_redirect( $url );
+				exit;
+			}
+			return;
+		}
+
+		if ( 'register' === $action && self::registration_enabled() ) {
+			$url = self::auth_page_url( 'register' );
+			if ( '' !== $url ) {
+				wp_safe_redirect( $url );
+				exit;
+			}
+		}
+
+		// Any other action (logout, lostpassword, rp, resetpass, postpass,
+		// confirm_admin_email, …) is intentionally left to WordPress.
+	}
+
 	// -------------------------------------------------------------------------
 	// Assets
 	// -------------------------------------------------------------------------
@@ -515,7 +697,10 @@ final class AuthModule implements Module {
 		if ( self::login_wall_enabled() ) {
 			return;
 		}
-		$this->render_modal( false );
+		// Auto-open on the requested tab when arriving via the login-page
+		// override (?bc_auth=login|register); otherwise the popup stays closed
+		// until a trigger is clicked, exactly as before.
+		$this->render_modal( false, self::requested_auth_tab() );
 	}
 
 	/**
@@ -526,9 +711,11 @@ final class AuthModule implements Module {
 	 * first caller (whichever of footer-inject / shortcode / block ran
 	 * first) already put the modal on the page.
 	 *
-	 * @param bool $wall Whether it is rendered as a full-screen login wall.
+	 * @param bool   $wall     Whether it is rendered as a full-screen login wall.
+	 * @param string $open_tab Tab to open on ('login'|'register'), or '' to
+	 *                         leave the popup closed (default trigger behaviour).
 	 */
-	public function render_modal( bool $wall = false ): void {
+	public function render_modal( bool $wall = false, string $open_tab = '' ): void {
 		$key = $wall ? 'wall' : 'popup';
 		if ( $this->modal_rendered[ $key ] ) {
 			return;
@@ -541,6 +728,7 @@ final class AuthModule implements Module {
 				'bc_auth_wall'        => $wall,
 				'bc_auth_can_register'=> self::registration_enabled(),
 				'bc_auth_redirect'    => self::redirect_url(),
+				'bc_auth_open_tab'    => $open_tab,
 			]
 		);
 	}

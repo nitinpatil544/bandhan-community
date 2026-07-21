@@ -32,7 +32,9 @@ nocache_headers();
 <body <?php body_class( 'bc-standalone bc-auth-wall-body' ); ?>>
 <?php
 $bc_auth = new AuthModule( \BuddyCommunity\Core\Plugin::get_instance() );
-$bc_auth->render_modal( true );
+// Honour ?bc_auth=register so a "Register" link that hit the wall opens on
+// the register tab instead of login.
+$bc_auth->render_modal( true, AuthModule::requested_auth_tab() );
 
 wp_footer();
 ?>
