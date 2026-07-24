@@ -7341,3 +7341,20 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 .bc-coupon-bar__row .bc-input { flex: 1; }
 .bc-coupon-bar__msg { margin: 6px 0 0; font-size: var(--bc-text-xs, .75rem); min-height: 1em; }
 .bc-plan-card__note { font-size: .78rem; color: var(--bc-text-muted); margin: 0; }
+
+/* ==========================================================================
+   Two-factor authentication (Settings → Security)
+   ========================================================================== */
+.bc-2fa__on { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--bc-success, #059669); margin: 0 0 4px; }
+.bc-2fa__required { display: flex; align-items: center; gap: 6px; color: var(--bc-warning, #d97706); font-size: var(--bc-text-sm, .875rem); margin: 0 0 8px; }
+.bc-2fa__actions, .bc-2fa__confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.bc-2fa__steps { margin: 8px 0; padding-left: 18px; font-size: var(--bc-text-sm, .875rem); color: var(--bc-text); display: flex; flex-direction: column; gap: 8px; }
+.bc-2fa__secret { display: inline-block; margin-top: 4px; padding: 4px 8px; background: var(--bc-surface-alt); border: 1px solid var(--bc-border); border-radius: 6px; font-family: var(--bc-font-mono, monospace); letter-spacing: 2px; user-select: all; }
+.bc-2fa__link { color: var(--bc-primary); font-weight: 600; }
+.bc-2fa__confirm .bc-input { max-width: 160px; }
+.bc-2fa__error { color: var(--bc-error, #dc2626); font-size: var(--bc-text-xs, .75rem); margin: 6px 0 0; }
+.bc-2fa__codes { list-style: none; margin: 8px 0; padding: 12px; background: var(--bc-surface-alt); border-radius: 8px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 16px; font-family: var(--bc-font-mono, monospace); font-size: var(--bc-text-sm, .875rem); }
+.bc-2fa__backup .bc-btn { margin: 4px 6px 0 0; }
+
+/* wp-login.php code field */
+.bc-2fa-login-field label { display: block; margin-bottom: 4px; }

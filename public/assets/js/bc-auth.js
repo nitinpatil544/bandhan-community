@@ -61,6 +61,8 @@
 			alertType: 'error',
 			login: { log: '', pwd: '', remember: false },
 			reg: { user_login: '', user_email: '', user_pass: '' },
+			require2fa: false,   // second step: show the 2FA code field
+			twofa: '',           // the entered 6-digit / backup code
 
 			/**
 			 * Password strength for the Register form's progress bar.
@@ -128,15 +130,24 @@
 				post('bc_login', {
 					log: self.login.log,
 					pwd: self.login.pwd,
-					rememberme: self.login.remember
+					rememberme: self.login.remember,
+					bc_2fa_code: self.require2fa ? self.twofa : ''
 				}).then(function (r) {
 					if (r && r.success) {
 						self.notify((r.data && r.data.message) || '', 'success');
 						self.go(r.data && r.data.redirect);
-					} else {
-						self.busy = false;
-						self.notify((r && r.data && r.data.message) || I18N.genericError, 'error');
+						return;
 					}
+					self.busy = false;
+					// Password was right but a second factor is needed: reveal
+					// the 2FA field and keep the username/password so the next
+					// submit carries the code.
+					if (r && r.data && r.data.require_2fa) {
+						self.require2fa = true;
+						self.notify((r.data && r.data.message) || '', r.data.invalid_2fa ? 'error' : 'info');
+						return;
+					}
+					self.notify((r && r.data && r.data.message) || I18N.genericError, 'error');
 				}).catch(function () {
 					self.busy = false;
 					self.notify(I18N.genericError, 'error');

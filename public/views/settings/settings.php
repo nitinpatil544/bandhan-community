@@ -198,6 +198,20 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			</template>
 		</div>
 
+		<!-- Security (two-factor authentication, etc.) -->
+		<div class="bc-card bc-settings-card">
+			<h3 class="bc-settings-card__title"><?php bc_icon( 'shield', '', 16 ); ?> <?php esc_html_e( 'Security', 'buddycommunity' ); ?></h3>
+			<?php
+			/**
+			 * Fires inside the Security card. The Two-Factor module renders its
+			 * self-contained enrollment panel here (own markup + REST calls).
+			 *
+			 * @since 1.0.0
+			 */
+			do_action( 'bc_settings_security_extra' );
+			?>
+		</div>
+
 		<div class="bc-settings-app__actions">
 			<button class="bc-btn bc-btn--primary" :disabled="saving" x-on:click="save()">
 				<span x-show="! saving"><?php esc_html_e( 'Save settings', 'buddycommunity' ); ?></span>

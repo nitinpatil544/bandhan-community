@@ -27,6 +27,7 @@ BuddyCommunity turns your WordPress site into a modern social community. It ship
 * **Community Footer** — admin-editable footer with copyright, links, contact details, and social icons.
 * **Gutenberg Blocks** — drop the Members or Groups directory into any page or widget area.
 * **Moderation** — content reporting, a moderation queue, member approval, and mute/block controls.
+* **Two-factor authentication** — optional authenticator-app (TOTP) 2FA with one-time backup codes, enforced on every login path (community login and wp-login.php).
 * **GDPR ready** — integrates with WordPress's personal data export and erasure tools (Tools → Export/Erase Personal Data) and suggests privacy-policy text.
 * **Admin Settings** — every feature is configurable from a single settings screen; modules you don't need can be switched off.
 

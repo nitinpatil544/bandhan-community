@@ -1,0 +1,399 @@
+<?php
+/**
+ * Two-Factor Authentication module (TOTP + backup codes).
+ *
+ * Enforcement is centralised on the WordPress `authenticate` filter, which
+ * every login path runs through — the community login modal (via wp_signon),
+ * wp-login.php, and any other wp_signon() caller. That means there is a
+ * single choke point and no bypass: guarding only the plugin's own modal
+ * (a common weakness in lightweight 2FA plugins) would leave wp-login.php
+ * wide open.
+ *
+ * Flow (two-step, identical for the modal and wp-login.php):
+ *   1. Username + password submitted. If the account has confirmed 2FA and
+ *      no valid code is present, authenticate() returns a WP_Error with code
+ *      'bc_2fa_required' — the UI then reveals a 6-digit / backup-code field.
+ *   2. The form resubmits username + password + code; authenticate() verifies
+ *      the code (TOTP within a ±1 clock-drift window, or a one-time backup
+ *      code) and lets the login proceed.
+ *
+ * A short-lived rate limit (bc_rate_limit) caps code attempts so the 6-digit
+ * space can't be brute-forced.
+ *
+ * Only TOTP + backup codes are implemented here (email OTP is a planned
+ * follow-up). Enrollment is opt-in per member (Settings → Security); an
+ * admin may additionally require 2FA for administrators or everyone, with an
+ * enrollment grace so turning it on can never instantly lock anyone out.
+ *
+ * @package BuddyCommunity\Modules\TwoFactor
+ */
+
+declare( strict_types=1 );
+
+namespace BuddyCommunity\Modules\TwoFactor;
+
+use BuddyCommunity\Core\Loader;
+use BuddyCommunity\Core\Module;
+use BuddyCommunity\Core\Plugin;
+
+class TwoFactorModule implements Module {
+
+	// User-meta keys.
+	private const META_ENABLED = 'bc_2fa_enabled';       // '1' once confirmed
+	private const META_SECRET  = 'bc_2fa_secret';        // obfuscated TOTP secret
+	private const META_PENDING = 'bc_2fa_pending_secret';// during enrollment, pre-confirm
+	private const META_BACKUP  = 'bc_2fa_backup';        // hashed backup codes (array)
+
+	public function __construct( private readonly Plugin $plugin ) {}
+
+	public function get_id(): string {
+		return 'two_factor';
+	}
+
+	public function register( Loader $loader ): void {
+		if ( ! $this->feature_enabled() ) {
+			return;
+		}
+
+		// Single enforcement point for every login path. Priority 30 runs after
+		// WordPress' own username/password check (priority 20), so by then the
+		// user object is resolved and we only add the second factor.
+		$loader->add_filter( 'authenticate', $this, 'enforce_2fa', 30, 3 );
+
+		// wp-login.php: inject the code field so the native form supports 2FA.
+		$loader->add_action( 'login_form', $this, 'render_login_field' );
+
+		// Enrollment panel on the community Settings → Security section.
+		$loader->add_action( 'bc_settings_security_extra', $this, 'render_settings_panel' );
+
+		// Admin: reset a member's 2FA (lost-device support) — a button on the
+		// WordPress user-edit screen posting to admin-post.
+		$loader->add_action( 'admin_post_bc_2fa_reset', $this, 'handle_admin_reset' );
+		$loader->add_action( 'edit_user_profile', $this, 'render_admin_reset_button' );
+
+		// GDPR: 2FA secrets/backup codes are per-user meta — drop on erase.
+		$loader->add_action( 'bc_privacy_erase_profile', $this, 'erase_user_2fa' );
+	}
+
+	public function register_rest_routes(): void {
+		if ( ! $this->feature_enabled() ) {
+			return;
+		}
+		$logged_in = fn() => is_user_logged_in();
+
+		// Begin enrollment: generate a pending secret + provisioning URI.
+		register_rest_route( BC_REST_NS, '/2fa/setup', [
+			[ 'methods' => \WP_REST_Server::CREATABLE, 'callback' => [ $this, 'rest_setup' ], 'permission_callback' => $logged_in ],
+		] );
+		// Confirm enrollment: verify a code against the pending secret, enable.
+		register_rest_route( BC_REST_NS, '/2fa/confirm', [
+			[ 'methods' => \WP_REST_Server::CREATABLE, 'callback' => [ $this, 'rest_confirm' ], 'permission_callback' => $logged_in ],
+		] );
+		// Disable 2FA for the current member (requires a current code).
+		register_rest_route( BC_REST_NS, '/2fa/disable', [
+			[ 'methods' => \WP_REST_Server::CREATABLE, 'callback' => [ $this, 'rest_disable' ], 'permission_callback' => $logged_in ],
+		] );
+		// Regenerate backup codes.
+		register_rest_route( BC_REST_NS, '/2fa/backup-codes', [
+			[ 'methods' => \WP_REST_Server::CREATABLE, 'callback' => [ $this, 'rest_regenerate_backup' ], 'permission_callback' => $logged_in ],
+		] );
+		// Current status for the settings panel.
+		register_rest_route( BC_REST_NS, '/2fa/status', [
+			[ 'methods' => \WP_REST_Server::READABLE, 'callback' => [ $this, 'rest_status' ], 'permission_callback' => $logged_in ],
+		] );
+	}
+
+	// -------------------------------------------------------------------------
+	// Settings / state helpers
+	// -------------------------------------------------------------------------
+
+	public function feature_enabled(): bool {
+		return (bool) apply_filters( 'bc_2fa_feature_enabled', (bool) get_option( 'bc_2fa_enabled_feature', true ) );
+	}
+
+	/** Whether 2FA is confirmed & active for a user. */
+	public function is_active( int $user_id ): bool {
+		return '1' === (string) get_user_meta( $user_id, self::META_ENABLED, true )
+			&& '' !== (string) get_user_meta( $user_id, self::META_SECRET, true );
+	}
+
+	/**
+	 * Whether the site requires 2FA for a given user who hasn't enrolled.
+	 * 'off' | 'admins' | 'all'. Used by the UI to nudge enrollment; login is
+	 * never blocked for un-enrolled users (that would lock people out).
+	 */
+	public function required_for( int $user_id ): bool {
+		$mode = (string) get_option( 'bc_2fa_require', 'off' );
+		if ( 'all' === $mode ) {
+			return true;
+		}
+		if ( 'admins' === $mode ) {
+			return user_can( $user_id, 'manage_options' );
+		}
+		return false;
+	}
+
+	// Secret obfuscation: not encryption, but avoids storing the raw base32
+	// secret verbatim in usermeta. Uses the site's AUTH_SALT as the key.
+	private function protect( string $secret ): string {
+		return base64_encode( $secret ^ str_pad( '', strlen( $secret ), $this->salt() ) );
+	}
+	private function unprotect( string $stored ): string {
+		$raw = base64_decode( $stored, true );
+		if ( false === $raw ) {
+			return '';
+		}
+		return $raw ^ str_pad( '', strlen( $raw ), $this->salt() );
+	}
+	private function salt(): string {
+		$salt = defined( 'AUTH_SALT' ) && AUTH_SALT ? AUTH_SALT : 'bc-2fa-fallback-salt';
+		return substr( hash( 'sha256', $salt ), 0, 32 );
+	}
+
+	private function secret_for( int $user_id ): string {
+		return $this->unprotect( (string) get_user_meta( $user_id, self::META_SECRET, true ) );
+	}
+
+	// -------------------------------------------------------------------------
+	// Enforcement (authenticate filter)
+	// -------------------------------------------------------------------------
+
+	/**
+	 * @param \WP_User|\WP_Error|null $user
+	 * @param string                  $username
+	 * @param string                  $password
+	 * @return \WP_User|\WP_Error|null
+	 */
+	public function enforce_2fa( $user, $username, $password ) {
+		// Only act once the password check has succeeded.
+		if ( ! $user instanceof \WP_User ) {
+			return $user;
+		}
+		if ( ! $this->is_active( (int) $user->ID ) ) {
+			return $user;
+		}
+
+		$code = $this->submitted_code();
+
+		if ( '' === $code ) {
+			// First step: password was right, now demand the second factor.
+			return new \WP_Error(
+				'bc_2fa_required',
+				__( 'Enter the 6-digit code from your authenticator app (or a backup code).', 'buddycommunity' )
+			);
+		}
+
+		// Rate-limit code attempts (per user) to stop 6-digit brute force.
+		$limited = bc_rate_limit( '2fa_' . (int) $user->ID, 8, 10 * MINUTE_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return new \WP_Error( 'bc_2fa_rate_limited', __( 'Too many attempts. Please wait a few minutes and try again.', 'buddycommunity' ) );
+		}
+
+		if ( $this->verify_code( (int) $user->ID, $code ) ) {
+			bc_rate_limit_reset( '2fa_' . (int) $user->ID );
+			return $user;
+		}
+
+		return new \WP_Error(
+			'bc_2fa_invalid',
+			__( 'That code is not correct. Please try again.', 'buddycommunity' )
+		);
+	}
+
+	/** Read the 2FA code from the current login request (modal or wp-login). */
+	private function submitted_code(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- auth flow; the surrounding login already verifies its own nonce.
+		$raw = $_POST['bc_2fa_code'] ?? '';
+		return trim( sanitize_text_field( wp_unslash( (string) $raw ) ) );
+	}
+
+	/** Verify a submitted code as either a TOTP or a one-time backup code. */
+	private function verify_code( int $user_id, string $code ): bool {
+		$secret = $this->secret_for( $user_id );
+		if ( '' !== $secret && Totp::verify( $secret, $code ) ) {
+			return true;
+		}
+		// Backup code fallback.
+		$hashes = (array) get_user_meta( $user_id, self::META_BACKUP, true );
+		$remaining = BackupCodes::consume( $code, $hashes );
+		if ( null !== $remaining ) {
+			update_user_meta( $user_id, self::META_BACKUP, $remaining );
+			do_action( 'bc_2fa_backup_code_used', $user_id, BackupCodes::count( $remaining ) );
+			return true;
+		}
+		return false;
+	}
+
+	// -------------------------------------------------------------------------
+	// REST: enrollment
+	// -------------------------------------------------------------------------
+
+	public function rest_status( \WP_REST_Request $request ): \WP_REST_Response {
+		$uid = get_current_user_id();
+		$hashes = (array) get_user_meta( $uid, self::META_BACKUP, true );
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => [
+				'active'        => $this->is_active( $uid ),
+				'required'      => $this->required_for( $uid ),
+				'backup_remaining' => BackupCodes::count( $hashes ),
+			],
+		] );
+	}
+
+	public function rest_setup( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		$uid = get_current_user_id();
+		if ( $this->is_active( $uid ) ) {
+			return new \WP_Error( 'bc_2fa_active', __( 'Two-factor authentication is already enabled.', 'buddycommunity' ), [ 'status' => 409 ] );
+		}
+		$secret = Totp::generate_secret();
+		update_user_meta( $uid, self::META_PENDING, $this->protect( $secret ) );
+
+		$user   = get_userdata( $uid );
+		$issuer = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
+		$label  = $user ? $user->user_login : (string) $uid;
+
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => [
+				'secret'  => $secret, // shown once for manual entry
+				'otpauth' => Totp::provisioning_uri( $secret, $label, $issuer ),
+			],
+		] );
+	}
+
+	public function rest_confirm( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		$uid  = get_current_user_id();
+		$code = sanitize_text_field( (string) ( $request->get_json_params()['code'] ?? '' ) );
+
+		$pending = $this->unprotect( (string) get_user_meta( $uid, self::META_PENDING, true ) );
+		if ( '' === $pending ) {
+			return new \WP_Error( 'bc_2fa_no_pending', __( 'Start setup again — no pending secret was found.', 'buddycommunity' ), [ 'status' => 400 ] );
+		}
+		if ( ! Totp::verify( $pending, $code ) ) {
+			return new \WP_Error( 'bc_2fa_bad_code', __( 'That code is not correct. Check your authenticator app and try again.', 'buddycommunity' ), [ 'status' => 422 ] );
+		}
+
+		// Promote the pending secret + enable, and issue backup codes.
+		$backup = BackupCodes::generate();
+		update_user_meta( $uid, self::META_SECRET, $this->protect( $pending ) );
+		update_user_meta( $uid, self::META_ENABLED, '1' );
+		update_user_meta( $uid, self::META_BACKUP, $backup['hashed'] );
+		delete_user_meta( $uid, self::META_PENDING );
+
+		do_action( 'bc_2fa_enabled', $uid );
+
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => [ 'backup_codes' => $backup['plain'] ],
+		] );
+	}
+
+	public function rest_disable( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		$uid  = get_current_user_id();
+		$code = sanitize_text_field( (string) ( $request->get_json_params()['code'] ?? '' ) );
+
+		// Require a current code (or backup code) to disable, so a hijacked
+		// live session can't silently remove 2FA.
+		if ( $this->is_active( $uid ) && ! $this->verify_code( $uid, $code ) ) {
+			return new \WP_Error( 'bc_2fa_bad_code', __( 'Enter a current code to turn off two-factor authentication.', 'buddycommunity' ), [ 'status' => 422 ] );
+		}
+
+		$this->clear_user_2fa( $uid );
+		do_action( 'bc_2fa_disabled', $uid );
+
+		return rest_ensure_response( [ 'success' => true ] );
+	}
+
+	public function rest_regenerate_backup( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		$uid = get_current_user_id();
+		if ( ! $this->is_active( $uid ) ) {
+			return new \WP_Error( 'bc_2fa_inactive', __( 'Two-factor authentication is not enabled.', 'buddycommunity' ), [ 'status' => 400 ] );
+		}
+		$backup = BackupCodes::generate();
+		update_user_meta( $uid, self::META_BACKUP, $backup['hashed'] );
+		return rest_ensure_response( [ 'success' => true, 'data' => [ 'backup_codes' => $backup['plain'] ] ] );
+	}
+
+	// -------------------------------------------------------------------------
+	// wp-login.php field
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Add a 2FA code field to the native login form. It's always present but
+	 * only meaningful when the account has 2FA — WordPress re-renders the form
+	 * with our 'bc_2fa_required' error message, prompting the user to fill it.
+	 */
+	public function render_login_field(): void {
+		$val = isset( $_POST['bc_2fa_code'] ) ? esc_attr( sanitize_text_field( wp_unslash( (string) $_POST['bc_2fa_code'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		echo '<p class="bc-2fa-login-field"><label for="bc_2fa_code">' . esc_html__( 'Two-factor code (if enabled)', 'buddycommunity' ) . '<br />';
+		echo '<input type="text" name="bc_2fa_code" id="bc_2fa_code" class="input" value="' . $val . '" autocomplete="one-time-code" inputmode="numeric" /></label></p>';
+	}
+
+	// -------------------------------------------------------------------------
+	// Admin reset + GDPR + settings panel
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Show a "Reset two-factor" control on another user's edit screen when
+	 * they have 2FA active (admin lost-device support).
+	 *
+	 * @param \WP_User $user
+	 */
+	public function render_admin_reset_button( $user ): void {
+		if ( ! current_user_can( 'manage_options' ) || ! $user instanceof \WP_User ) {
+			return;
+		}
+		if ( ! $this->is_active( (int) $user->ID ) ) {
+			return;
+		}
+		echo '<h2>' . esc_html__( 'BuddyCommunity — Two-factor authentication', 'buddycommunity' ) . '</h2>';
+		echo '<table class="form-table"><tr><th>' . esc_html__( 'Status', 'buddycommunity' ) . '</th><td>';
+		echo '<p>' . esc_html__( 'This member has two-factor authentication enabled.', 'buddycommunity' ) . '</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'bc_2fa_reset' );
+		echo '<input type="hidden" name="action" value="bc_2fa_reset">';
+		echo '<input type="hidden" name="user_id" value="' . esc_attr( (string) $user->ID ) . '">';
+		echo '<button type="submit" class="button" onclick="return confirm(' . esc_attr( wp_json_encode( __( 'Reset this member\'s two-factor authentication? They will need to set it up again.', 'buddycommunity' ) ) ) . ')">' . esc_html__( 'Reset two-factor', 'buddycommunity' ) . '</button>';
+		echo '</form></td></tr></table>';
+	}
+
+	public function handle_admin_reset(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Access denied.', 'buddycommunity' ) );
+		}
+		check_admin_referer( 'bc_2fa_reset' );
+		$user_id = isset( $_POST['user_id'] ) ? (int) $_POST['user_id'] : 0;
+		if ( $user_id ) {
+			$this->clear_user_2fa( $user_id );
+			do_action( 'bc_2fa_admin_reset', $user_id );
+		}
+		wp_safe_redirect( wp_get_referer() ?: admin_url() );
+		exit;
+	}
+
+	public function erase_user_2fa( int $user_id ): void {
+		$this->clear_user_2fa( $user_id );
+	}
+
+	private function clear_user_2fa( int $user_id ): void {
+		foreach ( [ self::META_ENABLED, self::META_SECRET, self::META_PENDING, self::META_BACKUP ] as $key ) {
+			delete_user_meta( $user_id, $key );
+		}
+	}
+
+	/**
+	 * Render the enrollment panel inside Settings → Security. Self-contained
+	 * Alpine island with its own REST calls (bc_settings_security_extra
+	 * convention), so it never touches the settings form's own state.
+	 */
+	public function render_settings_panel(): void {
+		if ( ! is_user_logged_in() ) {
+			return;
+		}
+		$tpl = BC_PLUGIN_DIR . 'public/views/settings/two-factor.php';
+		if ( is_readable( $tpl ) ) {
+			include $tpl;
+		}
+	}
+}

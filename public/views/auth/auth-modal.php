@@ -115,7 +115,19 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 				</span>
 			</label>
 
-			<div class="bc-auth__row">
+			<!-- Second factor: shown after a correct password when the account
+			     has 2FA enabled (require2fa toggled by submitLogin()). -->
+			<label class="bc-auth__field" x-show="require2fa" x-cloak>
+				<span class="bc-auth__label"><?php esc_html_e( 'Two-factor code', 'buddycommunity' ); ?></span>
+				<span class="bc-auth__control">
+					<?php bc_icon( 'shield', 'bc-auth__icon', 18 ); ?>
+					<input type="text" x-model="twofa" inputmode="numeric" autocomplete="one-time-code"
+						x-ref="twofaInput" x-effect="if (require2fa) $nextTick(() => $refs.twofaInput.focus())"
+						placeholder="<?php esc_attr_e( '123456 or a backup code', 'buddycommunity' ); ?>">
+				</span>
+			</label>
+
+			<div class="bc-auth__row" x-show="!require2fa">
 				<label class="bc-auth__check">
 					<input type="checkbox" x-model="login.remember">
 					<span><?php esc_html_e( 'Remember me', 'buddycommunity' ); ?></span>
@@ -126,7 +138,7 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 			</div>
 
 			<button type="submit" class="bc-btn bc-btn--primary bc-btn--full" :disabled="busy" :class="{ 'bc-btn--loading': busy }">
-				<span x-show="!busy"><?php esc_html_e( 'Log in', 'buddycommunity' ); ?></span>
+				<span x-show="!busy"><span x-text="require2fa ? '<?php echo esc_js( __( 'Verify', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Log in', 'buddycommunity' ) ); ?>'"></span></span>
 				<span x-show="busy" x-cloak><?php esc_html_e( 'Logging in…', 'buddycommunity' ); ?></span>
 			</button>
 

@@ -824,6 +824,16 @@ final class AuthModule implements Module {
 				wp_send_json_error( [ 'message' => $user->get_error_message() ], 403 );
 			}
 
+			// Two-factor: the password was correct but a second factor is
+			// needed (or was wrong). Signal the modal to show the code field
+			// instead of masking it as a bad password.
+			if ( 'bc_2fa_required' === $code ) {
+				wp_send_json_error( [ 'require_2fa' => true, 'message' => $user->get_error_message() ], 401 );
+			}
+			if ( in_array( $code, [ 'bc_2fa_invalid', 'bc_2fa_rate_limited' ], true ) ) {
+				wp_send_json_error( [ 'require_2fa' => true, 'invalid_2fa' => true, 'message' => $user->get_error_message() ], 401 );
+			}
+
 			wp_send_json_error(
 				[ 'message' => __( 'Invalid username or password. Please try again.', 'buddycommunity' ) ],
 				401

@@ -273,6 +273,8 @@ class Admin {
 		register_setting( 'bc_settings_users_groups', 'bc_auth_login_wall',      [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_users_groups', 'bc_auth_require_approval', [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_users_groups', 'bc_auth_override_wp_login', [ 'type' => 'boolean', 'default' => false, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_users_groups', 'bc_2fa_enabled_feature', [ 'type' => 'boolean', 'default' => true,  'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_users_groups', 'bc_2fa_require',         [ 'type' => 'string',  'default' => 'off', 'sanitize_callback' => [ $this, 'sanitize_2fa_require' ] ] );
 		register_setting( 'bc_settings_users_groups', 'bc_profile_bio_limit',    [ 'type' => 'integer', 'default' => 200 ] );
 		register_setting( 'bc_settings_users_groups', 'bc_avatar_max_size_kb',   [ 'type' => 'integer', 'default' => 2048 ] );
 		register_setting( 'bc_settings_users_groups', 'bc_default_privacy',      [ 'type' => 'string',  'default' => 'public' ] );
@@ -285,6 +287,7 @@ class Admin {
 		add_settings_field( 'bc_auth_login_wall',      __( 'Login wall',                 'buddycommunity' ), [ $this, 'field_login_wall' ],          'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_auth_require_approval', __( 'Approve new members',       'buddycommunity' ), [ $this, 'field_require_approval' ],     'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_auth_override_wp_login', __( 'Community login pages',     'buddycommunity' ), [ $this, 'field_override_wp_login' ],    'bc-settings-users-groups', 'bc_section_users' );
+		add_settings_field( 'bc_2fa_enabled_feature',    __( 'Two-factor authentication', 'buddycommunity' ), [ $this, 'field_2fa' ],                  'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_profile_bio_limit',    __( 'Bio character limit',         'buddycommunity' ), [ $this, 'field_profile_bio_limit' ],    'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_avatar_max_size_kb',   __( 'Avatar max size',             'buddycommunity' ), [ $this, 'field_avatar_max_size' ],       'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_default_privacy',      __( 'Default profile visibility',  'buddycommunity' ), [ $this, 'field_default_privacy' ],      'bc-settings-users-groups', 'bc_section_users' );
@@ -1079,6 +1082,31 @@ class Admin {
 		echo '<input type="checkbox" name="bc_auth_login_wall" value="1" ' . checked( $value, true, false ) . '> ';
 		echo esc_html__( 'Require visitors to log in before viewing the community (shows the login/register popup instead)', 'buddycommunity' );
 		echo '</label></fieldset>';
+	}
+
+	public function sanitize_2fa_require( mixed $value ): string {
+		$value = is_string( $value ) ? $value : 'off';
+		return in_array( $value, [ 'off', 'admins', 'all' ], true ) ? $value : 'off';
+	}
+
+	/**
+	 * Render the two-factor authentication controls (enable + require mode).
+	 */
+	public function field_2fa(): void {
+		$enabled = $this->options->get_bool( '2fa_enabled_feature', true );
+		$require = $this->options->get_string( '2fa_require', 'off' );
+		echo '<fieldset><label class="bc-check">';
+		echo '<input type="hidden" name="bc_2fa_enabled_feature" value="0">';
+		echo '<input type="checkbox" name="bc_2fa_enabled_feature" value="1" ' . checked( $enabled, true, false ) . '> ';
+		echo '<span>' . esc_html__( 'Let members protect their account with an authenticator app (TOTP) and backup codes', 'buddycommunity' ) . '</span></label>';
+		echo '<p style="margin:10px 0 4px"><label for="bc_2fa_require" style="font-weight:600">' . esc_html__( 'Require two-factor for:', 'buddycommunity' ) . '</label></p>';
+		echo '<select id="bc_2fa_require" name="bc_2fa_require">';
+		printf( '<option value="off" %s>%s</option>', selected( $require, 'off', false ), esc_html__( 'No one (optional)', 'buddycommunity' ) );
+		printf( '<option value="admins" %s>%s</option>', selected( $require, 'admins', false ), esc_html__( 'Administrators', 'buddycommunity' ) );
+		printf( '<option value="all" %s>%s</option>', selected( $require, 'all', false ), esc_html__( 'All members', 'buddycommunity' ) );
+		echo '</select>';
+		echo '<p class="description">' . esc_html__( 'Members are prompted to enrol under Settings → Security. Login is never blocked for members who have not enrolled yet, so turning this on cannot lock anyone out.', 'buddycommunity' ) . '</p>';
+		echo '</fieldset>';
 	}
 
 	/**

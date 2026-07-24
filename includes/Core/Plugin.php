@@ -29,6 +29,7 @@ use BuddyCommunity\Modules\WordPressPosts\WordPressPostsModule;
 use BuddyCommunity\Modules\Blocks\BlocksModule;
 use BuddyCommunity\Modules\Footer\FooterModule;
 use BuddyCommunity\Modules\Privacy\PrivacyModule;
+use BuddyCommunity\Modules\TwoFactor\TwoFactorModule;
 use BuddyCommunity\Admin\Admin;
 
 /**
@@ -244,6 +245,7 @@ final class Plugin {
 			new BlocksModule( $this ),
 			new FooterModule( $this ),
 			new PrivacyModule( $this ),
+			new TwoFactorModule( $this ),
 		];
 
 		/**
