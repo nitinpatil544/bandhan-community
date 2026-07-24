@@ -63,6 +63,7 @@
 			reg: { user_login: '', user_email: '', user_pass: '' },
 			require2fa: false,   // second step: show the 2FA code field
 			twofa: '',           // the entered 6-digit / backup code
+			twofaVia: 'app',     // 'app' | 'email' — how the code is delivered
 
 			/**
 			 * Password strength for the Register form's progress bar.
@@ -144,6 +145,7 @@
 					// submit carries the code.
 					if (r && r.data && r.data.require_2fa) {
 						self.require2fa = true;
+						if (r.data.via) { self.twofaVia = r.data.via; }
 						self.notify((r.data && r.data.message) || '', r.data.invalid_2fa ? 'error' : 'info');
 						return;
 					}

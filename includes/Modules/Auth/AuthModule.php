@@ -828,7 +828,9 @@ final class AuthModule implements Module {
 			// needed (or was wrong). Signal the modal to show the code field
 			// instead of masking it as a bad password.
 			if ( 'bc_2fa_required' === $code ) {
-				wp_send_json_error( [ 'require_2fa' => true, 'message' => $user->get_error_message() ], 401 );
+				$data = $user->get_error_data();
+				$via  = is_array( $data ) && isset( $data['via'] ) ? (string) $data['via'] : 'app';
+				wp_send_json_error( [ 'require_2fa' => true, 'via' => $via, 'message' => $user->get_error_message() ], 401 );
 			}
 			if ( in_array( $code, [ 'bc_2fa_invalid', 'bc_2fa_rate_limited' ], true ) ) {
 				wp_send_json_error( [ 'require_2fa' => true, 'invalid_2fa' => true, 'message' => $user->get_error_message() ], 401 );

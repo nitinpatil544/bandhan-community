@@ -40,8 +40,10 @@ class TwoFactorModule implements Module {
 
 	// User-meta keys.
 	private const META_ENABLED = 'bc_2fa_enabled';       // '1' once confirmed
-	private const META_SECRET  = 'bc_2fa_secret';        // obfuscated TOTP secret
+	private const META_METHOD  = 'bc_2fa_method';        // 'totp' | 'email'
+	private const META_SECRET  = 'bc_2fa_secret';        // obfuscated TOTP secret (totp only)
 	private const META_PENDING = 'bc_2fa_pending_secret';// during enrollment, pre-confirm
+	private const META_PENDING_METHOD = 'bc_2fa_pending_method';
 	private const META_BACKUP  = 'bc_2fa_backup';        // hashed backup codes (array)
 
 	public function __construct( private readonly Plugin $plugin ) {}
@@ -113,8 +115,21 @@ class TwoFactorModule implements Module {
 
 	/** Whether 2FA is confirmed & active for a user. */
 	public function is_active( int $user_id ): bool {
-		return '1' === (string) get_user_meta( $user_id, self::META_ENABLED, true )
-			&& '' !== (string) get_user_meta( $user_id, self::META_SECRET, true );
+		if ( '1' !== (string) get_user_meta( $user_id, self::META_ENABLED, true ) ) {
+			return false;
+		}
+		// TOTP needs a stored secret; email has none (codes are generated at
+		// login), so being enabled is sufficient.
+		if ( 'email' === $this->method_for( $user_id ) ) {
+			return true;
+		}
+		return '' !== (string) get_user_meta( $user_id, self::META_SECRET, true );
+	}
+
+	/** The active/pending 2FA method for a user: 'totp' (default) or 'email'. */
+	public function method_for( int $user_id ): string {
+		$m = (string) get_user_meta( $user_id, self::META_METHOD, true );
+		return 'email' === $m ? 'email' : 'totp';
 	}
 
 	/**
@@ -173,13 +188,28 @@ class TwoFactorModule implements Module {
 			return $user;
 		}
 
-		$code = $this->submitted_code();
+		$code   = $this->submitted_code();
+		$method = $this->method_for( (int) $user->ID );
 
 		if ( '' === $code ) {
 			// First step: password was right, now demand the second factor.
+			if ( 'email' === $method ) {
+				// Send (or reuse, within cooldown) an emailed code. Capped so a
+				// stolen password can't be used to spam the inbox.
+				$send_ok = ! is_wp_error( bc_rate_limit( '2fa_email_' . (int) $user->ID, 5, 10 * MINUTE_IN_SECONDS ) );
+				if ( $send_ok ) {
+					EmailOtp::request( $user );
+				}
+				return new \WP_Error(
+					'bc_2fa_required',
+					__( 'We\'ve emailed you a 6-digit code. Enter it below (or use a backup code).', 'buddycommunity' ),
+					[ 'via' => 'email' ]
+				);
+			}
 			return new \WP_Error(
 				'bc_2fa_required',
-				__( 'Enter the 6-digit code from your authenticator app (or a backup code).', 'buddycommunity' )
+				__( 'Enter the 6-digit code from your authenticator app (or a backup code).', 'buddycommunity' ),
+				[ 'via' => 'app' ]
 			);
 		}
 
@@ -207,13 +237,19 @@ class TwoFactorModule implements Module {
 		return trim( sanitize_text_field( wp_unslash( (string) $raw ) ) );
 	}
 
-	/** Verify a submitted code as either a TOTP or a one-time backup code. */
+	/** Verify a submitted code by the user's method, or a one-time backup code. */
 	private function verify_code( int $user_id, string $code ): bool {
-		$secret = $this->secret_for( $user_id );
-		if ( '' !== $secret && Totp::verify( $secret, $code ) ) {
-			return true;
+		if ( 'email' === $this->method_for( $user_id ) ) {
+			if ( EmailOtp::verify_consume( $user_id, $code ) ) {
+				return true;
+			}
+		} else {
+			$secret = $this->secret_for( $user_id );
+			if ( '' !== $secret && Totp::verify( $secret, $code ) ) {
+				return true;
+			}
 		}
-		// Backup code fallback.
+		// Backup code fallback (works for either method).
 		$hashes = (array) get_user_meta( $user_id, self::META_BACKUP, true );
 		$remaining = BackupCodes::consume( $code, $hashes );
 		if ( null !== $remaining ) {
@@ -229,16 +265,28 @@ class TwoFactorModule implements Module {
 	// -------------------------------------------------------------------------
 
 	public function rest_status( \WP_REST_Request $request ): \WP_REST_Response {
-		$uid = get_current_user_id();
+		$uid    = get_current_user_id();
 		$hashes = (array) get_user_meta( $uid, self::META_BACKUP, true );
+		$user   = get_userdata( $uid );
 		return rest_ensure_response( [
 			'success' => true,
 			'data'    => [
-				'active'        => $this->is_active( $uid ),
-				'required'      => $this->required_for( $uid ),
+				'active'           => $this->is_active( $uid ),
+				'method'           => $this->is_active( $uid ) ? $this->method_for( $uid ) : '',
+				'required'         => $this->required_for( $uid ),
 				'backup_remaining' => BackupCodes::count( $hashes ),
+				'email'            => $user ? $this->mask_email( $user->user_email ) : '',
 			],
 		] );
+	}
+
+	private function mask_email( string $email ): string {
+		if ( ! str_contains( $email, '@' ) ) {
+			return '';
+		}
+		[ $name, $domain ] = explode( '@', $email, 2 );
+		$masked = strlen( $name ) <= 2 ? substr( $name, 0, 1 ) . '*' : substr( $name, 0, 2 ) . str_repeat( '*', max( 1, strlen( $name ) - 2 ) );
+		return $masked . '@' . $domain;
 	}
 
 	public function rest_setup( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
@@ -246,6 +294,21 @@ class TwoFactorModule implements Module {
 		if ( $this->is_active( $uid ) ) {
 			return new \WP_Error( 'bc_2fa_active', __( 'Two-factor authentication is already enabled.', 'buddycommunity' ), [ 'status' => 409 ] );
 		}
+		$method = 'email' === ( $request->get_json_params()['method'] ?? '' ) ? 'email' : 'totp';
+		update_user_meta( $uid, self::META_PENDING_METHOD, $method );
+
+		if ( 'email' === $method ) {
+			// Send a confirmation code to the member's account email.
+			$user = get_userdata( $uid );
+			if ( $user ) {
+				EmailOtp::request( $user, true );
+			}
+			return rest_ensure_response( [
+				'success' => true,
+				'data'    => [ 'method' => 'email', 'email' => $user ? $this->mask_email( $user->user_email ) : '' ],
+			] );
+		}
+
 		$secret = Totp::generate_secret();
 		update_user_meta( $uid, self::META_PENDING, $this->protect( $secret ) );
 
@@ -256,6 +319,7 @@ class TwoFactorModule implements Module {
 		return rest_ensure_response( [
 			'success' => true,
 			'data'    => [
+				'method'  => 'totp',
 				'secret'  => $secret, // shown once for manual entry
 				'otpauth' => Totp::provisioning_uri( $secret, $label, $issuer ),
 			],
@@ -263,8 +327,23 @@ class TwoFactorModule implements Module {
 	}
 
 	public function rest_confirm( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
-		$uid  = get_current_user_id();
-		$code = sanitize_text_field( (string) ( $request->get_json_params()['code'] ?? '' ) );
+		$uid    = get_current_user_id();
+		$code   = sanitize_text_field( (string) ( $request->get_json_params()['code'] ?? '' ) );
+		$method = 'email' === (string) get_user_meta( $uid, self::META_PENDING_METHOD, true ) ? 'email' : 'totp';
+
+		if ( 'email' === $method ) {
+			if ( ! EmailOtp::verify_consume( $uid, $code ) ) {
+				return new \WP_Error( 'bc_2fa_bad_code', __( 'That code is not correct or has expired. Check your email and try again.', 'buddycommunity' ), [ 'status' => 422 ] );
+			}
+			$backup = BackupCodes::generate();
+			update_user_meta( $uid, self::META_METHOD, 'email' );
+			update_user_meta( $uid, self::META_ENABLED, '1' );
+			update_user_meta( $uid, self::META_BACKUP, $backup['hashed'] );
+			delete_user_meta( $uid, self::META_PENDING_METHOD );
+
+			do_action( 'bc_2fa_enabled', $uid );
+			return rest_ensure_response( [ 'success' => true, 'data' => [ 'backup_codes' => $backup['plain'] ] ] );
+		}
 
 		$pending = $this->unprotect( (string) get_user_meta( $uid, self::META_PENDING, true ) );
 		if ( '' === $pending ) {
@@ -277,6 +356,7 @@ class TwoFactorModule implements Module {
 		// Promote the pending secret + enable, and issue backup codes.
 		$backup = BackupCodes::generate();
 		update_user_meta( $uid, self::META_SECRET, $this->protect( $pending ) );
+		update_user_meta( $uid, self::META_METHOD, 'totp' );
 		update_user_meta( $uid, self::META_ENABLED, '1' );
 		update_user_meta( $uid, self::META_BACKUP, $backup['hashed'] );
 		delete_user_meta( $uid, self::META_PENDING );
@@ -377,7 +457,7 @@ class TwoFactorModule implements Module {
 	}
 
 	private function clear_user_2fa( int $user_id ): void {
-		foreach ( [ self::META_ENABLED, self::META_SECRET, self::META_PENDING, self::META_BACKUP ] as $key ) {
+		foreach ( [ self::META_ENABLED, self::META_METHOD, self::META_SECRET, self::META_PENDING, self::META_PENDING_METHOD, self::META_BACKUP ] as $key ) {
 			delete_user_meta( $user_id, $key );
 		}
 	}

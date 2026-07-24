@@ -117,15 +117,21 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 
 			<!-- Second factor: shown after a correct password when the account
 			     has 2FA enabled (require2fa toggled by submitLogin()). -->
-			<label class="bc-auth__field" x-show="require2fa" x-cloak>
-				<span class="bc-auth__label"><?php esc_html_e( 'Two-factor code', 'buddycommunity' ); ?></span>
-				<span class="bc-auth__control">
-					<?php bc_icon( 'shield', 'bc-auth__icon', 18 ); ?>
-					<input type="text" x-model="twofa" inputmode="numeric" autocomplete="one-time-code"
-						x-ref="twofaInput" x-effect="if (require2fa) $nextTick(() => $refs.twofaInput.focus())"
-						placeholder="<?php esc_attr_e( '123456 or a backup code', 'buddycommunity' ); ?>">
-				</span>
-			</label>
+			<div x-show="require2fa" x-cloak>
+				<label class="bc-auth__field">
+					<span class="bc-auth__label"><?php esc_html_e( 'Two-factor code', 'buddycommunity' ); ?></span>
+					<span class="bc-auth__control">
+						<?php bc_icon( 'shield', 'bc-auth__icon', 18 ); ?>
+						<input type="text" x-model="twofa" inputmode="numeric" autocomplete="one-time-code"
+							x-ref="twofaInput" x-effect="if (require2fa) $nextTick(() => $refs.twofaInput.focus())"
+							placeholder="<?php esc_attr_e( '123456 or a backup code', 'buddycommunity' ); ?>">
+					</span>
+				</label>
+				<p class="bc-auth__hint" x-show="twofaVia === 'email'">
+					<?php esc_html_e( 'We emailed you a code.', 'buddycommunity' ); ?>
+					<button type="button" class="bc-auth__link" x-on:click="twofa=''; submitLogin()"><?php esc_html_e( 'Resend', 'buddycommunity' ); ?></button>
+				</p>
+			</div>
 
 			<div class="bc-auth__row" x-show="!require2fa">
 				<label class="bc-auth__check">
