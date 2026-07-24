@@ -7333,3 +7333,11 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 .bc-store-card__name { font-weight: 600; font-size: var(--bc-text-sm, .875rem); }
 .bc-store-card__date { color: var(--bc-text-muted); font-size: var(--bc-text-xs, .75rem); }
 .bc-store-tab__empty { color: var(--bc-text-muted); font-size: var(--bc-text-sm, .875rem); }
+
+/* Membership coupon bar (pricing UI) */
+.bc-coupon-bar { grid-column: 1 / -1; margin-bottom: var(--bc-space-4, 16px); }
+.bc-coupon-bar__label { display: block; font-size: var(--bc-text-sm, .875rem); font-weight: 600; margin-bottom: 6px; color: var(--bc-text); }
+.bc-coupon-bar__row { display: flex; gap: 8px; max-width: 360px; }
+.bc-coupon-bar__row .bc-input { flex: 1; }
+.bc-coupon-bar__msg { margin: 6px 0 0; font-size: var(--bc-text-xs, .75rem); min-height: 1em; }
+.bc-plan-card__note { font-size: .78rem; color: var(--bc-text-muted); margin: 0; }

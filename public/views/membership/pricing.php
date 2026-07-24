@@ -58,6 +58,17 @@ $bc_capability_registry = (array) apply_filters( 'bc_membership_capabilities', [
 	data-is-logged-in="<?php echo esc_attr( $is_logged_in ? '1' : '0' ); ?>"
 	data-login-url="<?php echo esc_url( $login_url ); ?>">
 
+	<?php if ( $is_logged_in ) : ?>
+	<div class="bc-coupon-bar">
+		<label class="bc-coupon-bar__label" for="bc-coupon-input"><?php esc_html_e( 'Have a coupon?', 'buddycommunity-pro' ); ?></label>
+		<div class="bc-coupon-bar__row">
+			<input type="text" id="bc-coupon-input" class="bc-input" placeholder="<?php esc_attr_e( 'Enter code', 'buddycommunity-pro' ); ?>" autocomplete="off">
+			<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" id="bc-coupon-apply"><?php esc_html_e( 'Apply', 'buddycommunity-pro' ); ?></button>
+		</div>
+		<p class="bc-coupon-bar__msg" id="bc-coupon-msg" aria-live="polite"></p>
+	</div>
+	<?php endif; ?>
+
 	<?php foreach ( $plans as $plan ) :
 		$is_current = $current_plan && (int) $current_plan->id === (int) $plan->id;
 		$capabilities = json_decode( (string) $plan->capabilities, true ) ?: [];
@@ -66,7 +77,10 @@ $bc_capability_registry = (array) apply_filters( 'bc_membership_capabilities', [
 		$buy_url = $buy_urls[ (int) $plan->id ]
 			?? ( ! empty( $plan->woo_product_id ) ? (string) get_permalink( (int) $plan->woo_product_id ) : '' );
 	?>
-	<div class="bc-plan-card <?php echo $is_current ? 'bc-plan-card--current' : ''; ?>">
+	<div class="bc-plan-card <?php echo $is_current ? 'bc-plan-card--current' : ''; ?>"
+		data-plan-id="<?php echo esc_attr( (string) $plan->id ); ?>"
+		data-price="<?php echo esc_attr( (string) (float) $plan->price ); ?>"
+		data-buy-url="<?php echo esc_attr( $buy_url ); ?>">
 		<?php if ( $is_current ) : ?>
 			<span class="bc-plan-card__badge"><?php esc_html_e( 'Current plan', 'buddycommunity-pro' ); ?></span>
 		<?php endif; ?>
@@ -110,6 +124,7 @@ $bc_capability_registry = (array) apply_filters( 'bc_membership_capabilities', [
 			</ul>
 		<?php endif; ?>
 
+		<div class="bc-plan-card__action">
 		<?php if ( $is_current ) : ?>
 			<button type="button" class="bc-btn bc-btn--ghost" disabled><?php esc_html_e( 'Your current plan', 'buddycommunity-pro' ); ?></button>
 		<?php elseif ( (float) $plan->price <= 0 ) : ?>
@@ -117,10 +132,11 @@ $bc_capability_registry = (array) apply_filters( 'bc_membership_capabilities', [
 				<?php esc_html_e( 'Switch to this plan', 'buddycommunity-pro' ); ?>
 			</button>
 		<?php elseif ( $buy_url ) : ?>
-			<a class="bc-btn bc-btn--primary" href="<?php echo esc_url( $buy_url ); ?>"><?php esc_html_e( 'Upgrade', 'buddycommunity-pro' ); ?></a>
+			<a class="bc-btn bc-btn--primary" data-bc-buy href="<?php echo esc_url( $buy_url ); ?>"><?php esc_html_e( 'Upgrade', 'buddycommunity-pro' ); ?></a>
 		<?php else : ?>
-			<p style="font-size:.78rem;color:var(--bc-text-muted,#6b7280);margin:0"><?php esc_html_e( 'Contact an administrator to upgrade to this plan.', 'buddycommunity-pro' ); ?></p>
+			<p class="bc-plan-card__note"><?php esc_html_e( 'Contact an administrator to upgrade to this plan.', 'buddycommunity-pro' ); ?></p>
 		<?php endif; ?>
+		</div>
 	</div>
 	<?php endforeach; ?>
 </div>
@@ -128,6 +144,86 @@ $bc_capability_registry = (array) apply_filters( 'bc_membership_capabilities', [
 (function () {
 	var root = document.getElementById('bc-membership-plans');
 	if (!root) return;
+
+	// Currently-applied coupon code (empty = none). Included in the upgrade
+	// POST, and — for paid plans bought via WooCommerce — appended to the buy
+	// link so the WooCommerce bridge can mirror it into a cart coupon.
+	var appliedCoupon = '';
+
+	var couponInput = document.getElementById('bc-coupon-input');
+	var couponApply = document.getElementById('bc-coupon-apply');
+	var couponMsg   = document.getElementById('bc-coupon-msg');
+
+	function money(n) {
+		return new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+	}
+
+	function applyCoupon() {
+		var code = (couponInput.value || '').trim();
+		if (!code) { return; }
+		couponApply.disabled = true;
+		couponMsg.textContent = '';
+		var cards = Array.prototype.slice.call(root.querySelectorAll('.bc-plan-card'));
+		var anyValid = false;
+		var pending = cards.length;
+
+		cards.forEach(function (card) {
+			var planId = parseInt(card.getAttribute('data-plan-id'), 10);
+			var price  = parseFloat(card.getAttribute('data-price')) || 0;
+			if (price <= 0 || card.classList.contains('bc-plan-card--current')) { if (--pending === 0) finish(); return; }
+
+			fetch(root.dataset.restUrl + '/membership/coupon/validate', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': root.dataset.nonce },
+				body: JSON.stringify({ plan_id: planId, coupon: code })
+			})
+				.then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+				.then(function (res) {
+					if (res.ok && res.j.success) {
+						anyValid = true;
+						updateCard(card, res.j.data, code);
+					}
+				})
+				.catch(function () {})
+				.finally(function () { if (--pending === 0) finish(); });
+		});
+
+		function finish() {
+			couponApply.disabled = false;
+			if (anyValid) {
+				appliedCoupon = code;
+				couponMsg.textContent = '<?php echo esc_js( __( 'Coupon applied.', 'buddycommunity-pro' ) ); ?>';
+				couponMsg.style.color = 'var(--bc-success, #059669)';
+			} else {
+				couponMsg.textContent = '<?php echo esc_js( __( 'This coupon is not valid for any available plan.', 'buddycommunity-pro' ) ); ?>';
+				couponMsg.style.color = 'var(--bc-error, #dc2626)';
+			}
+		}
+	}
+
+	function updateCard(card, data, code) {
+		var priceEl = card.querySelector('.bc-plan-card__price');
+		if (priceEl && !priceEl.dataset.orig) { priceEl.dataset.orig = priceEl.innerHTML; }
+		if (priceEl) {
+			priceEl.innerHTML = '<del style="opacity:.55;font-size:.7em">' + money(data.original_price) + '</del> ' + (data.is_free ? '<?php echo esc_js( __( 'Free', 'buddycommunity-pro' ) ); ?>' : money(data.final_price));
+		}
+		var action = card.querySelector('.bc-plan-card__action');
+		if (!action) { return; }
+		if (data.is_free) {
+			// Coupon fully covers the price → grant directly via upgrade.
+			action.innerHTML = '<button type="button" class="bc-btn bc-btn--primary" data-bc-upgrade="' + card.getAttribute('data-plan-id') + '"><?php echo esc_js( __( 'Get for free', 'buddycommunity-pro' ) ); ?></button>';
+		} else {
+			// Partial discount → carry the code to WooCommerce checkout.
+			var buy = action.querySelector('[data-bc-buy]');
+			if (buy) {
+				var base = card.getAttribute('data-buy-url');
+				if (base) { buy.href = base + (base.indexOf('?') > -1 ? '&' : '?') + 'bc_coupon=' + encodeURIComponent(code); }
+			}
+		}
+	}
+
+	if (couponApply) { couponApply.addEventListener('click', applyCoupon); }
+
 	root.addEventListener('click', function (e) {
 		var btn = e.target.closest('[data-bc-upgrade]');
 		if (!btn) return;
@@ -145,7 +241,7 @@ $bc_capability_registry = (array) apply_filters( 'bc_membership_capabilities', [
 		fetch(root.dataset.restUrl + '/membership/upgrade', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': root.dataset.nonce },
-			body: JSON.stringify({ plan_id: planId })
+			body: JSON.stringify({ plan_id: planId, coupon: appliedCoupon })
 		})
 			.then(function (res) { return res.json().then(function (json) { return { ok: res.ok, json: json }; }); })
 			.then(function (result) {

@@ -1396,6 +1396,9 @@ if ( ! function_exists( 'bc_uninstall_table_list' ) ) {
 			// 0025 — advertising.
 			'bc_ads',
 			'bc_ad_stats',
+			// 0027 — membership coupons.
+			'bc_membership_coupons',
+			'bc_coupon_redemptions',
 			// Migration tracking table itself.
 			'bc_migrations',
 		];
