@@ -1526,6 +1526,14 @@
 .bc-coupon-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .bc-coupon-field--full { grid-column: 1 / -1; }
 
+/* The `.bc-coupon-form`/`.bc-coupon-field` display rules above would otherwise
+   override the HTML `hidden` attribute (author styles beat the UA `[hidden]`
+   default), so the New-coupon toggle and the conditional Value/Plans fields
+   would never hide/show. These attribute-qualified selectors (higher
+   specificity) restore `hidden`. */
+.bc-coupon-form[hidden],
+.bc-coupon-field[hidden] { display: none; }
+
 .bc-coupon-field > label {
   font-size: 12px;
   font-weight: 600;
