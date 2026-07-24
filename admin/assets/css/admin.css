@@ -1499,3 +1499,74 @@
 .bc-field-warning {
   color: var(--bc-a-error, #b32d2e);
 }
+
+/* ------------------------------------------------------------------ */
+/* Membership coupon editor (Coupons admin tab)                       */
+/* ------------------------------------------------------------------ */
+.bc-coupon-panel { padding: 16px 20px 20px; }
+
+.bc-coupon-desc {
+  font-size: 13px;
+  color: var(--bc-a-text-2);
+  margin: 0 0 16px;
+  max-width: 720px;
+}
+
+.bc-coupon-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  padding: 16px;
+  margin-bottom: 20px;
+  background: var(--bc-a-bg);
+  border: 1px solid var(--bc-a-border);
+  border-radius: 10px;
+}
+
+.bc-coupon-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bc-coupon-field--full { grid-column: 1 / -1; }
+
+.bc-coupon-field > label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bc-a-text);
+}
+
+.bc-coupon-field input,
+.bc-coupon-field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  font-size: 13px;
+  border: 1px solid var(--bc-a-border-strong);
+  border-radius: 6px;
+  background: var(--bc-a-surface);
+  color: var(--bc-a-text);
+}
+
+.bc-coupon-field input:focus,
+.bc-coupon-field select:focus {
+  outline: none;
+  border-color: var(--bc-a-primary);
+  box-shadow: 0 0 0 2px var(--bc-a-primary-faint);
+}
+
+.bc-coupon-field select[multiple] { min-height: 96px; padding: 4px; }
+
+.bc-coupon-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.bc-coupon-error { color: var(--bc-a-error, #b32d2e); font-size: 12px; }
+
+@media (max-width: 782px) {
+  .bc-coupon-form { grid-template-columns: 1fr; }
+}
+
+.bc-empty-cell { text-align: center; color: var(--bc-a-text-3); padding: 18px; }
+.bc-coupon-row-actions { text-align: right; white-space: nowrap; }
+.bc-coupon-row-actions .bc-action-btn { margin-left: 6px; }
