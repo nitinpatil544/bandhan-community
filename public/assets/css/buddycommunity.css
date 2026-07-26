@@ -3312,6 +3312,9 @@
   .bc-profile__name         { justify-content: center; font-size: var(--bc-text-xl); }
   .bc-profile__stats     { justify-content: center; }
   .bc-profile__name      { justify-content: center; }
+  /* Badge strip follows the centred header layout (it sits under the stats,
+     which are centred above) instead of hanging left. */
+  .bc-badge-strip        { justify-content: center; }
 
   /* Cards */
   .bc-card { padding: var(--bc-space-4); border-radius: var(--bc-radius-md); }
