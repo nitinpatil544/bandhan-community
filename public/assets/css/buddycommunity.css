@@ -7358,3 +7358,53 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 
 /* wp-login.php code field */
 .bc-2fa-login-field label { display: block; margin-bottom: 4px; }
+
+/* ==========================================================================
+   Profile header badge strip (Pro Gamification)
+   Compact, earned-only summary; the full grid lives in the Badges tab.
+   ========================================================================== */
+.bc-badge-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: var(--bc-space-3, 12px);
+}
+
+.bc-badge-strip__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 15px;
+  line-height: 1;
+  /* Tint comes from the badge's own colour; the surface behind keeps it
+     readable in both themes without needing color-mix() support. */
+  background: var(--bc-surface-alt);
+  border: 1.5px solid var(--bc-badge-color, var(--bc-primary));
+}
+
+.bc-badge-strip__count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-left: 2px;
+  padding: 3px 10px;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-full, 999px);
+  background: transparent;
+  color: var(--bc-text-secondary);
+  font-size: var(--bc-text-xs, .75rem);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--bc-duration-base, 200ms), color var(--bc-duration-base, 200ms);
+}
+
+.bc-badge-strip__count:hover {
+  border-color: var(--bc-primary);
+  color: var(--bc-primary);
+}
+
+.bc-badge-strip__label { font-weight: 500; }

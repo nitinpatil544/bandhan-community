@@ -326,6 +326,21 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							<span class="bc-profile__stat-label"><?php esc_html_e( 'Groups', 'buddycommunity' ); ?></span>
 						</div>
 					</div>
+
+					<?php
+					/**
+					 * Compact achievement-badge strip in the profile header. The
+					 * FULL grid (earned + locked) lives in the profile's own
+					 * "Badges" tab — keeping it out of the header stops a ~250px
+					 * block pushing the composer and feed below the fold. The Pro
+					 * Gamification module hooks here to print a few earned badges
+					 * plus an "n / total" counter that jumps to that tab.
+					 *
+					 * @since 1.0.0
+					 * @param int $bc_uid The profile owner's user ID.
+					 */
+					do_action( 'bc_profile_header_badges', (int) $bc_uid );
+					?>
 				</div>
 
 				<!-- Action buttons -->
@@ -410,17 +425,6 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				</div>
 			</div>
 		</div><!-- /.bc-profile__hero -->
-
-		<!-- Achievement badges (earned + locked) -->
-		<?php
-		// Renders the [bc_my_badges] shortcode for this profile's user. The
-		// shortcode is only registered while the (Pro) Gamification module is
-		// active; do_shortcode() would otherwise print the tag verbatim, so we
-		// only run it when the shortcode actually exists.
-		if ( shortcode_exists( 'bc_my_badges' ) ) {
-			echo do_shortcode( '[bc_my_badges user_id="' . (int) $bc_uid . '"]' );
-		}
-		?>
 
 		<!-- Profile tabs -->
 		<nav class="bc-profile__tabs" role="tablist" aria-label="<?php esc_attr_e( 'Profile sections', 'buddycommunity' ); ?>">
