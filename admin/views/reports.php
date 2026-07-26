@@ -51,7 +51,7 @@ $tab_labels = [
 				<h1 class="bc-page-header__title">
 					<?php esc_html_e( 'Moderation Queue', 'buddycommunity' ); ?>
 					<?php if ( $pending_count > 0 ) : ?>
-					<span class="bc-pill bc-pill--count" style="vertical-align:middle;margin-left:8px"><?php echo esc_html( $pending_count ); ?></span>
+					<span class="bc-pill bc-pill--count bc-ml-8 bc-valign-mid"><?php echo esc_html( $pending_count ); ?></span>
 					<?php endif; ?>
 				</h1>
 				<p class="bc-page-header__subtitle"><?php esc_html_e( 'Review and action community reports', 'buddycommunity' ); ?></p>
@@ -66,7 +66,7 @@ $tab_labels = [
 			class="bc-filter-tab <?php echo $status === $s ? 'bc-filter-tab--active' : ''; ?>">
 			<?php echo esc_html( $label ); ?>
 			<?php if ( $tab_counts[ $s ] > 0 ) : ?>
-			<span class="bc-pill <?php echo $s === 'pending' ? 'bc-pill--error' : 'bc-pill--neutral'; ?>" style="padding:1px 7px">
+			<span class="bc-pill <?php echo $s === 'pending' ? 'bc-pill--error' : 'bc-pill--neutral'; ?> bc-pill--tight">
 				<?php echo esc_html( $tab_counts[ $s ] ); ?>
 			</span>
 			<?php endif; ?>
@@ -80,7 +80,7 @@ $tab_labels = [
 		<table class="bc-admin-table">
 			<thead>
 				<tr>
-					<th style="width:36px;padding-left:20px">
+					<th class="bc-th-checkbox">
 						<input type="checkbox" id="cb-select-all" aria-label="<?php esc_attr_e( 'Select all', 'buddycommunity' ); ?>">
 					</th>
 					<th><?php esc_html_e( 'Content', 'buddycommunity' ); ?></th>
@@ -134,37 +134,37 @@ $tab_labels = [
 				}
 			?>
 			<tr data-report-id="<?php echo esc_attr( $report->id ); ?>">
-				<td style="padding-left:20px">
+				<td class="bc-pl-20">
 					<input type="checkbox" name="report[]" value="<?php echo esc_attr( $report->id ); ?>">
 				</td>
 				<td>
-					<div style="font-size:12px;font-weight:600;color:var(--bc-a-text);margin-bottom:2px">
+					<div class="bc-text-strong-sm">
 						<?php echo esc_html( $type ); ?>
 						<?php if ( $obj_id ) : ?>
-							<span style="color:var(--bc-a-text-3);font-weight:400">#<?php echo esc_html( (string) $obj_id ); ?></span>
+							<span class="bc-text-faint bc-fw-normal">#<?php echo esc_html( (string) $obj_id ); ?></span>
 						<?php endif; ?>
 					</div>
 					<?php if ( '' !== $snippet ) : ?>
-						<div style="font-size:12px;color:var(--bc-a-text-2);max-width:280px">
+						<div class="bc-text-hint bc-maxw-280">
 							<?php if ( $link ) : ?>
-								<a href="<?php echo esc_url( $link ); ?>" target="_blank" rel="noopener" style="color:var(--bc-a-text-2)">“<?php echo esc_html( $snippet ); ?>”</a>
+								<a class="bc-text-2" href="<?php echo esc_url( $link ); ?>" target="_blank" rel="noopener">“<?php echo esc_html( $snippet ); ?>”</a>
 							<?php else : ?>
 								“<?php echo esc_html( $snippet ); ?>”
 							<?php endif; ?>
 						</div>
 					<?php elseif ( $obj_id ) : ?>
-						<div style="font-size:12px;color:var(--bc-a-text-3);font-style:italic">
+						<div class="bc-text-faint bc-text-faint--sm bc-italic">
 							<?php esc_html_e( '(content removed or unavailable)', 'buddycommunity' ); ?>
 						</div>
 					<?php endif; ?>
 				</td>
 				<td>
-					<span style="font-size:13px;color:var(--bc-a-text)">
+					<span class="bc-text-13">
 						<?php echo esc_html( $report->reporter_name ?? __( 'Unknown', 'buddycommunity' ) ); ?>
 					</span>
 				</td>
 				<td>
-					<span style="font-size:12px;color:var(--bc-a-text-2)">
+					<span class="bc-text-hint">
 						<?php echo esc_html( $report->reason ?: '—' ); ?>
 					</span>
 				</td>
@@ -173,7 +173,7 @@ $tab_labels = [
 						<?php echo esc_html( ucfirst( (string) $report->status ) ); ?>
 					</span>
 				</td>
-				<td style="font-size:12px;color:var(--bc-a-text-3);white-space:nowrap">
+				<td class="bc-text-faint bc-text-faint--sm bc-cell-nowrap">
 					<?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( (string) $report->created_at ) ) ); ?>
 				</td>
 				<td>
@@ -202,7 +202,7 @@ $tab_labels = [
 						<?php endif; ?>
 					</div>
 					<?php else : ?>
-					<span style="font-size:12px;color:var(--bc-a-text-3)"><?php esc_html_e( 'Actioned', 'buddycommunity' ); ?></span>
+					<span class="bc-text-faint bc-text-faint--sm"><?php esc_html_e( 'Actioned', 'buddycommunity' ); ?></span>
 					<?php endif; ?>
 				</td>
 			</tr>
@@ -216,7 +216,7 @@ $tab_labels = [
 	<div class="bc-card">
 		<div class="bc-empty-state">
 			<?php if ( $status === 'pending' ) : ?>
-				<span class="bc-empty-state__icon dashicons dashicons-yes-alt" style="color:var(--bc-a-success)"></span>
+				<span class="bc-empty-state__icon dashicons dashicons-yes-alt bc-text-success"></span>
 				<h3><?php esc_html_e( 'All clear!', 'buddycommunity' ); ?></h3>
 				<p><?php esc_html_e( 'No pending reports. Your community is in good shape.', 'buddycommunity' ); ?></p>
 			<?php else : ?>
@@ -231,7 +231,7 @@ $tab_labels = [
 
 	<!-- Pagination -->
 	<?php if ( $total_pages > 1 ) : ?>
-	<div style="display:flex;justify-content:flex-end;margin-top:16px">
+	<div class="bc-row-end bc-mt-16">
 		<?php
 		echo paginate_links( [
 			'base'      => add_query_arg( 'paged', '%#%' ),

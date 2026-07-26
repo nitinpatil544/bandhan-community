@@ -44,7 +44,7 @@ $nonce    = wp_create_nonce( 'wp_rest' );
 	</div>
 
 	<!-- Tab nav -->
-	<nav class="bc-tab-nav" style="margin-bottom:24px">
+	<nav class="bc-tab-nav bc-mb-24">
 		<a href="<?php echo esc_url( $tab_url( 'member-types' ) ); ?>"
 		   class="bc-tab-nav__link <?php echo $active_tab === 'member-types' ? 'bc-tab-nav__link--active' : ''; ?>">
 			<?php esc_html_e( 'Member Types', 'buddycommunity' ); ?>
@@ -58,62 +58,60 @@ $nonce    = wp_create_nonce( 'wp_rest' );
 	<!-- ── MEMBER TYPES tab ──────────────────────────────────────────────── -->
 	<?php if ( $active_tab === 'member-types' ) : ?>
 
-	<div class="bc-types-layout" style="display:grid;grid-template-columns:1fr 360px;gap:24px;align-items:start">
+	<div class="bc-types-layout bc-grid-split">
 
 		<!-- List -->
-		<div class="bc-card" style="padding:0;overflow:hidden">
-			<div style="padding:20px 24px;border-bottom:1px solid var(--bc-a-border);display:flex;align-items:center;justify-content:space-between">
-				<h2 style="margin:0;font-size:15px;font-weight:600"><?php esc_html_e( 'Member Types', 'buddycommunity' ); ?>
-					<span class="bc-pill bc-pill--primary" style="font-size:11px;margin-left:6px;vertical-align:middle"><?php echo count( $member_types ); ?></span>
+		<div class="bc-card bc-card--flush">
+			<div class="bc-panel-head">
+				<h2 class="bc-panel-title"><?php esc_html_e( 'Member Types', 'buddycommunity' ); ?>
+					<span class="bc-pill bc-pill--primary bc-text-11 bc-ml-6 bc-valign-mid"><?php echo count( $member_types ); ?></span>
 				</h2>
 			</div>
 
 			<?php if ( empty( $member_types ) ) : ?>
-			<p style="padding:32px 24px;color:var(--bc-a-text-3);text-align:center;margin:0">
+			<p class="bc-empty-note">
 				<?php esc_html_e( 'No member types yet. Add one using the form.', 'buddycommunity' ); ?>
 			</p>
 			<?php else : ?>
-			<table class="widefat bc-types-table" style="border:none;box-shadow:none">
+			<table class="widefat bc-types-table bc-card--bare">
 				<thead>
 					<tr>
-						<th style="padding:10px 24px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--bc-a-text-3);font-weight:600"><?php esc_html_e( 'Type', 'buddycommunity' ); ?></th>
-						<th style="padding:10px 24px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--bc-a-text-3);font-weight:600"><?php esc_html_e( 'Slug', 'buddycommunity' ); ?></th>
-						<th style="padding:10px 24px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--bc-a-text-3);font-weight:600"><?php esc_html_e( 'Order', 'buddycommunity' ); ?></th>
-						<th style="padding:10px 24px"></th>
+						<th class="bc-th-eyebrow"><?php esc_html_e( 'Type', 'buddycommunity' ); ?></th>
+						<th class="bc-th-eyebrow"><?php esc_html_e( 'Slug', 'buddycommunity' ); ?></th>
+						<th class="bc-th-eyebrow"><?php esc_html_e( 'Order', 'buddycommunity' ); ?></th>
+						<th class="bc-cell-tight"></th>
 					</tr>
 				</thead>
 				<tbody id="bc-mt-list">
 				<?php foreach ( $member_types as $mt ) : ?>
 					<tr id="bc-mt-row-<?php echo (int) $mt->id; ?>">
-						<td style="padding:12px 24px;vertical-align:middle">
-							<span style="display:inline-flex;align-items:center;gap:8px">
+						<td class="bc-cell-roomy">
+							<span class="bc-inline-row bc-nowrap-row">
 								<span style="width:12px;height:12px;border-radius:50%;background:<?php echo esc_attr( $mt->color ); ?>;flex-shrink:0"></span>
 								<?php if ( $mt->icon ) : ?>
-									<span style="font-size:16px"><?php echo esc_html( $mt->icon ); ?></span>
+									<span class="bc-text-16"><?php echo esc_html( $mt->icon ); ?></span>
 								<?php endif; ?>
 								<strong><?php echo esc_html( $mt->name ); ?></strong>
 							</span>
 							<?php if ( $mt->description ) : ?>
-								<p style="margin:2px 0 0;font-size:12px;color:var(--bc-a-text-3)"><?php echo esc_html( $mt->description ); ?></p>
+								<p class="bc-mt-2 bc-text-faint--sm"><?php echo esc_html( $mt->description ); ?></p>
 							<?php endif; ?>
 						</td>
-						<td style="padding:12px 24px;vertical-align:middle">
-							<code style="font-size:12px;background:var(--bc-a-bg);padding:2px 6px;border-radius:4px"><?php echo esc_html( $mt->slug ); ?></code>
+						<td class="bc-cell-roomy">
+							<code class="bc-chip-inline"><?php echo esc_html( $mt->slug ); ?></code>
 						</td>
-						<td style="padding:12px 24px;vertical-align:middle;color:var(--bc-a-text-3)"><?php echo (int) $mt->sort_order; ?></td>
-						<td style="padding:12px 24px;vertical-align:middle;text-align:right;white-space:nowrap">
-							<button class="button button-small bc-mt-edit-btn"
+						<td class="bc-cell-roomy bc-cell-dim"><?php echo (int) $mt->sort_order; ?></td>
+						<td class="bc-cell-roomy bc-cell-actions">
+							<button class="button button-small bc-mt-edit-btn bc-mr-4"
 								data-id="<?php echo (int) $mt->id; ?>"
 								data-name="<?php echo esc_attr( $mt->name ); ?>"
 								data-description="<?php echo esc_attr( $mt->description ?? '' ); ?>"
 								data-color="<?php echo esc_attr( $mt->color ); ?>"
 								data-icon="<?php echo esc_attr( $mt->icon ); ?>"
-								data-sort="<?php echo (int) $mt->sort_order; ?>"
-								style="margin-right:4px">
+								data-sort="<?php echo (int) $mt->sort_order; ?>">
 								<?php esc_html_e( 'Edit', 'buddycommunity' ); ?>
 							</button>
-							<button class="button button-small bc-mt-delete-btn" data-id="<?php echo (int) $mt->id; ?>" data-name="<?php echo esc_attr( $mt->name ); ?>"
-								style="color:var(--bc-a-error);border-color:var(--bc-a-error)">
+							<button class="button button-small bc-mt-delete-btn bc-btn--danger-ghost" data-id="<?php echo (int) $mt->id; ?>" data-name="<?php echo esc_attr( $mt->name ); ?>">
 								<?php esc_html_e( 'Delete', 'buddycommunity' ); ?>
 							</button>
 						</td>
@@ -125,39 +123,39 @@ $nonce    = wp_create_nonce( 'wp_rest' );
 		</div>
 
 		<!-- Add / Edit form -->
-		<div class="bc-card" style="padding:24px" id="bc-mt-form-card">
-			<h3 id="bc-mt-form-title" style="margin:0 0 20px;font-size:15px;font-weight:600"><?php esc_html_e( 'Add Member Type', 'buddycommunity' ); ?></h3>
+		<div class="bc-card bc-pad-24" id="bc-mt-form-card">
+			<h3 class="bc-panel-title bc-mb-20" id="bc-mt-form-title"><?php esc_html_e( 'Add Member Type', 'buddycommunity' ); ?></h3>
 
 			<input type="hidden" id="bc-mt-edit-id" value="">
 
-			<div style="margin-bottom:16px">
-				<label for="bc-mt-name" style="display:block;font-weight:600;font-size:13px;margin-bottom:6px"><?php esc_html_e( 'Name', 'buddycommunity' ); ?> <span style="color:var(--bc-a-error)">*</span></label>
-				<input type="text" id="bc-mt-name" class="regular-text" style="width:100%" placeholder="<?php esc_attr_e( 'e.g. Student', 'buddycommunity' ); ?>">
+			<div class="bc-mb-16">
+				<label class="bc-field__label" for="bc-mt-name"><?php esc_html_e( 'Name', 'buddycommunity' ); ?> <span class="bc-text-error">*</span></label>
+				<input type="text" id="bc-mt-name" class="regular-text bc-w-full" placeholder="<?php esc_attr_e( 'e.g. Student', 'buddycommunity' ); ?>">
 			</div>
 
-			<div style="margin-bottom:16px">
-				<label for="bc-mt-description" style="display:block;font-weight:600;font-size:13px;margin-bottom:6px"><?php esc_html_e( 'Description', 'buddycommunity' ); ?></label>
-				<textarea id="bc-mt-description" rows="2" style="width:100%;resize:vertical" placeholder="<?php esc_attr_e( 'Optional short description', 'buddycommunity' ); ?>"></textarea>
+			<div class="bc-mb-16">
+				<label class="bc-field__label" for="bc-mt-description"><?php esc_html_e( 'Description', 'buddycommunity' ); ?></label>
+				<textarea class="bc-w-full bc-resize-y" id="bc-mt-description" rows="2" placeholder="<?php esc_attr_e( 'Optional short description', 'buddycommunity' ); ?>"></textarea>
 			</div>
 
-			<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+			<div class="bc-grid-2 bc-mb-16">
 				<div>
-					<label for="bc-mt-color" style="display:block;font-weight:600;font-size:13px;margin-bottom:6px"><?php esc_html_e( 'Color', 'buddycommunity' ); ?></label>
-					<input type="color" id="bc-mt-color" value="#6366f1" style="width:100%;height:38px;padding:2px 4px;border:1px solid #ccc;border-radius:6px;cursor:pointer">
+					<label class="bc-field__label" for="bc-mt-color"><?php esc_html_e( 'Color', 'buddycommunity' ); ?></label>
+					<input class="bc-field__color" type="color" id="bc-mt-color" value="#6366f1">
 				</div>
 				<div>
-					<label for="bc-mt-icon" style="display:block;font-weight:600;font-size:13px;margin-bottom:6px"><?php esc_html_e( 'Icon (emoji)', 'buddycommunity' ); ?></label>
-					<input type="text" id="bc-mt-icon" style="width:100%" placeholder="🎓" maxlength="4">
+					<label class="bc-field__label" for="bc-mt-icon"><?php esc_html_e( 'Icon (emoji)', 'buddycommunity' ); ?></label>
+					<input class="bc-w-full" type="text" id="bc-mt-icon" placeholder="🎓" maxlength="4">
 				</div>
 			</div>
 
-			<div style="margin-bottom:20px">
-				<label for="bc-mt-sort" style="display:block;font-weight:600;font-size:13px;margin-bottom:6px"><?php esc_html_e( 'Sort Order', 'buddycommunity' ); ?></label>
+			<div class="bc-mb-20">
+				<label class="bc-field__label" for="bc-mt-sort"><?php esc_html_e( 'Sort Order', 'buddycommunity' ); ?></label>
 				<input type="number" id="bc-mt-sort" value="0" min="0" class="small-text">
-				<p style="margin:4px 0 0;font-size:12px;color:var(--bc-a-text-3)"><?php esc_html_e( 'Lower numbers appear first.', 'buddycommunity' ); ?></p>
+				<p class="bc-mt-4 bc-text-faint--sm"><?php esc_html_e( 'Lower numbers appear first.', 'buddycommunity' ); ?></p>
 			</div>
 
-			<div style="display:flex;gap:8px">
+			<div class="bc-row-8">
 				<button id="bc-mt-save-btn" class="button button-primary"><?php esc_html_e( 'Save Type', 'buddycommunity' ); ?></button>
 				<button id="bc-mt-cancel-btn" class="button" style="display:none"><?php esc_html_e( 'Cancel', 'buddycommunity' ); ?></button>
 			</div>
@@ -169,12 +167,12 @@ $nonce    = wp_create_nonce( 'wp_rest' );
 
 	<!-- Member type assignment panel -->
 	<?php if ( ! empty( $member_types ) ) : ?>
-	<div class="bc-card" style="padding:24px;margin-top:24px">
-		<h3 style="margin:0 0 4px;font-size:15px;font-weight:600"><?php esc_html_e( 'Assign Type to a Member', 'buddycommunity' ); ?></h3>
-		<p style="margin:0 0 20px;font-size:13px;color:var(--bc-a-text-3)"><?php esc_html_e( 'Search for a member, then add or remove their types.', 'buddycommunity' ); ?></p>
+	<div class="bc-card bc-pad-24 bc-mt-24">
+		<h3 class="bc-panel-title bc-mb-4"><?php esc_html_e( 'Assign Type to a Member', 'buddycommunity' ); ?></h3>
+		<p class="bc-card-desc bc-card-desc--xl"><?php esc_html_e( 'Search for a member, then add or remove their types.', 'buddycommunity' ); ?></p>
 
-		<div style="display:grid;grid-template-columns:1fr auto;gap:8px;max-width:520px;margin-bottom:16px">
-			<input type="text" id="bc-mt-user-search" placeholder="<?php esc_attr_e( 'Search by name, username or email…', 'buddycommunity' ); ?>" class="regular-text" style="width:100%">
+		<div class="bc-grid-search">
+			<input type="text" id="bc-mt-user-search" placeholder="<?php esc_attr_e( 'Search by name, username or email…', 'buddycommunity' ); ?>" class="regular-text bc-w-full">
 			<button id="bc-mt-user-search-btn" class="button"><?php esc_html_e( 'Search', 'buddycommunity' ); ?></button>
 		</div>
 
@@ -189,64 +187,62 @@ $nonce    = wp_create_nonce( 'wp_rest' );
 	<!-- ── GROUP TYPES tab ──────────────────────────────────────────────── -->
 	<?php if ( $active_tab === 'group-types' ) : ?>
 
-	<div class="bc-types-layout" style="display:grid;grid-template-columns:1fr 360px;gap:24px;align-items:start">
+	<div class="bc-types-layout bc-grid-split">
 
 		<!-- List -->
-		<div class="bc-card" style="padding:0;overflow:hidden">
-			<div style="padding:20px 24px;border-bottom:1px solid var(--bc-a-border);display:flex;align-items:center;justify-content:space-between">
-				<h2 style="margin:0;font-size:15px;font-weight:600"><?php esc_html_e( 'Group Types', 'buddycommunity' ); ?>
-					<span class="bc-pill bc-pill--primary" style="font-size:11px;margin-left:6px;vertical-align:middle"><?php echo count( $group_types ); ?></span>
+		<div class="bc-card bc-card--flush">
+			<div class="bc-panel-head">
+				<h2 class="bc-panel-title"><?php esc_html_e( 'Group Types', 'buddycommunity' ); ?>
+					<span class="bc-pill bc-pill--primary bc-text-11 bc-ml-6 bc-valign-mid"><?php echo count( $group_types ); ?></span>
 				</h2>
 			</div>
 
 			<?php if ( empty( $group_types ) ) : ?>
-			<p style="padding:32px 24px;color:var(--bc-a-text-3);text-align:center;margin:0">
+			<p class="bc-empty-note">
 				<?php esc_html_e( 'No group types yet. Add one using the form.', 'buddycommunity' ); ?>
 			</p>
 			<?php else : ?>
-			<table class="widefat bc-types-table" style="border:none;box-shadow:none">
+			<table class="widefat bc-types-table bc-card--bare">
 				<thead>
 					<tr>
-						<th style="padding:10px 24px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--bc-a-text-3);font-weight:600"><?php esc_html_e( 'Type', 'buddycommunity' ); ?></th>
-						<th style="padding:10px 24px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--bc-a-text-3);font-weight:600"><?php esc_html_e( 'Slug', 'buddycommunity' ); ?></th>
-						<th style="padding:10px 24px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--bc-a-text-3);font-weight:600"><?php esc_html_e( 'Groups', 'buddycommunity' ); ?></th>
-						<th style="padding:10px 24px"></th>
+						<th class="bc-th-eyebrow"><?php esc_html_e( 'Type', 'buddycommunity' ); ?></th>
+						<th class="bc-th-eyebrow"><?php esc_html_e( 'Slug', 'buddycommunity' ); ?></th>
+						<th class="bc-th-eyebrow"><?php esc_html_e( 'Groups', 'buddycommunity' ); ?></th>
+						<th class="bc-cell-tight"></th>
 					</tr>
 				</thead>
 				<tbody id="bc-gt-list">
 				<?php foreach ( $group_types as $gt ) : ?>
 					<tr id="bc-gt-row-<?php echo (int) $gt->id; ?>">
-						<td style="padding:12px 24px;vertical-align:middle">
-							<span style="display:inline-flex;align-items:center;gap:8px">
+						<td class="bc-cell-roomy">
+							<span class="bc-inline-row bc-nowrap-row">
 								<span style="width:12px;height:12px;border-radius:50%;background:<?php echo esc_attr( $gt->color ); ?>;flex-shrink:0"></span>
 								<?php if ( $gt->icon ) : ?>
-									<span style="font-size:16px"><?php echo esc_html( $gt->icon ); ?></span>
+									<span class="bc-text-16"><?php echo esc_html( $gt->icon ); ?></span>
 								<?php endif; ?>
 								<strong><?php echo esc_html( $gt->name ); ?></strong>
 							</span>
 							<?php if ( $gt->description ) : ?>
-								<p style="margin:2px 0 0;font-size:12px;color:var(--bc-a-text-3)"><?php echo esc_html( $gt->description ); ?></p>
+								<p class="bc-mt-2 bc-text-faint--sm"><?php echo esc_html( $gt->description ); ?></p>
 							<?php endif; ?>
 						</td>
-						<td style="padding:12px 24px;vertical-align:middle">
-							<code style="font-size:12px;background:var(--bc-a-bg);padding:2px 6px;border-radius:4px"><?php echo esc_html( $gt->slug ); ?></code>
+						<td class="bc-cell-roomy">
+							<code class="bc-chip-inline"><?php echo esc_html( $gt->slug ); ?></code>
 						</td>
-						<td style="padding:12px 24px;vertical-align:middle;color:var(--bc-a-text-3)">
+						<td class="bc-cell-roomy bc-cell-dim">
 							<?php echo (int) $group_repo->count_groups( (int) $gt->id ); ?>
 						</td>
-						<td style="padding:12px 24px;vertical-align:middle;text-align:right;white-space:nowrap">
-							<button class="button button-small bc-gt-edit-btn"
+						<td class="bc-cell-roomy bc-cell-actions">
+							<button class="button button-small bc-gt-edit-btn bc-mr-4"
 								data-id="<?php echo (int) $gt->id; ?>"
 								data-name="<?php echo esc_attr( $gt->name ); ?>"
 								data-description="<?php echo esc_attr( $gt->description ?? '' ); ?>"
 								data-color="<?php echo esc_attr( $gt->color ); ?>"
 								data-icon="<?php echo esc_attr( $gt->icon ); ?>"
-								data-sort="<?php echo (int) $gt->sort_order; ?>"
-								style="margin-right:4px">
+								data-sort="<?php echo (int) $gt->sort_order; ?>">
 								<?php esc_html_e( 'Edit', 'buddycommunity' ); ?>
 							</button>
-							<button class="button button-small bc-gt-delete-btn" data-id="<?php echo (int) $gt->id; ?>" data-name="<?php echo esc_attr( $gt->name ); ?>"
-								style="color:var(--bc-a-error);border-color:var(--bc-a-error)">
+							<button class="button button-small bc-gt-delete-btn bc-btn--danger-ghost" data-id="<?php echo (int) $gt->id; ?>" data-name="<?php echo esc_attr( $gt->name ); ?>">
 								<?php esc_html_e( 'Delete', 'buddycommunity' ); ?>
 							</button>
 						</td>
@@ -258,39 +254,39 @@ $nonce    = wp_create_nonce( 'wp_rest' );
 		</div>
 
 		<!-- Add / Edit form -->
-		<div class="bc-card" style="padding:24px" id="bc-gt-form-card">
-			<h3 id="bc-gt-form-title" style="margin:0 0 20px;font-size:15px;font-weight:600"><?php esc_html_e( 'Add Group Type', 'buddycommunity' ); ?></h3>
+		<div class="bc-card bc-pad-24" id="bc-gt-form-card">
+			<h3 class="bc-panel-title bc-mb-20" id="bc-gt-form-title"><?php esc_html_e( 'Add Group Type', 'buddycommunity' ); ?></h3>
 
 			<input type="hidden" id="bc-gt-edit-id" value="">
 
-			<div style="margin-bottom:16px">
-				<label for="bc-gt-name" style="display:block;font-weight:600;font-size:13px;margin-bottom:6px"><?php esc_html_e( 'Name', 'buddycommunity' ); ?> <span style="color:var(--bc-a-error)">*</span></label>
-				<input type="text" id="bc-gt-name" class="regular-text" style="width:100%" placeholder="<?php esc_attr_e( 'e.g. Study Group', 'buddycommunity' ); ?>">
+			<div class="bc-mb-16">
+				<label class="bc-field__label" for="bc-gt-name"><?php esc_html_e( 'Name', 'buddycommunity' ); ?> <span class="bc-text-error">*</span></label>
+				<input type="text" id="bc-gt-name" class="regular-text bc-w-full" placeholder="<?php esc_attr_e( 'e.g. Study Group', 'buddycommunity' ); ?>">
 			</div>
 
-			<div style="margin-bottom:16px">
-				<label for="bc-gt-description" style="display:block;font-weight:600;font-size:13px;margin-bottom:6px"><?php esc_html_e( 'Description', 'buddycommunity' ); ?></label>
-				<textarea id="bc-gt-description" rows="2" style="width:100%;resize:vertical" placeholder="<?php esc_attr_e( 'Optional short description', 'buddycommunity' ); ?>"></textarea>
+			<div class="bc-mb-16">
+				<label class="bc-field__label" for="bc-gt-description"><?php esc_html_e( 'Description', 'buddycommunity' ); ?></label>
+				<textarea class="bc-w-full bc-resize-y" id="bc-gt-description" rows="2" placeholder="<?php esc_attr_e( 'Optional short description', 'buddycommunity' ); ?>"></textarea>
 			</div>
 
-			<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+			<div class="bc-grid-2 bc-mb-16">
 				<div>
-					<label for="bc-gt-color" style="display:block;font-weight:600;font-size:13px;margin-bottom:6px"><?php esc_html_e( 'Color', 'buddycommunity' ); ?></label>
-					<input type="color" id="bc-gt-color" value="#10b981" style="width:100%;height:38px;padding:2px 4px;border:1px solid #ccc;border-radius:6px;cursor:pointer">
+					<label class="bc-field__label" for="bc-gt-color"><?php esc_html_e( 'Color', 'buddycommunity' ); ?></label>
+					<input class="bc-field__color" type="color" id="bc-gt-color" value="#10b981">
 				</div>
 				<div>
-					<label for="bc-gt-icon" style="display:block;font-weight:600;font-size:13px;margin-bottom:6px"><?php esc_html_e( 'Icon (emoji)', 'buddycommunity' ); ?></label>
-					<input type="text" id="bc-gt-icon" style="width:100%" placeholder="📚" maxlength="4">
+					<label class="bc-field__label" for="bc-gt-icon"><?php esc_html_e( 'Icon (emoji)', 'buddycommunity' ); ?></label>
+					<input class="bc-w-full" type="text" id="bc-gt-icon" placeholder="📚" maxlength="4">
 				</div>
 			</div>
 
-			<div style="margin-bottom:20px">
-				<label for="bc-gt-sort" style="display:block;font-weight:600;font-size:13px;margin-bottom:6px"><?php esc_html_e( 'Sort Order', 'buddycommunity' ); ?></label>
+			<div class="bc-mb-20">
+				<label class="bc-field__label" for="bc-gt-sort"><?php esc_html_e( 'Sort Order', 'buddycommunity' ); ?></label>
 				<input type="number" id="bc-gt-sort" value="0" min="0" class="small-text">
-				<p style="margin:4px 0 0;font-size:12px;color:var(--bc-a-text-3)"><?php esc_html_e( 'Lower numbers appear first.', 'buddycommunity' ); ?></p>
+				<p class="bc-mt-4 bc-text-faint--sm"><?php esc_html_e( 'Lower numbers appear first.', 'buddycommunity' ); ?></p>
 			</div>
 
-			<div style="display:flex;gap:8px">
+			<div class="bc-row-8">
 				<button id="bc-gt-save-btn" class="button button-primary"><?php esc_html_e( 'Save Type', 'buddycommunity' ); ?></button>
 				<button id="bc-gt-cancel-btn" class="button" style="display:none"><?php esc_html_e( 'Cancel', 'buddycommunity' ); ?></button>
 			</div>
@@ -302,12 +298,12 @@ $nonce    = wp_create_nonce( 'wp_rest' );
 
 	<!-- Group type assignment panel -->
 	<?php if ( ! empty( $group_types ) ) : ?>
-	<div class="bc-card" style="padding:24px;margin-top:24px">
-		<h3 style="margin:0 0 4px;font-size:15px;font-weight:600"><?php esc_html_e( 'Assign Type to a Group', 'buddycommunity' ); ?></h3>
-		<p style="margin:0 0 20px;font-size:13px;color:var(--bc-a-text-3)"><?php esc_html_e( 'Search for a group, then set or clear its type.', 'buddycommunity' ); ?></p>
+	<div class="bc-card bc-pad-24 bc-mt-24">
+		<h3 class="bc-panel-title bc-mb-4"><?php esc_html_e( 'Assign Type to a Group', 'buddycommunity' ); ?></h3>
+		<p class="bc-card-desc bc-card-desc--xl"><?php esc_html_e( 'Search for a group, then set or clear its type.', 'buddycommunity' ); ?></p>
 
-		<div style="display:grid;grid-template-columns:1fr auto;gap:8px;max-width:520px;margin-bottom:16px">
-			<input type="text" id="bc-gt-group-search" placeholder="<?php esc_attr_e( 'Search by group name…', 'buddycommunity' ); ?>" class="regular-text" style="width:100%">
+		<div class="bc-grid-search">
+			<input type="text" id="bc-gt-group-search" placeholder="<?php esc_attr_e( 'Search by group name…', 'buddycommunity' ); ?>" class="regular-text bc-w-full">
 			<button id="bc-gt-group-search-btn" class="button"><?php esc_html_e( 'Search', 'buddycommunity' ); ?></button>
 		</div>
 
@@ -565,25 +561,25 @@ $nonce    = wp_create_nonce( 'wp_rest' );
 			</span>`
 		).join(' ');
 
-		return `<div class="bc-card" style="padding:16px;margin-bottom:12px">
-			<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
-				<img src="${user.avatar_url}" width="40" height="40" style="border-radius:50%;flex-shrink:0">
+		return `<div class="bc-card bc-pad-16 bc-mb-12">
+			<div class="bc-row-12 bc-row--center bc-mb-12">
+				<img class="bc-thumb-round" src="${user.avatar_url}" width="40" height="40">
 				<div>
-					<strong style="font-size:14px">${user.name}</strong>
-					<span style="color:var(--bc-a-text-3);font-size:12px;margin-left:6px">@${user.username}</span>
-					<div style="font-size:12px;color:var(--bc-a-text-3)">${user.email}</div>
+					<strong class="bc-text-14">${user.name}</strong>
+					<span class="bc-text-faint--sm bc-ml-6">@${user.username}</span>
+					<div class="bc-text-faint bc-text-faint--sm">${user.email}</div>
 				</div>
 			</div>
-			<div style="margin-bottom:10px;min-height:24px">
-				${typeBadges || '<span style="font-size:12px;color:var(--bc-a-text-3)"><?php echo esc_js( __( 'No types assigned', 'buddycommunity' ) ); ?></span>'}
+			<div class="bc-mb-10 bc-minh-24">
+				${typeBadges || '<span class="bc-text-faint bc-text-faint--sm"><?php echo esc_js( __( 'No types assigned', 'buddycommunity' ) ); ?></span>'}
 			</div>
-			${typeOptions ? `<div style="display:flex;gap:8px;align-items:center">
-				<select class="bc-mt-type-select" style="flex:1">
+			${typeOptions ? `<div class="bc-row-8 bc-row--center">
+				<select class="bc-mt-type-select bc-flex-1">
 					<option value=""><?php echo esc_js( __( '— Select a type —', 'buddycommunity' ) ); ?></option>
 					${typeOptions}
 				</select>
 				<button class="button button-primary bc-mt-assign-btn" data-user="${user.user_id}"><?php echo esc_js( __( 'Assign', 'buddycommunity' ) ); ?></button>
-			</div>` : '<p style="font-size:12px;color:var(--bc-a-text-3);margin:0"><?php echo esc_js( __( 'All types already assigned.', 'buddycommunity' ) ); ?></p>'}
+			</div>` : '<p class="bc-text-faint--sm bc-m-0"><?php echo esc_js( __( 'All types already assigned.', 'buddycommunity' ) ); ?></p>'}
 		</div>`;
 	}
 
@@ -594,7 +590,7 @@ $nonce    = wp_create_nonce( 'wp_rest' );
 		if (!res.success) return;
 		if (!res.data.length) {
 			mtUserResults.style.display = '';
-			mtUserResults.innerHTML = '<p style="color:var(--bc-a-text-3);font-size:13px"><?php echo esc_js( __( 'No members found.', 'buddycommunity' ) ); ?></p>';
+			mtUserResults.innerHTML = '<p class="bc-text-hint bc-text-hint--faint"><?php echo esc_js( __( 'No members found.', 'buddycommunity' ) ); ?></p>';
 			return;
 		}
 		mtUserResults.style.display = '';
@@ -646,31 +642,31 @@ $nonce    = wp_create_nonce( 'wp_rest' );
 
 		const typeBadge = group.type
 			? `<span style="background:${group.type.color}22;color:${group.type.color};border:1px solid ${group.type.color}55;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:500">${group.type.icon || ''} ${group.type.name}</span>`
-			: `<span style="font-size:12px;color:var(--bc-a-text-3)"><?php echo esc_js( __( 'No type', 'buddycommunity' ) ); ?></span>`;
+			: `<span class="bc-text-faint bc-text-faint--sm"><?php echo esc_js( __( 'No type', 'buddycommunity' ) ); ?></span>`;
 
 		const vis = group.visibility || 'public';
 		const visColors = { public: '#059669', private: '#d97706', hidden: '#6b7280' };
 		const visLabels = { public: '<?php echo esc_js( __( 'Public', 'buddycommunity' ) ); ?>', private: '<?php echo esc_js( __( 'Private', 'buddycommunity' ) ); ?>', hidden: '<?php echo esc_js( __( 'Hidden', 'buddycommunity' ) ); ?>' };
 		const visBadge  = `<span style="background:${visColors[vis] ?? '#6b7280'}18;color:${visColors[vis] ?? '#6b7280'};border:1px solid ${visColors[vis] ?? '#6b7280'}44;border-radius:20px;padding:2px 9px;font-size:11px;font-weight:600;margin-left:8px">${visLabels[vis] ?? vis}</span>`;
 		const notPublicNote = vis !== 'public'
-			? `<p style="font-size:11px;color:#d97706;margin:6px 0 0;padding:5px 8px;background:#fffbeb;border-left:3px solid #d97706;border-radius:2px"><?php echo esc_js( __( 'Not visible in public listing — change visibility to Public to show on the Groups page.', 'buddycommunity' ) ); ?></p>`
+			? `<p class="bc-inline-warning"><?php echo esc_js( __( 'Not visible in public listing — change visibility to Public to show on the Groups page.', 'buddycommunity' ) ); ?></p>`
 			: '';
 
-		return `<div class="bc-card" style="padding:16px;margin-bottom:12px">
-			<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+		return `<div class="bc-card bc-pad-16 bc-mb-12">
+			<div class="bc-row-12 bc-row--center bc-mb-12">
 				${group.avatar_url
-					? `<img src="${group.avatar_url}" width="40" height="40" style="border-radius:8px;object-fit:cover;flex-shrink:0">`
-					: `<span style="width:40px;height:40px;border-radius:8px;background:var(--bc-a-bg);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px">&#x1f465;</span>`}
+					? `<img class="bc-thumb-8" src="${group.avatar_url}" width="40" height="40">`
+					: `<span class="bc-icon-tile">&#x1f465;</span>`}
 				<div>
-					<strong style="font-size:14px">${group.name}</strong>
-					<span style="color:var(--bc-a-text-3);font-size:12px;margin-left:6px">${group.slug}</span>
+					<strong class="bc-text-14">${group.name}</strong>
+					<span class="bc-text-faint--sm bc-ml-6">${group.slug}</span>
 					${visBadge}
 				</div>
 			</div>
 			${notPublicNote}
 			<div style="margin-bottom:10px;margin-top:${notPublicNote ? '10px' : '0'}">${typeBadge}</div>
-			<div style="display:flex;gap:8px;align-items:center">
-				<select class="bc-gt-type-select" style="flex:1">
+			<div class="bc-row-8 bc-row--center">
+				<select class="bc-gt-type-select bc-flex-1">
 					<option value=""><?php echo esc_js( __( '— No type (clear) —', 'buddycommunity' ) ); ?></option>
 					${typeOptions}
 				</select>
@@ -686,7 +682,7 @@ $nonce    = wp_create_nonce( 'wp_rest' );
 		if (!res.success) return;
 		if (!res.data.length) {
 			gtGroupResults.style.display = '';
-			gtGroupResults.innerHTML = '<p style="color:var(--bc-a-text-3);font-size:13px"><?php echo esc_js( __( 'No groups found.', 'buddycommunity' ) ); ?></p>';
+			gtGroupResults.innerHTML = '<p class="bc-text-hint bc-text-hint--faint"><?php echo esc_js( __( 'No groups found.', 'buddycommunity' ) ); ?></p>';
 			return;
 		}
 		gtGroupResults.style.display = '';

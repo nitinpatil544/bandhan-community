@@ -72,18 +72,18 @@ $pages = [
 						esc_html( BC_VERSION )
 					); ?>
 					<?php if ( $is_pro ) : ?>
-						<span class="bc-pill bc-pill--success" style="margin-left:6px">Pro</span>
+						<span class="bc-pill bc-pill--success bc-ml-6">Pro</span>
 					<?php endif; ?>
 				</p>
 			</div>
 		</div>
-		<div style="display:flex;gap:8px">
+		<div class="bc-row-8">
 			<a href="<?php echo esc_url( home_url( '/community/' ) ); ?>" target="_blank" class="bc-action-btn bc-action-btn--ghost">
-				<span class="dashicons dashicons-external" style="font-size:14px;width:14px;height:14px;line-height:1;margin-top:-1px"></span>
+				<span class="dashicons dashicons-external bc-tab-icon bc-tab-icon--nudge"></span>
 				<?php esc_html_e( 'View site', 'buddycommunity' ); ?>
 			</a>
 			<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-settings' ) ); ?>" class="bc-action-btn bc-action-btn--primary">
-				<span class="dashicons dashicons-admin-settings" style="font-size:14px;width:14px;height:14px;line-height:1;margin-top:-1px"></span>
+				<span class="dashicons dashicons-admin-settings bc-tab-icon bc-tab-icon--nudge"></span>
 				<?php esc_html_e( 'Settings', 'buddycommunity' ); ?>
 			</a>
 		</div>
@@ -106,13 +106,13 @@ $pages = [
 	<div class="bc-admin-grid bc-admin-grid--2col">
 
 		<!-- Left column -->
-		<div style="display:flex;flex-direction:column;gap:16px">
+		<div class="bc-stack">
 
 			<!-- Quick navigation -->
 			<div class="bc-card">
 				<div class="bc-card__header">
 					<h2 class="bc-card__title">
-						<span class="dashicons dashicons-menu-alt2" style="color:var(--bc-a-primary);font-size:16px;width:16px;height:16px;line-height:1"></span>
+						<span class="dashicons dashicons-menu-alt2 bc-section-icon bc-section-icon--lg"></span>
 						<?php esc_html_e( 'Quick Navigation', 'buddycommunity' ); ?>
 					</h2>
 				</div>
@@ -129,14 +129,14 @@ $pages = [
 						<span class="dashicons dashicons-flag"></span>
 						<?php esc_html_e( 'Moderation Queue', 'buddycommunity' ); ?>
 						<?php if ( $pending_reports > 0 ) : ?>
-							<span class="bc-pill bc-pill--count" style="margin-left:auto"><?php echo esc_html( $pending_reports ); ?></span>
+							<span class="bc-pill bc-pill--count bc-ml-auto"><?php echo esc_html( $pending_reports ); ?></span>
 						<?php endif; ?>
 					</a>
 					<?php if ( $is_pro ) : ?>
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-pro-license' ) ); ?>" class="bc-quick-link">
 						<span class="dashicons dashicons-star-filled"></span>
 						<?php esc_html_e( 'Pro License', 'buddycommunity' ); ?>
-						<span class="bc-pill bc-pill--success" style="margin-left:auto"><?php esc_html_e( 'Active', 'buddycommunity' ); ?></span>
+						<span class="bc-pill bc-pill--success bc-ml-auto"><?php esc_html_e( 'Active', 'buddycommunity' ); ?></span>
 					</a>
 					<?php endif; ?>
 					<a href="https://buddycommunity.io/docs" target="_blank" class="bc-quick-link">
@@ -150,10 +150,10 @@ $pages = [
 			<div class="bc-card">
 				<div class="bc-card__header">
 					<h2 class="bc-card__title">
-						<span class="dashicons dashicons-admin-page" style="color:var(--bc-a-primary);font-size:16px;width:16px;height:16px;line-height:1"></span>
+						<span class="dashicons dashicons-admin-page bc-section-icon bc-section-icon--lg"></span>
 						<?php esc_html_e( 'Community Pages', 'buddycommunity' ); ?>
 					</h2>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-settings' ) ); ?>" class="bc-action-btn bc-action-btn--ghost" style="font-size:11px;padding:4px 10px">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-settings' ) ); ?>" class="bc-action-btn bc-action-btn--ghost bc-btn--xs">
 						<?php esc_html_e( 'Manage', 'buddycommunity' ); ?>
 					</a>
 				</div>
@@ -166,10 +166,10 @@ $pages = [
 							<?php echo esc_html( $page['label'] ); ?>
 							<span class="bc-page-status-row__code"><?php echo esc_html( $page['code'] ); ?></span>
 						</span>
-						<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+						<div class="bc-row-8 bc-row--center bc-shrink-0">
 							<?php if ( $page_id ) : ?>
 								<span class="bc-pill bc-pill--success">Active</span>
-								<a href="<?php echo esc_url( get_permalink( $page_id ) ); ?>" target="_blank" style="font-size:12px;color:var(--bc-a-primary);text-decoration:none">View ↗</a>
+								<a class="bc-link-sm" href="<?php echo esc_url( get_permalink( $page_id ) ); ?>" target="_blank">View ↗</a>
 							<?php else : ?>
 								<span class="bc-pill bc-pill--error">Not set</span>
 							<?php endif; ?>
@@ -182,7 +182,7 @@ $pages = [
 		</div>
 
 		<!-- Right column (sidebar) -->
-		<div style="display:flex;flex-direction:column;gap:16px">
+		<div class="bc-stack">
 
 			<?php if ( ! $is_pro ) : ?>
 			<!-- Upgrade CTA -->
@@ -199,7 +199,7 @@ $pages = [
 			<div class="bc-card">
 				<div class="bc-card__header">
 					<h2 class="bc-card__title">
-						<span class="dashicons dashicons-shortcode" style="color:var(--bc-a-primary);font-size:16px;width:16px;height:16px;line-height:1"></span>
+						<span class="dashicons dashicons-shortcode bc-section-icon bc-section-icon--lg"></span>
 						<?php esc_html_e( 'Shortcodes', 'buddycommunity' ); ?>
 					</h2>
 				</div>

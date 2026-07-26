@@ -53,7 +53,7 @@ $total_pages = (int) ceil( $total_users / $per_page );
 			<div>
 				<h1 class="bc-page-header__title">
 					<?php esc_html_e( 'Members', 'buddycommunity' ); ?>
-					<span class="bc-pill bc-pill--primary" style="font-size:12px;vertical-align:middle;margin-left:8px"><?php echo esc_html( number_format_i18n( $total_users ) ); ?></span>
+					<span class="bc-pill bc-pill--primary bc-text-faint--sm bc-ml-8 bc-valign-mid"><?php echo esc_html( number_format_i18n( $total_users ) ); ?></span>
 				</h1>
 				<p class="bc-page-header__subtitle"><?php esc_html_e( 'Manage your community members', 'buddycommunity' ); ?></p>
 			</div>
@@ -74,7 +74,7 @@ $total_pages = (int) ceil( $total_users / $per_page );
 	$bc_all_url    = $search ? add_query_arg( 's', $search, $bc_base_url ) : $bc_base_url;
 	$bc_pend_url   = add_query_arg( 'status', 'pending', $bc_all_url );
 	?>
-	<nav class="bc-filter-tabs" style="margin-bottom:16px">
+	<nav class="bc-filter-tabs bc-mb-16">
 		<a href="<?php echo esc_url( $bc_all_url ); ?>"
 			class="bc-filter-tab <?php echo 'pending' !== $status ? 'bc-filter-tab--active' : ''; ?>">
 			<?php esc_html_e( 'All members', 'buddycommunity' ); ?>
@@ -83,7 +83,7 @@ $total_pages = (int) ceil( $total_users / $per_page );
 			class="bc-filter-tab <?php echo 'pending' === $status ? 'bc-filter-tab--active' : ''; ?>">
 			<?php esc_html_e( 'Pending approval', 'buddycommunity' ); ?>
 			<?php if ( $pending_total > 0 ) : ?>
-				<span class="bc-pill bc-pill--warning" style="margin-left:6px"><?php echo esc_html( number_format_i18n( $pending_total ) ); ?></span>
+				<span class="bc-pill bc-pill--warning bc-ml-6"><?php echo esc_html( number_format_i18n( $pending_total ) ); ?></span>
 			<?php endif; ?>
 		</a>
 	</nav>
@@ -117,8 +117,8 @@ $total_pages = (int) ceil( $total_users / $per_page );
 				<tr>
 					<th><?php esc_html_e( 'Member', 'buddycommunity' ); ?></th>
 					<th><?php esc_html_e( 'Email', 'buddycommunity' ); ?></th>
-					<th style="text-align:center"><?php esc_html_e( 'Posts', 'buddycommunity' ); ?></th>
-					<th style="text-align:center"><?php esc_html_e( 'Friends', 'buddycommunity' ); ?></th>
+					<th class="bc-th-center"><?php esc_html_e( 'Posts', 'buddycommunity' ); ?></th>
+					<th class="bc-th-center"><?php esc_html_e( 'Friends', 'buddycommunity' ); ?></th>
 					<th><?php esc_html_e( 'Joined', 'buddycommunity' ); ?></th>
 					<th><?php esc_html_e( 'Status', 'buddycommunity' ); ?></th>
 					<th><?php esc_html_e( 'Actions', 'buddycommunity' ); ?></th>
@@ -151,10 +151,10 @@ $total_pages = (int) ceil( $total_users / $per_page );
 							</div>
 						</div>
 					</td>
-					<td style="color:var(--bc-a-text-3);font-size:12px"><?php echo esc_html( $user->user_email ); ?></td>
-					<td style="text-align:center;font-weight:600;color:var(--bc-a-text)"><?php echo esc_html( number_format_i18n( $post_count ) ); ?></td>
-					<td style="text-align:center;font-weight:600;color:var(--bc-a-text)"><?php echo esc_html( number_format_i18n( $friend_count ) ); ?></td>
-					<td style="font-size:12px;color:var(--bc-a-text-3);white-space:nowrap">
+					<td class="bc-text-faint bc-text-faint--sm"><?php echo esc_html( $user->user_email ); ?></td>
+					<td class="bc-th-center bc-cell-strong"><?php echo esc_html( number_format_i18n( $post_count ) ); ?></td>
+					<td class="bc-th-center bc-cell-strong"><?php echo esc_html( number_format_i18n( $friend_count ) ); ?></td>
+					<td class="bc-text-faint bc-text-faint--sm bc-cell-nowrap">
 						<?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( $user->user_registered ) ) ); ?>
 					</td>
 					<?php $bc_status = AuthModule::user_status( $user->ID ); ?>
