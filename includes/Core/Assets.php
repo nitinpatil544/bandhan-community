@@ -131,17 +131,6 @@ class Assets {
 			);
 		}
 
-		// Scrollable tab rows: arrow buttons + edge fades so members can tell
-		// when more tabs exist off-screen. Standalone classic script (no build
-		// step), self-initialising on every known tab row.
-		wp_enqueue_script(
-			'buddycommunity-scroll-nav',
-			$this->plugin_url . 'public/assets/js/bc-scroll-nav.js',
-			[],
-			$this->asset_version( 'public/assets/js/bc-scroll-nav.js' ),
-			[ 'in_footer' => true ]
-		);
-
 		// Main public bundle. Vite (with @vitejs/plugin-legacy) emits this as an
 		// ES module — it uses `import.meta` / `export` syntax — so it MUST be
 		// served with type="module". Loading it as a classic <script> throws a
@@ -437,9 +426,6 @@ class Assets {
 			'report_sent'     => __( 'Report submitted. Thank you.', 'buddycommunity' ),
 			'friend_sent'     => __( 'Friend request sent!', 'buddycommunity' ),
 			'friend_accepted' => __( 'Friend request accepted!', 'buddycommunity' ),
-			// Scrollable tab-row arrows (bc-scroll-nav.js).
-			'scrollPrev'      => __( 'Scroll left', 'buddycommunity' ),
-			'scrollNext'      => __( 'Scroll right', 'buddycommunity' ),
 		];
 	}
 
