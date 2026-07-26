@@ -2020,3 +2020,65 @@
 .bc-w-80    { width: 80px; }
 .bc-w-110   { width: 110px; }
 .bc-maxw-280 { max-width: 280px; }
+
+/* ------------------------------------------------------------------ */
+/* WordPress core overrides                                            */
+/*                                                                     */
+/* These elements also carry a WP core class (.widefat, .button,       */
+/* .regular-text, .wp-header-end, .description). Core styles them with */
+/* selectors like `table.widefat` and `.wp-core-ui .button`, which     */
+/* outrank a bare utility class — so these declarations are scoped     */
+/* under .bc-admin-wrap and qualified by tag or core class to win      */
+/* outright rather than relying on stylesheet load order.              */
+/*                                                                     */
+/* Anything added here must state WHY it needs the extra weight.       */
+/* ------------------------------------------------------------------ */
+
+/* Core draws a 1px border + shadow on .widefat; our tables sit inside
+   a .bc-card that already provides both. */
+.bc-admin-wrap table.bc-card--bare,
+.bc-admin-wrap table.bc-no-border {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* Core: .wp-header-end { margin: -2px 0 0 } — we use it purely as an
+   admin-notice anchor and want it to occupy no space at all. */
+.bc-admin-wrap hr.bc-header-end { margin: 0; border: 0; height: 0; }
+
+/* Core: .regular-text { width: 25em } / .large-text { width: 99% }. */
+.bc-admin-wrap input.bc-w-full,
+.bc-admin-wrap select.bc-w-full,
+.bc-admin-wrap textarea.bc-w-full { width: 100%; }
+
+.bc-admin-wrap input.bc-mono,
+.bc-admin-wrap textarea.bc-mono { font-family: Menlo, Consolas, monospace; }
+
+/* Core: .wp-core-ui .button sets colour, border-color, padding, height
+   and line-height at (0,2,0). Qualify with .button to reach (0,3,0). */
+.bc-admin-wrap .button.bc-btn--danger-ghost,
+.bc-admin-wrap .button.bc-btn--danger-ghost:hover,
+.bc-admin-wrap .button.bc-btn--danger-ghost:focus {
+  color: var(--bc-a-error);
+  border-color: var(--bc-a-error);
+}
+
+.bc-admin-wrap .button.bc-btn--xs {
+  font-size: 11px;
+  padding: 4px 10px;
+  height: auto;
+  line-height: 1.6;
+}
+
+.bc-admin-wrap .button.bc-btn--md {
+  font-size: 13px;
+  padding: 8px 16px;
+  height: auto;
+  line-height: 1.6;
+}
+
+/* Core: .description { color: #646970; font-style: italic }. */
+.bc-admin-wrap p.bc-text-error { color: var(--bc-a-error); }
+.bc-admin-wrap p.bc-text-faint,
+.bc-admin-wrap p.bc-text-faint--sm { color: var(--bc-a-text-3); }
