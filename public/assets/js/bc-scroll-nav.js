@@ -75,9 +75,11 @@
 		nav.parentNode.insertBefore(scroller, nav);
 		scroller.appendChild(nav);
 
+		// Order matters: the arrows are flex siblings in their own gutters
+		// (prev | row | next), not overlays — overlaying hid the first/last tab.
 		var prev = makeButton('prev', label('scrollPrev', 'Scroll left'));
 		var next = makeButton('next', label('scrollNext', 'Scroll right'));
-		scroller.appendChild(prev);
+		scroller.insertBefore(prev, nav);
 		scroller.appendChild(next);
 
 		prev.addEventListener('click', function () { scrollBy(nav, 'prev'); });
