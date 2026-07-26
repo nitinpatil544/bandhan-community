@@ -1578,3 +1578,80 @@
 .bc-empty-cell { text-align: center; color: var(--bc-a-text-3); padding: 18px; }
 .bc-coupon-row-actions { text-align: right; white-space: nowrap; }
 .bc-coupon-row-actions .bc-action-btn { margin-left: 6px; }
+
+/* ------------------------------------------------------------------ */
+/* Membership — Plans tab                                             */
+/* ------------------------------------------------------------------ */
+.bc-stack { display: flex; flex-direction: column; gap: 16px; }
+
+/* Plan editor: a full-width panel shown only while creating/editing, so the
+   plans table gets the whole width the rest of the time (the old 320px
+   sidebar squeezed the form and its help text into a narrow column). */
+.bc-plan-form { padding: 4px 20px 20px; }
+
+.bc-plan-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+
+.bc-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; margin: 0; }
+.bc-field--full { grid-column: 1 / -1; }
+
+.bc-field > label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bc-a-text);
+}
+
+.bc-field input[type="text"],
+.bc-field input[type="number"],
+.bc-field input[type="url"],
+.bc-field select,
+.bc-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  font-size: 13px;
+  border: 1px solid var(--bc-a-border-strong);
+  border-radius: 6px;
+  background: var(--bc-a-surface);
+  color: var(--bc-a-text);
+}
+
+.bc-field input:focus,
+.bc-field select:focus,
+.bc-field textarea:focus {
+  outline: none;
+  border-color: var(--bc-a-primary);
+  box-shadow: 0 0 0 2px var(--bc-a-primary-faint);
+}
+
+.bc-field .description,
+.bc-field__hint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--bc-a-text-3);
+  margin: 0;
+}
+
+.bc-plan-form__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bc-a-border);
+}
+
+.bc-cell-num { text-align: center; font-weight: 600; color: var(--bc-a-text); }
+.bc-cell-muted { color: var(--bc-a-text-2); font-size: 13px; }
+.bc-th-center { text-align: center; }
+
+@media (max-width: 782px) {
+  .bc-plan-form__grid { grid-template-columns: 1fr; }
+}
+
+.bc-field__color { height: 38px; padding: 2px; }
+.bc-field__check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--bc-a-text-2); }
+.bc-plan-form__caps { border-top: 1px solid var(--bc-a-border); margin-top: 20px; padding-top: 8px; }
