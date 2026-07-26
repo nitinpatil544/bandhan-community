@@ -7411,3 +7411,70 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 }
 
 .bc-badge-strip__label { font-weight: 500; }
+
+/* ==========================================================================
+   Scrollable navigation (bc-scroll-nav.js)
+   Arrow buttons + edge fades for tab rows that overflow horizontally, so it's
+   obvious when more items exist off-screen. Arrows only appear while the row
+   actually scrolls, and each one hides at its end.
+   ========================================================================== */
+.bc-scroller {
+  position: relative;
+  min-width: 0;
+}
+
+/* Fades hint at content continuing past each edge. */
+.bc-scroller::before,
+.bc-scroller::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--bc-duration-base, 200ms);
+  z-index: 2;
+}
+
+.bc-scroller::before {
+  left: 0;
+  background: linear-gradient(to right, var(--bc-surface), transparent);
+}
+
+.bc-scroller::after {
+  right: 0;
+  background: linear-gradient(to left, var(--bc-surface), transparent);
+}
+
+.bc-scroller.is-scrollable:not(.at-start)::before,
+.bc-scroller.is-scrollable:not(.at-end)::after { opacity: 1; }
+
+.bc-scroller__btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--bc-border);
+  border-radius: 50%;
+  background: var(--bc-surface-raised, var(--bc-surface));
+  color: var(--bc-text-secondary);
+  cursor: pointer;
+  box-shadow: var(--bc-shadow-sm, 0 1px 4px rgba(0, 0, 0, .12));
+  transition: color var(--bc-duration-base, 200ms), border-color var(--bc-duration-base, 200ms);
+}
+
+.bc-scroller__btn:hover { color: var(--bc-primary); border-color: var(--bc-primary); }
+
+.bc-scroller__btn--prev { left: 2px; }
+.bc-scroller__btn--next { right: 2px; }
+
+/* Show each arrow only while there is somewhere to scroll in that direction. */
+.bc-scroller.is-scrollable:not(.at-start) .bc-scroller__btn--prev,
+.bc-scroller.is-scrollable:not(.at-end)   .bc-scroller__btn--next { display: flex; }
