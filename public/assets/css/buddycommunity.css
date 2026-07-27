@@ -2413,9 +2413,24 @@
 }
 /* Rows sit inside a flush card, so a hairline separates them instead of a
    full-bleed border — keeps the "card list" feel minimal. */
-.bc-notification-item + .bc-notification-item { border-top: 1px solid var(--bc-border); }
-.bc-notification-item:hover      { background: var(--bc-surface-alt); box-shadow: var(--bc-shadow-xs); border-top-color: transparent; }
-.bc-notification-item:hover + .bc-notification-item { border-top-color: transparent; }
+/* Divider drawn as a positioned line, not a border-top: the row is rounded so
+   the hover highlight has soft corners, and a border on a rounded box follows
+   that curve, arcing away at both ends instead of running straight. Inset to
+   the row's own padding so it aligns with the content. */
+.bc-notification-item + .bc-notification-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--bc-space-4);
+  right: var(--bc-space-4);
+  height: 1px;
+  background: var(--bc-border);
+}
+.bc-notification-item:hover      { background: var(--bc-surface-alt); box-shadow: var(--bc-shadow-xs); }
+/* Hide the dividers either side of the hovered row so the highlight reads as
+   one unbroken block — the same intent as the old border-top-color overrides. */
+.bc-notification-item:hover::before,
+.bc-notification-item:hover + .bc-notification-item::before { background: transparent; }
 .bc-notification-item.unread     { background: var(--bc-primary-faint); }
 .bc-notification-item:focus-visible { outline: 2px solid var(--bc-primary); outline-offset: -2px; }
 /* The unread state already shows a labelled dot on the right (.bc-dot in the
