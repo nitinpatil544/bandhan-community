@@ -150,30 +150,43 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 							:aria-label="'<?php echo esc_js( __( 'Select notification', 'buddycommunity' ) ); ?>'">
 					</label>
 
-					<!-- Icon -->
-					<div class="bc-notification-item__icon" :style="'background:' + iconBg(notif.type)">
-						<span x-html="notifIcon(notif.type)" aria-hidden="true"></span>
+					<!-- Who it is from, with what happened badged on the corner.
+					     Previously these were two separate circles side by side,
+					     which read as two unrelated things and pushed the message
+					     text well to the right. -->
+					<div class="bc-notif-figure">
+						<template x-if="notif.actor_avatar">
+							<img :src="notif.actor_avatar" :alt="notif.actor_name"
+								class="bc-notif-figure__avatar" loading="lazy" width="44" height="44">
+						</template>
+
+						<!-- System notifications have no actor; the type icon then
+						     fills the circle rather than badging an empty one. -->
+						<template x-if="! notif.actor_avatar">
+							<span class="bc-notif-figure__solo" :style="'background:' + iconBg(notif.type)">
+								<span x-html="notifIcon(notif.type)" aria-hidden="true"></span>
+							</span>
+						</template>
+
+						<span class="bc-notif-figure__badge" x-show="notif.actor_avatar"
+							:style="'background:' + iconBg(notif.type)">
+							<span x-html="notifIcon(notif.type)" aria-hidden="true"></span>
+						</span>
 					</div>
 
 					<!-- Content -->
 					<div class="bc-notification-item__text">
-						<div style="display:flex;align-items:flex-start;gap:var(--bc-space-3)">
-							<img x-show="notif.actor_avatar" :src="notif.actor_avatar" :alt="notif.actor_name"
-								class="bc-avatar bc-avatar--sm" loading="lazy" width="32" height="32">
-							<div style="min-width:0;flex:1">
-								<div class="bc-notification-item__head">
-									<p class="bc-notification-item__message" x-text="notif.message"></p>
-									<span class="bc-badge bc-badge--error bc-notification-item__priority" x-show="notif.priority === 'high'">
-										<?php esc_html_e( 'Important', 'buddycommunity' ); ?>
-									</span>
-									<span class="bc-badge bc-badge--neutral bc-notification-item__priority" x-show="notif.priority === 'low'">
-										<?php esc_html_e( 'Low', 'buddycommunity' ); ?>
-									</span>
-								</div>
-								<p class="bc-notification-item__preview" x-show="notif.preview" x-text="notif.preview"></p>
-								<time class="bc-notification-item__time" :datetime="notif.created_at" x-text="timeAgo(notif.created_at)"></time>
-							</div>
+						<div class="bc-notification-item__head">
+							<p class="bc-notification-item__message" x-text="notif.message"></p>
+							<span class="bc-badge bc-badge--error bc-notification-item__priority" x-show="notif.priority === 'high'">
+								<?php esc_html_e( 'Important', 'buddycommunity' ); ?>
+							</span>
+							<span class="bc-badge bc-badge--neutral bc-notification-item__priority" x-show="notif.priority === 'low'">
+								<?php esc_html_e( 'Low', 'buddycommunity' ); ?>
+							</span>
 						</div>
+						<p class="bc-notification-item__preview" x-show="notif.preview" x-text="notif.preview"></p>
+						<time class="bc-notification-item__time" :datetime="notif.created_at" x-text="timeAgo(notif.created_at)"></time>
 					</div>
 
 					<!-- Unread dot -->
