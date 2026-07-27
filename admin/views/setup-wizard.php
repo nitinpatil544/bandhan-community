@@ -30,7 +30,20 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 	<hr class="wp-header-end bc-header-end">
 
 	<div class="bc-setup__head">
-		<h1 class="bc-setup__title"><?php esc_html_e( 'Set up BuddyCommunity', 'buddycommunity' ); ?></h1>
+		<div>
+			<h1 class="bc-setup__title"><?php esc_html_e( 'Set up BuddyCommunity', 'buddycommunity' ); ?></h1>
+			<p class="bc-setup__subtitle">
+				<?php
+				printf(
+					/* translators: 1: current step number, 2: total steps, 3: step name */
+					esc_html__( 'Step %1$d of %2$d — %3$s', 'buddycommunity' ),
+					(int) ( $bc_index + 1 ),
+					count( $bc_ids ),
+					esc_html( $bc_steps[ $bc_current ] )
+				);
+				?>
+			</p>
+		</div>
 		<a class="bc-setup__skip" href="<?php echo esc_url( admin_url( 'admin.php?page=buddycommunity' ) ); ?>">
 			<?php esc_html_e( 'Skip for now', 'buddycommunity' ); ?>
 		</a>
@@ -38,10 +51,10 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 
 	<ol class="bc-setup__steps">
 		<?php foreach ( $bc_ids as $bc_i => $bc_id ) : ?>
-		<li class="bc-setup__step
-			<?php echo $bc_i === $bc_index ? ' is-current' : ''; ?>
-			<?php echo $bc_i < $bc_index ? ' is-done' : ''; ?>">
-			<span class="bc-setup__step-dot"><?php echo (int) ( $bc_i + 1 ); ?></span>
+		<li class="bc-setup__step<?php echo $bc_i === $bc_index ? ' is-current' : ''; ?><?php echo $bc_i < $bc_index ? ' is-done' : ''; ?>">
+			<span class="bc-setup__step-dot" aria-hidden="true">
+				<?php echo $bc_i < $bc_index ? '&#10003;' : (int) ( $bc_i + 1 ); ?>
+			</span>
 			<span class="bc-setup__step-label"><?php echo esc_html( $bc_steps[ $bc_id ] ); ?></span>
 		</li>
 		<?php endforeach; ?>

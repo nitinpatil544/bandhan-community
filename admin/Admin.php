@@ -1470,6 +1470,13 @@ class Admin {
 		if ( ! get_transient( 'bc_show_welcome_notice' ) ) return;
 		if ( ! current_user_can( 'manage_options' ) ) return;
 
+		// Pointless on the wizard itself — the notice's only job is to send you
+		// there, and you have arrived.
+		$screen = get_current_screen();
+		if ( $screen instanceof \WP_Screen && str_contains( $screen->id, \BuddyCommunity\Setup\SetupWizard::PAGE ) ) {
+			return;
+		}
+
 		// Point at the wizard while it is unfinished — that is the useful next
 		// step on a fresh install. Once it has been completed the notice falls
 		// back to the dashboard, so a reactivation does not send an established

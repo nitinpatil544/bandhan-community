@@ -541,6 +541,14 @@ class Assets {
 	 * @param string $hook_suffix Current admin hook.
 	 */
 	private function is_plugin_admin_page( string $hook_suffix ): bool {
-		return str_contains( $hook_suffix, 'buddycommunity' );
+		// Pages under our top-level menu get a hook suffix containing the menu
+		// slug: "toplevel_page_buddycommunity", "buddycommunity_page_bc-import".
+		//
+		// Hidden pages do not. A page registered with add_submenu_page( '', … )
+		// — the setup wizard — gets "admin_page_bc-setup", which matches
+		// neither the slug nor its parent, so it was loading with no styles at
+		// all. Match the bc- page prefix too, mirroring Admin::is_bc_screen().
+		return str_contains( $hook_suffix, 'buddycommunity' )
+			|| str_contains( $hook_suffix, '_page_bc-' );
 	}
 }
