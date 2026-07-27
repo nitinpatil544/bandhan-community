@@ -382,7 +382,7 @@ function bcProfile() {
 			try {
 				const params = new URLSearchParams({ per_page: 10, user_id: this.userId });
 				if ( this.nextCursor ) params.append( 'cursor', this.nextCursor );
-				const r    = await fetch( `${this.restUrl}/feed?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bcRest( this.restUrl, `/feed`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					this.posts      = this.nextCursor ? [ ...this.posts, ...json.data ] : json.data;

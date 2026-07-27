@@ -184,28 +184,22 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 			<?php wp_nonce_field( 'bc_setup_privacy' ); ?>
 			<input type="hidden" name="bc_setup_step" value="privacy">
 
-			<label class="bc-check-label bc-mb-14">
-				<input type="checkbox" name="bc_allow_registration" value="1" class="bc-check-inline" <?php checked( (bool) get_option( 'bc_allow_registration', true ) ); ?>>
-				<span>
-					<strong><?php esc_html_e( 'Let people sign up', 'buddycommunity' ); ?></strong><br>
-					<span class="bc-text-faint--sm"><?php esc_html_e( 'Turn this off for an invite-only or staff-only community.', 'buddycommunity' ); ?></span>
-				</span>
+			<label class="bc-setup__choice">
+				<input type="checkbox" name="bc_allow_registration" value="1" class="bc-setup__choice-box" <?php checked( (bool) get_option( 'bc_allow_registration', true ) ); ?>>
+				<span class="bc-setup__choice-title"><?php esc_html_e( 'Let people sign up', 'buddycommunity' ); ?></span>
+				<span class="bc-setup__choice-hint"><?php esc_html_e( 'Turn this off for an invite-only or staff-only community.', 'buddycommunity' ); ?></span>
 			</label>
 
-			<label class="bc-check-label bc-mb-14">
-				<input type="checkbox" name="bc_auth_require_approval" value="1" class="bc-check-inline" <?php checked( (bool) get_option( 'bc_auth_require_approval', true ) ); ?>>
-				<span>
-					<strong><?php esc_html_e( 'Review new members before they can post', 'buddycommunity' ); ?></strong><br>
-					<span class="bc-text-faint--sm"><?php esc_html_e( 'The single most effective spam defence for a new community. It does mean somebody has to check the queue.', 'buddycommunity' ); ?></span>
-				</span>
+			<label class="bc-setup__choice">
+				<input type="checkbox" name="bc_auth_require_approval" value="1" class="bc-setup__choice-box" <?php checked( (bool) get_option( 'bc_auth_require_approval', true ) ); ?>>
+				<span class="bc-setup__choice-title"><?php esc_html_e( 'Review new members before they can post', 'buddycommunity' ); ?></span>
+				<span class="bc-setup__choice-hint"><?php esc_html_e( 'The single most effective spam defence for a new community. It does mean somebody has to check the queue.', 'buddycommunity' ); ?></span>
 			</label>
 
-			<label class="bc-check-label bc-mb-14">
-				<input type="checkbox" name="bc_auth_login_wall" value="1" class="bc-check-inline" <?php checked( (bool) get_option( 'bc_auth_login_wall', true ) ); ?>>
-				<span>
-					<strong><?php esc_html_e( 'Require sign-in to view the community', 'buddycommunity' ); ?></strong><br>
-					<span class="bc-text-faint--sm"><?php esc_html_e( 'Leaving this off makes posts publicly readable, which is better for discovery and worse for privacy.', 'buddycommunity' ); ?></span>
-				</span>
+			<label class="bc-setup__choice">
+				<input type="checkbox" name="bc_auth_login_wall" value="1" class="bc-setup__choice-box" <?php checked( (bool) get_option( 'bc_auth_login_wall', true ) ); ?>>
+				<span class="bc-setup__choice-title"><?php esc_html_e( 'Require sign-in to view the community', 'buddycommunity' ); ?></span>
+				<span class="bc-setup__choice-hint"><?php esc_html_e( 'Leaving this off makes posts publicly readable, which is better for discovery and worse for privacy.', 'buddycommunity' ); ?></span>
 			</label>
 
 			<p class="bc-eyebrow"><?php esc_html_e( 'Default audience for a new post', 'buddycommunity' ); ?></p>

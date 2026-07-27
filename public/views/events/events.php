@@ -454,7 +454,7 @@ function bcEvents() {
 				const params = new URLSearchParams({ scope: this.scope, per_page: 12 });
 				if ( this.groupId ) params.set( 'group_id', this.groupId );
 				if ( append && this.nextCursor ) params.set( 'cursor', this.nextCursor );
-				const res  = await fetch( `${this.restUrl}/events?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const res  = await fetch( bcRest( this.restUrl, `/events`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await res.json();
 				if ( json.success ) {
 					this.events     = append ? [ ...this.events, ...json.data ] : json.data;
@@ -583,7 +583,7 @@ function bcEvents() {
 
 		async loadAttendees( id ) {
 			try {
-				const res  = await fetch( `${this.restUrl}/events/${id}/attendees?status=going`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const res  = await fetch( bcRest( this.restUrl, `/events/${id}/attendees`, `status=going` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await res.json();
 				if ( json.success ) this.attendees = json.data;
 			} catch (e) { /* non-critical */ }

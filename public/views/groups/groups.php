@@ -437,7 +437,7 @@ function bcGroups() {
 				if ( this.searchQuery )          params.append( 'search', this.searchQuery );
 				if ( this.activeTab !== 'all' )  params.append( 'filter', this.activeTab );
 
-				const res  = await fetch( `${this.restUrl}/groups?${params}`, {
+				const res  = await fetch( bcRest( this.restUrl, `/groups`, `${params}` ), {
 					headers: { 'X-WP-Nonce': this.nonce },
 				} );
 				const json = await res.json();

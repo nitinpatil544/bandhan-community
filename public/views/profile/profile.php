@@ -1803,7 +1803,7 @@ function bcProfile() {
 				const params = new URLSearchParams({ per_page: 10, user_id: this.userId });
 				if ( this.nextCursor ) params.append( 'cursor', this.nextCursor );
 				if ( this.feedFilter ) params.append( 'filter', this.feedFilter );
-				const r    = await fetch( `${this.restUrl}/feed?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bcRest( this.restUrl, `/feed`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					const items = json.data.map( p => ({ ...p, showComments: false, comments: [], newComment: '', _commentsLoaded: false, _commenting: false }) );
@@ -2086,7 +2086,7 @@ function bcProfile() {
 			try {
 				const params = new URLSearchParams({ per_page: 24 });
 				if ( this.mediaNextCursor ) params.append( 'cursor', this.mediaNextCursor );
-				const r    = await fetch( `${this.restUrl}/media/user/${this.userId}?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bcRest( this.restUrl, `/media/user/${this.userId}`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					this.media           = this.mediaNextCursor ? [ ...this.media, ...json.data ] : json.data;

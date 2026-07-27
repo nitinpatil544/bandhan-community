@@ -2247,7 +2247,7 @@ function bcFeed() {
 				if ( this.bookmarksView ) params.append( 'bookmarks', '1' );
 				if ( this.feedFilter ) params.append( 'filter', this.feedFilter );
 
-				const res  = await fetch( `${this.restUrl}/feed?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const res  = await fetch( bcRest( this.restUrl, `/feed`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await res.json();
 
 				if ( json.success ) {
@@ -2299,7 +2299,7 @@ function bcFeed() {
 			try {
 				const pollParams = new URLSearchParams({ per_page: 20 });
 				if ( this.hashtag ) pollParams.append( 'hashtag', this.hashtag );
-				const res  = await fetch( `${this.restUrl}/feed?${pollParams}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const res  = await fetch( bcRest( this.restUrl, `/feed`, `${pollParams}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await res.json();
 				if ( ! json.success ) return;
 				const seen  = new Set( [ ...this.activities, ...this.newPosts ].map( a => a.id ) );

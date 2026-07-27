@@ -153,6 +153,11 @@ class Assets {
 			$this->get_js_data()
 		);
 
+		// REST URL builder — see the method for why string concatenation is not
+		// safe here. Printed before the module tag so every inline Alpine
+		// component can rely on it.
+		wp_add_inline_script( 'buddycommunity', $this->rest_url_helper_js(), 'before' );
+
 		// Legacy fallback (nomodule) for browsers without ES-module support.
 		// polyfills-legacy.js bundles the SystemJS loader; the SystemJS-format
 		// legacy app is then bootstrapped via System.import() in filter_script_tag().
@@ -166,6 +171,58 @@ class Assets {
 
 		// Add the module / nomodule attributes to the correct script tags.
 		add_filter( 'script_loader_tag', [ $this, 'filter_script_tag' ], 10, 2 );
+	}
+
+	/**
+	 * JavaScript helper for building REST URLs.
+	 *
+	 * rest_url() returns a different shape depending on the site's permalink
+	 * settings:
+	 *
+	 *   pretty  https://example.com/wp-json/buddycommunity/v1
+	 *   plain   https://example.com/index.php?rest_route=/buddycommunity/v1
+	 *
+	 * Client code used to build requests as `${restUrl}/groups?per_page=20`.
+	 * On pretty permalinks that is correct. On plain permalinks it produces
+	 *
+	 *   index.php?rest_route=/buddycommunity/v1/groups?per_page=20
+	 *
+	 * and since a query string is split on "&" and not on "?", the whole tail
+	 * becomes part of the rest_route value. WordPress then looks for a route
+	 * literally named "groups?per_page=20", finds nothing, and returns 404 —
+	 * so every list in the plugin silently failed to load on any site whose
+	 * permalinks were left on the default Plain setting.
+	 *
+	 * bcRest() joins the path and picks the right separator for the query.
+	 */
+	private function rest_url_helper_js(): string {
+		return <<<'JS'
+window.bcRest = function ( base, path, query ) {
+	var url = String( base || '' ).replace( /\/+$/, '' );
+
+	if ( path ) {
+		url += '/' + String( path ).replace( /^\/+/, '' );
+	}
+
+	var qs = '';
+	if ( query instanceof URLSearchParams ) {
+		qs = query.toString();
+	} else if ( query && typeof query === 'object' ) {
+		qs = new URLSearchParams( query ).toString();
+	} else if ( query ) {
+		qs = String( query ).replace( /^[?&]+/, '' );
+	}
+
+	if ( ! qs ) {
+		return url;
+	}
+
+	// The separator is the whole point: a plain-permalink base already
+	// carries "?rest_route=", so a second "?" would be swallowed into that
+	// parameter's value instead of starting the query string.
+	return url + ( url.indexOf( '?' ) === -1 ? '?' : '&' ) + qs;
+};
+JS;
 	}
 
 	/**

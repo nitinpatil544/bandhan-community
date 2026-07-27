@@ -172,7 +172,7 @@ function bcSearch( initialQuery ) {
 
 			try {
 				const params = new URLSearchParams({ q, type: this.type, per_page: 10 });
-				const r    = await fetch( `${this.restUrl}/search?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bcRest( this.restUrl, `/search`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					this.results   = json.data;

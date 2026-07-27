@@ -240,7 +240,7 @@ function bcFeed() {
 				const params = new URLSearchParams({ per_page: 20 });
 				if ( this.nextCursor ) params.append( 'cursor', this.nextCursor );
 
-				const res  = await fetch( `${this.restUrl}/feed?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const res  = await fetch( bcRest( this.restUrl, `/feed`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await res.json();
 
 				if ( json.success ) {

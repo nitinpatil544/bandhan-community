@@ -2253,3 +2253,40 @@
   .bc-setup__step + .bc-setup__step::before { width: 8px; margin-left: -12px; }
   .bc-setup__actions { flex-wrap: wrap; }
 }
+
+/* Privacy choices: checkbox, title and hint.
+   Grid areas rather than flex so the box and its title share a row and can be
+   centred against each other. WordPress sizes admin checkboxes 1rem on desktop
+   and 1.5625rem below 782px, so any alignment that depends on a fixed offset
+   breaks at one size or the other. */
+.bc-setup__choice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "box title"
+    "box hint";
+  column-gap: 11px;
+  align-items: center;
+  padding: 13px 15px;
+  margin-bottom: 10px;
+  border: 1px solid var(--bc-a-border);
+  border-radius: var(--bc-a-radius);
+  cursor: pointer;
+  transition: border-color var(--bc-a-duration) var(--bc-a-ease),
+              background var(--bc-a-duration) var(--bc-a-ease);
+}
+.bc-setup__choice:hover { border-color: var(--bc-a-border-strong); background: var(--bc-a-bg); }
+.bc-setup__choice:focus-within { border-color: var(--bc-a-primary); box-shadow: 0 0 0 3px var(--bc-a-primary-faint); }
+.bc-setup__choice:has( input:checked ) { border-color: var(--bc-a-primary); background: var(--bc-a-primary-faint); }
+
+.bc-setup__choice-box   { grid-area: box; align-self: center; }
+.bc-setup__choice-title { grid-area: title; font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--bc-a-text); }
+.bc-setup__choice-hint  { grid-area: hint; margin-top: 3px; font-size: 12px; line-height: 1.5; color: var(--bc-a-text-3); }
+
+/* Core sets input[type=checkbox]{margin:-0.25rem 0.25rem 0 0} at (0,1,1), which
+   outranks a plain class and drags the box above its label. Qualify by tag and
+   attribute to win, and let the grid do the alignment instead. */
+.bc-admin-wrap input[type="checkbox"].bc-setup__choice-box,
+.bc-admin-wrap .bc-setup__feature input[type="checkbox"] {
+  margin: 0;
+}

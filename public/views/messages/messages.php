@@ -587,7 +587,7 @@ function bcMessages() {
 			try {
 				const params = new URLSearchParams({ per_page: 30 });
 				if ( this.msgCursor ) params.append( 'cursor', this.msgCursor );
-				const r    = await fetch( `${this.restUrl}/messages/${this.activeCid}?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bcRest( this.restUrl, `/messages/${this.activeCid}`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					this.messages   = append ? [ ...json.data, ...this.messages ] : json.data;
@@ -601,7 +601,7 @@ function bcMessages() {
 		async pollMessages() {
 			if ( ! this.activeCid ) return;
 			try {
-				const r    = await fetch( `${this.restUrl}/messages/${this.activeCid}?per_page=5`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bcRest( this.restUrl, `/messages/${this.activeCid}`, `per_page=5` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					const newIds   = new Set( this.messages.map( m => m.id ) );
@@ -693,7 +693,7 @@ function bcMessages() {
 		async searchRecipients() {
 			if ( this.recipientSearch.length < 2 ) { this.recipientResults = []; return; }
 			try {
-				const r    = await fetch( `${this.restUrl}/search/members?q=${encodeURIComponent(this.recipientSearch)}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bcRest( this.restUrl, `/search/members`, `q=${encodeURIComponent(this.recipientSearch)}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) this.recipientResults = json.data.filter( u => u.user_id !== this.userId );
 			} catch(e) {}

@@ -262,7 +262,7 @@ function bcSearch( initialQuery ) {
 				// per_page is intentionally omitted — the server falls back to the
 				// "Results per section" value from Settings → Search.
 				const params = new URLSearchParams({ q, type: this.type });
-				const r    = await fetch( `${this.restUrl}/search?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bcRest( this.restUrl, `/search`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					this.results   = json.data;

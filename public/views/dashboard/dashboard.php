@@ -585,7 +585,7 @@ function bcSidebarMembers() {
 		async load() {
 			this.loading = true;
 			try {
-				const r = await fetch( `${this.restUrl}/search/members?orderby=${this.active}&per_page=6`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r = await fetch( bcRest( this.restUrl, `/search/members`, `orderby=${this.active}&per_page=6` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const j = await r.json();
 				if ( j.success ) { this.members = j.data || []; this.ready = true; }
 				else { this.members = []; }

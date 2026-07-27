@@ -1277,7 +1277,7 @@ function bcGroupSingle() {
 			try {
 				const params = new URLSearchParams({ per_page: 24 });
 				if ( this.mediaNextCursor ) params.append( 'cursor', this.mediaNextCursor );
-				const r    = await fetch( `${this.restUrl}/media/group/${this.groupId}?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bcRest( this.restUrl, `/media/group/${this.groupId}`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					this.media           = this.mediaNextCursor ? [ ...this.media, ...json.data ] : json.data;
@@ -1314,7 +1314,7 @@ function bcGroupSingle() {
 				const params = new URLSearchParams({ per_page: 10, group_id: this.groupId });
 				if ( append && this.feedCursor ) params.append( 'cursor', this.feedCursor );
 				if ( this.feedFilter ) params.append( 'filter', this.feedFilter );
-				const r    = await fetch( `${this.restUrl}/feed?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bcRest( this.restUrl, `/feed`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					const items = json.data.map( a => ({ ...a, showComments: false, comments: [], newComment: '', _commentsLoaded: false, _commenting: false }) );
@@ -1443,7 +1443,7 @@ function bcGroupSingle() {
 			this.inviteLoading = true;
 			try {
 				const params = new URLSearchParams({ search: this.inviteSearch });
-				const r = await fetch( `${this.restUrl}/groups/${this.groupId}/invite-candidates?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r = await fetch( bcRest( this.restUrl, `/groups/${this.groupId}/invite-candidates`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) this.inviteCandidates = json.data;
 			} catch(e) {} finally { this.inviteLoading = false; }

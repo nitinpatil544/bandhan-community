@@ -346,7 +346,7 @@ function bcMembers() {
 				});
 				if ( this.query ) params.append( 'q', this.query );
 
-				const r    = await fetch( `${this.restUrl}/search/members?${params}`, {
+				const r    = await fetch( bcRest( this.restUrl, `/search/members`, `${params}` ), {
 					headers: { 'X-WP-Nonce': this.nonce },
 				} );
 				const json = await r.json();

@@ -170,7 +170,7 @@ function bcGroups() {
 				if ( this.nextCursor ) params.append( 'cursor', this.nextCursor );
 				if ( this.searchQuery ) params.append( 'search', this.searchQuery );
 
-				const res  = await fetch( `${this.restUrl}/groups?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const res  = await fetch( bcRest( this.restUrl, `/groups`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await res.json();
 				if ( json.success ) {
 					this.groups     = append ? [ ...this.groups, ...json.data ] : json.data;

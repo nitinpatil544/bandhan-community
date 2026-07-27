@@ -656,7 +656,7 @@ class NotificationsModule implements Module {
 						if (this.open && this.items.length === 0) {
 							this.loading = true;
 							try {
-								const r = await fetch(this.restUrl + '/notifications?per_page=10', {headers:{'X-WP-Nonce':this.nonce}});
+								const r = await fetch(bcRest(this.restUrl, '/notifications', 'per_page=10'), {headers:{'X-WP-Nonce':this.nonce}});
 								const j = await r.json();
 								if (j.success) this.items = j.data;
 							} catch(_) {} finally { this.loading = false; }

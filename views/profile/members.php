@@ -115,7 +115,7 @@ function bcMembers() {
 			try {
 				const params = new URLSearchParams({ per_page: 20, page: this.nextPage });
 				if ( this.query ) params.append( 'q', this.query );
-				const r    = await fetch( `${this.restUrl}/search/members?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bcRest( this.restUrl, `/search/members`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					this.members   = append ? [ ...this.members, ...json.data ] : json.data;

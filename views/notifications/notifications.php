@@ -149,7 +149,7 @@ function bcNotifications() {
 				const params = new URLSearchParams({ per_page: 20 });
 				if ( this.nextCursor ) params.append( 'cursor', this.nextCursor );
 				if ( this.filter === 'unread' ) params.append( 'unread_only', 'true' );
-				const r    = await fetch( `${this.restUrl}/notifications?${params}`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bcRest( this.restUrl, `/notifications`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					this.notifications = append ? [ ...this.notifications, ...json.data ] : json.data;
