@@ -78,7 +78,9 @@ $bc_topnav = [ 'feed', 'members', 'groups' ];
 // Settings → Appearance → "Container width". Default (on) breaks the app out
 // of the theme's content column to fill the full browser width; off keeps it
 // boxed within a max width like a normal page — see .bc-dashboard--boxed.
-$bc_full_width_class = get_option( 'bc_dashboard_full_width', true ) ? '' : ' bc-dashboard--boxed';
+// Default must match the registered setting and the admin field, or the
+// preview in Settings would disagree with what the page actually renders.
+$bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' bc-dashboard--boxed';
 ?>
 <div class="bc-dashboard bc-wrap<?php echo esc_attr( $bc_full_width_class ); ?>" data-section="<?php echo esc_attr( $bc_current ); ?>" x-data="{ navOpen: false }">
 

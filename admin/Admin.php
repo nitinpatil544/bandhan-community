@@ -423,7 +423,7 @@ class Admin {
 		register_setting( 'bc_settings_appearance', 'bc_brand_color', [ 'type' => 'string', 'default' => '#4F46E5', 'sanitize_callback' => [ $this, 'sanitize_hex' ] ] );
 		register_setting( 'bc_settings_appearance', 'bc_theme_mode',  [ 'type' => 'string', 'default' => 'device', 'sanitize_callback' => [ $this, 'sanitize_theme_mode' ] ] );
 		register_setting( 'bc_settings_appearance', 'bc_show_theme_toggle', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
-		register_setting( 'bc_settings_appearance', 'bc_dashboard_full_width', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_appearance', 'bc_dashboard_full_width', [ 'type' => 'boolean', 'default' => false, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_appearance', 'bc_enable_gamification', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_appearance', 'bc_dashboard_banner_enabled', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_appearance', 'bc_dashboard_banner_text',    [ 'type' => 'string',  'default' => '',   'sanitize_callback' => 'sanitize_text_field' ] );
@@ -712,13 +712,16 @@ class Admin {
 	}
 
 	public function field_dashboard_full_width(): void {
-		$value = $this->options->get_bool( 'dashboard_full_width', true );
+		// Defaults off: a boxed layout sits inside the theme's own content
+		// column, so the community looks like part of the site out of the box.
+		// Breaking out full-width is the deliberate choice, not the assumed one.
+		$value = $this->options->get_bool( 'dashboard_full_width', false );
 		echo '<fieldset><label>';
 		echo '<input type="hidden" name="bc_dashboard_full_width" value="0">';
 		echo '<input type="checkbox" name="bc_dashboard_full_width" value="1" ' . checked( $value, true, false ) . '> ';
 		echo esc_html__( 'Stretch the community app edge-to-edge across the browser window', 'buddycommunity' );
 		echo '</label></fieldset>';
-		echo '<p class="description">' . esc_html__( 'On: the app breaks out of your theme\'s normal content column and fills the full browser width (default). Off: it stays boxed within a maximum width, centred like a regular page.', 'buddycommunity' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'On: the app breaks out of your theme\'s normal content column and fills the full browser width. Off: it stays boxed within a maximum width, centred like a regular page (default).', 'buddycommunity' ) . '</p>';
 	}
 
 	public function field_logo_light(): void {
