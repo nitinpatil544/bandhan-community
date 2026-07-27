@@ -7642,7 +7642,10 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  /* Faint fill with the tone as the glyph colour — the same treatment the
+     large type circle had before, kept for rows with no sender. */
+  background: var(--bc-notif-tone-faint, var(--bc-surface-alt));
+  color: var(--bc-notif-tone, var(--bc-text-muted));
 }
 
 .bc-notif-figure__badge {
@@ -7655,11 +7658,23 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
   display: flex;
   align-items: center;
   justify-content: center;
+  /* Solid tone, not the faint tint the large circle uses: at 20px a faint
+     background gives the white glyph almost nothing to sit against. */
+  background: var(--bc-notif-tone, var(--bc-text-muted));
   color: #fff;
   /* Ring in the row's own colour so the badge reads as sitting on top of the
      avatar rather than merging into it. */
   box-shadow: 0 0 0 2px var(--bc-surface);
 }
+
+/* Tone classes set both custom properties, so a single class on the figure
+   colours the badge and the full circle correctly and neither colour has to be
+   written into the markup. */
+.bc-notif-tone--like     { --bc-notif-tone: var(--bc-error);   --bc-notif-tone-faint: var(--bc-error-faint); }
+.bc-notif-tone--comment  { --bc-notif-tone: var(--bc-primary); --bc-notif-tone-faint: var(--bc-primary-faint); }
+.bc-notif-tone--success  { --bc-notif-tone: var(--bc-success); --bc-notif-tone-faint: var(--bc-success-faint); }
+.bc-notif-tone--info     { --bc-notif-tone: var(--bc-info);    --bc-notif-tone-faint: var(--bc-info-faint); }
+.bc-notif-tone--neutral  { --bc-notif-tone: var(--bc-text-muted); --bc-notif-tone-faint: var(--bc-surface-alt); }
 
 /* notifIcon() emits an 18px SVG, which is right for a full circle and far too
    large for the badge. CSS overrides the width/height attributes. */
@@ -7673,3 +7688,19 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 .bc-notification-item.unread .bc-notif-figure__badge {
   box-shadow: 0 0 0 2px var(--bc-primary-faint);
 }
+
+/* Notifications header + loading states (moved out of inline styles) */
+.bc-notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--bc-space-4);
+}
+.bc-notif-head__title { margin: 0; font-size: var(--bc-text-xl); font-weight: 700; }
+.bc-notif-head__count { margin-left: var(--bc-space-2); }
+
+/* Matches .bc-notif-figure so the placeholder does not resize on load. */
+.bc-notif-skeleton__figure { width: 44px; height: 44px; flex-shrink: 0; }
+
+.bc-notif-loading { text-align: center; padding: var(--bc-space-4); }
+.bc-notif-loading__spinner { margin: 0 auto; }

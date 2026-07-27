@@ -34,10 +34,10 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	x-init="init()">
 
 	<!-- Header -->
-	<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--bc-space-4)">
-		<h2 style="margin:0;font-size:var(--bc-text-xl);font-weight:700">
+	<div class="bc-notif-head">
+		<h2 class="bc-notif-head__title">
 			<?php esc_html_e( 'Notifications', 'buddycommunity' ); ?>
-			<span class="bc-badge bc-badge--error" x-show="unreadCount > 0" x-text="unreadCount" style="margin-left:var(--bc-space-2)"></span>
+			<span class="bc-badge bc-badge--error" x-show="unreadCount > 0" x-text="unreadCount" class="bc-notif-head__count"></span>
 		</h2>
 		<button class="bc-btn bc-btn--xs bc-btn--ghost"
 			x-show="unreadCount > 0"
@@ -124,7 +124,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 				<div>
 					<?php for ( $i = 0; $i < 5; $i++ ) : ?>
 					<div class="bc-notification-item" aria-hidden="true">
-						<div class="bc-skeleton bc-skeleton__circle" style="width:36px;height:36px;flex-shrink:0"></div>
+						<div class="bc-skeleton bc-skeleton__circle bc-notif-skeleton__figure"></div>
 						<div class="bc-skeleton__body">
 							<div class="bc-skeleton bc-skeleton__line bc-skeleton__line--title"></div>
 							<div class="bc-skeleton bc-skeleton__line bc-skeleton__line--sub"></div>
@@ -154,7 +154,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 					     Previously these were two separate circles side by side,
 					     which read as two unrelated things and pushed the message
 					     text well to the right. -->
-					<div class="bc-notif-figure">
+					<div class="bc-notif-figure" :class="'bc-notif-tone--' + notifTone(notif.type)">
 						<template x-if="notif.actor_avatar">
 							<img :src="notif.actor_avatar" :alt="notif.actor_name"
 								class="bc-notif-figure__avatar" loading="lazy" width="44" height="44">
@@ -163,13 +163,12 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 						<!-- System notifications have no actor; the type icon then
 						     fills the circle rather than badging an empty one. -->
 						<template x-if="! notif.actor_avatar">
-							<span class="bc-notif-figure__solo" :style="'background:' + iconBg(notif.type)">
+							<span class="bc-notif-figure__solo">
 								<span x-html="notifIcon(notif.type)" aria-hidden="true"></span>
 							</span>
 						</template>
 
-						<span class="bc-notif-figure__badge" x-show="notif.actor_avatar"
-							:style="'background:' + iconBg(notif.type)">
+						<span class="bc-notif-figure__badge" x-show="notif.actor_avatar">
 							<span x-html="notifIcon(notif.type)" aria-hidden="true"></span>
 						</span>
 					</div>
@@ -215,8 +214,8 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	<div x-intersect="loadMore()" x-show="nextCursor && ! loading" aria-hidden="true"></div>
 
 	<!-- Loading -->
-	<div x-show="loading && notifications.length > 0" style="text-align:center;padding:var(--bc-space-4)">
-		<div class="bc-spinner" style="margin:0 auto" role="status">
+	<div x-show="loading && notifications.length > 0" class="bc-notif-loading">
+		<div class="bc-spinner bc-notif-loading__spinner" role="status">
 			<span class="bc-sr-only"><?php esc_html_e( 'Loading…', 'buddycommunity' ); ?></span>
 		</div>
 	</div>
@@ -377,19 +376,22 @@ function bcNotifications() {
 			return '<svg class="bc-icon" width="18" height="18" aria-hidden="true" focusable="false"><use href="#bc-icon-' + name + '"></use></svg>';
 		},
 
-		iconBg( type ) {
-			const bgs = {
-				activity_liked:  'var(--bc-error-faint)',
-				comment_added:   'var(--bc-primary-faint)',
-				activity_reshared:'var(--bc-success-faint)',
-				friend_request:  'var(--bc-success-faint)',
-				friend_accepted: 'var(--bc-success-faint)',
-				new_message:     'var(--bc-info-faint)',
-				forum_reply:     'var(--bc-primary-faint)',
-				group_new_member:'var(--bc-success-faint)',
+		// Returns a tone name, not a colour. The class it feeds sets two custom
+		// properties, so the badge can use the solid tone and the full circle
+		// the faint one, without either colour being written into the markup.
+		notifTone( type ) {
+			const tones = {
+				activity_liked:   'like',
+				comment_added:    'comment',
+				activity_reshared:'success',
+				friend_request:   'success',
+				friend_accepted:  'success',
+				new_message:      'info',
+				forum_reply:      'comment',
+				group_new_member: 'success',
 			};
-			if ( type && type.indexOf( 'event_' ) === 0 ) return 'var(--bc-info-faint)';
-			return bgs[type] || 'var(--bc-surface-alt)';
+			if ( type && type.indexOf( 'event_' ) === 0 ) return 'info';
+			return tones[type] || 'neutral';
 		},
 
 		timeAgo( d ) {
