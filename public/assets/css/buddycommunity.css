@@ -7556,16 +7556,14 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 
 .bc-crop__img {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  /* Sized 1:1 to its natural pixels and centred; the inline transform then
-     applies the member's pan and zoom, so the maths in cropRect() has a fixed
-     reference point to work back from. */
-  transform-origin: center;
-  margin-left: -50%;
-  translate: 0 -50%;
+  /* Width, height, left and top all come from the component in absolute pixels
+     — see cropStyle(). Nothing here may reintroduce a percentage or a max-width:
+     the theme's default img { max-width: 100% } would otherwise shrink a large
+     photo and silently break the crop geometry. */
   max-width: none;
+  max-height: none;
   pointer-events: none;
+  object-fit: fill;
 }
 
 /* Softens everything outside the circle without intercepting the drag. */

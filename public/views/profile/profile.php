@@ -277,7 +277,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 											class="bc-crop__img"
 											draggable="false"
 											x-on:load="cropImageLoaded()"
-											:style="cropTransform">
+											:style="cropStyle">
 										<div class="bc-crop__mask" aria-hidden="true"></div>
 									</div>
 
@@ -2089,15 +2089,35 @@ function bcProfile() {
 		},
 
 		cropImageLoaded() {
-			const img   = this.$refs.cropImg;
-			const stage = this.$refs.cropStage;
-			if ( ! img || ! stage ) return;
+			const img = this.$refs.cropImg;
+			if ( ! img ) return;
 
 			this.cropNaturalW = img.naturalWidth;
 			this.cropNaturalH = img.naturalHeight;
-			this.cropViewport = stage.clientWidth;
 			this.cropReady    = this.cropNaturalW > 0 && this.cropNaturalH > 0;
-			this.clampCropPan();
+			this.measureCropFrame();
+		},
+
+		// A cached image can fire load before the modal has been laid out, when
+		// the frame still measures zero. Re-measure on the next tick and keep
+		// the fallback in step with the CSS so the geometry is never divided by
+		// a zero width.
+		measureCropFrame() {
+			const read = () => {
+				const stage = this.$refs.cropStage;
+				const w = stage ? stage.clientWidth : 0;
+				if ( w > 0 ) {
+					this.cropViewport = w;
+					this.clampCropPan();
+					return true;
+				}
+				return false;
+			};
+
+			if ( ! read() ) {
+				this.cropViewport = Math.min( 320, Math.round( window.innerWidth * 0.72 ) );
+				this.$nextTick( () => read() );
+			}
 		},
 
 		// Scale at which the image exactly covers the circular viewport. Every
@@ -2112,8 +2132,22 @@ function bcProfile() {
 			return this.cropBaseScale * this.cropZoom;
 		},
 
-		get cropTransform() {
-			return `transform: translate(${this.cropX}px, ${this.cropY}px) scale(${this.cropScale});`;
+		// Explicit pixel geometry rather than a CSS transform.
+		//
+		// The first attempt centred the image with percentage offsets, but a
+		// percentage margin resolves against the *container*, not the image, so
+		// a photo far larger than the 320px frame was mispositioned and
+		// undersized. Sizing and placing it in absolute pixels leaves nothing
+		// for the layout to reinterpret, and it is the same geometry cropRect()
+		// works back from: the image centre ends up at cropX/cropY away from
+		// the frame centre, which is exactly what that calculation assumes.
+		get cropStyle() {
+			const scale = this.cropScale;
+			const w = this.cropNaturalW * scale;
+			const h = this.cropNaturalH * scale;
+			const left = ( this.cropViewport - w ) / 2 + this.cropX;
+			const top  = ( this.cropViewport - h ) / 2 + this.cropY;
+			return `width:${w}px;height:${h}px;left:${left}px;top:${top}px;`;
 		},
 
 		// Keep the image covering the viewport: panning stops as soon as an
