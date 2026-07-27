@@ -37,6 +37,9 @@ $bc_is_own       = $bc_uid === $bc_current_uid;
 $bc_bio          = (string) get_user_meta( $bc_uid, 'bc_bio', true );
 // Use custom-uploaded avatar first; fall back to Gravatar.
 $bc_custom_avatar = (string) get_user_meta( $bc_uid, 'bc_avatar_url', true );
+// Only an uploaded avatar can be removed — there is nothing to delete when
+// the picture is coming from Gravatar or the WordPress default.
+$bc_has_custom_avatar = '' !== $bc_custom_avatar;
 $bc_avatar_url    = $bc_custom_avatar ?: get_avatar_url( $bc_uid, [ 'size' => 120 ] );
 $bc_cover_url    = (string) get_user_meta( $bc_uid, 'bc_cover_url', true );
 
@@ -246,6 +249,20 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							accept="image/jpeg,image/png,image/webp,image/gif"
 							class="bc-sr-only"
 							x-on:change="uploadAvatar($event)">
+
+						<!-- Only shown once a photo has actually been uploaded. -->
+						<button type="button"
+							class="bc-profile__avatar-remove-btn"
+							x-show="hasCustomAvatar"
+							x-cloak
+							:disabled="avatarUploading"
+							x-on:click="removeAvatar()"
+							aria-label="<?php esc_attr_e( 'Remove profile photo', 'buddycommunity' ); ?>"
+							title="<?php esc_attr_e( 'Remove profile photo', 'buddycommunity' ); ?>">
+							<svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+								<path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+							</svg>
+						</button>
 
 						<!-- Avatar upload error -->
 						<p x-show="avatarError" x-text="avatarError"
@@ -1537,6 +1554,7 @@ function bcProfile() {
 		bioText:       '',
 		bioLimit:      <?php echo (int) get_option( 'bc_profile_bio_limit', 200 ); ?>,
 		avatarUrl:      '<?php echo esc_js( $bc_avatar_url ); ?>',
+		hasCustomAvatar: <?php echo $bc_has_custom_avatar ? 'true' : 'false'; ?>,
 		avatarUploading: false,
 		avatarError:    '',
 		coverUrl:       '<?php echo esc_js( $bc_cover_url ); ?>',
@@ -2020,6 +2038,36 @@ function bcProfile() {
 			} finally {
 				this.avatarUploading = false;
 				event.target.value   = '';
+			}
+		},
+
+		async removeAvatar() {
+			if ( ! this.hasCustomAvatar ) return;
+			if ( ! confirm( '<?php esc_html_e( 'Remove your profile photo?', 'buddycommunity' ); ?>' ) ) return;
+
+			this.avatarUploading = true;
+			this.avatarError     = '';
+
+			const form = new FormData();
+			form.append( 'action', 'bc_remove_avatar' );
+			form.append( 'nonce',  this.avatarNonce );
+
+			try {
+				const r    = await fetch( this.ajaxUrl, { method: 'POST', body: form } );
+				const json = await r.json();
+				if ( json.success ) {
+					// The server returns the fallback (Gravatar or default) so the
+					// picture swaps straight away instead of leaving a dead URL.
+					this.avatarUrl       = ( json.data?.avatar_url || '' ) + '?v=' + Date.now();
+					this.hasCustomAvatar = false;
+					if ( window.bcToast ) bcToast.info( '<?php esc_html_e( 'Profile photo removed.', 'buddycommunity' ); ?>' );
+				} else {
+					this.avatarError = json.data?.message || '<?php esc_html_e( 'Could not remove photo.', 'buddycommunity' ); ?>';
+				}
+			} catch ( err ) {
+				this.avatarError = '<?php esc_html_e( 'Network error. Please try again.', 'buddycommunity' ); ?>';
+			} finally {
+				this.avatarUploading = false;
 			}
 		},
 

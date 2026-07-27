@@ -244,6 +244,13 @@ class AvatarHandler {
 		delete_user_meta( $user_id, 'bc_avatar_url' );
 		delete_user_meta( $user_id, 'bc_avatar_attachment_id' );
 
-		wp_send_json_success( [ 'message' => __( 'Avatar removed.', 'buddycommunity' ) ] );
+		wp_send_json_success( [
+			'message' => __( 'Avatar removed.', 'buddycommunity' ),
+			// Returned so the client can swap the image immediately. Read after
+			// the meta is deleted, so this is the fallback the user will now
+			// have — Gravatar, or the site's default — rather than the URL that
+			// has just stopped existing.
+			'avatar_url' => $this->get_avatar_url( $user_id, 120 ),
+		] );
 	}
 }

@@ -4584,6 +4584,42 @@
   opacity: 1;
 }
 
+/* Remove-photo control. Sits at the top-right of the avatar, clear of the
+   edit overlay, which covers the whole circle. */
+.bc-profile__avatar-remove-btn {
+  position:        absolute;
+  top:             2px;
+  right:           2px;
+  z-index:         2;
+  width:           28px;
+  height:          28px;
+  padding:         0;
+  border:          2px solid var(--bc-surface);
+  border-radius:   var(--bc-radius-full);
+  background:      rgba(0, 0, 0, .6);
+  color:           #fff;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  cursor:          pointer;
+  opacity:         0;
+  transition:      opacity var(--bc-duration-fast) var(--bc-ease),
+                   background var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-profile__avatar-wrap:hover .bc-profile__avatar-remove-btn,
+.bc-profile__avatar-remove-btn:focus-visible {
+  opacity: 1;
+}
+.bc-profile__avatar-remove-btn:hover { background: var(--bc-error, #d93025); }
+.bc-profile__avatar-remove-btn:disabled { cursor: default; opacity: .5; }
+
+/* There is no hover on a touch screen, so both avatar controls would be
+   permanently invisible and the photo impossible to change or remove. */
+@media ( hover: none ) {
+  .bc-profile__avatar-edit-btn,
+  .bc-profile__avatar-remove-btn { opacity: 1; }
+}
+
 /* Cover photo buttons — positioned inside the cover banner */
 .bc-profile__cover {
   position: relative; /* ensure children can be absolutely positioned */
