@@ -7536,3 +7536,70 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 }
 
 .bc-badge-strip__label { font-weight: 500; }
+
+/* ── Avatar cropper ───────────────────────────────────────────────────────── */
+.bc-crop__stage {
+  position: relative;
+  width: min(320px, 72vw);
+  height: min(320px, 72vw);
+  margin: 0 auto var(--bc-space-4);
+  overflow: hidden;
+  border-radius: var(--bc-radius-full);
+  background: var(--bc-surface-alt);
+  cursor: grab;
+  /* The drag is handled with pointer events; without this the browser pans the
+     page instead on touch and the photo never moves. */
+  touch-action: none;
+  user-select: none;
+}
+.bc-crop__stage:active { cursor: grabbing; }
+
+.bc-crop__img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* Sized 1:1 to its natural pixels and centred; the inline transform then
+     applies the member's pan and zoom, so the maths in cropRect() has a fixed
+     reference point to work back from. */
+  transform-origin: center;
+  margin-left: -50%;
+  translate: 0 -50%;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* Softens everything outside the circle without intercepting the drag. */
+.bc-crop__mask {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--bc-radius-full);
+  box-shadow: 0 0 0 2px var(--bc-surface) inset;
+  pointer-events: none;
+}
+
+.bc-crop__zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--bc-space-3);
+  max-width: min(320px, 72vw);
+  margin: 0 auto;
+}
+.bc-crop__zoom input[type="range"] { flex: 1; }
+.bc-crop__zoom-label {
+  font-size: var(--bc-text-xs);
+  color: var(--bc-text-muted);
+  white-space: nowrap;
+}
+
+.bc-crop__hint {
+  margin: var(--bc-space-2) 0 0;
+  text-align: center;
+  font-size: var(--bc-text-xs);
+  color: var(--bc-text-muted);
+}
+.bc-crop__error {
+  margin: var(--bc-space-2) 0 0;
+  text-align: center;
+  font-size: var(--bc-text-sm);
+  color: var(--bc-error, #d93025);
+}

@@ -250,6 +250,62 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							class="bc-sr-only"
 							x-on:change="uploadAvatar($event)">
 
+
+					<!-- ── Avatar crop modal ─────────────────────────────────
+					     Opened when a file is chosen; nothing is uploaded until
+					     the member confirms the framing. -->
+					<template x-if="cropOpen">
+						<div class="bc-modal-overlay" role="dialog" aria-modal="true"
+							aria-labelledby="bc-crop-title"
+							x-on:keydown.escape.window="cancelCrop()">
+							<div class="bc-modal bc-crop">
+								<div class="bc-modal__header">
+									<h3 id="bc-crop-title" class="bc-modal__title"><?php esc_html_e( 'Position your photo', 'buddycommunity' ); ?></h3>
+									<button type="button" class="bc-modal__close" x-on:click="cancelCrop()"
+										aria-label="<?php esc_attr_e( 'Cancel', 'buddycommunity' ); ?>">&times;</button>
+								</div>
+
+								<div class="bc-modal__body">
+									<div class="bc-crop__stage"
+										x-ref="cropStage"
+										x-on:pointerdown="cropPointerDown($event)"
+										x-on:pointermove="cropPointerMove($event)"
+										x-on:pointerup="cropPointerUp($event)"
+										x-on:pointercancel="cropPointerUp($event)"
+										x-on:wheel.prevent="cropWheel($event)">
+										<img :src="cropSrc" x-ref="cropImg" alt=""
+											class="bc-crop__img"
+											draggable="false"
+											x-on:load="cropImageLoaded()"
+											:style="cropTransform">
+										<div class="bc-crop__mask" aria-hidden="true"></div>
+									</div>
+
+									<label class="bc-crop__zoom">
+										<span class="bc-crop__zoom-label"><?php esc_html_e( 'Zoom', 'buddycommunity' ); ?></span>
+										<input type="range" min="1" max="3" step="0.01"
+											x-model.number="cropZoom"
+											x-on:input="clampCropPan()"
+											aria-label="<?php esc_attr_e( 'Zoom', 'buddycommunity' ); ?>">
+									</label>
+
+									<p class="bc-crop__hint"><?php esc_html_e( 'Drag the photo to reposition it.', 'buddycommunity' ); ?></p>
+									<p x-show="avatarError" x-text="avatarError" role="alert" class="bc-crop__error"></p>
+								</div>
+
+								<div class="bc-modal__footer">
+									<button type="button" class="bc-btn bc-btn--secondary" x-on:click="cancelCrop()"><?php esc_html_e( 'Cancel', 'buddycommunity' ); ?></button>
+									<button type="button" class="bc-btn bc-btn--primary"
+										:disabled="avatarUploading || ! cropReady"
+										x-on:click="confirmCrop()">
+										<span x-show="! avatarUploading"><?php esc_html_e( 'Save photo', 'buddycommunity' ); ?></span>
+										<span x-show="avatarUploading"><?php esc_html_e( 'Saving…', 'buddycommunity' ); ?></span>
+									</button>
+								</div>
+							</div>
+						</div>
+					</template>
+
 						<!-- Only shown once a photo has actually been uploaded. -->
 						<button type="button"
 							class="bc-profile__avatar-remove-btn"
@@ -1555,6 +1611,12 @@ function bcProfile() {
 		bioLimit:      <?php echo (int) get_option( 'bc_profile_bio_limit', 200 ); ?>,
 		avatarUrl:      '<?php echo esc_js( $bc_avatar_url ); ?>',
 		hasCustomAvatar: <?php echo $bc_has_custom_avatar ? 'true' : 'false'; ?>,
+		// Avatar cropper. cropFile holds the chosen file until the member
+		// confirms; nothing reaches the server before that.
+		cropOpen: false, cropSrc: '', cropFile: null, cropReady: false,
+		cropZoom: 1, cropX: 0, cropY: 0,
+		cropNaturalW: 0, cropNaturalH: 0, cropViewport: 0,
+		_cropDrag: null, _cropPinch: null,
 		avatarUploading: false,
 		avatarError:    '',
 		coverUrl:       '<?php echo esc_js( $bc_cover_url ); ?>',
@@ -2005,39 +2067,150 @@ function bcProfile() {
 			} finally { this.savingProfile = false; }
 		},
 
-		async uploadAvatar( event ) {
+		// Choosing a file no longer uploads it — it opens the cropper.
+		uploadAvatar( event ) {
 			const file = event.target.files?.[0];
+			event.target.value = '';
 			if ( ! file ) return;
 
-			// Validate client-side before sending.
 			if ( file.size > 2 * 1024 * 1024 ) {
-				this.avatarError = '<?php esc_html_e( 'File must be under 2 MB.', 'buddycommunity' ); ?>';
-				event.target.value = '';
+				this.avatarError = '<?php echo esc_js( __( 'File must be under 2 MB.', 'buddycommunity' ) ); ?>';
 				return;
 			}
+
+			this.avatarError = '';
+			this.cropFile    = file;
+			this.cropSrc     = URL.createObjectURL( file );
+			this.cropReady   = false;
+			this.cropZoom    = 1;
+			this.cropX       = 0;
+			this.cropY       = 0;
+			this.cropOpen    = true;
+		},
+
+		cropImageLoaded() {
+			const img   = this.$refs.cropImg;
+			const stage = this.$refs.cropStage;
+			if ( ! img || ! stage ) return;
+
+			this.cropNaturalW = img.naturalWidth;
+			this.cropNaturalH = img.naturalHeight;
+			this.cropViewport = stage.clientWidth;
+			this.cropReady    = this.cropNaturalW > 0 && this.cropNaturalH > 0;
+			this.clampCropPan();
+		},
+
+		// Scale at which the image exactly covers the circular viewport. Every
+		// zoom level is a multiple of this, so zoom 1 always fills the frame
+		// and there can never be a gap at the edge.
+		get cropBaseScale() {
+			if ( ! this.cropNaturalW || ! this.cropNaturalH ) return 1;
+			return this.cropViewport / Math.min( this.cropNaturalW, this.cropNaturalH );
+		},
+
+		get cropScale() {
+			return this.cropBaseScale * this.cropZoom;
+		},
+
+		get cropTransform() {
+			return `transform: translate(${this.cropX}px, ${this.cropY}px) scale(${this.cropScale});`;
+		},
+
+		// Keep the image covering the viewport: panning stops as soon as an
+		// edge would come into frame.
+		clampCropPan() {
+			const scale = this.cropScale;
+			const maxX  = Math.max( 0, ( this.cropNaturalW * scale - this.cropViewport ) / 2 );
+			const maxY  = Math.max( 0, ( this.cropNaturalH * scale - this.cropViewport ) / 2 );
+			this.cropX  = Math.min( maxX, Math.max( -maxX, this.cropX ) );
+			this.cropY  = Math.min( maxY, Math.max( -maxY, this.cropY ) );
+		},
+
+		cropPointerDown( e ) {
+			if ( ! this.cropReady ) return;
+			e.currentTarget.setPointerCapture?.( e.pointerId );
+			this._cropDrag = { id: e.pointerId, x: e.clientX - this.cropX, y: e.clientY - this.cropY };
+		},
+
+		cropPointerMove( e ) {
+			if ( ! this._cropDrag || this._cropDrag.id !== e.pointerId ) return;
+			this.cropX = e.clientX - this._cropDrag.x;
+			this.cropY = e.clientY - this._cropDrag.y;
+			this.clampCropPan();
+		},
+
+		cropPointerUp( e ) {
+			if ( this._cropDrag && this._cropDrag.id === e.pointerId ) this._cropDrag = null;
+		},
+
+		cropWheel( e ) {
+			if ( ! this.cropReady ) return;
+			const next = this.cropZoom + ( e.deltaY < 0 ? 0.08 : -0.08 );
+			this.cropZoom = Math.min( 3, Math.max( 1, Number( next.toFixed( 2 ) ) ) );
+			this.clampCropPan();
+		},
+
+		// Translate the on-screen framing into a rectangle in the source image.
+		// The viewport centre sits at (-cropX, -cropY) from the image centre in
+		// displayed pixels; dividing by the scale converts that to source
+		// pixels, and the viewport covers cropViewport / scale of them.
+		cropRect() {
+			const scale = this.cropScale;
+			if ( ! scale || ! this.cropNaturalW ) return null;
+
+			const side = this.cropViewport / scale;
+			const cx   = this.cropNaturalW / 2 - this.cropX / scale;
+			const cy   = this.cropNaturalH / 2 - this.cropY / scale;
+
+			return {
+				x: Math.max( 0, Math.round( cx - side / 2 ) ),
+				y: Math.max( 0, Math.round( cy - side / 2 ) ),
+				w: Math.round( side ),
+				h: Math.round( side ),
+			};
+		},
+
+		cancelCrop() {
+			if ( this.cropSrc ) URL.revokeObjectURL( this.cropSrc );
+			this.cropOpen  = false;
+			this.cropSrc   = '';
+			this.cropFile  = null;
+			this.cropReady = false;
+		},
+
+		async confirmCrop() {
+			if ( ! this.cropFile || this.avatarUploading ) return;
 
 			this.avatarUploading = true;
 			this.avatarError     = '';
 
+			const rect = this.cropRect();
 			const form = new FormData();
-			form.append( 'avatar', file );
+			form.append( 'avatar', this.cropFile );
 			form.append( 'action', 'bc_upload_avatar' );
 			form.append( 'nonce',  this.avatarNonce );
+			if ( rect ) {
+				form.append( 'crop_x', rect.x );
+				form.append( 'crop_y', rect.y );
+				form.append( 'crop_w', rect.w );
+				form.append( 'crop_h', rect.h );
+			}
 
 			try {
 				const r    = await fetch( this.ajaxUrl, { method: 'POST', body: form } );
 				const json = await r.json();
 				if ( json.success ) {
-					this.avatarUrl = json.data.avatar_url + '?v=' + Date.now();
-					if ( window.bcToast ) bcToast.success( '<?php esc_html_e( 'Profile photo updated!', 'buddycommunity' ); ?>' );
+					this.avatarUrl       = json.data.avatar_url + '?v=' + Date.now();
+					this.hasCustomAvatar = true;
+					this.cancelCrop();
+					if ( window.bcToast ) bcToast.success( '<?php echo esc_js( __( 'Profile photo updated!', 'buddycommunity' ) ); ?>' );
 				} else {
-					this.avatarError = json.data?.message || '<?php esc_html_e( 'Upload failed.', 'buddycommunity' ); ?>';
+					this.avatarError = json.data?.message || '<?php echo esc_js( __( 'Upload failed.', 'buddycommunity' ) ); ?>';
 				}
 			} catch ( err ) {
-				this.avatarError = '<?php esc_html_e( 'Network error. Please try again.', 'buddycommunity' ); ?>';
+				this.avatarError = '<?php echo esc_js( __( 'Network error. Please try again.', 'buddycommunity' ) ); ?>';
 			} finally {
 				this.avatarUploading = false;
-				event.target.value   = '';
 			}
 		},
 
