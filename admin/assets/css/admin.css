@@ -2082,3 +2082,18 @@
 .bc-admin-wrap p.bc-text-error { color: var(--bc-a-error); }
 .bc-admin-wrap p.bc-text-faint,
 .bc-admin-wrap p.bc-text-faint--sm { color: var(--bc-a-text-3); }
+
+/* ── Import progress ──────────────────────────────────────────────────────── */
+.bc-progress {
+  height: 8px;
+  border-radius: var(--bc-a-radius-full);
+  background: var(--bc-a-bg);
+  overflow: hidden;
+}
+.bc-progress__bar {
+  height: 100%;
+  width: 0;
+  border-radius: var(--bc-a-radius-full);
+  background: var(--bc-a-primary);
+  transition: width var(--bc-a-duration) var(--bc-a-ease);
+}

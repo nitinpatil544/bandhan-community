@@ -1,0 +1,295 @@
+<?php
+/**
+ * Import screen — migrate a BuddyPress or BuddyBoss community.
+ *
+ * Vanilla JS only: BuddyCommunity admin screens do not load Alpine, so any
+ * x-data here would silently do nothing.
+ *
+ * @package BuddyCommunity\Admin
+ */
+
+declare( strict_types=1 );
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+if ( ! current_user_can( 'manage_options' ) ) {
+	wp_die( esc_html__( 'You do not have permission to view this page.', 'buddycommunity' ) );
+}
+
+$bc_runner  = new \BuddyCommunity\Import\ImportRunner();
+$bc_dry     = $bc_runner->dry_run();
+$bc_state   = $bc_runner->state();
+$bc_source  = $bc_dry['source'] ?: __( 'BuddyPress', 'buddycommunity' );
+$bc_started = $bc_runner->map()->has_any();
+?>
+<div class="wrap bc-admin-wrap">
+	<hr class="wp-header-end bc-header-end">
+
+	<div class="bc-page-header">
+		<div class="bc-page-header__left">
+			<span class="bc-page-header__icon"><span class="dashicons dashicons-database-import"></span></span>
+			<div>
+				<h1 class="bc-page-header__title"><?php esc_html_e( 'Import', 'buddycommunity' ); ?></h1>
+				<p class="bc-page-header__subtitle">
+					<?php
+					printf(
+						/* translators: %s: BuddyPress or BuddyBoss */
+						esc_html__( 'Bring your %s community across to BuddyCommunity', 'buddycommunity' ),
+						esc_html( $bc_source )
+					);
+					?>
+				</p>
+			</div>
+		</div>
+	</div>
+
+	<?php if ( ! $bc_dry['available'] ) : ?>
+
+		<div class="bc-card">
+			<p class="bc-m-0"><?php esc_html_e( 'No BuddyPress or BuddyBoss tables were found on this site, so there is nothing to import.', 'buddycommunity' ); ?></p>
+		</div>
+
+	<?php else : ?>
+
+		<div class="bc-admin-grid bc-admin-grid--2col">
+			<div class="bc-stack">
+
+				<div class="bc-card bc-card--flush">
+					<div class="bc-card__header bc-card__header--flush">
+						<h2 class="bc-card__title">
+							<span class="dashicons dashicons-list-view bc-section-icon"></span>
+							<?php esc_html_e( 'What will be imported', 'buddycommunity' ); ?>
+						</h2>
+						<span class="bc-pill bc-pill--neutral" id="bc-import-source"><?php echo esc_html( $bc_source ); ?></span>
+					</div>
+
+					<table class="widefat bc-card--bare">
+						<thead>
+							<tr>
+								<th class="bc-th-eyebrow"><?php esc_html_e( 'Content', 'buddycommunity' ); ?></th>
+								<th class="bc-th-eyebrow bc-th-center"><?php esc_html_e( 'Found', 'buddycommunity' ); ?></th>
+								<th class="bc-th-eyebrow bc-th-center"><?php esc_html_e( 'Imported', 'buddycommunity' ); ?></th>
+								<th class="bc-th-eyebrow"><?php esc_html_e( 'Status', 'buddycommunity' ); ?></th>
+							</tr>
+						</thead>
+						<tbody id="bc-import-rows">
+							<?php foreach ( $bc_dry['steps'] as $bc_step ) : ?>
+							<tr data-step="<?php echo esc_attr( $bc_step['id'] ); ?>">
+								<td class="bc-cell-roomy"><strong><?php echo esc_html( $bc_step['label'] ); ?></strong></td>
+								<td class="bc-cell-roomy bc-th-center" data-cell="total"><?php echo esc_html( number_format_i18n( $bc_step['total'] ) ); ?></td>
+								<td class="bc-cell-roomy bc-th-center" data-cell="imported"><?php echo esc_html( number_format_i18n( $bc_step['imported'] ) ); ?></td>
+								<td class="bc-cell-roomy" data-cell="status">
+									<?php if ( ! $bc_step['ready'] ) : ?>
+										<span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Skipped', 'buddycommunity' ); ?></span>
+										<p class="bc-text-faint--sm bc-mt-4"><?php echo esc_html( $bc_step['reason'] ); ?></p>
+									<?php elseif ( $bc_step['imported'] >= $bc_step['total'] && $bc_step['total'] > 0 ) : ?>
+										<span class="bc-pill bc-pill--success"><?php esc_html_e( 'Done', 'buddycommunity' ); ?></span>
+									<?php else : ?>
+										<span class="bc-pill bc-pill--neutral"><?php esc_html_e( 'Pending', 'buddycommunity' ); ?></span>
+									<?php endif; ?>
+								</td>
+							</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				</div>
+
+				<div class="bc-card" id="bc-import-progress-card" hidden>
+					<div class="bc-card__header">
+						<h2 class="bc-card__title">
+							<span class="dashicons dashicons-update bc-section-icon"></span>
+							<?php esc_html_e( 'Progress', 'buddycommunity' ); ?>
+						</h2>
+						<span class="bc-pill bc-pill--primary" id="bc-import-current">—</span>
+					</div>
+					<div class="bc-progress"><div class="bc-progress__bar" id="bc-import-bar"></div></div>
+					<p class="bc-text-faint--sm bc-mt-8" id="bc-import-log"></p>
+				</div>
+
+			</div>
+
+			<div class="bc-stack">
+				<div class="bc-card">
+					<div class="bc-card__header">
+						<h2 class="bc-card__title"><?php esc_html_e( 'Run the import', 'buddycommunity' ); ?></h2>
+					</div>
+
+					<p class="bc-card-desc">
+						<?php esc_html_e( 'Your BuddyPress data is only read, never changed or deleted. Members are matched by their WordPress account, so nobody needs to sign up again.', 'buddycommunity' ); ?>
+					</p>
+					<p class="bc-card-desc">
+						<?php esc_html_e( 'Anything already imported is skipped, so it is safe to run this more than once — including after a timeout.', 'buddycommunity' ); ?>
+					</p>
+
+					<p class="bc-mb-12">
+						<button type="button" class="button button-primary bc-btn--md" id="bc-import-start">
+							<?php echo $bc_started
+								? esc_html__( 'Continue import', 'buddycommunity' )
+								: esc_html__( 'Start import', 'buddycommunity' ); ?>
+						</button>
+						<button type="button" class="button bc-btn--md" id="bc-import-stop" hidden>
+							<?php esc_html_e( 'Stop', 'buddycommunity' ); ?>
+						</button>
+					</p>
+
+					<p class="bc-inline-warning">
+						<?php esc_html_e( 'Back up your database first. An import writes a lot of rows, and while it can be undone, a backup is the only thing that protects you from the unexpected.', 'buddycommunity' ); ?>
+					</p>
+				</div>
+
+				<?php if ( $bc_started ) : ?>
+				<div class="bc-card">
+					<div class="bc-card__header">
+						<h2 class="bc-card__title bc-text-error"><?php esc_html_e( 'Undo', 'buddycommunity' ); ?></h2>
+					</div>
+					<p class="bc-card-desc">
+						<?php esc_html_e( 'Removes everything this importer created, and nothing else. Content written in BuddyCommunity since the import is left alone.', 'buddycommunity' ); ?>
+					</p>
+					<button type="button" class="button bc-btn--md bc-btn--danger-ghost" id="bc-import-rollback">
+						<?php esc_html_e( 'Undo import', 'buddycommunity' ); ?>
+					</button>
+				</div>
+				<?php endif; ?>
+			</div>
+		</div>
+
+	<?php endif; ?>
+</div>
+
+<script>
+( function () {
+	var root  = '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>';
+	var nonce = '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>';
+
+	var startBtn = document.getElementById( 'bc-import-start' );
+	var stopBtn  = document.getElementById( 'bc-import-stop' );
+	var rollBtn  = document.getElementById( 'bc-import-rollback' );
+	var card     = document.getElementById( 'bc-import-progress-card' );
+	var bar      = document.getElementById( 'bc-import-bar' );
+	var log      = document.getElementById( 'bc-import-log' );
+	var current  = document.getElementById( 'bc-import-current' );
+
+	if ( ! startBtn ) { return; }
+
+	var running = false;
+
+	function post( path ) {
+		return fetch( root + path, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce }
+		} ).then( function ( r ) { return r.json(); } );
+	}
+
+	function paint( data ) {
+		if ( ! data || ! data.steps ) { return; }
+
+		var total = 0, done = 0, label = '';
+
+		data.steps.forEach( function ( step ) {
+			total += step.total;
+			done  += Math.min( step.imported, step.total );
+
+			var row = document.querySelector( '[data-step="' + step.id + '"]' );
+			if ( ! row ) { return; }
+
+			row.querySelector( '[data-cell="imported"]' ).textContent = step.imported.toLocaleString();
+
+			if ( step.current ) { label = step.label; }
+
+			var status = row.querySelector( '[data-cell="status"]' );
+			if ( ! step.ready ) { return; }
+
+			if ( step.current ) {
+				status.innerHTML = '<span class="bc-pill bc-pill--primary"><?php echo esc_js( __( 'Importing…', 'buddycommunity' ) ); ?></span>';
+			} else if ( step.total > 0 && step.imported >= step.total ) {
+				status.innerHTML = '<span class="bc-pill bc-pill--success"><?php echo esc_js( __( 'Done', 'buddycommunity' ) ); ?></span>';
+			}
+		} );
+
+		current.textContent = label || '<?php echo esc_js( __( 'Finishing…', 'buddycommunity' ) ); ?>';
+		bar.style.width = ( total ? Math.round( ( done / total ) * 100 ) : 100 ) + '%';
+		log.textContent = done.toLocaleString() + ' / ' + total.toLocaleString();
+	}
+
+	function step() {
+		if ( ! running ) { return; }
+
+		post( '/import/batch' ).then( function ( json ) {
+			if ( ! json || ! json.success ) {
+				running = false;
+				log.textContent = ( json && json.message ) || '<?php echo esc_js( __( 'The import stopped unexpectedly.', 'buddycommunity' ) ); ?>';
+				finish();
+				return;
+			}
+
+			paint( json.data );
+
+			if ( json.data.running ) {
+				// Yield between batches so the request never runs long enough
+				// to hit a server time limit, and the admin stays responsive.
+				setTimeout( step, 150 );
+			} else {
+				running = false;
+				current.textContent = '<?php echo esc_js( __( 'Complete', 'buddycommunity' ) ); ?>';
+				bar.style.width = '100%';
+				finish();
+			}
+		} ).catch( function () {
+			running = false;
+			log.textContent = '<?php echo esc_js( __( 'Lost connection. Reload and continue — nothing already imported will be repeated.', 'buddycommunity' ) ); ?>';
+			finish();
+		} );
+	}
+
+	function finish() {
+		startBtn.disabled = false;
+		startBtn.textContent = '<?php echo esc_js( __( 'Continue import', 'buddycommunity' ) ); ?>';
+		stopBtn.hidden = true;
+	}
+
+	startBtn.addEventListener( 'click', function () {
+		if ( running ) { return; }
+		running = true;
+		startBtn.disabled = true;
+		stopBtn.hidden = false;
+		card.hidden = false;
+		log.textContent = '<?php echo esc_js( __( 'Starting…', 'buddycommunity' ) ); ?>';
+
+		post( '/import/start' ).then( function ( json ) {
+			if ( json && json.success ) { paint( json.data ); step(); }
+			else { running = false; finish(); }
+		} );
+	} );
+
+	stopBtn.addEventListener( 'click', function () {
+		running = false;
+		post( '/import/stop' ).then( finish );
+	} );
+
+	if ( rollBtn ) {
+		rollBtn.addEventListener( 'click', function () {
+			if ( ! window.confirm( '<?php echo esc_js( __( 'Remove everything this importer created? Content added in BuddyCommunity since the import will be kept.', 'buddycommunity' ) ); ?>' ) ) { return; }
+
+			rollBtn.disabled = true;
+			card.hidden = false;
+			current.textContent = '<?php echo esc_js( __( 'Undoing', 'buddycommunity' ) ); ?>';
+
+			( function sweep() {
+				post( '/import/rollback' ).then( function ( json ) {
+					if ( ! json || ! json.success ) { rollBtn.disabled = false; return; }
+
+					log.textContent = json.data.remaining.toLocaleString() + ' <?php echo esc_js( __( 'rows left to remove', 'buddycommunity' ) ); ?>';
+
+					if ( json.data.remaining > 0 && json.data.deleted > 0 ) {
+						setTimeout( sweep, 150 );
+					} else {
+						window.location.reload();
+					}
+				} );
+			} )();
+		} );
+	}
+} )();
+</script>

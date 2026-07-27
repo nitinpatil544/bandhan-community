@@ -1,0 +1,158 @@
+<?php
+/**
+ * ImportModule — admin screen and REST endpoints for the BuddyPress importer.
+ *
+ * The menu entry only appears when source tables are actually present, so a
+ * site that has never run BuddyPress is not offered a migration it cannot use.
+ *
+ * @package BuddyCommunity\Import
+ */
+
+declare( strict_types=1 );
+
+namespace BuddyCommunity\Import;
+
+use BuddyCommunity\Core\Loader;
+use BuddyCommunity\Core\Module;
+use BuddyCommunity\Core\Plugin;
+
+class ImportModule implements Module {
+
+	public function __construct( private readonly Plugin $plugin ) {}
+
+	public function get_id(): string {
+		return 'import';
+	}
+
+	public function register( Loader $loader ): void {
+		$loader->add_action( 'admin_menu', $this, 'register_menu', 20 );
+	}
+
+	public function register_menu(): void {
+		// Probing runs a SHOW TABLES on every admin page load, so keep it cheap
+		// and cached for the request. It is skipped entirely for users who
+		// could not act on it anyway.
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+
+		$probe = new SchemaProbe();
+		if ( ! $probe->is_available() ) {
+			return;
+		}
+
+		add_submenu_page(
+			'buddycommunity',
+			__( 'Import', 'buddycommunity' ),
+			__( 'Import', 'buddycommunity' ),
+			'manage_options',
+			'bc-import',
+			[ $this, 'render' ]
+		);
+	}
+
+	public function render(): void {
+		require BC_PLUGIN_DIR . 'admin/views/import.php';
+	}
+
+	// -------------------------------------------------------------------------
+	// REST
+	// -------------------------------------------------------------------------
+
+	public function register_rest_routes(): void {
+		$args = [
+			'permission_callback' => [ $this, 'can_import' ],
+		];
+
+		register_rest_route( BC_REST_NS, '/import/status', [
+			array_merge( $args, [
+				'methods'  => \WP_REST_Server::READABLE,
+				'callback' => [ $this, 'rest_status' ],
+			] ),
+		] );
+
+		register_rest_route( BC_REST_NS, '/import/start', [
+			array_merge( $args, [
+				'methods'  => \WP_REST_Server::CREATABLE,
+				'callback' => [ $this, 'rest_start' ],
+			] ),
+		] );
+
+		register_rest_route( BC_REST_NS, '/import/batch', [
+			array_merge( $args, [
+				'methods'  => \WP_REST_Server::CREATABLE,
+				'callback' => [ $this, 'rest_batch' ],
+			] ),
+		] );
+
+		register_rest_route( BC_REST_NS, '/import/stop', [
+			array_merge( $args, [
+				'methods'  => \WP_REST_Server::CREATABLE,
+				'callback' => [ $this, 'rest_stop' ],
+			] ),
+		] );
+
+		register_rest_route( BC_REST_NS, '/import/rollback', [
+			array_merge( $args, [
+				'methods'  => \WP_REST_Server::CREATABLE,
+				'callback' => [ $this, 'rest_rollback' ],
+			] ),
+		] );
+	}
+
+	/**
+	 * Importing writes to every content table and can delete on rollback, so it
+	 * is restricted to full administrators rather than anyone who can moderate.
+	 */
+	public function can_import(): bool|\WP_Error {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return new \WP_Error(
+				'bc_forbidden',
+				__( 'You do not have permission to run an import.', 'buddycommunity' ),
+				[ 'status' => 403 ]
+			);
+		}
+
+		return true;
+	}
+
+	public function rest_status( \WP_REST_Request $request ): \WP_REST_Response {
+		$runner = new ImportRunner();
+
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => [
+				'dry_run' => $runner->dry_run(),
+				'state'   => $runner->state(),
+				'summary' => $runner->map()->summary(),
+			],
+		] );
+	}
+
+	public function rest_start( \WP_REST_Request $request ): \WP_REST_Response {
+		$runner = new ImportRunner();
+		$runner->start();
+
+		return rest_ensure_response( [ 'success' => true, 'data' => $runner->run_batch() ] );
+	}
+
+	public function rest_batch( \WP_REST_Request $request ): \WP_REST_Response {
+		$runner = new ImportRunner();
+
+		return rest_ensure_response( [ 'success' => true, 'data' => $runner->run_batch() ] );
+	}
+
+	public function rest_stop( \WP_REST_Request $request ): \WP_REST_Response {
+		$runner = new ImportRunner();
+		$runner->stop();
+
+		return rest_ensure_response( [ 'success' => true ] );
+	}
+
+	public function rest_rollback( \WP_REST_Request $request ): \WP_REST_Response {
+		$runner = new ImportRunner();
+		$runner->stop();
+
+		return rest_ensure_response( [ 'success' => true, 'data' => $runner->rollback_batch() ] );
+	}
+}
