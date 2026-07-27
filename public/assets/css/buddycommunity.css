@@ -5012,6 +5012,19 @@ html[data-theme="dark"] {
   border-radius: var(--bc-radius-full);
   cursor: pointer;
   transition: transform var(--bc-duration-fast) var(--bc-ease);
+
+  /* The 3px transparent border reserves room for the selected ring, but it
+     breaks gradient fills: background-origin defaults to padding-box while
+     background-clip is border-box, so a gradient is sized to the inner box
+     and then tiles outward under the border, showing square seams inside the
+     circle. Sizing the image to the border box instead fills it evenly.
+     A flat colour tiles invisibly, which is why solids never showed this.
+
+     Note this only holds because gradient swatches set background-image
+     (the longhand). The `background` shorthand resets background-origin to
+     padding-box and would reintroduce the seams. */
+  background-origin: border-box;
+  background-repeat: no-repeat;
 }
 .bc-story-swatch:hover { transform: scale(1.1); }
 .bc-story-swatch.is-selected {
