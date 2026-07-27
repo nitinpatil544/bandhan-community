@@ -5949,9 +5949,9 @@ html[data-theme="dark"] {
   margin-top: var(--bc-space-3);
 }
 
-/* Gradient swatches are squircles so they read as a distinct group at a
-   glance, even before the label is read. */
-.bc-story-swatch--gradient { border-radius: var(--bc-radius-md, 10px); }
+/* Gradient swatches keep the same round shape as the solids — the group
+   already has its own heading, so changing the shape only made the two rows
+   look inconsistent. The modifier stays as a styling hook. */
 .bc-story-create__error { color: var(--bc-error, #d93025); font-size: var(--bc-text-sm); margin: var(--bc-space-2) 0 0; }
 
 /* Full-screen viewer */
