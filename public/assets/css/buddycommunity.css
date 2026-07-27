@@ -7674,6 +7674,7 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 .bc-notif-tone--comment  { --bc-notif-tone: var(--bc-primary); --bc-notif-tone-faint: var(--bc-primary-faint); }
 .bc-notif-tone--success  { --bc-notif-tone: var(--bc-success); --bc-notif-tone-faint: var(--bc-success-faint); }
 .bc-notif-tone--info     { --bc-notif-tone: var(--bc-info);    --bc-notif-tone-faint: var(--bc-info-faint); }
+.bc-notif-tone--warn     { --bc-notif-tone: var(--bc-warning); --bc-notif-tone-faint: var(--bc-warning-faint); }
 .bc-notif-tone--neutral  { --bc-notif-tone: var(--bc-text-muted); --bc-notif-tone-faint: var(--bc-surface-alt); }
 
 /* notifIcon() emits an 18px SVG, which is right for a full circle and far too

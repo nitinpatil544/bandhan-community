@@ -381,16 +381,35 @@ function bcNotifications() {
 		// the faint one, without either colour being written into the markup.
 		notifTone( type ) {
 			const tones = {
+				// Someone engaged with your content.
 				activity_liked:   'like',
 				comment_added:    'comment',
+				forum_reply:      'comment',
 				activity_reshared:'success',
+
+				// Connections and joining things.
 				friend_request:   'success',
 				friend_accepted:  'success',
-				new_message:      'info',
-				forum_reply:      'comment',
 				group_new_member: 'success',
+				group_invite:     'success',
+				membership_plan:  'success',
+
+				// Informational — nothing is being asked of you.
+				new_message:      'info',
+				profile_view:     'info',
+
+				// Something was removed, or an announcement needs attention.
+				admin_broadcast:  'warn',
+				group_deleted:    'warn',
+				group_removed:    'warn',
+				post_removed:     'warn',
 			};
 			if ( type && type.indexOf( 'event_' ) === 0 ) return 'info';
+
+			// Grey is a genuine fallback for an unrecognised type, not a
+			// category. Every type the plugin dispatches is mapped above —
+			// leaving one out is what made group invites and profile views
+			// render as washed-out grey discs.
 			return tones[type] || 'neutral';
 		},
 
