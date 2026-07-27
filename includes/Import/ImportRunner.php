@@ -176,6 +176,23 @@ class ImportRunner {
 	 * @return array<string,mixed> Progress snapshot for the UI.
 	 */
 	public function run_batch( int $size = self::BATCH_SIZE ): array {
+		/**
+		 * Filters how many source rows are read per batch.
+		 *
+		 * Exposed as a filter rather than a setting on purpose. It only matters
+		 * on hosts with a tight time or memory limit, where 100 rows may not
+		 * finish inside one request — and the symptom there is an import that
+		 * stalls, which a site owner cannot reasonably be expected to diagnose
+		 * by reaching for a number in Settings. Lower it in code when a host
+		 * needs it; smaller batches are slower but always safe, because the
+		 * cursor makes any number correct.
+		 *
+		 * @since 1.0.0
+		 * @param int $size Rows per batch.
+		 */
+		$size = (int) apply_filters( 'bc_import_batch_size', $size );
+		$size = max( 1, min( 1000, $size ) );
+
 		$state = $this->state();
 
 		if ( ! $state['running'] || '' === $state['step'] ) {

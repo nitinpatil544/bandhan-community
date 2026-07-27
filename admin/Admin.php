@@ -30,6 +30,37 @@ class Admin {
 		// Keep BuddyCommunity admin screens clean: hide notices that other
 		// plugins and themes (e.g. theme "recommended plugins" prompts) inject.
 		add_action( 'admin_head', [ $this, 'hide_foreign_admin_notices' ], 1 );
+
+		// Plugins-page row links. This is also the only lasting way back to the
+		// setup wizard: the welcome notice that points at it is a one-hour
+		// transient, so without this the wizard becomes unreachable an hour
+		// after activation.
+		add_filter( 'plugin_action_links_' . plugin_basename( BC_PLUGIN_FILE ), [ $this, 'plugin_action_links' ] );
+	}
+
+	/**
+	 * Add Settings and Setup links to the plugin's row on the Plugins screen.
+	 *
+	 * @param string[] $links Existing action links.
+	 * @return string[]
+	 */
+	public function plugin_action_links( $links ): array {
+		$links = is_array( $links ) ? $links : [];
+
+		$mine = [
+			sprintf(
+				'<a href="%s">%s</a>',
+				esc_url( admin_url( 'admin.php?page=bc-settings' ) ),
+				esc_html__( 'Settings', 'buddycommunity' )
+			),
+			sprintf(
+				'<a href="%s">%s</a>',
+				esc_url( admin_url( 'admin.php?page=' . \BuddyCommunity\Setup\SetupWizard::PAGE ) ),
+				esc_html__( 'Setup', 'buddycommunity' )
+			),
+		];
+
+		return array_merge( $mine, $links );
 	}
 
 	// -------------------------------------------------------------------------
