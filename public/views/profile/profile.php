@@ -1032,7 +1032,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					<template x-for="group in groups" :key="group.id">
 						<a :href="groupsBase + group.slug + '/'" class="bc-card bc-card--compact"
 							style="display:flex;align-items:center;gap:var(--bc-space-3);text-decoration:none;color:inherit;margin-bottom:0">
-							<img :src="group.avatar_url || '<?php echo esc_js( get_avatar_url( 0, [ 'size' => 40, 'default' => 'mystery' ] ) ); ?>'"
+							<img :src="group.avatar_url || '<?php echo esc_js( get_avatar_url( 0, [ 'size' => 40 ] ) ); ?>'"
 								:alt="group.name"
 								class="bc-avatar bc-avatar--md"
 								style="border-radius:var(--bc-radius-md);flex-shrink:0"

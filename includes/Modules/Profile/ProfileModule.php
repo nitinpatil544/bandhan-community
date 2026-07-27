@@ -131,6 +131,31 @@ class ProfileModule implements Module {
 	 * @return array
 	 */
 	public function filter_avatar_data( array $args, $id_or_email ): array {
+		/**
+		 * Filters the placeholder shown for a member with no avatar.
+		 *
+		 * Set here rather than at each call site. get_avatar_url() otherwise
+		 * falls back to the site's Discussion setting, and the plugin asks for
+		 * avatars from roughly fifty places — only two of which passed a
+		 * default. The result was that most of the community showed one
+		 * placeholder while the profile header showed whatever that setting
+		 * happened to be, commonly the Gravatar logo.
+		 *
+		 * Note this does override the Discussion setting. Return an empty
+		 * string from this filter to hand control back to it.
+		 *
+		 * @since 1.0.0
+		 * @param string $default Gravatar default keyword, or a URL.
+		 */
+		$default = (string) apply_filters( 'bc_avatar_default', 'mystery' );
+
+		if ( '' !== $default ) {
+			$args['default'] = $default;
+			// Without this, a site whose Discussion setting is "Blank" keeps
+			// forcing an empty avatar and the default above never renders.
+			$args['force_default'] = false;
+		}
+
 		$user_id = $this->resolve_user_id( $id_or_email );
 		if ( ! $user_id ) {
 			return $args;
