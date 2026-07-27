@@ -184,5 +184,10 @@ class Activator {
 	 */
 	private static function set_activation_flag(): void {
 		set_transient( 'bc_show_welcome_notice', true, HOUR_IN_SECONDS );
+
+		// Consumed once by SetupWizard::maybe_redirect(). Short-lived on
+		// purpose: if the admin never loads a page after activating, the
+		// wizard should not ambush them an hour later.
+		set_transient( \BuddyCommunity\Setup\SetupWizard::REDIRECT_TRANSIENT, true, 60 );
 	}
 }

@@ -1439,15 +1439,26 @@ class Admin {
 		if ( ! get_transient( 'bc_show_welcome_notice' ) ) return;
 		if ( ! current_user_can( 'manage_options' ) ) return;
 
-		$dashboard_url = admin_url( 'admin.php?page=buddycommunity' );
+		// Point at the wizard while it is unfinished — that is the useful next
+		// step on a fresh install. Once it has been completed the notice falls
+		// back to the dashboard, so a reactivation does not send an established
+		// site back through setup.
+		$wizard_done = ! empty( ( (array) get_option( \BuddyCommunity\Setup\SetupWizard::STATE_OPTION, [] ) )['completed'] );
+
+		$target_url   = $wizard_done
+			? admin_url( 'admin.php?page=buddycommunity' )
+			: admin_url( 'admin.php?page=' . \BuddyCommunity\Setup\SetupWizard::PAGE );
+		$target_label = $wizard_done
+			? __( 'dashboard', 'buddycommunity' )
+			: __( 'quick setup', 'buddycommunity' );
 		?>
 		<div class="notice notice-success is-dismissible" id="bc-welcome-notice">
 			<p>
 				<strong><?php esc_html_e( 'BuddyCommunity is now active!', 'buddycommunity' ); ?></strong>
 				<?php printf(
-					/* translators: Dashboard link */
+					/* translators: link to the setup wizard or dashboard */
 					esc_html__( 'Visit the %s to get started.', 'buddycommunity' ),
-					'<a href="' . esc_url( $dashboard_url ) . '">' . esc_html__( 'dashboard', 'buddycommunity' ) . '</a>'
+					'<a href="' . esc_url( $target_url ) . '">' . esc_html( $target_label ) . '</a>'
 				); ?>
 			</p>
 		</div>
