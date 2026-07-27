@@ -250,63 +250,6 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							class="bc-sr-only"
 							x-on:change="uploadAvatar($event)">
 
-
-					<!-- ── Avatar crop modal ─────────────────────────────────
-					     Opened when a file is chosen; nothing is uploaded until
-					     the member confirms the framing. -->
-					<template x-if="cropOpen">
-						<div class="bc-modal-overlay" role="dialog" aria-modal="true"
-							aria-labelledby="bc-crop-title"
-							x-on:click.self="cancelCrop()"
-							x-on:keydown.escape.window="cancelCrop()">
-							<div class="bc-modal bc-crop">
-								<div class="bc-modal__header">
-									<h3 id="bc-crop-title" class="bc-modal__title"><?php esc_html_e( 'Position your photo', 'buddycommunity' ); ?></h3>
-									<button type="button" class="bc-modal__close" x-on:click="cancelCrop()"
-										aria-label="<?php esc_attr_e( 'Cancel', 'buddycommunity' ); ?>">&times;</button>
-								</div>
-
-								<div class="bc-modal__body">
-									<div class="bc-crop__stage"
-										x-ref="cropStage"
-										x-on:pointerdown="cropPointerDown($event)"
-										x-on:pointermove="cropPointerMove($event)"
-										x-on:pointerup="cropPointerUp($event)"
-										x-on:pointercancel="cropPointerUp($event)"
-										x-on:wheel.prevent="cropWheel($event)">
-										<img :src="cropSrc" x-ref="cropImg" alt=""
-											class="bc-crop__img"
-											draggable="false"
-											x-on:load="cropImageLoaded()"
-											:style="cropTransform">
-										<div class="bc-crop__mask" aria-hidden="true"></div>
-									</div>
-
-									<label class="bc-crop__zoom">
-										<span class="bc-crop__zoom-label"><?php esc_html_e( 'Zoom', 'buddycommunity' ); ?></span>
-										<input type="range" min="1" max="3" step="0.01"
-											x-model.number="cropZoom"
-											x-on:input="clampCropPan()"
-											aria-label="<?php esc_attr_e( 'Zoom', 'buddycommunity' ); ?>">
-									</label>
-
-									<p class="bc-crop__hint"><?php esc_html_e( 'Drag the photo to reposition it.', 'buddycommunity' ); ?></p>
-									<p x-show="avatarError" x-text="avatarError" role="alert" class="bc-crop__error"></p>
-								</div>
-
-								<div class="bc-modal__footer">
-									<button type="button" class="bc-btn bc-btn--secondary" x-on:click="cancelCrop()"><?php esc_html_e( 'Cancel', 'buddycommunity' ); ?></button>
-									<button type="button" class="bc-btn bc-btn--primary"
-										:disabled="avatarUploading || ! cropReady"
-										x-on:click="confirmCrop()">
-										<span x-show="! avatarUploading"><?php esc_html_e( 'Save photo', 'buddycommunity' ); ?></span>
-										<span x-show="avatarUploading"><?php esc_html_e( 'Saving…', 'buddycommunity' ); ?></span>
-									</button>
-								</div>
-							</div>
-						</div>
-					</template>
-
 						<!-- Only shown once a photo has actually been uploaded. -->
 						<button type="button"
 							class="bc-profile__avatar-remove-btn"
@@ -1407,6 +1350,64 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 	</div>
 
 	<?php do_action( 'bc_after_profile', $bc_uid ); ?>
+
+
+
+	<!-- ── Avatar crop modal ─────────────────────────────────
+	     Opened when a file is chosen; nothing is uploaded until
+	     the member confirms the framing. -->
+	<template x-if="cropOpen">
+		<div class="bc-modal-overlay" role="dialog" aria-modal="true"
+			aria-labelledby="bc-crop-title"
+			x-on:click.self="cancelCrop()"
+			x-on:keydown.escape.window="cancelCrop()">
+			<div class="bc-modal bc-crop">
+				<div class="bc-modal__header">
+					<h3 id="bc-crop-title" class="bc-modal__title"><?php esc_html_e( 'Position your photo', 'buddycommunity' ); ?></h3>
+					<button type="button" class="bc-modal__close" x-on:click="cancelCrop()"
+						aria-label="<?php esc_attr_e( 'Cancel', 'buddycommunity' ); ?>">&times;</button>
+				</div>
+
+				<div class="bc-modal__body">
+					<div class="bc-crop__stage"
+						x-ref="cropStage"
+						x-on:pointerdown="cropPointerDown($event)"
+						x-on:pointermove="cropPointerMove($event)"
+						x-on:pointerup="cropPointerUp($event)"
+						x-on:pointercancel="cropPointerUp($event)"
+						x-on:wheel.prevent="cropWheel($event)">
+						<img :src="cropSrc" x-ref="cropImg" alt=""
+							class="bc-crop__img"
+							draggable="false"
+							x-on:load="cropImageLoaded()"
+							:style="cropTransform">
+						<div class="bc-crop__mask" aria-hidden="true"></div>
+					</div>
+
+					<label class="bc-crop__zoom">
+						<span class="bc-crop__zoom-label"><?php esc_html_e( 'Zoom', 'buddycommunity' ); ?></span>
+						<input type="range" min="1" max="3" step="0.01"
+							x-model.number="cropZoom"
+							x-on:input="clampCropPan()"
+							aria-label="<?php esc_attr_e( 'Zoom', 'buddycommunity' ); ?>">
+					</label>
+
+					<p class="bc-crop__hint"><?php esc_html_e( 'Drag the photo to reposition it.', 'buddycommunity' ); ?></p>
+					<p x-show="avatarError" x-text="avatarError" role="alert" class="bc-crop__error"></p>
+				</div>
+
+				<div class="bc-modal__footer">
+					<button type="button" class="bc-btn bc-btn--secondary" x-on:click="cancelCrop()"><?php esc_html_e( 'Cancel', 'buddycommunity' ); ?></button>
+					<button type="button" class="bc-btn bc-btn--primary"
+						:disabled="avatarUploading || ! cropReady"
+						x-on:click="confirmCrop()">
+						<span x-show="! avatarUploading"><?php esc_html_e( 'Save photo', 'buddycommunity' ); ?></span>
+						<span x-show="avatarUploading"><?php esc_html_e( 'Saving…', 'buddycommunity' ); ?></span>
+					</button>
+				</div>
+			</div>
+		</div>
+	</template>
 
 	<!-- People who reacted modal -->
 	<template x-if="reactorsOpen">
