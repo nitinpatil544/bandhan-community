@@ -4614,10 +4614,22 @@
 .bc-profile__avatar-remove-btn:disabled { cursor: default; opacity: .5; }
 
 /* There is no hover on a touch screen, so both avatar controls would be
-   permanently invisible and the photo impossible to change or remove. */
+   permanently invisible and the photo impossible to change or remove.
+   They are shown always — but the edit control is a scrim covering the whole
+   circle, which on a phone means the photo is permanently dimmed behind it.
+   On touch it becomes a small badge at the bottom-right instead, matching the
+   remove badge opposite it. */
 @media ( hover: none ) {
-  .bc-profile__avatar-edit-btn,
   .bc-profile__avatar-remove-btn { opacity: 1; }
+
+  .bc-profile__avatar-edit-btn {
+    opacity: 1;
+    inset: auto 2px 2px auto;
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--bc-surface);
+    background: rgba(0, 0, 0, .6);
+  }
 }
 
 /* Cover photo buttons — positioned inside the cover banner */

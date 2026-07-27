@@ -257,6 +257,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					<template x-if="cropOpen">
 						<div class="bc-modal-overlay" role="dialog" aria-modal="true"
 							aria-labelledby="bc-crop-title"
+							x-on:click.self="cancelCrop()"
 							x-on:keydown.escape.window="cancelCrop()">
 							<div class="bc-modal bc-crop">
 								<div class="bc-modal__header">
@@ -2140,7 +2141,14 @@ function bcProfile() {
 		},
 
 		cropPointerUp( e ) {
-			if ( this._cropDrag && this._cropDrag.id === e.pointerId ) this._cropDrag = null;
+			if ( ! this._cropDrag || this._cropDrag.id !== e.pointerId ) return;
+			this._cropDrag = null;
+
+			// Release explicitly. While the stage holds the capture every
+			// subsequent pointer event is routed to it rather than to whatever
+			// was actually tapped — which leaves the Cancel and Save buttons
+			// unresponsive after the photo has been dragged once.
+			try { e.currentTarget.releasePointerCapture?.( e.pointerId ); } catch ( err ) {}
 		},
 
 		cropWheel( e ) {
