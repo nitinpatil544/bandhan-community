@@ -1469,9 +1469,18 @@ class Admin {
 			|| false !== strpos( $screen->id, '_page_bc-' );
 	}
 
+	/** User meta set when someone dismisses the welcome notice. */
+	private const WELCOME_DISMISSED_META = 'bc_welcome_dismissed';
+
 	public function show_welcome_notice(): void {
-		if ( ! get_transient( 'bc_show_welcome_notice' ) ) return;
 		if ( ! current_user_can( 'manage_options' ) ) return;
+
+		// Dismissal is permanent and per-user. Checked before the transient so
+		// that reactivating the plugin — which sets the transient again — does
+		// not bring the notice back for someone who already closed it.
+		if ( get_user_meta( get_current_user_id(), self::WELCOME_DISMISSED_META, true ) ) return;
+
+		if ( ! get_transient( 'bc_show_welcome_notice' ) ) return;
 
 		// Pointless on the wizard itself — the notice's only job is to send you
 		// there, and you have arrived.
@@ -1504,19 +1513,41 @@ class Admin {
 			</p>
 		</div>
 		<script>
-		document.getElementById('bc-welcome-notice')?.querySelector('.notice-dismiss')?.addEventListener('click', function() {
-			fetch('<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>', {
+		/*
+		 * Delegated, because the dismiss button does not exist yet.
+		 *
+		 * This script runs the moment it is parsed, but WordPress injects the
+		 * .notice-dismiss button from common.js on DOM ready — later. The
+		 * previous version queried for the button directly and used optional
+		 * chaining, so it silently found nothing, bound no handler, and the
+		 * dismissal was never recorded: closing the notice hid it for that page
+		 * view only, and it came straight back on the next load.
+		 */
+		document.addEventListener( 'click', function ( e ) {
+			var btn = e.target.closest( '#bc-welcome-notice .notice-dismiss' );
+			if ( ! btn ) { return; }
+
+			fetch( '<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>', {
 				method: 'POST',
+				credentials: 'same-origin',
 				headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 				body: 'action=bc_dismiss_welcome&nonce=<?php echo esc_js( wp_create_nonce( 'bc_dismiss_welcome' ) ); ?>'
-			});
-		});
+			} );
+		} );
 		</script>
 		<?php
 	}
 
 	public function ajax_dismiss_welcome(): void {
 		check_ajax_referer( 'bc_dismiss_welcome', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+
+		// Remembered against the user so it stays dismissed across reactivation,
+		// and the transient is cleared so other admins are not nagged either.
+		update_user_meta( get_current_user_id(), self::WELCOME_DISMISSED_META, 1 );
 		delete_transient( 'bc_show_welcome_notice' );
 		wp_send_json_success();
 	}
