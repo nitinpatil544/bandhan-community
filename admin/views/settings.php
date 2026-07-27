@@ -672,6 +672,22 @@ foreach ( $page_map as $opt => $p ) {
 						</tbody></table>
 					</div>
 				</div>
+
+				<div class="bc-settings-section">
+					<h2 class="bc-settings-section__title">
+						<span class="dashicons dashicons-email bc-section-icon"></span>
+						<?php esc_html_e( 'Email branding', 'buddycommunity' ); ?>
+					</h2>
+					<div class="bc-settings-section__body">
+						<p class="bc-card-desc">
+							<?php esc_html_e( 'Applies to every email the plugin sends — notifications, digests, account approvals and login codes.', 'buddycommunity' ); ?>
+						</p>
+						<table class="form-table" role="presentation"><tbody>
+							<?php do_settings_fields( 'bc-settings-notifications', 'bc_section_email_branding' ); ?>
+						</tbody></table>
+					</div>
+				</div>
+
 				<div class="bc-py-4">
 					<?php submit_button( __( 'Save Settings', 'buddycommunity' ), 'primary', 'submit', true, [ 'style' => 'font-size:13px;padding:8px 20px;height:auto' ] ); ?>
 				</div>

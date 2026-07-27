@@ -377,6 +377,17 @@ class Admin {
 		add_settings_field( 'bc_notification_sound',   __( 'Notification sound',  'buddycommunity' ), [ $this, 'field_notification_sound' ],    'bc-settings-notifications', 'bc_section_notifications' );
 		add_settings_field( 'bc_sound_member_control', __( 'Member sound control','buddycommunity' ), [ $this, 'field_sound_member_control' ],  'bc-settings-notifications', 'bc_section_notifications' );
 
+		// Email branding — shown on the same tab, in its own section. Applies to
+		// every email the plugin sends, not only notification email.
+		register_setting( 'bc_settings_notifications', 'bc_email_logo_url',    [ 'type' => 'string', 'default' => '',        'sanitize_callback' => 'esc_url_raw' ] );
+		register_setting( 'bc_settings_notifications', 'bc_email_accent',      [ 'type' => 'string', 'default' => '#7C3AED', 'sanitize_callback' => [ $this, 'sanitize_hex' ] ] );
+		register_setting( 'bc_settings_notifications', 'bc_email_footer_text', [ 'type' => 'string', 'default' => '',        'sanitize_callback' => 'sanitize_text_field' ] );
+
+		add_settings_section( 'bc_section_email_branding', '', '__return_empty_string', 'bc-settings-notifications' );
+		add_settings_field( 'bc_email_logo_url',    __( 'Logo',        'buddycommunity' ), [ $this, 'field_email_logo' ],        'bc-settings-notifications', 'bc_section_email_branding' );
+		add_settings_field( 'bc_email_accent',      __( 'Accent colour','buddycommunity' ), [ $this, 'field_email_accent' ],      'bc-settings-notifications', 'bc_section_email_branding' );
+		add_settings_field( 'bc_email_footer_text', __( 'Footer text', 'buddycommunity' ), [ $this, 'field_email_footer_text' ], 'bc-settings-notifications', 'bc_section_email_branding' );
+
 		// ── Appearance ────────────────────────────────────────────────────────
 		register_setting( 'bc_settings_appearance', 'bc_brand_color', [ 'type' => 'string', 'default' => '#4F46E5', 'sanitize_callback' => [ $this, 'sanitize_hex' ] ] );
 		register_setting( 'bc_settings_appearance', 'bc_theme_mode',  [ 'type' => 'string', 'default' => 'device', 'sanitize_callback' => [ $this, 'sanitize_theme_mode' ] ] );
@@ -1290,6 +1301,24 @@ class Admin {
 		echo '<input type="checkbox" name="bc_profanity_filter_enabled" value="1" ' . checked( $value, true, false ) . '> ';
 		echo esc_html__( 'Automatically filter profanity in posts and comments', 'buddycommunity' );
 		echo '</label></fieldset>';
+	}
+
+	public function field_email_logo(): void {
+		$value = $this->options->get_string( 'email_logo_url', '' );
+		echo '<input type="url" name="bc_email_logo_url" value="' . esc_attr( $value ) . '" class="regular-text bc-w-full bc-maxw-640" placeholder="https://">';
+		echo '<p class="description">' . esc_html__( 'Shown above the message. Leave empty to use the site name as text. Use a hosted image around 200px wide — many mail clients block images by default, so the alt text falls back to your site name.', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_email_accent(): void {
+		$value = strtoupper( $this->options->get_string( 'email_accent', '#7C3AED' ) );
+		echo '<input type="color" name="bc_email_accent" value="' . esc_attr( $value ) . '" class="bc-field__color bc-w-110">';
+		echo '<p class="description">' . esc_html__( 'Used for buttons and highlights in emails. Kept separate from the site accent colour because email needs a colour that stays readable on a white card.', 'buddycommunity' ) . '</p>';
+	}
+
+	public function field_email_footer_text(): void {
+		$value = $this->options->get_string( 'email_footer_text', '' );
+		echo '<input type="text" name="bc_email_footer_text" value="' . esc_attr( $value ) . '" class="regular-text bc-w-full bc-maxw-640" maxlength="200">';
+		echo '<p class="description">' . esc_html__( 'Replaces the default footer line on every email. Leave empty to keep the per-email defaults, which explain why the recipient got that particular message.', 'buddycommunity' ) . '</p>';
 	}
 
 	public function field_notification_sound(): void {

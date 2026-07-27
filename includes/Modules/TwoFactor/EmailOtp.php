@@ -18,6 +18,8 @@ declare( strict_types=1 );
 
 namespace BuddyCommunity\Modules\TwoFactor;
 
+use BuddyCommunity\Email\EmailTemplate;
+
 final class EmailOtp {
 
 	private const TTL      = 600; // code validity, seconds (10 min)
@@ -84,12 +86,14 @@ final class EmailOtp {
 			__( 'Your %s login code', 'buddycommunity' ),
 			$site
 		);
-		$body = sprintf(
+		$minutes = (int) ( self::TTL / 60 );
+
+		$default_body = sprintf(
 			/* translators: 1: display name, 2: 6-digit code, 3: minutes valid */
 			__( "Hi %1\$s,\n\nYour login verification code is: %2\$s\n\nIt expires in %3\$d minutes. If you didn't try to log in, you can ignore this email.", 'buddycommunity' ),
 			$user->display_name,
 			$code,
-			(int) ( self::TTL / 60 )
+			$minutes
 		);
 
 		/**
@@ -100,8 +104,47 @@ final class EmailOtp {
 		 * @param \WP_User $user The recipient.
 		 * @param string   $code The code (already in $body — for custom templates).
 		 */
-		$body = (string) apply_filters( 'bc_2fa_email_body', $body, $user, $code );
+		$body = (string) apply_filters( 'bc_2fa_email_body', $default_body, $user, $code );
 
-		return (bool) wp_mail( $user->user_email, $subject, $body );
+		// A site that has customised this message through the filter gets exactly
+		// what it asked for, sent the way it always was. Wrapping someone's own
+		// copy in our HTML shell would silently change their output, so the
+		// branded version is only used when the message is still the default.
+		if ( $body !== $default_body ) {
+			return (bool) wp_mail( $user->user_email, $subject, $body );
+		}
+
+		$card = EmailTemplate::simple_card(
+			__( 'Your login code', 'buddycommunity' ),
+			[
+				sprintf(
+					/* translators: %s: display name */
+					__( 'Hi %s,', 'buddycommunity' ),
+					$user->display_name
+				),
+			]
+		);
+		$card .= EmailTemplate::code_block( $code );
+		$card .= sprintf(
+			'<p style="margin:0;font-size:14px;line-height:1.6;color:#4B5563;">%s</p>',
+			esc_html( sprintf(
+				/* translators: %d: minutes valid */
+				__( "It expires in %d minutes. If you didn't try to log in, you can ignore this email.", 'buddycommunity' ),
+				$minutes
+			) )
+		);
+
+		return EmailTemplate::send(
+			$user->user_email,
+			$subject,
+			EmailTemplate::render(
+				$subject,
+				$card,
+				// Deliberately not the notification-settings footer: a login code
+				// is a security email and cannot be switched off.
+				__( 'This is an automated security email. You cannot unsubscribe from login codes.', 'buddycommunity' )
+			),
+			$default_body
+		);
 	}
 }

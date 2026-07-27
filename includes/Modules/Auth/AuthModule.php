@@ -20,6 +20,7 @@ declare( strict_types=1 );
 namespace BuddyCommunity\Modules\Auth;
 
 use BuddyCommunity\Core\Dashboard;
+use BuddyCommunity\Email\EmailTemplate;
 use BuddyCommunity\Core\Loader;
 use BuddyCommunity\Core\Module;
 use BuddyCommunity\Core\Plugin;
@@ -273,15 +274,50 @@ final class AuthModule implements Module {
 			__( 'Your %s account has been approved', 'buddycommunity' ),
 			$site
 		);
+		$login_url = self::redirect_url();
+
 		$message = sprintf(
 			/* translators: 1: display name, 2: site name, 3: login URL */
 			__( "Hi %1\$s,\n\nGood news — your account on %2\$s has been approved. You can now log in and join the community:\n%3\$s\n\nSee you there!", 'buddycommunity' ),
 			$user->display_name,
 			$site,
-			self::redirect_url()
+			$login_url
 		);
 
-		wp_mail( $user->user_email, $subject, $message );
+		// Branded HTML with the original message retained as the plain-text part,
+		// so recipients whose client blocks HTML still get the same wording.
+		$card = EmailTemplate::simple_card(
+			__( 'Your account has been approved', 'buddycommunity' ),
+			[
+				sprintf(
+					/* translators: %s: display name */
+					__( 'Hi %s,', 'buddycommunity' ),
+					$user->display_name
+				),
+				sprintf(
+					/* translators: %s: site name */
+					__( 'Good news — your account on %s has been approved. You can now log in and join the community.', 'buddycommunity' ),
+					$site
+				),
+			],
+			$login_url,
+			__( 'Log in', 'buddycommunity' )
+		);
+
+		EmailTemplate::send(
+			$user->user_email,
+			$subject,
+			EmailTemplate::render(
+				$subject,
+				$card,
+				sprintf(
+					/* translators: %s: site name */
+					__( 'You are receiving this because an account was created for you on %s.', 'buddycommunity' ),
+					$site
+				)
+			),
+			$message
+		);
 	}
 
 	/**

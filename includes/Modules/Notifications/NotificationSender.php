@@ -16,6 +16,8 @@ declare( strict_types=1 );
 
 namespace BuddyCommunity\Modules\Notifications;
 
+use BuddyCommunity\Email\EmailTemplate;
+
 class NotificationSender {
 
 	/**
@@ -252,62 +254,28 @@ class NotificationSender {
 	 * broad email-client compatibility.
 	 */
 	private function email_shell( string $preheader, string $inner_html ): string {
-		$site_name = get_bloginfo( 'name' );
+		$site_name = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
 
-		return sprintf(
-			'<!DOCTYPE html>
-			<html>
-			<head>
-				<meta charset="utf-8">
-				<meta name="viewport" content="width=device-width, initial-scale=1.0">
-				<title>%1$s</title>
-			</head>
-			<body style="margin:0;padding:0;background:#F5F3FF;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;">
-				<span style="display:none;font-size:1px;color:#F5F3FF;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">%2$s</span>
-				<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="background:#F5F3FF;">
-					<tr>
-						<td align="center" style="padding:32px 16px;">
-							<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="max-width:560px;">
-								<tr>
-									<td style="padding:0 4px 20px;text-align:center;">
-										<span style="font-size:15px;font-weight:700;color:#1E1B4B;letter-spacing:-0.01em;">%3$s</span>
-									</td>
-								</tr>
-								<tr>
-									<td style="background:#FFFFFF;border:1px solid #DDD6FE;border-radius:16px;padding:32px 28px;">
-										%4$s
-									</td>
-								</tr>
-								<tr>
-									<td style="padding:20px 8px 0;text-align:center;">
-										<p style="margin:0;font-size:12px;line-height:1.5;color:#8B87A8;">%5$s</p>
-									</td>
-								</tr>
-							</table>
-						</td>
-					</tr>
-				</table>
-			</body>
-			</html>',
-			esc_html( $preheader ),
-			esc_html( $preheader ),
-			esc_html( $site_name ),
+		// The shell markup now lives in EmailTemplate so that account-approval
+		// and 2FA mail share it. The footer line stays here because it is
+		// specific to notification email — a login-code message must not tell
+		// the reader they can switch it off in notification settings.
+		//
+		// Passed unescaped: EmailTemplate::render() escapes the footer itself.
+		return EmailTemplate::render(
+			$preheader,
 			$inner_html,
 			sprintf(
 				/* translators: %s: site name */
-				esc_html__( 'You\'re receiving this because you have email notifications enabled on %s. You can turn these off from your notification settings.', 'buddycommunity' ),
-				esc_html( $site_name )
+				__( 'You\'re receiving this because you have email notifications enabled on %s. You can turn these off from your notification settings.', 'buddycommunity' ),
+				$site_name
 			)
 		);
 	}
 
 	/** Pill-shaped CTA button — matches the app's own .bc-btn styling. */
 	private function button( string $url, string $label ): string {
-		return sprintf(
-			'<a href="%s" style="display:inline-block;background:#7C3AED;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:600;padding:12px 26px;border-radius:999px;">%s</a>',
-			esc_url( $url ),
-			esc_html( $label )
-		);
+		return EmailTemplate::button( $url, $label );
 	}
 
 	/** Small "Important" pill for high-priority notification types. */
