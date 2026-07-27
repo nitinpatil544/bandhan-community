@@ -2290,3 +2290,17 @@
 .bc-admin-wrap .bc-setup__feature input[type="checkbox"] {
   margin: 0;
 }
+
+/* Core: ".widefat th, .widefat thead td, .widefat tfoot td { text-align: left }"
+   at (0,1,1), which outranks the bare .bc-th-center class — so centred columns
+   centred their cells but not their headings. Body cells were unaffected
+   because core does not left-align tbody td, which is exactly why the two
+   drifted apart instead of both being wrong. */
+.bc-admin-wrap th.bc-th-center,
+.bc-admin-wrap thead td.bc-th-center,
+.bc-admin-wrap tfoot td.bc-th-center {
+  text-align: center;
+}
+
+/* Counts read as a column when the digits line up. */
+.bc-admin-wrap td.bc-th-center { font-variant-numeric: tabular-nums; }
