@@ -6015,7 +6015,17 @@ html[data-theme="dark"] {
   background: linear-gradient(to bottom, rgba(0,0,0,.45), transparent);
   color: #fff;
 }
-.bc-story-viewer__author { font-weight: 600; font-size: var(--bc-text-sm); }
+/* Shrink before the actions do — a long display name should ellipsis rather
+   than push the edit/delete buttons out of the header. */
+.bc-story-viewer__author {
+  font-weight: 600; font-size: var(--bc-text-sm);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bc-story-viewer__time { flex: 0 0 auto; }
+.bc-story-viewer__edited { flex: 0 0 auto; }
 .bc-story-viewer__time { font-size: var(--bc-text-xs); opacity: .8; }
 /* "Edited" marker — sits with the timestamp, not with the actions. */
 .bc-story-viewer__edited {
@@ -6113,6 +6123,14 @@ html[data-theme="dark"] {
 @media (max-width: 600px) {
   .bc-story-viewer__card { width: 100vw; height: 100vh; border-radius: 0; aspect-ratio: auto; }
   .bc-story-viewer__side { display: none; }
+
+  /* The card goes full-bleed here, so the close button — which is anchored to
+     the viewport, not the card — now sits on top of the header's right edge.
+     Reserve its footprint (40px button + 16px offset + 8px gap) so the author
+     actions stop clear of it. Above this breakpoint the card is at most 420px
+     wide and centred, leaving the close button outside it entirely, so no
+     padding is needed there. */
+  .bc-story-viewer__header { padding-right: 64px; }
 }
 
 /* ==========================================================================
