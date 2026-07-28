@@ -308,6 +308,7 @@ class Admin {
 		register_setting( 'bc_settings_users_groups', 'bc_2fa_require',         [ 'type' => 'string',  'default' => 'off', 'sanitize_callback' => [ $this, 'sanitize_2fa_require' ] ] );
 		register_setting( 'bc_settings_users_groups', 'bc_profile_bio_limit',    [ 'type' => 'integer', 'default' => 200 ] );
 		register_setting( 'bc_settings_users_groups', 'bc_avatar_max_size_kb',   [ 'type' => 'integer', 'default' => 2048 ] );
+		register_setting( 'bc_settings_users_groups', 'bc_avatar_fallback',     [ 'type' => 'string',  'default' => 'local', 'sanitize_callback' => [ $this, 'sanitize_avatar_fallback' ] ] );
 		register_setting( 'bc_settings_users_groups', 'bc_default_privacy',      [ 'type' => 'string',  'default' => 'public' ] );
 		register_setting( 'bc_settings_users_groups', 'bc_enable_follow',        [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_users_groups', 'bc_show_member_types',    [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
@@ -321,6 +322,7 @@ class Admin {
 		add_settings_field( 'bc_2fa_enabled_feature',    __( 'Two-factor authentication', 'buddycommunity' ), [ $this, 'field_2fa' ],                  'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_profile_bio_limit',    __( 'Bio character limit',         'buddycommunity' ), [ $this, 'field_profile_bio_limit' ],    'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_avatar_max_size_kb',   __( 'Avatar max size',             'buddycommunity' ), [ $this, 'field_avatar_max_size' ],       'bc-settings-users-groups', 'bc_section_users' );
+		add_settings_field( 'bc_avatar_fallback',      __( 'Default profile photo',       'buddycommunity' ), [ $this, 'field_avatar_fallback' ],       'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_default_privacy',      __( 'Default profile visibility',  'buddycommunity' ), [ $this, 'field_default_privacy' ],      'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_enable_follow',        __( 'Follow / Following',          'buddycommunity' ), [ $this, 'field_enable_follow' ],       'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_show_member_types',    __( 'Show member type badges',     'buddycommunity' ), [ $this, 'field_show_member_types' ],    'bc-settings-users-groups', 'bc_section_users' );
@@ -1194,6 +1196,32 @@ class Admin {
 		$value = $this->options->get_int( 'avatar_max_size_kb', 2048 );
 		echo '<input type="number" name="bc_avatar_max_size_kb" value="' . esc_attr( $value ) . '" min="128" max="10240" class="small-text"> KB';
 		echo '<p class="description">' . esc_html__( 'Maximum file size for uploaded avatars.', 'buddycommunity' ) . '</p>';
+	}
+
+	public function sanitize_avatar_fallback( mixed $value ): string {
+		return 'gravatar' === $value ? 'gravatar' : 'local';
+	}
+
+	public function field_avatar_fallback(): void {
+		$value = $this->options->get_string( 'avatar_fallback', 'local' );
+		?>
+		<fieldset>
+			<label class="bc-radio-row">
+				<input type="radio" name="bc_avatar_fallback" value="local" <?php checked( $value, 'local' ); ?>>
+				<span><?php esc_html_e( 'Use a built-in placeholder', 'buddycommunity' ); ?></span>
+			</label>
+			<label class="bc-radio-row">
+				<input type="radio" name="bc_avatar_fallback" value="gravatar" <?php checked( $value, 'gravatar' ); ?>>
+				<span><?php esc_html_e( 'Use Gravatar', 'buddycommunity' ); ?></span>
+			</label>
+		</fieldset>
+		<p class="description">
+			<?php esc_html_e( 'What to show for a member who has not uploaded a photo. An uploaded photo is always used when there is one.', 'buddycommunity' ); ?>
+		</p>
+		<p class="description">
+			<?php esc_html_e( 'The built-in placeholder is served by the plugin, so it looks the same everywhere and no request is made to Gravatar — which means no member email address is shared with a third party. Choosing Gravatar shows a member\'s existing Gravatar picture, and falls back to whatever is set in Settings → Discussion when they do not have one.', 'buddycommunity' ); ?>
+		</p>
+		<?php
 	}
 
 	public function field_default_privacy(): void {

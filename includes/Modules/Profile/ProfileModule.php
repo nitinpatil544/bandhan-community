@@ -161,6 +161,14 @@ class ProfileModule implements Module {
 			}
 		}
 
+		// Site owners who would rather show their members' existing Gravatar
+		// pictures can say so (Settings → Users → Default profile photo). We
+		// then step aside entirely and let WordPress build the Gravatar URL,
+		// including honouring the Discussion setting for members who have none.
+		if ( 'gravatar' === get_option( 'bc_avatar_fallback', 'local' ) ) {
+			return $args;
+		}
+
 		/**
 		 * Filters the image shown for a member with no uploaded photo.
 		 *

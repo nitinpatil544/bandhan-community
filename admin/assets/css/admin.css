@@ -2304,3 +2304,14 @@
 
 /* Counts read as a column when the digits line up. */
 .bc-admin-wrap td.bc-th-center { font-variant-numeric: tabular-nums; }
+
+/* Stacked radio choices in a settings field. */
+.bc-radio-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--bc-a-text);
+}
+.bc-admin-wrap input[type="radio"].bc-radio-row__input { margin: 0; }
