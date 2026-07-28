@@ -196,7 +196,17 @@ class ProfileModule implements Module {
 		);
 
 		if ( '' !== $placeholder ) {
-			$args['url'] = esc_url_raw( $placeholder );
+			/*
+			 * 'data' has to be allowed explicitly.
+			 *
+			 * esc_url_raw() only permits the schemes in wp_allowed_protocols(),
+			 * and data: is not among them — it strips the whole value and
+			 * returns an empty string. The generated avatar therefore arrived
+			 * as <img src="">, which browsers render as a broken image with the
+			 * alt text beside it.
+			 */
+			$args['url'] = esc_url_raw( $placeholder, [ 'http', 'https', 'data' ] );
+
 			// Marks the avatar as resolved, so core stops here and never builds
 			// a Gravatar URL.
 			$args['found_avatar'] = true;

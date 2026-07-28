@@ -297,6 +297,13 @@ class NotificationSender {
 
 	/** Circular avatar image, or a violet initial-letter circle when no avatar is available. */
 	private function avatar_html( string $avatar_url, string $name ): string {
+		// A generated avatar arrives as a data URI, and most mail clients refuse
+		// to render those. Drop it so the initial-letter circle below is used —
+		// which is the same idea, drawn with markup the client will accept.
+		if ( str_starts_with( $avatar_url, 'data:' ) ) {
+			$avatar_url = '';
+		}
+
 		if ( $avatar_url ) {
 			return sprintf(
 				'<img src="%s" width="56" height="56" alt="" style="width:56px;height:56px;border-radius:999px;display:block;">',
