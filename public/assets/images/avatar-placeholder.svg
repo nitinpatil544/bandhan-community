@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="No profile photo">
+	<!--
+		Default avatar, served from the plugin rather than Gravatar.
+
+		Deliberately opaque: this sits in an <img>, so a page stylesheet cannot
+		reach it, and a transparent version would read differently on the light
+		and dark themes. The two greys are chosen to sit acceptably on both.
+	-->
+	<circle cx="48" cy="48" r="48" fill="#D8DAE3"/>
+	<circle cx="48" cy="38" r="16" fill="#9AA0B8"/>
+	<path d="M48 60c-15.2 0-27.6 9.4-30.6 21.8A48 48 0 0 0 48 96a48 48 0 0 0 30.6-14.2C75.6 69.4 63.2 60 48 60Z" fill="#9AA0B8"/>
+</svg>

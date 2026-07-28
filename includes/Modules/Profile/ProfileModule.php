@@ -147,47 +147,52 @@ class ProfileModule implements Module {
 		 * @since 1.0.0
 		 * @param string $default Gravatar default keyword, or a URL.
 		 */
-		$default = (string) apply_filters( 'bc_avatar_default', 'mm' );
-
-		if ( '' !== $default ) {
-			/*
-			 * Translate the friendly names before handing the value over.
-			 *
-			 * WordPress maps 'mystery' to 'mm' in get_avatar_data(), but it does
-			 * so BEFORE pre_get_avatar_data fires. Anything set here therefore
-			 * goes to Gravatar exactly as written, and 'mystery' is not a
-			 * parameter Gravatar accepts — it ignores it and serves its own logo
-			 * instead, which is the very thing this code exists to prevent.
-			 */
-			switch ( $default ) {
-				case 'mystery':
-				case 'mysteryman':
-					$default = 'mm';
-					break;
-				case 'gravatar_default':
-					// Core represents "Gravatar's own default" as an empty value.
-					$default = '';
-					break;
-			}
-
-			$args['default'] = $default;
-			// Without this, a site whose Discussion setting is "Blank" keeps
-			// forcing an empty avatar and the default above never renders.
-			$args['force_default'] = false;
-		}
-
 		$user_id = $this->resolve_user_id( $id_or_email );
-		if ( ! $user_id ) {
-			return $args;
+
+		// An uploaded photo always wins.
+		if ( $user_id ) {
+			$custom = get_user_meta( $user_id, 'bc_avatar_url', true );
+
+			if ( is_string( $custom ) && '' !== $custom ) {
+				$args['url']          = esc_url_raw( $custom );
+				$args['found_avatar'] = true;
+
+				return $args;
+			}
 		}
 
-		$custom = get_user_meta( $user_id, 'bc_avatar_url', true );
-		if ( ! is_string( $custom ) || '' === $custom ) {
-			return $args;
-		}
+		/**
+		 * Filters the image shown for a member with no uploaded photo.
+		 *
+		 * Served from the plugin rather than Gravatar. Asking Gravatar for a
+		 * placeholder made the result depend on the site's Discussion setting,
+		 * on Gravatar's own handling of the default keyword, and on the request
+		 * succeeding at all — which is why the same member could appear with a
+		 * silhouette in one place and the Gravatar logo in another. A bundled
+		 * file cannot vary.
+		 *
+		 * It also means no request is made to Gravatar, and therefore no hashed
+		 * email address is disclosed, for members who have not uploaded a photo.
+		 *
+		 * Return an empty string to fall back to Gravatar as WordPress normally
+		 * would.
+		 *
+		 * @since 1.0.0
+		 * @param string $url     Placeholder image URL.
+		 * @param int    $user_id User ID, or 0 when it could not be resolved.
+		 */
+		$placeholder = (string) apply_filters(
+			'bc_avatar_placeholder',
+			BC_PLUGIN_URL . 'public/assets/images/avatar-placeholder.svg',
+			$user_id
+		);
 
-		$args['url']          = esc_url_raw( $custom );
-		$args['found_avatar'] = true;
+		if ( '' !== $placeholder ) {
+			$args['url'] = esc_url_raw( $placeholder );
+			// Marks the avatar as resolved, so core stops here and never builds
+			// a Gravatar URL.
+			$args['found_avatar'] = true;
+		}
 
 		return $args;
 	}
