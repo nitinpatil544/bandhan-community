@@ -191,7 +191,7 @@ class ProfileModule implements Module {
 		 */
 		$placeholder = (string) apply_filters(
 			'bc_avatar_placeholder',
-			BC_PLUGIN_URL . 'public/assets/images/avatar-placeholder.svg',
+			self::initial_avatar( $user_id ) ?: BC_PLUGIN_URL . 'public/assets/images/avatar-placeholder.svg',
 			$user_id
 		);
 
@@ -203,6 +203,92 @@ class ProfileModule implements Module {
 		}
 
 		return $args;
+	}
+
+	/**
+	 * Palette for generated avatars.
+	 *
+	 * The same twelve colours the group cards use, so a member placeholder and
+	 * a group placeholder sitting next to each other look like one system.
+	 * Every entry is dark enough for white lettering.
+	 *
+	 * @var string[]
+	 */
+	private const AVATAR_PALETTE = [
+		'#7C3AED', '#EC4899', '#059669', '#F59E0B',
+		'#2563EB', '#0891B2', '#DC2626', '#D946EF',
+		'#0EA5A4', '#E11D48', '#6366F1', '#CA8A04',
+	];
+
+	/**
+	 * Build an initial-and-colour avatar for a member, as an SVG data URI.
+	 *
+	 * Groups already do this in the browser, where the initial is a text node
+	 * and the colour an inline style. Avatars cannot: they are consumed as a
+	 * URL by get_avatar_url() in about fifty places and as an <img> by
+	 * get_avatar(). A data URI is a URL, so it drops into all of them without
+	 * any of them having to change.
+	 *
+	 * The colour is derived from the user ID, so a member keeps the same one
+	 * everywhere and across sessions.
+	 *
+	 * @param int $user_id User ID, or 0 when it could not be resolved.
+	 * @return string Data URI, or an empty string when there is no name to
+	 *                take an initial from — the caller then uses the plain
+	 *                silhouette instead.
+	 */
+	public static function initial_avatar( int $user_id ): string {
+		if ( $user_id < 1 ) {
+			return '';
+		}
+
+		$user = get_userdata( $user_id );
+		$name = $user ? trim( (string) $user->display_name ) : '';
+
+		if ( '' === $name ) {
+			return '';
+		}
+
+		/*
+		 * Take the first character, not the first byte.
+		 *
+		 * substr() would slice a multi-byte character in half and leave invalid
+		 * UTF-8, which htmlspecialchars() then rejects — the avatar came out as
+		 * a blank coloured circle for any name not written in Latin script.
+		 *
+		 * The PCRE /u route is used in preference to mb_substr() because
+		 * mbstring is an optional extension and PCRE's UTF-8 support is not,
+		 * so this works on hosts where the mb_* family is missing.
+		 */
+		if ( ! preg_match( '/./u', $name, $match ) ) {
+			return '';
+		}
+
+		$initial = $match[0];
+
+		// mb_strtoupper handles accented Latin correctly where strtoupper does
+		// not. Scripts without letter case are unaffected either way.
+		$initial = function_exists( 'mb_strtoupper' )
+			? mb_strtoupper( $initial, 'UTF-8' )
+			: strtoupper( $initial );
+
+		$colour = self::AVATAR_PALETTE[ $user_id % count( self::AVATAR_PALETTE ) ];
+
+		$svg = sprintf(
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">'
+				. '<circle cx="48" cy="48" r="48" fill="%1$s"/>'
+				. '<text x="48" y="49" fill="#ffffff" font-family="system-ui,-apple-system,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif"'
+				. ' font-size="44" font-weight="600" text-anchor="middle" dominant-baseline="central">%2$s</text>'
+			. '</svg>',
+			$colour,
+			// The initial goes into XML, so it needs escaping even though it is
+			// a single character — a display name can legitimately contain &.
+			htmlspecialchars( $initial, ENT_QUOTES | ENT_XML1, 'UTF-8' )
+		);
+
+		// Base64 rather than raw: the URI ends up inside an HTML attribute, and
+		// encoding it sidesteps every quoting question in one step.
+		return 'data:image/svg+xml;base64,' . base64_encode( $svg );
 	}
 
 	/**
