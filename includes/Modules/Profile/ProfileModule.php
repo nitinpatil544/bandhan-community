@@ -54,6 +54,12 @@ class ProfileModule implements Module {
 		// Both get_avatar() and get_avatar_url() flow through this filter.
 		$loader->add_filter( 'pre_get_avatar_data', $this, 'filter_avatar_data', 10, 2 );
 
+		// get_avatar() builds its own <img> and runs the URL through esc_url()
+		// with the default protocol list, which drops a data: URI. That happens
+		// inside core, past the reach of the filter above, so the generated
+		// avatar has to be put back afterwards.
+		$loader->add_filter( 'get_avatar', $this, 'restore_generated_avatar', 10, 6 );
+
 		// Cover photo handling.
 		$loader->add_action( 'wp_ajax_bc_upload_cover',         $this->avatar_handler, 'handle_cover_upload' );
 		$loader->add_action( 'wp_ajax_bc_remove_cover',         $this->avatar_handler, 'handle_cover_remove' );
@@ -213,6 +219,50 @@ class ProfileModule implements Module {
 		}
 
 		return $args;
+	}
+
+	/**
+	 * Put the generated avatar back into the markup core just built.
+	 *
+	 * get_avatar() writes the <img> itself, escaping the URL with esc_url() and
+	 * the default protocol list. data: is not on that list, so the attribute
+	 * came out empty and every avatar rendered through this function — the
+	 * admin bar, the sidebar card, comment lists — showed as a broken image
+	 * while the ones built from get_avatar_url() were fine.
+	 *
+	 * Only touches markup whose URL is one we generated, and only when core has
+	 * actually emptied it, so an ordinary avatar is never rewritten.
+	 *
+	 * @param string $avatar      The <img> markup core produced.
+	 * @param mixed  $id_or_email Avatar subject.
+	 * @param int    $size        Requested size.
+	 * @param string $default     Default keyword.
+	 * @param string $alt         Alt text.
+	 * @param array  $args        Resolved avatar arguments, including our URL.
+	 */
+	public function restore_generated_avatar( $avatar, $id_or_email, $size, $default, $alt, $args = [] ): string {
+		$avatar = (string) $avatar;
+		$url    = is_array( $args ) ? (string) ( $args['url'] ?? '' ) : '';
+
+		if ( '' === $url || ! str_starts_with( $url, 'data:image/svg+xml' ) ) {
+			return $avatar;
+		}
+
+		// srcset carries a second copy of the same stripped URL, leaving a
+		// value of just " 2x". Remove it rather than repair it — one source is
+		// enough for an SVG, which has no resolution to switch on.
+		$avatar = (string) preg_replace( '#\ssrcset=([\'"]).*?\1#', '', $avatar, 1 );
+
+		// Fill the emptied src. Anchored to an empty value so a real avatar URL
+		// can never be overwritten by this.
+		$avatar = (string) preg_replace(
+			'#\ssrc=([\'"])\s*\1#',
+			' src=$1' . $url . '$1',
+			$avatar,
+			1
+		);
+
+		return $avatar;
 	}
 
 	/**
