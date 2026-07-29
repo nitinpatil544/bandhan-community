@@ -54,11 +54,8 @@ class ProfileModule implements Module {
 		// Both get_avatar() and get_avatar_url() flow through this filter.
 		$loader->add_filter( 'pre_get_avatar_data', $this, 'filter_avatar_data', 10, 2 );
 
-		// get_avatar() builds its own <img> and runs the URL through esc_url()
-		// with the default protocol list, which drops a data: URI. That happens
-		// inside core, past the reach of the filter above, so the generated
-		// avatar has to be put back afterwards.
-		$loader->add_filter( 'get_avatar', $this, 'restore_generated_avatar', 10, 6 );
+		// Serves the generated avatar image itself.
+		$loader->add_action( 'init', $this, 'maybe_serve_avatar' );
 
 		// Cover photo handling.
 		$loader->add_action( 'wp_ajax_bc_upload_cover',         $this->avatar_handler, 'handle_cover_upload' );
@@ -202,16 +199,7 @@ class ProfileModule implements Module {
 		);
 
 		if ( '' !== $placeholder ) {
-			/*
-			 * 'data' has to be allowed explicitly.
-			 *
-			 * esc_url_raw() only permits the schemes in wp_allowed_protocols(),
-			 * and data: is not among them — it strips the whole value and
-			 * returns an empty string. The generated avatar therefore arrived
-			 * as <img src="">, which browsers render as a broken image with the
-			 * alt text beside it.
-			 */
-			$args['url'] = esc_url_raw( $placeholder, [ 'http', 'https', 'data' ] );
+			$args['url'] = esc_url_raw( $placeholder );
 
 			// Marks the avatar as resolved, so core stops here and never builds
 			// a Gravatar URL.
@@ -219,50 +207,6 @@ class ProfileModule implements Module {
 		}
 
 		return $args;
-	}
-
-	/**
-	 * Put the generated avatar back into the markup core just built.
-	 *
-	 * get_avatar() writes the <img> itself, escaping the URL with esc_url() and
-	 * the default protocol list. data: is not on that list, so the attribute
-	 * came out empty and every avatar rendered through this function — the
-	 * admin bar, the sidebar card, comment lists — showed as a broken image
-	 * while the ones built from get_avatar_url() were fine.
-	 *
-	 * Only touches markup whose URL is one we generated, and only when core has
-	 * actually emptied it, so an ordinary avatar is never rewritten.
-	 *
-	 * @param string $avatar      The <img> markup core produced.
-	 * @param mixed  $id_or_email Avatar subject.
-	 * @param int    $size        Requested size.
-	 * @param string $default     Default keyword.
-	 * @param string $alt         Alt text.
-	 * @param array  $args        Resolved avatar arguments, including our URL.
-	 */
-	public function restore_generated_avatar( $avatar, $id_or_email, $size, $default, $alt, $args = [] ): string {
-		$avatar = (string) $avatar;
-		$url    = is_array( $args ) ? (string) ( $args['url'] ?? '' ) : '';
-
-		if ( '' === $url || ! str_starts_with( $url, 'data:image/svg+xml' ) ) {
-			return $avatar;
-		}
-
-		// srcset carries a second copy of the same stripped URL, leaving a
-		// value of just " 2x". Remove it rather than repair it — one source is
-		// enough for an SVG, which has no resolution to switch on.
-		$avatar = (string) preg_replace( '#\ssrcset=([\'"]).*?\1#', '', $avatar, 1 );
-
-		// Fill the emptied src. Anchored to an empty value so a real avatar URL
-		// can never be overwritten by this.
-		$avatar = (string) preg_replace(
-			'#\ssrc=([\'"])\s*\1#',
-			' src=$1' . $url . '$1',
-			$avatar,
-			1
-		);
-
-		return $avatar;
 	}
 
 	/**
@@ -280,33 +224,89 @@ class ProfileModule implements Module {
 		'#0EA5A4', '#E11D48', '#6366F1', '#CA8A04',
 	];
 
+	/** Query variable the generated avatar is served from. */
+	public const AVATAR_QUERY_VAR = 'bc_avatar';
+
 	/**
-	 * Build an initial-and-colour avatar for a member, as an SVG data URI.
+	 * URL of the generated initial-and-colour avatar for a member.
 	 *
-	 * Groups already do this in the browser, where the initial is a text node
-	 * and the colour an inline style. Avatars cannot: they are consumed as a
-	 * URL by get_avatar_url() in about fifty places and as an <img> by
-	 * get_avatar(). A data URI is a URL, so it drops into all of them without
-	 * any of them having to change.
+	 * Served from a real URL rather than inlined as a data URI. A data URI is
+	 * stripped by esc_url(), which permits only the schemes in
+	 * wp_allowed_protocols(), and that call happens in places this plugin does
+	 * not control — inside core's get_avatar(), and in theme templates that
+	 * escape the result of get_avatar_url(). A normal http URL survives all of
+	 * them, and caches, and works in email.
 	 *
-	 * The colour is derived from the user ID, so a member keeps the same one
-	 * everywhere and across sessions.
+	 * The v parameter is a short digest of the name and colour, so renaming a
+	 * member changes the URL and defeats the year-long cache below.
 	 *
 	 * @param int $user_id User ID, or 0 when it could not be resolved.
-	 * @return string Data URI, or an empty string when there is no name to
-	 *                take an initial from — the caller then uses the plain
-	 *                silhouette instead.
+	 * @return string URL, or an empty string when there is no name to take an
+	 *                initial from — the caller then uses the plain silhouette.
 	 */
 	public static function initial_avatar( int $user_id ): string {
-		if ( $user_id < 1 ) {
+		$parts = self::avatar_parts( $user_id );
+
+		if ( ! $parts ) {
 			return '';
+		}
+
+		return add_query_arg(
+			[
+				self::AVATAR_QUERY_VAR => $user_id,
+				'v'                    => substr( md5( $parts['initial'] . $parts['colour'] ), 0, 8 ),
+			],
+			home_url( '/' )
+		);
+	}
+
+	/**
+	 * Output the generated avatar and stop.
+	 *
+	 * Hooked early on init so nothing else renders first.
+	 */
+	public function maybe_serve_avatar(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- public image, no state change.
+		if ( ! isset( $_GET[ self::AVATAR_QUERY_VAR ] ) ) {
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$user_id = (int) $_GET[ self::AVATAR_QUERY_VAR ];
+		$parts   = self::avatar_parts( $user_id );
+
+		if ( ! $parts ) {
+			status_header( 404 );
+			exit;
+		}
+
+		// Immutable: the URL carries a digest of everything that affects the
+		// image, so a changed name yields a different URL rather than a stale
+		// cache. Without this every avatar would be a PHP request on every page.
+		header( 'Content-Type: image/svg+xml; charset=UTF-8' );
+		header( 'Cache-Control: public, max-age=31536000, immutable' );
+		header( 'X-Content-Type-Options: nosniff' );
+
+		echo self::avatar_svg( $parts['initial'], $parts['colour'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built below, initial escaped there.
+		exit;
+	}
+
+	/**
+	 * Resolve the initial and colour for a member.
+	 *
+	 * @return array{initial:string,colour:string}|null Null when there is no
+	 *         usable name.
+	 */
+	private static function avatar_parts( int $user_id ): ?array {
+		if ( $user_id < 1 ) {
+			return null;
 		}
 
 		$user = get_userdata( $user_id );
 		$name = $user ? trim( (string) $user->display_name ) : '';
 
 		if ( '' === $name ) {
-			return '';
+			return null;
 		}
 
 		/*
@@ -314,41 +314,46 @@ class ProfileModule implements Module {
 		 *
 		 * substr() would slice a multi-byte character in half and leave invalid
 		 * UTF-8, which htmlspecialchars() then rejects — the avatar came out as
-		 * a blank coloured circle for any name not written in Latin script.
+		 * a blank coloured tile for any name not written in Latin script.
 		 *
 		 * The PCRE /u route is used in preference to mb_substr() because
-		 * mbstring is an optional extension and PCRE's UTF-8 support is not,
-		 * so this works on hosts where the mb_* family is missing.
+		 * mbstring is an optional extension and PCRE's UTF-8 support is not.
 		 */
 		if ( ! preg_match( '/./u', $name, $match ) ) {
-			return '';
+			return null;
 		}
 
-		$initial = $match[0];
-
-		// mb_strtoupper handles accented Latin correctly where strtoupper does
-		// not. Scripts without letter case are unaffected either way.
 		$initial = function_exists( 'mb_strtoupper' )
-			? mb_strtoupper( $initial, 'UTF-8' )
-			: strtoupper( $initial );
+			? mb_strtoupper( $match[0], 'UTF-8' )
+			: strtoupper( $match[0] );
 
-		$colour = self::AVATAR_PALETTE[ $user_id % count( self::AVATAR_PALETTE ) ];
+		return [
+			'initial' => $initial,
+			'colour'  => self::AVATAR_PALETTE[ $user_id % count( self::AVATAR_PALETTE ) ],
+		];
+	}
 
-		$svg = sprintf(
+	/**
+	 * The avatar itself.
+	 *
+	 * Deliberately a full-bleed square, not a circle. Every avatar in the
+	 * interface is already rounded by CSS, so a circle baked into the image is
+	 * redundant there — and wrong everywhere else: the story tile is a rounded
+	 * rectangle, and a circular image inside it left the corners empty with the
+	 * circle bulging past the frame.
+	 */
+	private static function avatar_svg( string $initial, string $colour ): string {
+		return sprintf(
 			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">'
-				. '<circle cx="48" cy="48" r="48" fill="%1$s"/>'
-				. '<text x="48" y="49" fill="#ffffff" font-family="system-ui,-apple-system,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif"'
-				. ' font-size="44" font-weight="600" text-anchor="middle" dominant-baseline="central">%2$s</text>'
+				. '<rect width="96" height="96" fill="%1$s"/>'
+				. '<text x="48" y="50" fill="#ffffff" font-family="system-ui,-apple-system,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif"'
+				. ' font-size="46" font-weight="600" text-anchor="middle" dominant-baseline="central">%2$s</text>'
 			. '</svg>',
 			$colour,
-			// The initial goes into XML, so it needs escaping even though it is
-			// a single character — a display name can legitimately contain &.
+			// A display name can legitimately contain an ampersand, and this
+			// goes into XML.
 			htmlspecialchars( $initial, ENT_QUOTES | ENT_XML1, 'UTF-8' )
 		);
-
-		// Base64 rather than raw: the URI ends up inside an HTML attribute, and
-		// encoding it sidesteps every quoting question in one step.
-		return 'data:image/svg+xml;base64,' . base64_encode( $svg );
 	}
 
 	/**

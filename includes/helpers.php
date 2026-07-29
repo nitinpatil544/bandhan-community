@@ -272,20 +272,18 @@ if ( ! function_exists( 'bc_verify_nonce' ) ) {
 
 if ( ! function_exists( 'bc_esc_avatar_url' ) ) {
 	/**
-	 * Escape an avatar URL, permitting the data: scheme.
+	 * Escape an avatar URL.
 	 *
-	 * A member with no uploaded photo gets a generated SVG served as a data
-	 * URI. esc_url() allows only the schemes in wp_allowed_protocols(), which
-	 * does not include data:, so the plain function strips such a value to an
-	 * empty string and the avatar renders as a broken image.
+	 * A thin wrapper over esc_url(). It exists so avatar output has one place
+	 * to change: an earlier version served generated avatars as data: URIs,
+	 * which esc_url() strips, and every printer had to be found and corrected
+	 * one at a time. Generated avatars are now plain URLs and no exception is
+	 * needed, but the seam is worth keeping.
 	 *
-	 * http and https stay allowed and everything else — javascript: above all —
-	 * is still rejected.
-	 *
-	 * @param string $url Avatar URL, possibly a data URI.
+	 * @param string $url Avatar URL.
 	 */
 	function bc_esc_avatar_url( string $url ): string {
-		return esc_url( $url, [ 'http', 'https', 'data' ] );
+		return esc_url( $url );
 	}
 }
 
