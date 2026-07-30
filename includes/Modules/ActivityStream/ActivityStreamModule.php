@@ -384,6 +384,19 @@ class ActivityStreamModule implements Module {
 			$data['stream_image'] = esc_url( $payload );
 		}
 
+		// A photo activity stored the URL of the attachment uploaded at the time.
+		// AvatarHandler force-deletes the previous attachment on every change and
+		// on removal, so those URLs point at files this plugin itself destroyed —
+		// every historical "updated their profile photo" rendered an empty card.
+		// Resolve from the user instead, which always exists and self-heals the
+		// existing rows. The stored URL is only used if the user has since gone.
+		if ( 'profile_photo' === (string) $activity->type ) {
+			$user_id = isset( $activity->user_id ) ? (int) $activity->user_id : 0;
+			if ( $user_id ) {
+				$data['stream_image'] = esc_url( (string) get_avatar_url( $user_id, [ 'size' => 300 ] ) );
+			}
+		}
+
 		return $data;
 	}
 
