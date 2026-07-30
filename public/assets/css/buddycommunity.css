@@ -7601,12 +7601,19 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
   position: absolute;
   top: 50%;
   left: 50%;
-  /* Sized 1:1 to its natural pixels and centred; the inline transform then
-     applies the member's pan and zoom, so the maths in cropRect() has a fixed
-     reference point to work back from. */
+  /* Width and height are set inline, in pixels, from the same scale cropRect()
+     works back from — so what is previewed and what is saved cannot drift.
+     Centring is done by the inline transform for the same reason.
+
+     Do NOT centre this with `margin-left: -50%`: percentage margins resolve
+     against the containing block, so that only centres the image when its
+     width happens to equal the stage's, and it silently misaligns the preview
+     from the crop maths for every other photo. Do not add the `translate`
+     property either — it composes with `transform` and moves the image twice.
+     Sizing here (width/max-width) has the same problem: it makes the rendered
+     size differ from naturalWidth * scale, which is the one assumption
+     cropRect() makes. */
   transform-origin: center;
-  margin-left: -50%;
-  translate: 0 -50%;
   max-width: none;
   pointer-events: none;
 }

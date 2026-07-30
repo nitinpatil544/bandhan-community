@@ -2134,8 +2134,20 @@ function bcProfile() {
 			return this.cropBaseScale * this.cropZoom;
 		},
 
+		// Size the photo explicitly rather than scaling its intrinsic size.
+		// cropRect() assumes the rendered size is naturalWidth * scale; any CSS
+		// that sizes or offsets the image breaks that assumption and the saved
+		// crop silently stops matching what was previewed. Stating the pixels
+		// here removes the assumption, and hiding until measured avoids the
+		// flash of an unscaled photo adrift in the circle.
 		get cropTransform() {
-			return `transform: translate(${this.cropX}px, ${this.cropY}px) scale(${this.cropScale});`;
+			if ( ! this.cropReady ) return 'visibility: hidden;';
+
+			const w = this.cropNaturalW * this.cropScale;
+			const h = this.cropNaturalH * this.cropScale;
+
+			return `width: ${w}px; height: ${h}px; `
+				+ `transform: translate(calc(-50% + ${this.cropX}px), calc(-50% + ${this.cropY}px));`;
 		},
 
 		// Keep the image covering the viewport: panning stops as soon as an
@@ -2191,12 +2203,16 @@ function bcProfile() {
 			const cx   = this.cropNaturalW / 2 - this.cropX / scale;
 			const cy   = this.cropNaturalH / 2 - this.cropY / scale;
 
-			return {
-				x: Math.max( 0, Math.round( cx - side / 2 ) ),
-				y: Math.max( 0, Math.round( cy - side / 2 ) ),
-				w: Math.round( side ),
-				h: Math.round( side ),
-			};
+			// Round the edges and derive the size from them. Rounding the size
+			// independently lets the error at each edge accumulate, which is
+			// visible on a small source at high zoom, where one source pixel
+			// covers several on screen.
+			const x1 = Math.max( 0, Math.round( cx - side / 2 ) );
+			const y1 = Math.max( 0, Math.round( cy - side / 2 ) );
+			const x2 = Math.min( this.cropNaturalW, Math.round( cx + side / 2 ) );
+			const y2 = Math.min( this.cropNaturalH, Math.round( cy + side / 2 ) );
+
+			return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
 		},
 
 		cancelCrop() {
