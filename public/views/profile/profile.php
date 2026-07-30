@@ -2088,6 +2088,12 @@ function bcProfile() {
 			this.cropX       = 0;
 			this.cropY       = 0;
 			this.cropOpen    = true;
+
+			// An object URL usually decodes before Alpine has attached the load
+			// listener, so the event is missed and the image is never measured.
+			// The stage is also still display:none at this point, so it has no
+			// width to measure against. Re-run once the modal is on screen.
+			this.$nextTick( () => this.cropImageLoaded() );
 		},
 
 		cropImageLoaded() {
@@ -2095,10 +2101,24 @@ function bcProfile() {
 			const stage = this.$refs.cropStage;
 			if ( ! img || ! stage ) return;
 
+			// Already-decoded images never fire load; naturalWidth is the only
+			// reliable signal that the bitmap is available.
+			if ( ! img.naturalWidth ) return;
+
+			const width = stage.clientWidth || stage.getBoundingClientRect().width;
+
+			// The stage has no width until the modal is laid out. Measuring now
+			// would give a base scale of 0 and hide the photo, so wait a frame
+			// and try again rather than commit a wrong number.
+			if ( ! width ) {
+				requestAnimationFrame( () => this.cropImageLoaded() );
+				return;
+			}
+
 			this.cropNaturalW = img.naturalWidth;
 			this.cropNaturalH = img.naturalHeight;
-			this.cropViewport = stage.clientWidth;
-			this.cropReady    = this.cropNaturalW > 0 && this.cropNaturalH > 0;
+			this.cropViewport = width;
+			this.cropReady    = true;
 			this.clampCropPan();
 		},
 
