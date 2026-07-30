@@ -7614,8 +7614,22 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
      size differ from naturalWidth * scale, which is the one assumption
      cropRect() makes. */
   transform-origin: center;
-  max-width: none;
   pointer-events: none;
+}
+
+/* Scoped to the stage purely to outrank `body.bc-standalone img { max-width:
+   100% }` in dashboard.css. That rule is (0,1,2); a lone .bc-crop__img is
+   (0,1,0) and loses, which clamped the photo's width to the stage while the
+   inline height stood — stretching every face vertically. The pair of classes
+   makes this (0,2,0) and wins.
+
+   The inline style sets width AND height in pixels, so nothing here may
+   constrain either dimension or the aspect ratio breaks. */
+.bc-crop__stage .bc-crop__img {
+  max-width: none;
+  max-height: none;
+  min-width: 0;
+  min-height: 0;
 }
 
 /* Softens everything outside the circle without intercepting the drag. */
