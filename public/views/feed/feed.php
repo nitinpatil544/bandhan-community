@@ -809,16 +809,47 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 				<!-- Link preview card (Pro) — shown when the post contains a URL and no media -->
 				<template x-if="activity.link_preview">
-					<a class="bc-link-preview" :href="activity.link_preview.url" target="_blank" rel="noopener noreferrer nofollow" x-on:click.stop>
-						<template x-if="activity.link_preview.image">
-							<img class="bc-link-preview__image" :src="activity.link_preview.image" alt="" loading="lazy">
+					<div class="bc-link-preview" x-data="{ playing: false }">
+
+						<!-- A recognised video: the thumbnail becomes a play button.
+						     The player is not loaded until it is pressed, so a feed
+						     full of videos costs nothing and the provider is not
+						     contacted for people who never watch. -->
+						<template x-if="activity.link_preview.embed && ! playing">
+							<button type="button" class="bc-link-preview__play-btn"
+								x-on:click.stop="playing = true"
+								:aria-label="'<?php echo esc_js( __( 'Play', 'buddycommunity' ) ); ?> ' + activity.link_preview.title">
+								<img class="bc-link-preview__image" :src="activity.link_preview.image" alt="" loading="lazy">
+								<span class="bc-link-preview__play" aria-hidden="true">
+									<svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+								</span>
+							</button>
 						</template>
-						<span class="bc-link-preview__body">
+
+						<template x-if="activity.link_preview.embed && playing">
+							<div class="bc-link-preview__frame">
+								<iframe :src="activity.link_preview.embed"
+									:title="activity.link_preview.title"
+									frameborder="0" allowfullscreen
+									allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+									referrerpolicy="strict-origin-when-cross-origin"></iframe>
+							</div>
+						</template>
+
+						<!-- Anything else keeps the plain image. -->
+						<template x-if="! activity.link_preview.embed && activity.link_preview.image">
+							<a :href="activity.link_preview.url" target="_blank" rel="noopener noreferrer nofollow" x-on:click.stop>
+								<img class="bc-link-preview__image" :src="activity.link_preview.image" alt="" loading="lazy">
+							</a>
+						</template>
+
+						<a class="bc-link-preview__body" :href="activity.link_preview.url"
+							target="_blank" rel="noopener noreferrer nofollow" x-on:click.stop>
 							<span class="bc-link-preview__site" x-text="activity.link_preview.site"></span>
 							<span class="bc-link-preview__title" x-text="activity.link_preview.title"></span>
 							<span class="bc-link-preview__desc" x-show="activity.link_preview.description" x-text="activity.link_preview.description"></span>
-						</span>
-					</a>
+						</a>
+					</div>
 				</template>
 
 				<!-- Inline map card (Pro) — shown when post has location with embed URL -->

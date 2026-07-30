@@ -7005,7 +7005,10 @@ ol.bc-rt-list { list-style: decimal; }
   background: var(--bc-surface-alt, #f4f5f7);
   transition: background var(--bc-duration-fast) var(--bc-ease);
 }
-.bc-link-preview:hover { background: var(--bc-border); }
+/* The card is a container now rather than one big link, so the hover tint
+   follows the text block instead of the whole card — the play button and the
+   player must not look like part of the link. */
+.bc-link-preview__body:hover { background: var(--bc-border); }
 .bc-link-preview__image {
   display: block;
   width: 100%;
@@ -7705,3 +7708,54 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 
 .bc-notif-loading { text-align: center; padding: var(--bc-space-4); }
 .bc-notif-loading__spinner { margin: 0 auto; }
+
+/* ── Inline video in a link preview ───────────────────────────────────────── */
+.bc-link-preview__play-btn {
+  display: block;
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+}
+.bc-link-preview__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 58px;
+  height: 58px;
+  border-radius: var(--bc-radius-full);
+  background: rgba(0, 0, 0, .62);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* The glyph is a triangle, so its visual centre sits left of its box centre. */
+  padding-left: 4px;
+  transition: background var(--bc-duration-fast) var(--bc-ease),
+              transform var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-link-preview__play-btn:hover .bc-link-preview__play,
+.bc-link-preview__play-btn:focus-visible .bc-link-preview__play {
+  background: rgba(0, 0, 0, .8);
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+/* Reserves 16:9 before the iframe loads, so the feed does not jump when the
+   player replaces the thumbnail. */
+.bc-link-preview__frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+.bc-link-preview__frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
