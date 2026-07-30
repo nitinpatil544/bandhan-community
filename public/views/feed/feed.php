@@ -1078,9 +1078,16 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				<div class="bc-activity-item__actions">
 					<?php do_action( 'bc_activity_item_actions', null ); ?>
 
+					<!-- Hover opens the picker with a mouse. A touch screen has no
+					     hover, so it needs a long press — the same gesture the
+					     picker uses in every app people already know. -->
 					<div class="bc-reaction-wrap"
 						x-on:mouseenter="openPicker(activity)"
-						x-on:mouseleave="closePicker()">
+						x-on:mouseleave="closePicker()"
+						x-on:touchstart="pickerTouchStart(activity)"
+						x-on:touchend="pickerTouchEnd()"
+						x-on:touchmove="pickerTouchCancel()"
+						x-on:touchcancel="pickerTouchCancel()">
 
 						<!-- Reaction picker (Pro: shown when more than one reaction exists) -->
 						<div class="bc-reaction-picker" x-show="reactionPickerId === activity.id" x-cloak
@@ -1826,6 +1833,8 @@ function bcFeed() {
 		// Custom reactions (Pro). Defaults to a single "Like".
 		reactionTypes:    [],
 		reactionPickerId: null,   // activity id whose picker is open
+		_pickerHold: null,        // long-press timer (touch)
+		_pickerLongPress: false,  // suppresses the click a long press ends with
 		_pickerTimer:     null,
 
 		// Report-post modal state.
@@ -2258,6 +2267,35 @@ function bcFeed() {
 			clearTimeout(this._pickerTimer);
 			this.reactionPickerId = activity.id;
 		},
+
+		// ---- Long press opens the picker on a touch screen ----
+		//
+		// Held for 450ms: long enough not to fire while scrolling past, short
+		// enough not to feel stuck. Any movement cancels it, so a scroll that
+		// starts on the button never opens the picker.
+		pickerTouchStart(activity) {
+			if (!this.hasMultiReactions) return;
+			this._pickerLongPress = false;
+			clearTimeout(this._pickerHold);
+			this._pickerHold = setTimeout(() => {
+				this._pickerLongPress = true;
+				this.openPicker(activity);
+			}, 450);
+		},
+
+		pickerTouchEnd() {
+			clearTimeout(this._pickerHold);
+			// A long press already opened the picker, so the tap that ends it
+			// must not also toggle the like. Cleared on the next tick, after the
+			// click event this touch produces has been and gone.
+			if (this._pickerLongPress) {
+				setTimeout(() => { this._pickerLongPress = false; }, 0);
+			}
+		},
+
+		pickerTouchCancel() {
+			clearTimeout(this._pickerHold);
+		},
 		closePicker() {
 			this._pickerTimer = setTimeout(() => { this.reactionPickerId = null; }, 250);
 		},
@@ -2299,6 +2337,11 @@ function bcFeed() {
 		// Main button click: toggle off if reacted, else react with the first
 		// (default) reaction. Falls back to the legacy like when Pro is inactive.
 		primaryReaction(activity) {
+			// A long press opens the picker and ends in a tap, which the browser
+			// reports as a click on this button. Without this guard, opening the
+			// picker on a phone would also like the post.
+			if (this._pickerLongPress) return;
+
 			const list = this.pickerReactions;
 			if (list.length === 0) return this.toggleReaction(activity);
 			if (activity.user_reacted) return this.unreact(activity);

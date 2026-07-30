@@ -189,10 +189,31 @@
   line-height: 1.6;
 }
 
-/* Community page background — warm lavender gradient */
+/* Community page background.
+ *
+ * The gradient was three hardcoded light colours, so the profile and group
+ * pages stayed pale in dark mode regardless of the theme. Built from tokens
+ * now, which means it follows the light and dark palettes and the manual
+ * toggle without a second rule.
+ */
 .bc-page-wrap {
-  background: linear-gradient(180deg, #F5F3FF 0%, #FAFAFF 50%, #F0FDF4 100%);
+  background: linear-gradient(180deg, var(--bc-surface-alt) 0%, var(--bc-surface) 60%, var(--bc-surface-alt) 100%);
   min-height: 60vh;
+}
+
+/* The plugin's own container had no background at all, so in dark mode the
+   theme's light page showed either side of the dark cards. Painting it means
+   the area the plugin occupies matches the palette the plugin is using,
+   whatever the surrounding theme does. */
+.bc-dashboard {
+  background: var(--bc-surface-alt);
+}
+
+/* Boxed layout sits inside the theme's column, so it needs the corners and
+   breathing room to read as a panel rather than a mismatched block. */
+.bc-dashboard--boxed {
+  border-radius: var(--bc-radius-lg);
+  overflow: hidden;
 }
 
 /* Screen reader only */
