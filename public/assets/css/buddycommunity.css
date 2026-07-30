@@ -209,12 +209,19 @@
   background: var(--bc-surface-alt);
 }
 
-/* Boxed layout sits inside the theme's column, so it needs the corners and
-   breathing room to read as a panel rather than a mismatched block. */
-.bc-dashboard--boxed {
-  border-radius: var(--bc-radius-lg);
-  overflow: hidden;
-}
+/* NOTE: do not put `overflow` on .bc-dashboard or .bc-dashboard--boxed.
+ *
+ * A rounded panel was tried here with `border-radius` + `overflow: hidden` to
+ * clip the corners. Any overflow value other than `visible` turns the element
+ * into a scroll container, and `position: sticky` resolves against the nearest
+ * scroll container rather than the viewport — so the sticky topbar
+ * (.bc-dash-topbar) and the sticky sidebar/aside columns (.bc-dash-sticky)
+ * silently stopped sticking, because they were pinned to a box that never
+ * scrolls. Boxed is the default layout, so this affected every dashboard page.
+ *
+ * If the rounded look is wanted again, use `overflow: clip` (clips without
+ * creating a scroll container) or round the first and last children instead.
+ */
 
 /* Screen reader only */
 .bc-sr-only,
