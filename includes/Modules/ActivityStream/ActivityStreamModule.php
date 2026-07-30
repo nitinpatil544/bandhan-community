@@ -107,6 +107,19 @@ class ActivityStreamModule implements Module {
 
 	public function on_avatar_updated( int $user_id, int $attachment_id = 0 ): void {
 		$img = $attachment_id ? (string) wp_get_attachment_image_url( $attachment_id, 'medium' ) : '';
+
+		// Record the attachment id alongside the URL. The activity should keep
+		// showing the photo uploaded on that day, so it needs a handle on that
+		// specific attachment rather than a URL that may be regenerated, and a
+		// way to tell "this image was deleted" from "this image moved".
+		if ( $attachment_id ) {
+			$img = (string) wp_json_encode( [
+				'card'       => 'photo',
+				'attachment' => $attachment_id,
+				'url'        => $img,
+			] );
+		}
+
 		$this->record( $user_id, 'profile_photo', __( 'updated their profile photo.', 'buddycommunity' ), $img );
 	}
 
@@ -359,7 +372,16 @@ class ActivityStreamModule implements Module {
 		if ( '' !== $payload && str_starts_with( $payload, '{' ) ) {
 			// Structured card (e.g. a group with cover + avatar).
 			$card = json_decode( $payload, true );
-			if ( is_array( $card ) ) {
+			if ( is_array( $card ) && 'photo' === ( $card['card'] ?? '' ) ) {
+				// Resolve the attachment recorded that day, so the activity keeps
+				// showing that photo rather than the user's current one. If the
+				// attachment has since been deleted the image is unrecoverable,
+				// so render no image instead of a broken frame.
+				$attachment = isset( $card['attachment'] ) ? (int) $card['attachment'] : 0;
+				$url        = $attachment ? wp_get_attachment_image_url( $attachment, 'medium' ) : false;
+
+				$data['stream_image'] = $url ? esc_url( (string) $url ) : '';
+			} elseif ( is_array( $card ) ) {
 				$kind = isset( $card['card'] ) ? sanitize_key( $card['card'] ) : 'group';
 
 				// A user card's avatar is resolved now rather than trusted from
@@ -384,17 +406,15 @@ class ActivityStreamModule implements Module {
 			$data['stream_image'] = esc_url( $payload );
 		}
 
-		// A photo activity stored the URL of the attachment uploaded at the time.
-		// AvatarHandler force-deletes the previous attachment on every change and
-		// on removal, so those URLs point at files this plugin itself destroyed —
-		// every historical "updated their profile photo" rendered an empty card.
-		// Resolve from the user instead, which always exists and self-heals the
-		// existing rows. The stored URL is only used if the user has since gone.
-		if ( 'profile_photo' === (string) $activity->type ) {
-			$user_id = isset( $activity->user_id ) ? (int) $activity->user_id : 0;
-			if ( $user_id ) {
-				$data['stream_image'] = esc_url( (string) get_avatar_url( $user_id, [ 'size' => 300 ] ) );
-			}
+		// A photo activity must keep showing the photo from THAT day, not the
+		// user's current one. Older rows stored a bare URL pointing at an
+		// attachment the plugin later deleted; suppress those rather than render
+		// a broken frame, since the image is genuinely unrecoverable.
+		if ( 'profile_photo' === (string) $activity->type
+			&& ! empty( $data['stream_image'] )
+			&& ! str_starts_with( $payload, '{' )
+			&& ! attachment_url_to_postid( $data['stream_image'] ) ) {
+			$data['stream_image'] = '';
 		}
 
 		return $data;

@@ -112,10 +112,25 @@ class AvatarHandler {
 
 		$avatar_url = wp_get_attachment_url( $attachment_id );
 
-		// Remove old avatar attachment if any.
+		// The previous avatar is detached from the user but deliberately NOT
+		// deleted: the "updated their profile photo" activity from that day
+		// points at it, and force-deleting it left every historical entry
+		// rendering an empty card. Detaching is enough — nothing reads the old
+		// meta, and the file stays available to the history that references it.
 		$old_attachment_id = (int) get_user_meta( $user_id, 'bc_avatar_attachment_id', true );
 		if ( $old_attachment_id ) {
-			wp_delete_attachment( $old_attachment_id, true );
+			/**
+			 * Fires when an avatar is replaced, before the new one is stored.
+			 *
+			 * Superseded avatars are retained so past activities keep their
+			 * image. Sites that would rather reclaim the space can delete the
+			 * attachment here, accepting that older entries lose their photo.
+			 *
+			 * @since 1.0.0
+			 * @param int $old_attachment_id The superseded attachment.
+			 * @param int $user_id           The user ID.
+			 */
+			do_action( 'bc_avatar_superseded', $old_attachment_id, $user_id );
 		}
 
 		update_user_meta( $user_id, 'bc_avatar_url',           $avatar_url );
@@ -394,8 +409,12 @@ class AvatarHandler {
 		$user_id         = get_current_user_id();
 		$attachment_id   = (int) get_user_meta( $user_id, 'bc_avatar_attachment_id', true );
 
+		// Retained rather than deleted, for the same reason as replacement: the
+		// activity announcing this photo still shows it. Removing the avatar
+		// stops it being used going forward, which is what the user asked for.
 		if ( $attachment_id ) {
-			wp_delete_attachment( $attachment_id, true );
+			/** This action is documented in includes/Modules/Profile/AvatarHandler.php */
+			do_action( 'bc_avatar_superseded', $attachment_id, $user_id );
 		}
 
 		delete_user_meta( $user_id, 'bc_avatar_url' );
