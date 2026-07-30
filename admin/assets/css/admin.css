@@ -2305,13 +2305,30 @@
 /* Counts read as a column when the digits line up. */
 .bc-admin-wrap td.bc-th-center { font-variant-numeric: tabular-nums; }
 
-/* Stacked radio choices in a settings field. */
-.bc-radio-row {
+/* Stacked radio choices in a settings field.
+ *
+ * Scoped and tag-qualified because core styles ".form-table td fieldset label"
+ * — one class and three type selectors — which outranks a bare .bc-radio-row
+ * and holds the labels at display:inline-block, putting every choice on one
+ * line. This selector carries two classes so it wins.
+ *
+ * The margin is !important because core's rule for that same selector is too;
+ * without it the choices keep core's vertical spacing and the gap looks wrong.
+ */
+.bc-admin-wrap fieldset label.bc-radio-row,
+.bc-admin-wrap .form-table td fieldset label.bc-radio-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  margin: 0 0 8px !important;
   font-size: 13px;
   color: var(--bc-a-text);
 }
-.bc-admin-wrap input[type="radio"].bc-radio-row__input { margin: 0; }
+.bc-admin-wrap fieldset label.bc-radio-row:last-of-type { margin-bottom: 0 !important; }
+
+/* Core also gives radios a margin of its own, which offsets them from the label
+   text the flex gap is already spacing. */
+.bc-admin-wrap label.bc-radio-row input[type="radio"] {
+  margin: 0;
+  flex-shrink: 0;
+}
