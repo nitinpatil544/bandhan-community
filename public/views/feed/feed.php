@@ -1112,6 +1112,20 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							:aria-pressed="activity.user_reacted"
 							:aria-label="reactionLabel(activity)">
 							<span x-show="! activity.user_reacted"><?php bc_icon( 'heart' ); ?></span>
+
+							<!-- Reacted state needs its own icon.
+							     The outline heart above is hidden once a member has
+							     reacted, and under 480px the text label is hidden
+							     too, so without this the button rendered completely
+							     empty on a phone as soon as you liked something. -->
+							<span x-show="activity.user_reacted" x-cloak>
+								<span x-show="reactionEmoji(activity)" x-text="reactionEmoji(activity)"></span>
+								<!-- Posts liked before the Pro reactions module was
+								     enabled are marked as reacted with no reaction
+								     recorded, so there is no emoji to show. -->
+								<span x-show="! reactionEmoji(activity)"><?php bc_icon( 'heart-filled' ); ?></span>
+							</span>
+
 							<span class="bc-btn__label" x-text="reactionLabel(activity)"></span>
 						</button>
 					</div>
@@ -2256,10 +2270,19 @@ function bcFeed() {
 		},
 
 		// The label/emoji shown on an activity's main button.
+		// Text only. The emoji is rendered as the button's icon, so including it
+		// here as well showed it twice wherever the label is visible.
 		reactionLabel(activity) {
 			const r = activity.user_reaction ? this.reactionBySlug(activity.user_reaction) : null;
-			if (r) return (r.emoji ? r.emoji + ' ' : '') + r.label;
+			if (r && r.label) return r.label;
 			return '<?php echo esc_js( __( 'Like', 'buddycommunity' ) ); ?>';
+		},
+
+		// The chosen reaction's emoji, or '' when the post was liked without one.
+		reactionEmoji(activity) {
+			if (!activity.user_reaction) return '';
+			const r = this.reactionBySlug(activity.user_reaction);
+			return (r && r.emoji) ? r.emoji : '';
 		},
 
 		openPicker(activity) {
