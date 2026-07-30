@@ -809,15 +809,15 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 				<!-- Link preview card (Pro) — shown when the post contains a URL and no media -->
 				<template x-if="activity.link_preview">
-					<div class="bc-link-preview" x-data="{ playing: false }">
+					<div class="bc-link-preview" x-data="bcVideoCard(activity.link_preview)" x-init="init()">
 
 						<!-- A recognised video: the thumbnail becomes a play button.
-						     The player is not loaded until it is pressed, so a feed
-						     full of videos costs nothing and the provider is not
-						     contacted for people who never watch. -->
+						     In click mode the player is not loaded until it is
+						     pressed, so a feed full of videos costs nothing and the
+						     provider is not contacted for people who never watch. -->
 						<template x-if="activity.link_preview.embed && ! playing">
 							<button type="button" class="bc-link-preview__play-btn"
-								x-on:click.stop="playing = true"
+								x-on:click.stop="play()"
 								:aria-label="'<?php echo esc_js( __( 'Play', 'buddycommunity' ) ); ?> ' + activity.link_preview.title">
 								<img class="bc-link-preview__image" :src="activity.link_preview.image" alt="" loading="lazy">
 								<span class="bc-link-preview__play" aria-hidden="true">
@@ -828,7 +828,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 						<template x-if="activity.link_preview.embed && playing">
 							<div class="bc-link-preview__frame">
-								<iframe :src="activity.link_preview.embed"
+								<iframe :src="frameSrc"
 									:title="activity.link_preview.title"
 									frameborder="0" allowfullscreen
 									allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -1695,6 +1695,84 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 </script>
 
 <script>
+	/**
+	 * A shared-video card in the feed.
+	 *
+	 * Three playback modes, chosen by the site owner in
+	 * Settings -> Modules -> Link previews:
+	 *
+	 *   click     nothing is requested from the provider until the member
+	 *             presses play. The lightest option, and the only one where
+	 *             people who scroll past are never disclosed to YouTube.
+	 *   embed     the player loads with the post; the member presses play
+	 *             inside it.
+	 *   autoplay  plays muted once the card is on screen, and unloads again
+	 *             when it leaves.
+	 */
+	function bcVideoCard( preview ) {
+		return {
+			mode:     ( preview && preview.playback ) || 'click',
+			playing:  false,
+			muted:    false,
+			_observer: null,
+
+			init() {
+				if ( ! preview || ! preview.embed ) return;
+
+				if ( 'embed' === this.mode ) {
+					this.playing = true;
+					return;
+				}
+
+				if ( 'autoplay' !== this.mode ) return;
+
+				// Someone who has asked their system to reduce motion should not
+				// have video start on its own; they get click-to-play instead.
+				if ( window.matchMedia && window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) {
+					return;
+				}
+
+				if ( ! ( 'IntersectionObserver' in window ) ) return;
+
+				// Load only while on screen, and tear the player down on the way
+				// out. Without that, scrolling a long feed would leave a stack of
+				// players running behind you.
+				this._observer = new IntersectionObserver( ( entries ) => {
+					entries.forEach( ( entry ) => {
+						if ( entry.isIntersecting && ! this.playing ) {
+							this.muted   = true;
+							this.playing = true;
+						} else if ( ! entry.isIntersecting && this.playing && this.muted ) {
+							this.playing = false;
+						}
+					} );
+				}, { threshold: 0.6 } );
+
+				this._observer.observe( this.$el );
+			},
+
+			destroy() {
+				if ( this._observer ) this._observer.disconnect();
+			},
+
+			// Autoplay only works muted — browsers block it otherwise. Pressing
+			// play is an explicit action, so that path keeps sound.
+			get frameSrc() {
+				const base = ( preview && preview.embed ) || '';
+				if ( ! base ) return '';
+				if ( 'autoplay' === this.mode && this.muted ) return base + '&mute=1';
+				if ( 'embed' === this.mode ) return base.replace( 'autoplay=1', 'autoplay=0' );
+				return base;
+			},
+
+			// Pressing play on an autoplaying muted video should unmute it.
+			play() {
+				this.muted   = false;
+				this.playing = true;
+			},
+		};
+	}
+
 function bcFeed() {
 	return {
 		activities:      [],
