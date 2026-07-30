@@ -202,7 +202,15 @@ class ActivityStreamModule implements Module {
 	}
 
 	/**
-	 * Build a JSON user card (name, url, avatar, username) for stream display.
+	 * Build a JSON user card (name, url, username) for stream display.
+	 *
+	 * Deliberately does NOT store an avatar URL. This card is written into the
+	 * activity row once, when the friendship is recorded, and read back forever
+	 * after — so a URL captured here is frozen. Rows written before avatars were
+	 * generated locally still held Gravatar URLs, which rendered as the Gravatar
+	 * logo or, when the request failed, as the browser painting the alt text
+	 * across the card. A stored URL would also never follow a later avatar
+	 * change. The id is enough; the URL is resolved on read instead.
 	 */
 	private function user_card( int $user_id ): string {
 		$user = get_userdata( $user_id );
@@ -211,11 +219,37 @@ class ActivityStreamModule implements Module {
 		}
 		return (string) wp_json_encode( [
 			'card'     => 'user',
+			'user_id'  => $user_id,
 			'name'     => (string) $user->display_name,
 			'username' => (string) $user->user_login,
 			'url'      => bc_member_url( $user->user_login ),
-			'avatar'   => (string) get_avatar_url( $user_id, [ 'size' => 96 ] ),
 		] );
+	}
+
+	/**
+	 * Resolve a user card's avatar at read time.
+	 *
+	 * Old rows carry a stale `avatar` URL and no `user_id`, so fall back to the
+	 * stored username to find the user. Either way the URL comes from the
+	 * current avatar pipeline, which repairs existing activities without a
+	 * migration. Returns '' when the user has since been deleted, and the
+	 * template already handles an empty avatar.
+	 *
+	 * @param array<string,mixed> $card Decoded card payload.
+	 */
+	private function card_avatar( array $card ): string {
+		$user_id = isset( $card['user_id'] ) ? (int) $card['user_id'] : 0;
+
+		if ( ! $user_id && ! empty( $card['username'] ) ) {
+			$user    = get_user_by( 'login', (string) $card['username'] );
+			$user_id = $user ? (int) $user->ID : 0;
+		}
+
+		if ( ! $user_id ) {
+			return '';
+		}
+
+		return (string) get_avatar_url( $user_id, [ 'size' => 96 ] );
 	}
 
 	// -------------------------------------------------------------------------
@@ -326,12 +360,22 @@ class ActivityStreamModule implements Module {
 			// Structured card (e.g. a group with cover + avatar).
 			$card = json_decode( $payload, true );
 			if ( is_array( $card ) ) {
+				$kind = isset( $card['card'] ) ? sanitize_key( $card['card'] ) : 'group';
+
+				// A user card's avatar is resolved now rather than trusted from
+				// the row, so it reflects the current avatar and repairs rows
+				// written before avatars were generated locally. Group cards keep
+				// their stored image, which is the group's own artwork.
+				$avatar = 'user' === $kind
+					? $this->card_avatar( $card )
+					: ( isset( $card['avatar'] ) ? (string) $card['avatar'] : '' );
+
 				$data['stream_card'] = [
-					'kind'     => isset( $card['card'] ) ? sanitize_key( $card['card'] ) : 'group',
+					'kind'     => $kind,
 					'name'     => isset( $card['name'] ) ? sanitize_text_field( $card['name'] ) : '',
 					'url'      => isset( $card['url'] ) ? esc_url( $card['url'] ) : '',
 					'cover'    => isset( $card['cover'] ) ? esc_url( $card['cover'] ) : '',
-					'avatar'   => isset( $card['avatar'] ) ? esc_url( $card['avatar'] ) : '',
+					'avatar'   => esc_url( $avatar ),
 					'username' => isset( $card['username'] ) ? sanitize_text_field( $card['username'] ) : '',
 					'members'  => isset( $card['members'] ) ? (int) $card['members'] : 0,
 				];
