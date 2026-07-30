@@ -246,17 +246,18 @@ $bc_current_user_id = bc_current_user_id();
 
 	</div><!-- /.bc-member-grid -->
 
-	<!-- ── Infinite Scroll Trigger ──────────────────────────────────────── -->
-	<div
-		x-intersect="loadMore()"
-		x-show="nextPage && ! loading"
-		style="height:1px;margin-top:24px"
-		aria-hidden="true">
+	<!-- Load more (admin setting: infinite scroll or button; Settings → Feed → Feed pagination) -->
+	<?php if ( 'button' === get_option( 'bc_feed_pagination', 'infinite' ) ) : ?>
+	<div class="bc-load-more bc-load-more--button bc-load-more--dir" x-show="nextPage && ! loading">
+		<button type="button" class="bc-btn bc-btn--secondary" x-on:click="loadMore()"><?php esc_html_e( 'Load more members', 'buddycommunity' ); ?></button>
 	</div>
+	<?php else : ?>
+	<div class="bc-load-more bc-load-more--dir" x-intersect="loadMore()" x-show="nextPage && ! loading" aria-hidden="true"></div>
+	<?php endif; ?>
 
 	<!-- ── Bottom Loader ────────────────────────────────────────────────── -->
 	<div x-show="loading && members.length > 0" class="bc-dir__loader" role="status">
-		<div class="bc-spinner" style="margin:0 auto"></div>
+		<div class="bc-spinner"></div>
 		<span class="bc-sr-only"><?php esc_html_e( 'Loading more members…', 'buddycommunity' ); ?></span>
 	</div>
 

@@ -1025,7 +1025,7 @@ class Admin {
 			<option value="infinite" <?php selected( $value, 'infinite' ); ?>><?php esc_html_e( 'Infinite scroll — load automatically while scrolling', 'buddycommunity' ); ?></option>
 			<option value="button"   <?php selected( $value, 'button' ); ?>><?php esc_html_e( '"Load more" button — load only when clicked', 'buddycommunity' ); ?></option>
 		</select>
-		<p class="description"><?php esc_html_e( 'Applies to the community feed, member profiles, and group feeds.', 'buddycommunity' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Applies to the community feed, member profiles, group feeds, and the Members and Groups directories.', 'buddycommunity' ); ?></p>
 		<?php
 	}
 

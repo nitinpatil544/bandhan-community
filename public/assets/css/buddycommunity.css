@@ -3202,6 +3202,13 @@
   padding: var(--bc-space-3) 0 var(--bc-space-4);
 }
 
+/* Members and Groups directories: same trigger as the feed, but the grid of
+ * cards it follows has no bottom margin of its own, so the base .bc-load-more
+ * needs some breathing room here. A modifier rather than a change to
+ * .bc-load-more itself, so the feed's spacing (already correct) is untouched.
+ */
+.bc-load-more--dir { margin-top: var(--bc-space-5); }
+
 /* Infinite-scroll loading spinner — centre it under the activity list
    (it was unstyled, so the spinner defaulted to the left edge). */
 .bc-feed__loading {
