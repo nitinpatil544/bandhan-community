@@ -240,6 +240,28 @@ class ActivityStreamModule implements Module {
 	}
 
 	/**
+	 * Does the attachment behind an image URL still exist?
+	 *
+	 * Legacy photo activities stored a sized URL such as `photo-300x300.jpg`.
+	 * attachment_url_to_postid() only resolves the ORIGINAL file, so passing a
+	 * sized URL straight in returns 0 and makes a perfectly good image look
+	 * deleted. Try the URL as given, then again with the size suffix stripped.
+	 */
+	private static function attachment_exists( string $url ): bool {
+		if ( '' === $url ) {
+			return false;
+		}
+
+		if ( attachment_url_to_postid( $url ) ) {
+			return true;
+		}
+
+		$original = (string) preg_replace( '/-\d+x\d+(\.[A-Za-z0-9]+)$/', '$1', $url );
+
+		return $original !== $url && (bool) attachment_url_to_postid( $original );
+	}
+
+	/**
 	 * Resolve a user card's avatar at read time.
 	 *
 	 * Old rows carry a stale `avatar` URL and no `user_id`, so fall back to the
@@ -413,7 +435,7 @@ class ActivityStreamModule implements Module {
 		if ( 'profile_photo' === (string) $activity->type
 			&& ! empty( $data['stream_image'] )
 			&& ! str_starts_with( $payload, '{' )
-			&& ! attachment_url_to_postid( $data['stream_image'] ) ) {
+			&& ! self::attachment_exists( (string) $data['stream_image'] ) ) {
 			$data['stream_image'] = '';
 		}
 
