@@ -1030,6 +1030,7 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 			// causing the next "Save modules" (which recomputes bc_disabled_modules
 			// from the visible cards) to silently re-enable it.
 			'pin_posts'  => [ 'label' => __( 'Pin Posts', 'buddycommunity' ),         'desc' => __( 'Let admins and group admins pin posts to the top of their feeds.', 'buddycommunity' ), 'pro' => true, 'icon' => '📌' ],
+			'workspaces' => [ 'label' => __( 'Workspaces', 'buddycommunity' ),        'desc' => __( 'Shared workspaces with collaborative documents and task boards.', 'buddycommunity' ), 'pro' => true, 'icon' => '🗂️' ],
 			'membership' => [ 'label' => __( 'Membership', 'buddycommunity' ),        'desc' => __( 'Paid membership plans/tiers with gated content and feature limits.', 'buddycommunity' ), 'pro' => true, 'icon' => '💳' ],
 			'ads'        => [ 'label' => __( 'Advertising', 'buddycommunity' ),       'desc' => __( 'Sponsored cards in the feed and sidebar with scheduling, caps and click stats.', 'buddycommunity' ), 'pro' => true, 'icon' => '📢' ],
 		];
