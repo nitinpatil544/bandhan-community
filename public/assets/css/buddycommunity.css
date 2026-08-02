@@ -8063,11 +8063,33 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 /* Activity + members */
 .bc-ws-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--bc-space-2); margin-bottom: var(--bc-space-3); }
 .bc-ws-stat { background: var(--bc-surface-alt); border-radius: var(--bc-radius); padding: var(--bc-space-3); text-align: center; }
+.bc-ws-stat__icon { display: block; margin: 0 auto 6px; color: var(--bc-text-muted, var(--bc-text-secondary)); }
+.bc-ws-stat.is-open  .bc-ws-stat__icon { color: var(--bc-warning); }
+.bc-ws-stat.is-done  .bc-ws-stat__icon { color: var(--bc-success); }
+.bc-ws-stat.is-doc   .bc-ws-stat__icon { color: var(--bc-info); }
+.bc-ws-stat.is-events .bc-ws-stat__icon { color: var(--bc-primary); }
 .bc-ws-stat__n { display: block; font-size: var(--bc-text-xl); font-weight: 600; }
 .bc-ws-stat__l { display: block; font-size: var(--bc-text-xs); color: var(--bc-text-secondary); }
 
-.bc-ws-event { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--bc-border); font-size: var(--bc-text-sm); }
-.bc-ws-event__avatar { border-radius: 50%; }
+.bc-ws-event { display: flex; align-items: center; gap: 10px; padding: 8px 6px; margin: 0 -6px; border-radius: var(--bc-radius-sm); border-bottom: 1px solid var(--bc-border); font-size: var(--bc-text-sm); transition: background var(--bc-duration-fast) var(--bc-ease); }
+.bc-ws-event:hover { background: var(--bc-surface-alt); }
+.bc-ws-event:last-child { border-bottom: none; }
+.bc-ws-event__avatar { border-radius: 50%; display: block; }
+/* Activity type badge on the avatar — same pattern as the notifications
+   popover's per-type icon (dashboard.css .bc-dash-pop__type), scaled down. */
+.bc-ws-event__avatar-wrap { position: relative; flex: 0 0 auto; width: 28px; height: 28px; }
+.bc-ws-event__type {
+  position: absolute; right: -2px; bottom: -2px;
+  width: 14px; height: 14px; border-radius: var(--bc-radius-full);
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bc-primary); color: #fff;
+  border: 2px solid var(--bc-surface);
+}
+.bc-ws-event__type svg { width: 8px; height: 8px; }
+.bc-ws-event__type.is-document  { background: var(--bc-info); }
+.bc-ws-event__type.is-task      { background: var(--bc-warning); }
+.bc-ws-event__type.is-member    { background: var(--bc-success); }
+.bc-ws-event__type.is-workspace { background: var(--bc-primary); }
 .bc-ws-event__text { flex: 1; min-width: 0; }
 
 .bc-ws-invite { display: flex; gap: var(--bc-space-2); margin-bottom: var(--bc-space-3); }
