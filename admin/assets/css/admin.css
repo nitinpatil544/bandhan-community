@@ -1092,6 +1092,13 @@
   padding: 1px 5px; border-radius: 4px;
   background: var(--bc-a-primary-faint); color: var(--bc-a-primary);
 }
+/* Marks a demo category that was not part of the last import — usually one a
+   plugin update introduced, which would otherwise sit unchecked and unnoticed. */
+.bc-module-card__new {
+  font-size: 9px; font-weight: 700; letter-spacing: .04em;
+  padding: 1px 5px; border-radius: 4px;
+  background: var(--bc-a-success-faint, #ECFDF5); color: var(--bc-a-success, #0F6E56);
+}
 .bc-module-card__desc {
   display: block; margin-top: 2px;
   font-size: 12px; line-height: 1.4; color: var(--bc-a-text-2);

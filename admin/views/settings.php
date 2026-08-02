@@ -882,6 +882,11 @@ foreach ( $page_map as $opt => $p ) {
 								$bc_cat_locked   = ! empty( $bc_cat['pro'] ) && ! bc_is_pro();
 								$bc_cat_required = ! empty( $bc_cat['required'] );
 								$bc_cat_checked  = in_array( $bc_cat_id, $bc_demo_selected, true );
+								// A category added by a plugin update is not in the
+								// previous selection, so it sits unchecked and
+								// unnoticed — the site looks like the new feature
+								// has no demo content. Flag it instead.
+								$bc_cat_new      = $bc_demo_summary['installed'] && ! $bc_cat_checked && ! $bc_cat_locked;
 							?>
 								<label class="bc-module-card bc-module-card--stack <?php echo $bc_cat_locked ? 'is-locked' : ''; ?>"
 								       data-bc-state="<?php echo ( $bc_cat_required || $bc_cat_checked ) ? 'on' : 'off'; ?>">
@@ -910,6 +915,7 @@ foreach ( $page_map as $opt => $p ) {
 									<span class="bc-module-card__name">
 										<?php echo esc_html( $bc_cat['label'] ); ?>
 										<?php if ( ! empty( $bc_cat['pro'] ) ) : ?><span class="bc-module-card__pro">PRO</span><?php endif; ?>
+										<?php if ( $bc_cat_new ) : ?><span class="bc-module-card__new"><?php esc_html_e( 'NEW', 'buddycommunity' ); ?></span><?php endif; ?>
 									</span>
 									<span class="bc-module-card__desc"><?php echo esc_html( $bc_cat['desc'] ); ?></span>
 								</label>
