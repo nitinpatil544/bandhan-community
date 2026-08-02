@@ -8062,12 +8062,28 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 
 /* Activity + members */
 .bc-ws-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--bc-space-2); margin-bottom: var(--bc-space-3); }
-.bc-ws-stat { background: var(--bc-surface-alt); border-radius: var(--bc-radius); padding: var(--bc-space-3); text-align: center; }
-.bc-ws-stat__icon { display: block; margin: 0 auto 6px; color: var(--bc-text-muted, var(--bc-text-secondary)); }
-.bc-ws-stat.is-open  .bc-ws-stat__icon { color: var(--bc-warning); }
-.bc-ws-stat.is-done  .bc-ws-stat__icon { color: var(--bc-success); }
-.bc-ws-stat.is-doc   .bc-ws-stat__icon { color: var(--bc-info); }
-.bc-ws-stat.is-events .bc-ws-stat__icon { color: var(--bc-primary); }
+/* Each stat carries a tone (--bc-ws-stat-tone / -faint) rather than
+   hardcoded colours, the same "tone" idiom .bc-notif-tone--* already
+   uses — so this follows the theme (light/dark/custom palettes) instead
+   of assuming what --bc-surface-alt looks like against the page
+   background, which is what left these borderless before: on a theme
+   where surface-alt is nearly identical to the page background, a card
+   with no border and only a background-colour difference disappears. */
+.bc-ws-stat {
+  background:    var(--bc-ws-stat-tone-faint, var(--bc-surface-alt));
+  border:        1px solid var(--bc-ws-stat-tone-faint, var(--bc-border));
+  border-radius: var(--bc-radius);
+  padding:       var(--bc-space-3);
+  text-align:    center;
+  transition:    transform var(--bc-duration-fast) var(--bc-ease),
+                 box-shadow var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-ws-stat:hover { transform: translateY(-1px); box-shadow: var(--bc-shadow-sm, 0 1px 3px rgba(0,0,0,.08)); }
+.bc-ws-stat.is-open   { --bc-ws-stat-tone: var(--bc-warning); --bc-ws-stat-tone-faint: var(--bc-warning-faint); }
+.bc-ws-stat.is-done   { --bc-ws-stat-tone: var(--bc-success); --bc-ws-stat-tone-faint: var(--bc-success-faint); }
+.bc-ws-stat.is-doc    { --bc-ws-stat-tone: var(--bc-info);    --bc-ws-stat-tone-faint: var(--bc-info-faint); }
+.bc-ws-stat.is-events { --bc-ws-stat-tone: var(--bc-primary); --bc-ws-stat-tone-faint: var(--bc-primary-faint); }
+.bc-ws-stat__icon { display: block; margin: 0 auto 6px; color: var(--bc-ws-stat-tone, var(--bc-text-secondary)); }
 .bc-ws-stat__n { display: block; font-size: var(--bc-text-xl); font-weight: 600; }
 .bc-ws-stat__l { display: block; font-size: var(--bc-text-xs); color: var(--bc-text-secondary); }
 
