@@ -8036,14 +8036,20 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 .bc-ws-col__count { color: var(--bc-text-secondary); font-weight: 400; }
 .bc-ws-col__add { width: 100%; padding: 6px; border: 1px dashed var(--bc-border-strong, var(--bc-border)); border-radius: var(--bc-radius); background: none; color: var(--bc-text-secondary); font-size: var(--bc-text-xs); cursor: pointer; }
 
-.bc-ws-task { background: var(--bc-surface); border: 1px solid var(--bc-border); border-radius: var(--bc-radius); padding: 8px; margin-bottom: 6px; }
+.bc-ws-task { background: var(--bc-surface); border: 1px solid var(--bc-border); border-radius: var(--bc-radius); padding: 10px; margin-bottom: 6px; }
 .bc-ws-task.is-done .bc-ws-task__title { text-decoration: line-through; color: var(--bc-text-secondary); }
-.bc-ws-task__title { border: 0; background: none; padding: 0; font-size: var(--bc-text-sm); text-align: left; color: inherit; cursor: pointer; }
-.bc-ws-task__meta { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: var(--bc-text-xs); color: var(--bc-text-secondary); }
+.bc-ws-task__title { display: block; width: 100%; border: 0; background: none; padding: 0; font-size: var(--bc-text-sm); font-weight: 500; line-height: 1.4; text-align: left; color: inherit; cursor: pointer; }
+.bc-ws-task__meta { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: var(--bc-text-xs); color: var(--bc-text-secondary); min-height: 0; }
 .bc-ws-task__avatar { border-radius: 50%; margin-left: auto; }
 .bc-ws-task__due.is-overdue { color: var(--bc-error, #EF4444); }
-.bc-ws-task__move { display: block; margin-top: 6px; }
-.bc-ws-task__move select { width: 100%; font-size: var(--bc-text-xs); }
+/* Keyboard-reachable alternative to dragging a card between columns —
+   kept visually quiet (small, muted) so it doesn't compete with the
+   title for attention; still a real .bc-select for consistency with
+   every other dropdown in the plugin, not a bare browser control. */
+.bc-ws-task__move { display: block; margin-top: 8px; }
+.bc-ws-task__move select { color: var(--bc-text-secondary); cursor: pointer; }
+.bc-ws-task__move select:hover,
+.bc-ws-task__move select:focus { color: var(--bc-text); }
 
 .bc-ws-chip { padding: 1px 8px; border-radius: var(--bc-radius-full); background: var(--bc-surface-alt); font-size: var(--bc-text-xs); }
 .bc-ws-chip.is-high { background: var(--bc-error-faint, #FEF2F2); color: var(--bc-error, #EF4444); }
