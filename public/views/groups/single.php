@@ -661,6 +661,13 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 										:aria-pressed="String(item.user_reacted)"
 										:aria-label="reactionLabel(item)">
 										<span x-show="! item.user_reacted"><?php bc_icon( 'heart' ); ?></span>
+
+										<!-- Reacted state needs its own icon — the outline
+										     heart above is hidden once reacted, and under
+										     480px the text label is hidden too, so without
+										     this the button rendered completely empty. -->
+										<span x-show="item.user_reacted" x-cloak x-text="reactionEmoji(item.user_reaction)"></span>
+
 										<span class="bc-btn__label" x-text="reactionLabel(item)"></span>
 									</button>
 								</div>
@@ -1504,9 +1511,12 @@ function bcGroupSingle() {
 			const r = this.reactionBySlug( slug );
 			return ( r && r.emoji ) ? r.emoji : '❤️';
 		},
+		// Text only. The emoji is rendered as the button's icon (see the
+		// reacted-state span above), so including it here too showed it
+		// twice wherever the label is visible.
 		reactionLabel( item ) {
 			const r = item.user_reaction ? this.reactionBySlug( item.user_reaction ) : null;
-			if ( r ) return ( r.emoji ? r.emoji + ' ' : '' ) + r.label;
+			if ( r && r.label ) return r.label;
 			return '<?php echo esc_js( __( 'Like', 'buddycommunity' ) ); ?>';
 		},
 		openPicker( item ) {

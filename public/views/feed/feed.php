@@ -1118,13 +1118,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							     reacted, and under 480px the text label is hidden
 							     too, so without this the button rendered completely
 							     empty on a phone as soon as you liked something. -->
-							<span x-show="activity.user_reacted" x-cloak>
-								<span x-show="reactionEmoji(activity)" x-text="reactionEmoji(activity)"></span>
-								<!-- Posts liked before the Pro reactions module was
-								     enabled are marked as reacted with no reaction
-								     recorded, so there is no emoji to show. -->
-								<span x-show="! reactionEmoji(activity)"><?php bc_icon( 'heart-filled' ); ?></span>
-							</span>
+							<span x-show="activity.user_reacted" x-cloak x-text="reactionEmoji(activity.user_reaction)"></span>
 
 							<span class="bc-btn__label" x-text="reactionLabel(activity)"></span>
 						</button>
@@ -1662,6 +1656,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 											x-on:click="primaryReaction(feedLbActivity)"
 											:aria-pressed="feedLbActivity.user_reacted">
 										<span x-show="! feedLbActivity.user_reacted"><?php bc_icon( 'heart', '', 16 ); ?></span>
+										<span x-show="feedLbActivity.user_reacted" x-cloak x-text="reactionEmoji(feedLbActivity.user_reaction)"></span>
 										<span x-text="reactionLabel(feedLbActivity)"></span>
 									</button>
 								</div>
@@ -2269,20 +2264,12 @@ function bcFeed() {
 			return (r && r.emoji) ? r.emoji : '❤️';
 		},
 
-		// The label/emoji shown on an activity's main button.
 		// Text only. The emoji is rendered as the button's icon, so including it
 		// here as well showed it twice wherever the label is visible.
 		reactionLabel(activity) {
 			const r = activity.user_reaction ? this.reactionBySlug(activity.user_reaction) : null;
 			if (r && r.label) return r.label;
 			return '<?php echo esc_js( __( 'Like', 'buddycommunity' ) ); ?>';
-		},
-
-		// The chosen reaction's emoji, or '' when the post was liked without one.
-		reactionEmoji(activity) {
-			if (!activity.user_reaction) return '';
-			const r = this.reactionBySlug(activity.user_reaction);
-			return (r && r.emoji) ? r.emoji : '';
 		},
 
 		openPicker(activity) {
