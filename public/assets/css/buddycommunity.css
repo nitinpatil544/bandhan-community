@@ -8113,7 +8113,12 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
    Done board reads as a progression, and any extra columns keep cycling. */
 .bc-ws-col {
   background: var(--bc-ws-col-tone-faint, var(--bc-well));
-  border: 1px solid var(--bc-ws-col-tone-faint, var(--bc-border));
+  /* Drawn from the full tone, not the faint one. Setting the border to the
+     same faint token as the fill (which is what .bc-ws-stat does) leaves the
+     two colours byte-identical, so the box has no edge at all — measured
+     rgb(239,246,255) for both. 35% keeps it soft enough not to read as a
+     hard outline while still describing the lane's bounds. */
+  border: 1px solid color-mix(in srgb, var(--bc-ws-col-tone, var(--bc-border)) 35%, transparent);
   border-radius: var(--bc-radius-lg);
   padding: var(--bc-space-2);
 }
@@ -8212,7 +8217,9 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
    with no border and only a background-colour difference disappears. */
 .bc-ws-stat {
   background:    var(--bc-ws-stat-tone-faint, var(--bc-surface-alt));
-  border:        1px solid var(--bc-ws-stat-tone-faint, var(--bc-border));
+  /* Same correction as .bc-ws-col: a border set to the fill colour is not a
+     border. Derived from the full tone so each card actually has an edge. */
+  border:        1px solid color-mix(in srgb, var(--bc-ws-stat-tone, var(--bc-border)) 35%, transparent);
   border-radius: var(--bc-radius);
   padding:       var(--bc-space-3);
   text-align:    center;
