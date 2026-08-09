@@ -8219,6 +8219,43 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 .bc-ws-event__type.is-workspace { background: var(--bc-primary); }
 .bc-ws-event__text { flex: 1; min-width: 0; }
 
+/* Shared list panel for the Activity and Members tabs.
+   Same well treatment as the board columns: --bc-surface-alt is the page
+   background in the dark palette, so a list styled with it reads as loose
+   rows on nothing. Mixing the surface tokens gives the list its own step,
+   in whichever palette is active. */
+.bc-ws-panel {
+  background: color-mix(in srgb, var(--bc-surface) 55%, var(--bc-surface-alt));
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+  padding: 2px var(--bc-space-3);
+  margin-top: var(--bc-space-3);
+}
+/* The panel supplies the edges, so the last row must not draw its own. */
+.bc-ws-panel > template:last-of-type + p:empty,
+.bc-ws-panel .bc-ws-event:last-child,
+.bc-ws-panel .bc-ws-member:last-child { border-bottom: 0; }
+/* Empty-state copy sits inside the panel; give it breathing room. */
+.bc-ws-panel > .bc-ws-muted { padding: var(--bc-space-3) 0; margin: 0; }
+
+/* Rows highlight on hover — they are scannable lists, and the feedback
+   makes it obvious which row the timestamp on the right belongs to. */
+.bc-ws-panel .bc-ws-event,
+.bc-ws-panel .bc-ws-member {
+  border-radius: var(--bc-radius);
+  padding-left: 6px;
+  padding-right: 6px;
+  transition: background var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-ws-panel .bc-ws-event:hover,
+.bc-ws-panel .bc-ws-member:hover {
+  background: color-mix(in srgb, var(--bc-primary) 6%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bc-ws-panel .bc-ws-event,
+  .bc-ws-panel .bc-ws-member { transition: none; }
+}
+
 .bc-ws-invite { display: flex; gap: var(--bc-space-2); margin-bottom: var(--bc-space-3); flex-wrap: wrap; }
 .bc-ws-invite input { flex: 1 1 200px; min-width: 0; }
 .bc-ws-invite__role { max-width: 140px; }
