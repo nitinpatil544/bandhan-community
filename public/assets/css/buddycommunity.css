@@ -5928,22 +5928,48 @@ html[data-theme="dark"] {
    posted. The ring is drawn as an inset pseudo-element rather than a
    box-shadow because .bc-stories-bar scrolls on X, which would clip any
    outward shadow on the first tile — and this card is always first. */
+/* Both signals live on one ring rather than two concentric ones: the SVG
+   below draws the remaining lifetime, and this is the track it runs on. */
 .bc-story-tile--create.is-live::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  /* Already viewed back — a quieter ring that still says "you have a story". */
-  border: 3px solid var(--bc-text-muted, #9EA3BE);
+  border: 3px solid var(--bc-border);
   pointer-events: none;
   z-index: 3;
 }
-/* Not yet viewed back — accent ring, matching .bc-story-tile__ava--unseen
-   so an own story reads the same as anyone else's unseen story.
-   Set directly rather than through a custom property: pseudo-element
-   custom-property inheritance resolves inconsistently across engines. */
-.bc-story-tile--create.is-fresh::after {
-  border-color: var(--bc-primary);
+
+/* Lifetime ring. Stretched to the tile with preserveAspectRatio="none", so
+   the geometry stays correct if the tile is ever resized. */
+.bc-story-tile__life {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 4;
+  overflow: visible;
+}
+.bc-story-tile__life-track { fill: none; stroke: none; }
+.bc-story-tile__life-bar {
+  fill: none;
+  /* Already viewed back — the line stays, just quieter. */
+  stroke: var(--bc-text-muted, #9EA3BE);
+  stroke-width: 3;
+  stroke-linecap: round;
+  /* Normalised by pathLength="100", so the offset is a percentage. */
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset var(--bc-duration-slow, 350ms) var(--bc-ease, ease),
+              stroke var(--bc-duration-base, 200ms) var(--bc-ease, ease);
+}
+/* Not yet viewed back — accent line, matching .bc-story-tile__ava--unseen
+   so an own story reads the same as anyone else's unseen story. */
+.bc-story-tile--create.is-fresh .bc-story-tile__life-bar {
+  stroke: var(--bc-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bc-story-tile__life-bar { transition: none; }
 }
 /* One-shot attention pull when a story is live and unseen. Three pulses,
    not infinite: enough to notice on arrival, not a permanently blinking
