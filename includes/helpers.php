@@ -1417,6 +1417,36 @@ if ( ! function_exists( 'bc_uninstall_table_list' ) ) {
 			// 0027 — membership coupons.
 			'bc_membership_coupons',
 			'bc_coupon_redemptions',
+			// 0013 — birthdays.
+			'bc_member_birthdays',
+			// 0016/0017 — membership plans and access rules.
+			'bc_membership_plans',
+			'bc_membership_members',
+			'bc_membership_log',
+			'bc_membership_restrictions',
+			// 0018 — paid group tiers.
+			'bc_group_membership_tiers',
+			'bc_group_membership_subscriptions',
+			// 0023 — push notifications.
+			'bc_push_subscriptions',
+			'bc_push_campaigns',
+			'bc_push_notification_log',
+			// 0029 — importer id map.
+			'bc_import_map',
+			// 0030 — workspaces. Declared in that migration's tables() method
+			// rather than as inline CREATE TABLE statements, which is why they
+			// were missed here originally — see the guard test in
+			// tests/Unit/UninstallTableListTest.php.
+			'bc_workspaces',
+			'bc_workspace_members',
+			'bc_workspace_documents',
+			'bc_workspace_document_versions',
+			'bc_workspace_boards',
+			'bc_workspace_board_columns',
+			'bc_workspace_tasks',
+			'bc_workspace_task_comments',
+			'bc_workspace_activity',
+			'bc_workspace_templates',
 			// Migration tracking table itself.
 			'bc_migrations',
 		];
