@@ -4202,6 +4202,14 @@
 .bc-member-card__name-link {
   text-decoration: none;
   color: inherit;
+  /* The name is a block-level <h3> carrying x-text, so the verified badge
+     cannot be nested inside it (Alpine would overwrite it) and would wrap to
+     its own line as a sibling. Flexing the link keeps the two on one row. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
 }
 
 .bc-member-card__name {
@@ -8255,6 +8263,22 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 .bc-ws-event__type.is-member    { background: var(--bc-success); }
 .bc-ws-event__type.is-workspace { background: var(--bc-primary); }
 .bc-ws-event__text { flex: 1; min-width: 0; }
+
+/* Verified badge -----------------------------------------------------------
+   Rendered by bc_verified_badge() and by the directory's Alpine binding, so
+   the two paths must look identical — hence one rule rather than styling at
+   each call site. Colour comes from --bc-info rather than --bc-primary: on
+   this palette primary is red, which reads as a warning next to a member's
+   name instead of a credential. */
+.bc-verified {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: 4px;
+  color: var(--bc-info, #2563EB);
+  flex-shrink: 0;
+}
+.bc-verified__icon { display: block; }
 
 /* Shared list panel for the Activity and Members tabs.
    Same well treatment as the board columns: --bc-surface-alt is the page

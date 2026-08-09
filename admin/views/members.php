@@ -66,6 +66,10 @@ $total_pages = (int) ceil( $total_users / $per_page );
 		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Member approved. They can now log in.', 'buddycommunity' ); ?></p></div>
 	<?php elseif ( 'rejected' === $bc_done ) : ?>
 		<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Member rejected. They are blocked from logging in.', 'buddycommunity' ); ?></p></div>
+	<?php elseif ( 'verified' === $bc_done ) : ?>
+		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Member verified. Their badge is now visible across the community.', 'buddycommunity' ); ?></p></div>
+	<?php elseif ( 'unverified' === $bc_done ) : ?>
+		<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Verification removed. The record is kept for your audit history.', 'buddycommunity' ); ?></p></div>
 	<?php endif; ?>
 
 	<!-- Status filter -->
@@ -181,6 +185,29 @@ $total_pages = (int) ceil( $total_users / $per_page );
 									onclick="return confirm('<?php echo esc_js( __( 'Reject this registration? The user will be blocked from logging in.', 'buddycommunity' ) ); ?>');">
 									<?php esc_html_e( 'Reject', 'buddycommunity' ); ?>
 								</a>
+							<?php endif; ?>
+
+							<?php
+							/**
+							 * Verification (Pro). Guarded on the class rather than only on
+							 * bc_is_pro() so the column degrades quietly if the module is
+							 * switched off in Settings → Modules while the licence is active.
+							 */
+							if ( class_exists( '\BuddyCommunity\Modules\Verification\VerificationModule' ) ) :
+								$bc_verified = bc_is_user_verified( $user->ID );
+								?>
+								<?php if ( $bc_verified ) : ?>
+									<a href="<?php echo esc_url( \BuddyCommunity\Modules\Verification\VerificationModule::action_url( 'unverify', $user->ID ) ); ?>"
+										class="bc-action-btn bc-action-btn--ghost"
+										onclick="return confirm('<?php echo esc_js( __( 'Remove this member\'s verified badge?', 'buddycommunity' ) ); ?>');">
+										<?php esc_html_e( 'Unverify', 'buddycommunity' ); ?>
+									</a>
+								<?php else : ?>
+									<a href="<?php echo esc_url( \BuddyCommunity\Modules\Verification\VerificationModule::action_url( 'verify', $user->ID ) ); ?>"
+										class="bc-action-btn bc-action-btn--ghost">
+										<?php esc_html_e( 'Verify', 'buddycommunity' ); ?>
+									</a>
+								<?php endif; ?>
 							<?php endif; ?>
 							<a href="<?php echo esc_url( bc_member_url( $user->user_login ) ); ?>"
 								target="_blank"

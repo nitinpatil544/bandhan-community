@@ -277,9 +277,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				<div class="bc-profile__heading">
 					<h1 class="bc-profile__name">
 						<span <?php echo $bc_is_own ? 'x-text="displayName"' : ''; ?>><?php echo esc_html( $bc_profile_user->display_name ); ?></span>
-						<?php if ( get_user_meta( $bc_uid, 'bc_verified', true ) ) : ?>
-							<span title="<?php esc_attr_e( 'Verified', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Verified account', 'buddycommunity' ); ?>" style="color:var(--bc-primary)"><?php bc_icon( 'check', '', 18 ); ?></span>
-						<?php endif; ?>
+						<?php bc_verified_badge( $bc_uid, 18 ); ?>
 					</h1>
 					<p class="bc-profile__username">@<?php echo esc_html( $bc_profile_user->user_login ); ?></p>
 

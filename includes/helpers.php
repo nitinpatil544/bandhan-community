@@ -687,6 +687,62 @@ if ( ! function_exists( 'bc_icon_html' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_is_user_verified' ) ) {
+	/**
+	 * Whether a member holds an approved verification.
+	 *
+	 * Lives in the free plugin so templates can ask without knowing whether Pro
+	 * is installed. Pro's VerificationModule answers the filter; with Pro
+	 * inactive nothing hooks it, this stays false, and no badge renders.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_is_user_verified( int $user_id ): bool {
+		if ( $user_id <= 0 ) {
+			return false;
+		}
+
+		/**
+		 * Filter whether a member counts as verified.
+		 *
+		 * @since 1.0.0
+		 * @param bool $verified Default false.
+		 * @param int  $user_id  Member being checked.
+		 */
+		return (bool) apply_filters( 'bc_user_is_verified', false, $user_id );
+	}
+}
+
+if ( ! function_exists( 'bc_verified_badge' ) ) {
+	/**
+	 * Print the verified badge for a member, or nothing.
+	 *
+	 * One helper rather than the markup repeated per template: the block this
+	 * replaces had already been copy-pasted into two profile templates that
+	 * then drifted apart, and the badge needs to appear in several more places.
+	 *
+	 * Returns silently when the member is not verified, when badges are
+	 * switched off in settings, or when Pro is inactive — so callers can invoke
+	 * it unconditionally without guarding each call site.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_verified_badge( int $user_id, int $size = 16 ): void {
+		if ( ! get_option( 'bc_verification_show_badges', true ) || ! bc_is_user_verified( $user_id ) ) {
+			return;
+		}
+
+		$icon = (string) get_option( 'bc_verification_icon', 'check-circle' );
+
+		printf(
+			'<span class="bc-verified" title="%s" aria-label="%s">%s</span>',
+			esc_attr__( 'Verified', 'buddycommunity' ),
+			esc_attr__( 'Verified member', 'buddycommunity' ),
+			bc_icon_html( $icon, 'bc-verified__icon', $size ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bc_icon_html escapes its own attributes.
+		);
+	}
+}
+
 if ( ! function_exists( 'bc_output_icon_sprite' ) ) {
 	/**
 	 * Output the inline SVG sprite into the page (hooked onto wp_footer).
@@ -1033,6 +1089,7 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 			'workspaces' => [ 'label' => __( 'Workspaces', 'buddycommunity' ),        'desc' => __( 'Shared workspaces with collaborative documents and task boards.', 'buddycommunity' ), 'pro' => true, 'icon' => '🗂️' ],
 			'membership' => [ 'label' => __( 'Membership', 'buddycommunity' ),        'desc' => __( 'Paid membership plans/tiers with gated content and feature limits.', 'buddycommunity' ), 'pro' => true, 'icon' => '💳' ],
 			'ads'        => [ 'label' => __( 'Advertising', 'buddycommunity' ),       'desc' => __( 'Sponsored cards in the feed and sidebar with scheduling, caps and click stats.', 'buddycommunity' ), 'pro' => true, 'icon' => '📢' ],
+			'verification' => [ 'label' => __( 'Verification', 'buddycommunity' ),   'desc' => __( 'Verified badges for members you have vetted, granted from the Members screen.', 'buddycommunity' ), 'pro' => true, 'icon' => '✅' ],
 		];
 
 		/**
@@ -1447,6 +1504,8 @@ if ( ! function_exists( 'bc_uninstall_table_list' ) ) {
 			'bc_workspace_task_comments',
 			'bc_workspace_activity',
 			'bc_workspace_templates',
+			// 0031 — member verification.
+			'bc_member_verification',
 			// Migration tracking table itself.
 			'bc_migrations',
 		];
