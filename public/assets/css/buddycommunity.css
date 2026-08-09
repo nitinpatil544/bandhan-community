@@ -8102,16 +8102,32 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
    showed. Mixing the two surface tokens instead places the well on its own
    step between the page and the cards, and does so in whatever palette is
    active rather than assuming a fixed colour. */
+/* Columns carry a tone the same way the stat cards do
+   (--bc-ws-stat-tone / -faint), so the board reads as coloured lanes rather
+   than three identical grey wells.
+   Board columns are user-defined (x-for over board.columns), so the tone
+   cannot be keyed off a name like "Done" — it cycles by position instead.
+   nth-of-type, not nth-child: Alpine leaves its <template> as the first
+   child, which would offset every nth-child count by one.
+   The order runs cool → warm → green so a default To do / In progress /
+   Done board reads as a progression, and any extra columns keep cycling. */
 .bc-ws-col {
-  background: var(--bc-well);
-  border: 1px solid var(--bc-border);
+  background: var(--bc-ws-col-tone-faint, var(--bc-well));
+  border: 1px solid var(--bc-ws-col-tone-faint, var(--bc-border));
   border-radius: var(--bc-radius-lg);
   padding: var(--bc-space-2);
 }
+.bc-ws-col:nth-of-type(4n+1) { --bc-ws-col-tone: var(--bc-info);    --bc-ws-col-tone-faint: var(--bc-info-faint); }
+.bc-ws-col:nth-of-type(4n+2) { --bc-ws-col-tone: var(--bc-warning); --bc-ws-col-tone-faint: var(--bc-warning-faint); }
+.bc-ws-col:nth-of-type(4n+3) { --bc-ws-col-tone: var(--bc-success); --bc-ws-col-tone-faint: var(--bc-success-faint); }
+.bc-ws-col:nth-of-type(4n+4) { --bc-ws-col-tone: var(--bc-primary); --bc-ws-col-tone-faint: var(--bc-primary-faint); }
+/* Count picks up the tone so the lane's identity is legible even when the
+   fill is very pale. */
+.bc-ws-col .bc-ws-col__count { color: var(--bc-ws-col-tone, var(--bc-text-secondary)); font-weight: 600; }
 .bc-ws-col.is-target {
-  outline: 2px dashed var(--bc-primary);
+  outline: 2px dashed var(--bc-ws-col-tone, var(--bc-primary));
   outline-offset: -2px;
-  background: color-mix(in srgb, var(--bc-primary) 8%, var(--bc-surface-alt));
+  background: color-mix(in srgb, var(--bc-ws-col-tone, var(--bc-primary)) 14%, var(--bc-surface));
 }
 .bc-ws-col__head {
   display: flex; justify-content: space-between;
@@ -8133,8 +8149,8 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
               color var(--bc-duration-fast) var(--bc-ease);
 }
 .bc-ws-col__add:hover {
-  background: color-mix(in srgb, var(--bc-text) 6%, transparent);
-  border-color: var(--bc-border-strong, var(--bc-border));
+  background: color-mix(in srgb, var(--bc-ws-col-tone, var(--bc-text)) 10%, transparent);
+  border-color: var(--bc-ws-col-tone, var(--bc-border-strong, var(--bc-border)));
   color: var(--bc-text);
 }
 
