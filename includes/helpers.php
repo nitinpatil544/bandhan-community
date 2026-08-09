@@ -687,6 +687,127 @@ if ( ! function_exists( 'bc_icon_html' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_legal_links' ) ) {
+	/**
+	 * The Terms and Privacy destinations for the registration notice.
+	 *
+	 * Terms prefers a selected page, then an external URL. Privacy prefers a
+	 * selected page, then whatever WordPress already has under Settings →
+	 * Privacy — so a site that has configured its privacy page once does not
+	 * have to configure it again here.
+	 *
+	 * @return array{terms:string,privacy:string}
+	 * @since 1.0.0
+	 */
+	function bc_legal_links(): array {
+		$terms_page = (int) get_option( 'bc_legal_terms_page', 0 );
+		$terms      = $terms_page ? (string) get_permalink( $terms_page ) : (string) get_option( 'bc_legal_terms_url', '' );
+
+		$privacy_page = (int) get_option( 'bc_legal_privacy_page', 0 );
+		if ( ! $privacy_page ) {
+			$privacy_page = (int) get_option( 'wp_page_for_privacy_policy', 0 );
+		}
+		$privacy = $privacy_page ? (string) get_permalink( $privacy_page ) : '';
+
+		/**
+		 * Filter the legal links shown on the registration form.
+		 *
+		 * @since 1.0.0
+		 * @param array{terms:string,privacy:string} $links
+		 */
+		return (array) apply_filters( 'bc_legal_links', [
+			'terms'   => $terms ?: '',
+			'privacy' => $privacy,
+		] );
+	}
+}
+
+if ( ! function_exists( 'bc_legal_consent_required' ) ) {
+	/**
+	 * Whether registration requires an explicit tick.
+	 *
+	 * Read by both the form and the server-side check in AuthModule, so the
+	 * two can never disagree about whether consent is mandatory.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_legal_consent_required(): bool {
+		return (bool) get_option( 'bc_legal_show', true ) && (bool) get_option( 'bc_legal_require', false );
+	}
+}
+
+if ( ! function_exists( 'bc_legal_notice' ) ) {
+	/**
+	 * Print the terms notice for the registration form.
+	 *
+	 * Three shapes from one place: a required checkbox, a linked sentence, or —
+	 * when the notice is on but nothing has been configured — the plain
+	 * sentence the form has always shown. That last case matters: the form
+	 * already claimed people were agreeing to "the site terms" while linking
+	 * nowhere, and a half-configured setting must not turn that into a link
+	 * to the home page.
+	 *
+	 * Links open in a new tab so reading the terms does not discard a
+	 * half-completed form.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_legal_notice(): void {
+		if ( ! get_option( 'bc_legal_show', true ) ) {
+			return;
+		}
+
+		$links = bc_legal_links();
+		$parts = [];
+
+		if ( $links['terms'] ) {
+			$parts[] = sprintf(
+				'<a href="%s" target="_blank" rel="noopener">%s</a>',
+				esc_url( $links['terms'] ),
+				esc_html__( 'Terms', 'buddycommunity' )
+			);
+		}
+
+		if ( $links['privacy'] ) {
+			$parts[] = sprintf(
+				'<a href="%s" target="_blank" rel="noopener">%s</a>',
+				esc_url( $links['privacy'] ),
+				esc_html__( 'Privacy Policy', 'buddycommunity' )
+			);
+		}
+
+		// Nothing configured — keep the original wording rather than inventing
+		// a link that goes nowhere useful.
+		if ( empty( $parts ) ) {
+			printf(
+				'<p class="bc-auth__fineprint">%s</p>',
+				esc_html__( 'By registering you agree to the site terms.', 'buddycommunity' )
+			);
+			return;
+		}
+
+		$joined = 1 === count( $parts )
+			? $parts[0]
+			/* translators: %1$s: Terms link, %2$s: Privacy Policy link. */
+			: sprintf( __( '%1$s and %2$s', 'buddycommunity' ), $parts[0], $parts[1] );
+
+		if ( bc_legal_consent_required() ) {
+			printf(
+				'<label class="bc-auth__consent"><input type="checkbox" name="bc_legal_consent" value="1" x-model="consent" required> <span>%s</span></label>',
+				/* translators: %s: one or two links to the Terms and Privacy Policy. */
+				wp_kses( sprintf( __( 'I agree to the %s.', 'buddycommunity' ), $joined ), [ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ] )
+			);
+			return;
+		}
+
+		printf(
+			'<p class="bc-auth__fineprint">%s</p>',
+			/* translators: %s: one or two links to the Terms and Privacy Policy. */
+			wp_kses( sprintf( __( 'By registering you agree to the %s.', 'buddycommunity' ), $joined ), [ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ] )
+		);
+	}
+}
+
 if ( ! function_exists( 'bc_is_user_verified' ) ) {
 	/**
 	 * Whether a member holds an approved verification.

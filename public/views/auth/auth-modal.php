@@ -206,7 +206,19 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 				do_action( 'bc_auth_register_fields' );
 				?>
 
-				<button type="submit" class="bc-btn bc-btn--primary bc-btn--full" :disabled="busy" :class="{ 'bc-btn--loading': busy }">
+				<?php
+				// When consent is required this renders a checkbox, so it must
+				// sit above the submit button rather than as fine print under
+				// it — a required control below the action people are about to
+				// click is easy to miss.
+				if ( bc_legal_consent_required() ) {
+					bc_legal_notice();
+				}
+				?>
+
+				<button type="submit" class="bc-btn bc-btn--primary bc-btn--full"
+					:disabled="busy<?php echo bc_legal_consent_required() ? ' || ! consent' : ''; ?>"
+					:class="{ 'bc-btn--loading': busy }">
 					<span x-show="!busy"><?php esc_html_e( 'Create account', 'buddycommunity' ); ?></span>
 					<span x-show="busy" x-cloak><?php esc_html_e( 'Creating…', 'buddycommunity' ); ?></span>
 				</button>
@@ -215,7 +227,12 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 					<?php esc_html_e( 'Already have an account?', 'buddycommunity' ); ?>
 					<button type="button" class="bc-auth__link" @click="tab = 'login'"><?php esc_html_e( 'Log in', 'buddycommunity' ); ?></button>
 				</p>
-				<p class="bc-auth__fineprint"><?php esc_html_e( 'By registering you agree to the site terms.', 'buddycommunity' ); ?></p>
+				<?php
+				// Informational mode keeps its original position as fine print.
+				if ( ! bc_legal_consent_required() ) {
+					bc_legal_notice();
+				}
+				?>
 			</form>
 		<?php endif; ?>
 

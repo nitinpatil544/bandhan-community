@@ -650,7 +650,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						height="40">
 					<div class="bc-activity-item__meta">
 						<span class="bc-activity-item__authorrow">
-								<a :href="'/members/' + activity.author_username + '/'" class="bc-activity-item__author" x-text="activity.author_name"></a><?php bc_verified_badge_alpine( 'activity.author_verified', 14 ); ?>
+								<a :href="'/members/' + activity.author_username + '/'" class="bc-activity-item__author" x-text="activity.author_name"></a>
 								<!-- "in [Group Name]" badge: visible when the post came from a group. -->
 								<template x-if="activity.group_id && activity.group_name">
 									<span class="bc-activity-item__in-group">

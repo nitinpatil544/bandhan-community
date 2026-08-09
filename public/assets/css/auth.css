@@ -350,6 +350,30 @@ body.bc-auth-wall-body {
 	font-size: var(--bc-text-xs, 0.75rem);
 	color: var(--bc-text-muted);
 }
+.bc-auth__fineprint a,
+.bc-auth__consent a {
+	color: var(--bc-primary);
+	text-decoration: underline;
+}
+
+/* Consent checkbox. Left-aligned rather than centred like the fine print:
+   a tickable control reads as an instruction to act, and centring it makes
+   the box drift away from its label on a wrapped line. */
+.bc-auth__consent {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin: 0 0 var(--bc-space-3, 12px);
+	font-size: var(--bc-text-xs, 0.75rem);
+	color: var(--bc-text-secondary);
+	line-height: 1.5;
+	cursor: pointer;
+}
+.bc-auth__consent input {
+	margin: 1px 0 0;
+	flex: 0 0 auto;
+	cursor: pointer;
+}
 
 /* ------------------------------------------------------------------ */
 /* Small screens                                                      */

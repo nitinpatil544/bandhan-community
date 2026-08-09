@@ -163,15 +163,11 @@ $bc_current_user_id = bc_current_user_id();
 					<!-- Name -->
 					<a :href="'/members/' + member.username + '/'" class="bc-member-card__name-link">
 						<h3 class="bc-member-card__name" x-text="member.name"></h3>
-						<?php if ( get_option( 'bc_verification_show_badges', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) : ?>
-						<!-- is_verified is injected per row by Pro's VerificationModule via
-						     bc_format_member, so the directory costs no extra query. -->
-						<span class="bc-verified" x-show="member.is_verified" x-cloak
-							title="<?php esc_attr_e( 'Verified', 'buddycommunity' ); ?>"
-							aria-label="<?php esc_attr_e( 'Verified member', 'buddycommunity' ); ?>">
-							<?php bc_icon( (string) get_option( 'bc_verification_icon', 'check-circle' ), 'bc-verified__icon', 15 ); ?>
-						</span>
-						<?php endif; ?>
+						<?php
+						// is_verified is injected per row by Pro's VerificationModule via
+						// bc_format_member, so the directory costs no extra query.
+						bc_verified_badge_alpine( 'member.is_verified', 15 );
+						?>
 					</a>
 
 					<!-- Username -->

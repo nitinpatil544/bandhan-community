@@ -411,7 +411,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									class="bc-avatar bc-avatar--md" loading="lazy" width="40" height="40">
 								<div class="bc-activity-item__meta">
 									<span class="bc-activity-item__authorrow">
-										<a :href="'/members/' + item.author_username + '/'" class="bc-activity-item__author" x-text="item.author_name"></a><?php bc_verified_badge_alpine( 'item.author_verified', 14 ); ?>
+										<a :href="'/members/' + item.author_username + '/'" class="bc-activity-item__author" x-text="item.author_name"></a>
 										<template x-if="item.feeling"><span class="bc-activity-feeling"><span x-text="feelingText(item.feeling)"></span> <span x-text="item.feeling.emoji"></span></span></template>
 										<span class="bc-activity-item__action" x-show="item.is_stream" x-html="item.content" x-cloak></span>
 									</span>

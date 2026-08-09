@@ -314,6 +314,15 @@ class Admin {
 		register_setting( 'bc_settings_users_groups', 'bc_show_member_types',    [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_users_groups', 'bc_member_type_filter',  [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 
+		// Legal notice on the registration form. The form already told people
+		// they were agreeing to "the site terms" but linked to nothing, so
+		// these give that sentence a destination and, optionally, real consent.
+		register_setting( 'bc_settings_users_groups', 'bc_legal_show',        [ 'type' => 'boolean', 'default' => true,  'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_users_groups', 'bc_legal_require',     [ 'type' => 'boolean', 'default' => false, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_users_groups', 'bc_legal_terms_page',  [ 'type' => 'integer', 'default' => 0,     'sanitize_callback' => 'absint' ] );
+		register_setting( 'bc_settings_users_groups', 'bc_legal_terms_url',   [ 'type' => 'string',  'default' => '',    'sanitize_callback' => [ $this, 'sanitize_legal_url' ] ] );
+		register_setting( 'bc_settings_users_groups', 'bc_legal_privacy_page', [ 'type' => 'integer', 'default' => 0,    'sanitize_callback' => 'absint' ] );
+
 		add_settings_section( 'bc_section_users',  '', '__return_empty_string', 'bc-settings-users-groups' );
 
 		add_settings_field( 'bc_allow_registration',   __( 'Allow registration',         'buddycommunity' ), [ $this, 'field_allow_registration' ],   'bc-settings-users-groups', 'bc_section_users' );
@@ -328,6 +337,7 @@ class Admin {
 		add_settings_field( 'bc_enable_follow',        __( 'Follow / Following',          'buddycommunity' ), [ $this, 'field_enable_follow' ],       'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_show_member_types',    __( 'Show member type badges',     'buddycommunity' ), [ $this, 'field_show_member_types' ],    'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_member_type_filter',   __( 'Member type filter',          'buddycommunity' ), [ $this, 'field_member_type_filter' ],   'bc-settings-users-groups', 'bc_section_users' );
+		add_settings_field( 'bc_legal_show',           __( 'Terms on registration',       'buddycommunity' ), [ $this, 'field_legal' ],                 'bc-settings-users-groups', 'bc_section_users' );
 
 		// ── Module panel: Groups ──────────────────────────────────────────────
 		// Relocated from the Users & Groups tab (option names unchanged, so
@@ -1280,6 +1290,82 @@ class Admin {
 		echo '<input type="checkbox" name="bc_show_member_types" value="1" ' . checked( $value, true, false ) . '> ';
 		echo esc_html__( 'Display member type badges on member cards and single profile pages (Pro)', 'buddycommunity' );
 		echo '</label></fieldset>';
+	}
+
+	/**
+	 * Only http/https survive. A javascript: or data: URL here would be
+	 * printed straight into an anchor on a page every visitor sees.
+	 */
+	public function sanitize_legal_url( mixed $value ): string {
+		$url = esc_url_raw( trim( (string) $value ), [ 'http', 'https' ] );
+
+		return $url ?: '';
+	}
+
+	/**
+	 * All the registration legal-notice settings in one row: showing them
+	 * separately would leave four fields whose meaning depends on each other
+	 * scattered down the page.
+	 */
+	public function field_legal(): void {
+		$show     = (bool) get_option( 'bc_legal_show', true );
+		$require  = (bool) get_option( 'bc_legal_require', false );
+		$terms    = (int) get_option( 'bc_legal_terms_page', 0 );
+		$terms_url = (string) get_option( 'bc_legal_terms_url', '' );
+		$privacy  = (int) get_option( 'bc_legal_privacy_page', 0 );
+
+		echo '<fieldset>';
+
+		echo '<label style="display:block;margin-bottom:8px">';
+		echo '<input type="hidden" name="bc_legal_show" value="0">';
+		echo '<input type="checkbox" name="bc_legal_show" value="1" ' . checked( $show, true, false ) . '> ';
+		echo esc_html__( 'Show a terms notice on the registration form', 'buddycommunity' );
+		echo '</label>';
+
+		echo '<label style="display:block;margin-bottom:12px">';
+		echo '<input type="hidden" name="bc_legal_require" value="0">';
+		echo '<input type="checkbox" name="bc_legal_require" value="1" ' . checked( $require, true, false ) . '> ';
+		echo esc_html__( 'Require members to tick a box before their account is created', 'buddycommunity' );
+		echo '</label>';
+
+		echo '<p style="margin:0 0 6px"><strong>' . esc_html__( 'Terms page', 'buddycommunity' ) . '</strong></p>';
+		wp_dropdown_pages( [
+			'name'              => 'bc_legal_terms_page',
+			'selected'          => $terms,
+			'show_option_none'  => esc_html__( '— Select a page —', 'buddycommunity' ),
+			'option_none_value' => 0,
+		] );
+
+		echo '<p style="margin:10px 0 6px"><strong>' . esc_html__( 'Or an external Terms URL', 'buddycommunity' ) . '</strong></p>';
+		printf(
+			'<input type="url" name="bc_legal_terms_url" value="%s" class="regular-text" placeholder="https://example.com/terms">',
+			esc_attr( $terms_url )
+		);
+		echo '<p class="description">' . esc_html__( 'Used only when no page is selected above.', 'buddycommunity' ) . '</p>';
+
+		echo '<p style="margin:14px 0 6px"><strong>' . esc_html__( 'Privacy Policy page', 'buddycommunity' ) . '</strong></p>';
+		wp_dropdown_pages( [
+			'name'              => 'bc_legal_privacy_page',
+			'selected'          => $privacy,
+			'show_option_none'  => esc_html__( '— Use the WordPress privacy page —', 'buddycommunity' ),
+			'option_none_value' => 0,
+		] );
+
+		$wp_privacy = (int) get_option( 'wp_page_for_privacy_policy', 0 );
+		if ( $wp_privacy ) {
+			printf(
+				'<p class="description">%s <a href="%s">%s</a></p>',
+				esc_html__( 'WordPress currently has this set to:', 'buddycommunity' ),
+				esc_url( (string) get_permalink( $wp_privacy ) ),
+				esc_html( (string) get_the_title( $wp_privacy ) )
+			);
+		} else {
+			echo '<p class="description">' . esc_html__( 'No WordPress privacy page is set, so the privacy link is hidden unless you choose a page here.', 'buddycommunity' ) . '</p>';
+		}
+
+		echo '<p class="description" style="margin-top:12px">' . esc_html__( 'With the notice on but no page or URL set, the form shows the plain sentence it always has, rather than a broken link.', 'buddycommunity' ) . '</p>';
+
+		echo '</fieldset>';
 	}
 
 	public function field_member_type_filter(): void {

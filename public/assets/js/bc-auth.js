@@ -61,6 +61,9 @@
 			alertType: 'error',
 			login: { log: '', pwd: '', remember: false },
 			reg: { user_login: '', user_email: '', user_pass: '' },
+			// Ticked state of the Terms checkbox. Only rendered when the admin
+			// requires consent; the server enforces it regardless of this.
+			consent: false,
 			require2fa: false,   // second step: show the 2FA code field
 			twofa: '',           // the entered 6-digit / backup code
 			twofaVia: 'app',     // 'app' | 'email' — how the code is delivered
@@ -178,6 +181,10 @@
 					user_pass: self.reg.user_pass
 				};
 
+				if (self.consent) {
+					payload.bc_legal_consent = '1';
+				}
+
 				// Custom profile fields rendered into the register form by the
 				// Profile Fields engine (name="bc_pf[{id}]" / "bc_pf[{id}][]").
 				// Serialised into the same admin-ajax payload; the server
@@ -208,6 +215,7 @@
 						if (r.data && r.data.pending) {
 							self.busy = false;
 							self.reg = { user_login: '', user_email: '', user_pass: '' };
+							self.consent = false;
 							self.tab = 'login';
 							self.notify((r.data && r.data.message) || '', 'success');
 							return;

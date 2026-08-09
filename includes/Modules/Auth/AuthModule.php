@@ -921,6 +921,18 @@ final class AuthModule implements Module {
 		if ( '' === $username || '' === $email || '' === $password ) {
 			wp_send_json_error( [ 'message' => __( 'Please fill in all fields.', 'buddycommunity' ) ], 400 );
 		}
+
+		// Terms agreement. Checked here rather than trusting the form: the
+		// checkbox is a courtesy to the member, but this endpoint accepts a
+		// plain POST, so a required agreement that lived only in the browser
+		// would be satisfied by simply not sending the field.
+		$consented = ! empty( $_POST['bc_legal_consent'] );
+		if ( bc_legal_consent_required() && ! $consented ) {
+			wp_send_json_error(
+				[ 'message' => __( 'Please agree to the terms before creating your account.', 'buddycommunity' ) ],
+				400
+			);
+		}
 		if ( ! validate_username( $username ) ) {
 			wp_send_json_error( [ 'message' => __( 'That username is not valid. Use letters and numbers only.', 'buddycommunity' ) ], 400 );
 		}
@@ -964,6 +976,20 @@ final class AuthModule implements Module {
 				[ 'message' => __( 'Could not create your account. Please try again.', 'buddycommunity' ) ],
 				500
 			);
+		}
+
+		// Record the agreement. A boolean would not be worth storing — the
+		// value is in being able to say *when* they agreed and *to what*, since
+		// the pages behind those links change over time.
+		if ( $consented ) {
+			$links = bc_legal_links();
+			update_user_meta( $user_id, 'bc_legal_consent', [
+				'at'           => gmdate( 'Y-m-d H:i:s' ),
+				'required'     => bc_legal_consent_required(),
+				'terms_page'   => (int) get_option( 'bc_legal_terms_page', 0 ),
+				'terms_url'    => $links['terms'],
+				'privacy_url'  => $links['privacy'],
+			] );
 		}
 
 		// Default role.
