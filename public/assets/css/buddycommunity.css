@@ -8082,14 +8082,73 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 
 /* Board */
 .bc-ws-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: var(--bc-space-3); overflow-x: auto; }
-.bc-ws-col { background: var(--bc-surface-alt); border: 1px solid var(--bc-border); border-radius: var(--bc-radius-lg); padding: var(--bc-space-2); }
-.bc-ws-col.is-target { outline: 2px dashed var(--bc-primary); outline-offset: -2px; }
-.bc-ws-col__head { display: flex; justify-content: space-between; font-size: var(--bc-text-sm); font-weight: 600; padding: 4px 6px 8px; }
-.bc-ws-col__count { color: var(--bc-text-secondary); font-weight: 400; }
-.bc-ws-col__add { width: 100%; padding: 6px; border: 1px dashed var(--bc-border-strong, var(--bc-border)); border-radius: var(--bc-radius); background: none; color: var(--bc-text-secondary); font-size: var(--bc-text-xs); cursor: pointer; }
+/* Column wells.
+   --bc-surface-alt is the page background itself in the dark palette, so
+   using it here left the columns with no fill at all — only their border
+   showed. Mixing the two surface tokens instead places the well on its own
+   step between the page and the cards, and does so in whatever palette is
+   active rather than assuming a fixed colour. */
+.bc-ws-col {
+  background: color-mix(in srgb, var(--bc-surface) 55%, var(--bc-surface-alt));
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+  padding: var(--bc-space-2);
+}
+.bc-ws-col.is-target {
+  outline: 2px dashed var(--bc-primary);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--bc-primary) 8%, var(--bc-surface-alt));
+}
+.bc-ws-col__head {
+  display: flex; justify-content: space-between;
+  font-size: var(--bc-text-sm); font-weight: 600;
+  padding: 4px 6px 8px;
+}
+.bc-ws-col__count {
+  color: var(--bc-text-secondary); font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.bc-ws-col__add {
+  width: 100%; padding: 6px;
+  border: 1px dashed var(--bc-border-strong, var(--bc-border));
+  border-radius: var(--bc-radius);
+  background: none; color: var(--bc-text-secondary);
+  font-size: var(--bc-text-xs); cursor: pointer;
+  transition: background var(--bc-duration-fast) var(--bc-ease),
+              border-color var(--bc-duration-fast) var(--bc-ease),
+              color var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-ws-col__add:hover {
+  background: color-mix(in srgb, var(--bc-primary) 7%, transparent);
+  border-color: var(--bc-primary);
+  color: var(--bc-text);
+}
 
-.bc-ws-task { background: var(--bc-surface); border: 1px solid var(--bc-border); border-radius: var(--bc-radius); padding: 10px; margin-bottom: 6px; }
+/* Cards sit on top of the well: same surface token the feed cards use, plus a
+   small shadow so they read as raised rather than as another flat panel. */
+.bc-ws-task {
+  background: var(--bc-surface);
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius);
+  padding: 10px;
+  margin-bottom: 6px;
+  box-shadow: var(--bc-shadow-sm, 0 1px 3px rgba(0,0,0,.45));
+  transition: border-color var(--bc-duration-fast) var(--bc-ease),
+              box-shadow var(--bc-duration-fast) var(--bc-ease),
+              transform var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-ws-task:hover {
+  border-color: var(--bc-border-strong, var(--bc-border));
+  box-shadow: var(--bc-shadow-md, 0 4px 14px rgba(0,0,0,.5));
+  transform: translateY(-1px);
+}
+/* A finished task should recede rather than compete with live work. */
+.bc-ws-task.is-done { opacity: .72; }
+.bc-ws-task.is-done:hover { opacity: 1; }
 .bc-ws-task.is-done .bc-ws-task__title { text-decoration: line-through; color: var(--bc-text-secondary); }
+@media (prefers-reduced-motion: reduce) {
+  .bc-ws-task, .bc-ws-task:hover { transition: none; transform: none; }
+}
 .bc-ws-task__title { display: block; width: 100%; border: 0; background: none; padding: 0; font-size: var(--bc-text-sm); font-weight: 500; line-height: 1.4; text-align: left; color: inherit; cursor: pointer; }
 .bc-ws-task__meta { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: var(--bc-text-xs); color: var(--bc-text-secondary); min-height: 0; }
 .bc-ws-task__avatar { border-radius: 50%; margin-left: auto; }
