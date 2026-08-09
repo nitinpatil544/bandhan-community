@@ -8236,10 +8236,15 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
   padding: 2px var(--bc-space-3);
   margin-top: var(--bc-space-3);
 }
-/* The panel supplies the edges, so the last row must not draw its own. */
-.bc-ws-panel > template:last-of-type + p:empty,
-.bc-ws-panel .bc-ws-event:last-child,
-.bc-ws-panel .bc-ws-member:last-child { border-bottom: 0; }
+/* Separators are drawn on the top of each row after the first, never on the
+   bottom. :last-child could not do this job: Alpine leaves its <template>
+   anchor as the first child and both lists end with a <p> after the rows, so
+   the final row is never actually the last child and kept a trailing border
+   against the panel edge. Top borders sidestep sibling order entirely. */
+.bc-ws-panel .bc-ws-event,
+.bc-ws-panel .bc-ws-member { border-bottom: 0; }
+.bc-ws-panel .bc-ws-event + .bc-ws-event,
+.bc-ws-panel .bc-ws-member + .bc-ws-member { border-top: 1px solid var(--bc-border); }
 /* Empty-state copy sits inside the panel; give it breathing room. */
 .bc-ws-panel > .bc-ws-muted { padding: var(--bc-space-3) 0; margin: 0; }
 
@@ -8252,7 +8257,12 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
    dark, a light shade on light. */
 .bc-ws-panel .bc-ws-event,
 .bc-ws-panel .bc-ws-member {
-  border-radius: var(--bc-radius-sm);
+  /* Square: rows are full-width bands separated by hairlines, so rounded
+     corners on hover only fought with the straight separators above and
+     below. The panel keeps the rounding. */
+  border-radius: 0;
+  margin-left: 0;
+  margin-right: 0;
   padding-left: 8px;
   padding-right: 8px;
   transition: background var(--bc-duration-fast) var(--bc-ease);
