@@ -41,7 +41,7 @@ $bc_current_user_id = bc_current_user_id();
 		</div>
 	</div>
 
-	<!-- ── Filter Tabs ──────────────────────────────────────────────────── -->
+	<!-- ── Sort Tabs ────────────────────────────────────────────────────── -->
 	<div class="bc-dir__tabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter members', 'buddycommunity' ); ?>">
 		<template x-for="tab in tabs" :key="tab.key">
 			<button
@@ -54,6 +54,33 @@ $bc_current_user_id = bc_current_user_id();
 			</button>
 		</template>
 	</div>
+
+	<!-- ── Member Type Filter ───────────────────────────────────────────────
+	     Same three gates as the groups directory: the admin toggle, then Pro,
+	     then (client-side) whether any type actually exists. -->
+	<?php if ( get_option( 'bc_member_type_filter', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) : ?>
+	<div class="bc-dir__tabs bc-dir__tabs--types" x-show="memberTypes.length > 0" x-cloak
+		role="group" aria-label="<?php esc_attr_e( 'Filter members by type', 'buddycommunity' ); ?>">
+		<button
+			type="button"
+			class="bc-dir__tab bc-dir__tab--type"
+			:class="{ 'bc-dir__tab--active': activeType === 0 }"
+			:aria-pressed="activeType === 0"
+			x-on:click="setType(0)">
+			<?php esc_html_e( 'All Types', 'buddycommunity' ); ?>
+		</button>
+		<template x-for="mt in memberTypes" :key="mt.id">
+			<button
+				type="button"
+				class="bc-dir__tab bc-dir__tab--type"
+				:class="{ 'bc-dir__tab--active': activeType === mt.id }"
+				:aria-pressed="activeType === mt.id"
+				x-on:click="setType(mt.id)">
+				<span x-show="mt.icon" x-text="mt.icon + ' '" aria-hidden="true"></span><span x-text="mt.name"></span>
+			</button>
+		</template>
+	</div>
+	<?php endif; ?>
 
 	<!-- ── Member Grid ──────────────────────────────────────────────────── -->
 	<div class="bc-member-grid">
@@ -328,12 +355,37 @@ function bcMembers() {
 			{ key: 'alphabetical', label: '<?php esc_html_e( 'A–Z', 'buddycommunity' ); ?>' },
 		],
 
+		// Member types (Pro). Empty on a site without the module, which keeps
+		// the filter row hidden — see x-show on .bc-dir__tabs--types.
+		memberTypes: [],
+		activeType:  0,
+		// Mirrors the "Member type filter" admin toggle. When off, the markup
+		// above is never printed, so skip fetching the types altogether.
+		typeFilterEnabled: <?php echo ( get_option( 'bc_member_type_filter', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) ? 'true' : 'false'; ?>,
+
 		restUrl:       '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
 		nonce:         '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
 		currentUserId: <?php echo (int) get_current_user_id(); ?>,
 
 		async init() {
+			// Types are optional and non-blocking: the member list must render
+			// even if this endpoint is absent (free-only site) or fails.
+			this.loadTypes();
 			await this.load();
+		},
+
+		async loadTypes() {
+			if ( ! this.typeFilterEnabled ) return;
+			try {
+				const r = await fetch( bcRest( this.restUrl, `/member-types`, `` ), {
+					headers: { 'X-WP-Nonce': this.nonce },
+				} );
+				if ( ! r.ok ) return;
+				const json = await r.json();
+				if ( json.success ) this.memberTypes = json.data || [];
+			} catch ( err ) {
+				// No types available — the filter row simply stays hidden.
+			}
 		},
 
 		async load( append = false ) {
@@ -345,7 +397,8 @@ function bcMembers() {
 					page:     this.nextPage,
 					orderby:  this.activeTab,
 				});
-				if ( this.query ) params.append( 'q', this.query );
+				if ( this.query )      params.append( 'q', this.query );
+				if ( this.activeType ) params.append( 'type_id', this.activeType );
 
 				const r    = await fetch( bcRest( this.restUrl, `/search/members`, `${params}` ), {
 					headers: { 'X-WP-Nonce': this.nonce },
@@ -376,6 +429,16 @@ function bcMembers() {
 			this.activeTab = key;
 			this.nextPage  = 1;
 			this.members   = [];
+			await this.load();
+		},
+
+		// Type filter stacks with the sort tab and search rather than
+		// replacing them, so "Online Now" + "Teacher" narrows as expected.
+		async setType( id ) {
+			if ( this.activeType === id ) return;
+			this.activeType = id;
+			this.nextPage   = 1;
+			this.members    = [];
 			await this.load();
 		},
 

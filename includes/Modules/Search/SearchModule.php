@@ -46,6 +46,7 @@ class SearchModule implements Module {
 					'per_page' => [ 'default' => 20,        'sanitize_callback' => 'absint' ],
 					'page'     => [ 'default' => 1,         'sanitize_callback' => 'absint' ],
 					'orderby'  => [ 'default' => 'newest',  'sanitize_callback' => 'sanitize_key' ],
+					'type_id'  => [ 'default' => 0,         'sanitize_callback' => 'absint' ],
 				],
 			],
 		] );
@@ -147,8 +148,9 @@ class SearchModule implements Module {
 		$per_page = (int) $request->get_param( 'per_page' );
 		$page     = max( 1, (int) $request->get_param( 'page' ) );
 		$orderby  = sanitize_key( $request->get_param( 'orderby' ) ?? 'newest' );
+		$type_id  = absint( $request->get_param( 'type_id' ) ?? 0 );
 
-		[ 'members' => $members, 'total' => $total ] = $this->search_members( $q, $per_page, $page, $orderby, $current_user_id );
+		[ 'members' => $members, 'total' => $total ] = $this->search_members( $q, $per_page, $page, $orderby, $current_user_id, $type_id );
 
 		/**
 		 * Filter the formatted member rows returned by the directory search.
@@ -170,7 +172,7 @@ class SearchModule implements Module {
 	/**
 	 * @return array{members:array<int,array<string,mixed>>,total:int}
 	 */
-	private function search_members( string $q, int $limit = 20, int $page = 1, string $orderby = 'newest', int $current_user_id = 0 ): array {
+	private function search_members( string $q, int $limit = 20, int $page = 1, string $orderby = 'newest', int $current_user_id = 0, int $type_id = 0 ): array {
 		$offset = ( $page - 1 ) * $limit;
 
 		// Map tab keys to WP_User_Query orderby.
@@ -240,6 +242,27 @@ class SearchModule implements Module {
 		} else {
 			$args['meta_query'] = $status_clause;
 		}
+
+		/**
+		 * Filter the args passed to the directory's WP_User_Query.
+		 *
+		 * The counterpart to `bc_groups_query_args`. Used by Pro's
+		 * MemberTypes module to narrow the directory to one member type.
+		 *
+		 * Applied after the built-in blocked-user and account-status rules
+		 * are in place, so a listener sees the final args — extend them
+		 * rather than replacing `exclude` or `meta_query` outright, or
+		 * those protections are lost.
+		 *
+		 * @since 1.9.2
+		 * @param array $args    WP_User_Query args.
+		 * @param array $context Read-only request context: type_id, orderby, q.
+		 */
+		$args = (array) apply_filters( 'bc_members_query_args', $args, [
+			'type_id' => $type_id,
+			'orderby' => $orderby,
+			'q'       => $q,
+		] );
 
 		$user_query = new \WP_User_Query( $args );
 		$users      = $user_query->get_results();

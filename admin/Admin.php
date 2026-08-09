@@ -312,6 +312,7 @@ class Admin {
 		register_setting( 'bc_settings_users_groups', 'bc_default_privacy',      [ 'type' => 'string',  'default' => 'public' ] );
 		register_setting( 'bc_settings_users_groups', 'bc_enable_follow',        [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_users_groups', 'bc_show_member_types',    [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_users_groups', 'bc_member_type_filter',  [ 'type' => 'boolean', 'default' => true,    'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 
 		add_settings_section( 'bc_section_users',  '', '__return_empty_string', 'bc-settings-users-groups' );
 
@@ -326,6 +327,7 @@ class Admin {
 		add_settings_field( 'bc_default_privacy',      __( 'Default profile visibility',  'buddycommunity' ), [ $this, 'field_default_privacy' ],      'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_enable_follow',        __( 'Follow / Following',          'buddycommunity' ), [ $this, 'field_enable_follow' ],       'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_show_member_types',    __( 'Show member type badges',     'buddycommunity' ), [ $this, 'field_show_member_types' ],    'bc-settings-users-groups', 'bc_section_users' );
+		add_settings_field( 'bc_member_type_filter',   __( 'Member type filter',          'buddycommunity' ), [ $this, 'field_member_type_filter' ],   'bc-settings-users-groups', 'bc_section_users' );
 
 		// ── Module panel: Groups ──────────────────────────────────────────────
 		// Relocated from the Users & Groups tab (option names unchanged, so
@@ -1278,6 +1280,16 @@ class Admin {
 		echo '<input type="checkbox" name="bc_show_member_types" value="1" ' . checked( $value, true, false ) . '> ';
 		echo esc_html__( 'Display member type badges on member cards and single profile pages (Pro)', 'buddycommunity' );
 		echo '</label></fieldset>';
+	}
+
+	public function field_member_type_filter(): void {
+		$value = (bool) get_option( 'bc_member_type_filter', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_member_type_filter" value="0">';
+		echo '<input type="checkbox" name="bc_member_type_filter" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Show a row of member type filter chips on the members directory (Pro)', 'buddycommunity' );
+		echo '</label></fieldset>';
+		echo '<p class="description">' . esc_html__( 'Hidden automatically when no member types have been created.', 'buddycommunity' ) . '</p>';
 	}
 
 	public function field_show_group_types(): void {
