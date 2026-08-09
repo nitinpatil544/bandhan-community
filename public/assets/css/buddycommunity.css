@@ -5925,20 +5925,9 @@ html[data-theme="dark"] {
 }
 /* "You have a story" state -------------------------------------------------
    Without this the create tile looked identical whether or not a story was
-   posted. The ring is drawn as an inset pseudo-element rather than a
-   box-shadow because .bc-stories-bar scrolls on X, which would clip any
-   outward shadow on the first tile — and this card is always first. */
-/* Both signals live on one ring rather than two concentric ones: the SVG
-   below draws the remaining lifetime, and this is the track it runs on. */
-.bc-story-tile--create.is-live::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  border: 3px solid var(--bc-border);
-  pointer-events: none;
-  z-index: 3;
-}
+   posted. The indicator is the lifetime line below — deliberately with no
+   track ring behind it, so the tile keeps only its normal 1px border and the
+   line reads as a single clean stroke rather than a doubled outline. */
 
 /* Lifetime ring. Stretched to the tile with preserveAspectRatio="none", so
    the geometry stays correct if the tile is ever resized. */
