@@ -69,9 +69,11 @@ $bc_current_user_id = bc_current_user_id();
 	</div>
 
 	<!-- ── Group Type Filter ────────────────────────────────────────────────
-	     Only rendered once at least one type exists, so a site without the
-	     Pro Group Types module (or with none defined) sees no empty row.
+	     Gated three ways, cheapest check first: the admin toggle, then Pro,
+	     then (client-side) whether any type actually exists — so a site with
+	     the module enabled but no types defined still sees no empty row.
 	     The type badges already shown on each card are what this filters by. -->
+	<?php if ( get_option( 'bc_group_type_filter', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) : ?>
 	<div class="bc-dir__tabs bc-dir__tabs--types" x-show="groupTypes.length > 0" x-cloak
 		role="group" aria-label="<?php esc_attr_e( 'Filter groups by type', 'buddycommunity' ); ?>">
 		<button
@@ -93,6 +95,7 @@ $bc_current_user_id = bc_current_user_id();
 			</button>
 		</template>
 	</div>
+	<?php endif; ?>
 
 	<!-- ── Groups Grid ──────────────────────────────────────────────────── -->
 	<div class="bc-group-grid">
@@ -443,6 +446,9 @@ function bcGroups() {
 		// the filter row hidden — see x-show on .bc-dir__tabs--types.
 		groupTypes:  [],
 		activeType:  0,
+		// Mirrors the "Group type filter" admin toggle. When off, the markup
+		// above is never printed, so skip fetching the types altogether.
+		typeFilterEnabled: <?php echo ( get_option( 'bc_group_type_filter', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) ? 'true' : 'false'; ?>,
 
 		tabs: [
 			{ key: 'all',     label: '<?php esc_html_e( 'All Groups', 'buddycommunity' ); ?>' },
@@ -464,6 +470,7 @@ function bcGroups() {
 		},
 
 		async loadTypes() {
+			if ( ! this.typeFilterEnabled ) return;
 			try {
 				const res  = await fetch( bcRest( this.restUrl, `/group-types`, `` ), {
 					headers: { 'X-WP-Nonce': this.nonce },

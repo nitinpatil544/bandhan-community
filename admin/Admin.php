@@ -334,12 +334,14 @@ class Admin {
 		register_setting( 'bc_settings_module_groups', 'bc_group_max_members',    [ 'type' => 'integer', 'default' => 0 ] );
 		register_setting( 'bc_settings_module_groups', 'bc_allow_private_groups', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_module_groups', 'bc_show_group_types',     [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_module_groups', 'bc_group_type_filter',    [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 
 		add_settings_section( 'bc_section_module_groups', '', '__return_empty_string', 'bc-settings-module-groups' );
 		add_settings_field( 'bc_free_group_limit',     __( 'Free group limit',        'buddycommunity' ), [ $this, 'field_free_group_limit' ],     'bc-settings-module-groups', 'bc_section_module_groups' );
 		add_settings_field( 'bc_group_max_members',    __( 'Max members per group',   'buddycommunity' ), [ $this, 'field_group_max_members' ],    'bc-settings-module-groups', 'bc_section_module_groups' );
 		add_settings_field( 'bc_allow_private_groups', __( 'Private & hidden groups', 'buddycommunity' ), [ $this, 'field_allow_private_groups' ], 'bc-settings-module-groups', 'bc_section_module_groups' );
 		add_settings_field( 'bc_show_group_types',     __( 'Show group type badges',  'buddycommunity' ), [ $this, 'field_show_group_types' ],     'bc-settings-module-groups', 'bc_section_module_groups' );
+		add_settings_field( 'bc_group_type_filter',    __( 'Group type filter',       'buddycommunity' ), [ $this, 'field_group_type_filter' ],    'bc-settings-module-groups', 'bc_section_module_groups' );
 
 		// ── Module panel: Forum (free options; Pro adds its own section) ─────
 		register_setting( 'bc_settings_module_forum', 'bc_forum_topics_per_page', [ 'type' => 'integer', 'default' => 20, 'sanitize_callback' => [ $this, 'sanitize_topics_per_page' ] ] );
@@ -1285,6 +1287,16 @@ class Admin {
 		echo '<input type="checkbox" name="bc_show_group_types" value="1" ' . checked( $value, true, false ) . '> ';
 		echo esc_html__( 'Display group type badges on group cards and single group pages (Pro)', 'buddycommunity' );
 		echo '</label></fieldset>';
+	}
+
+	public function field_group_type_filter(): void {
+		$value = (bool) get_option( 'bc_group_type_filter', true );
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_group_type_filter" value="0">';
+		echo '<input type="checkbox" name="bc_group_type_filter" value="1" ' . checked( $value, true, false ) . '> ';
+		echo esc_html__( 'Show a row of group type filter chips on the groups directory (Pro)', 'buddycommunity' );
+		echo '</label></fieldset>';
+		echo '<p class="description">' . esc_html__( 'Hidden automatically when no group types have been created.', 'buddycommunity' ) . '</p>';
 	}
 
 	// -------------------------------------------------------------------------
