@@ -4034,6 +4034,30 @@
 }
 .bc-dir__tab--active:hover { background: var(--bc-primary); }
 
+/* Secondary filter row (e.g. group types) sitting under the sort tabs.
+   Pulled up and outlined so the two rows read as "sort" then "narrow by",
+   rather than as two identical rows of pills. */
+.bc-dir__tabs--types {
+  margin-top: calc( var(--bc-space-4) * -1 );
+  margin-bottom: var(--bc-space-5);
+}
+
+.bc-dir__tab--type {
+  padding: 5px 12px;
+  font-size: var(--bc-text-xs);
+  background: transparent;
+  border: 1px solid var(--bc-border);
+}
+.bc-dir__tab--type:hover { background: var(--bc-surface-alt); }
+.bc-dir__tab--type.bc-dir__tab--active {
+  background: var(--bc-primary-faint, var(--bc-surface-alt));
+  border-color: var(--bc-primary);
+  color: var(--bc-primary);
+}
+.bc-dir__tab--type.bc-dir__tab--active:hover {
+  background: var(--bc-primary-faint, var(--bc-surface-alt));
+}
+
 /* Create button */
 .bc-dir__create-btn {
   display: flex;

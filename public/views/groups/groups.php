@@ -54,7 +54,7 @@ $bc_current_user_id = bc_current_user_id();
 		</div>
 	</div>
 
-	<!-- ── Filter Tabs ──────────────────────────────────────────────────── -->
+	<!-- ── Sort Tabs ────────────────────────────────────────────────────── -->
 	<div class="bc-dir__tabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter groups', 'buddycommunity' ); ?>">
 		<template x-for="tab in tabs" :key="tab.key">
 			<button
@@ -64,6 +64,32 @@ $bc_current_user_id = bc_current_user_id();
 				:aria-selected="activeTab === tab.key"
 				x-on:click="setTab(tab.key)"
 				x-text="tab.label">
+			</button>
+		</template>
+	</div>
+
+	<!-- ── Group Type Filter ────────────────────────────────────────────────
+	     Only rendered once at least one type exists, so a site without the
+	     Pro Group Types module (or with none defined) sees no empty row.
+	     The type badges already shown on each card are what this filters by. -->
+	<div class="bc-dir__tabs bc-dir__tabs--types" x-show="groupTypes.length > 0" x-cloak
+		role="group" aria-label="<?php esc_attr_e( 'Filter groups by type', 'buddycommunity' ); ?>">
+		<button
+			type="button"
+			class="bc-dir__tab bc-dir__tab--type"
+			:class="{ 'bc-dir__tab--active': activeType === 0 }"
+			:aria-pressed="activeType === 0"
+			x-on:click="setType(0)">
+			<?php esc_html_e( 'All Types', 'buddycommunity' ); ?>
+		</button>
+		<template x-for="gt in groupTypes" :key="gt.id">
+			<button
+				type="button"
+				class="bc-dir__tab bc-dir__tab--type"
+				:class="{ 'bc-dir__tab--active': activeType === gt.id }"
+				:aria-pressed="activeType === gt.id"
+				x-on:click="setType(gt.id)">
+				<span x-show="gt.icon" x-text="gt.icon + ' '" aria-hidden="true"></span><span x-text="gt.name"></span>
 			</button>
 		</template>
 	</div>
@@ -413,6 +439,11 @@ function bcGroups() {
 		createError: '',
 		newGroup:    { name: '', description: '', visibility: 'public' },
 
+		// Group types (Pro). Empty on a site without the module, which keeps
+		// the filter row hidden — see x-show on .bc-dir__tabs--types.
+		groupTypes:  [],
+		activeType:  0,
+
 		tabs: [
 			{ key: 'all',     label: '<?php esc_html_e( 'All Groups', 'buddycommunity' ); ?>' },
 			{ key: 'popular', label: '<?php esc_html_e( 'Popular', 'buddycommunity' ); ?>' },
@@ -426,7 +457,23 @@ function bcGroups() {
 		nonce:   '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
 
 		async init() {
+			// Types are optional and non-blocking: the group list must render
+			// even if this endpoint is absent (free-only site) or fails.
+			this.loadTypes();
 			await this.load();
+		},
+
+		async loadTypes() {
+			try {
+				const res  = await fetch( bcRest( this.restUrl, `/group-types`, `` ), {
+					headers: { 'X-WP-Nonce': this.nonce },
+				} );
+				if ( ! res.ok ) return;
+				const json = await res.json();
+				if ( json.success ) this.groupTypes = json.data || [];
+			} catch ( err ) {
+				// No types available — the filter row simply stays hidden.
+			}
 		},
 
 		async load( append = false ) {
@@ -437,6 +484,7 @@ function bcGroups() {
 				if ( this.nextCursor && append ) params.append( 'cursor', this.nextCursor );
 				if ( this.searchQuery )          params.append( 'search', this.searchQuery );
 				if ( this.activeTab !== 'all' )  params.append( 'filter', this.activeTab );
+				if ( this.activeType )           params.append( 'type_id', this.activeType );
 
 				const res  = await fetch( bcRest( this.restUrl, `/groups`, `${params}` ), {
 					headers: { 'X-WP-Nonce': this.nonce },
@@ -468,6 +516,16 @@ function bcGroups() {
 		async setTab( key ) {
 			if ( this.activeTab === key ) return;
 			this.activeTab  = key;
+			this.nextCursor = null;
+			this.groups     = [];
+			await this.load();
+		},
+
+		// Type filter stacks with the sort tab and search rather than
+		// replacing them, so "Popular" + "Sports" narrows as expected.
+		async setType( id ) {
+			if ( this.activeType === id ) return;
+			this.activeType = id;
 			this.nextCursor = null;
 			this.groups     = [];
 			await this.load();
