@@ -5923,6 +5923,42 @@ html[data-theme="dark"] {
   border-radius: 0 !important;
   border: 0 !important;
 }
+/* "You have a story" state -------------------------------------------------
+   Without this the create tile looked identical whether or not a story was
+   posted. The ring is drawn as an inset pseudo-element rather than a
+   box-shadow because .bc-stories-bar scrolls on X, which would clip any
+   outward shadow on the first tile — and this card is always first. */
+.bc-story-tile--create.is-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  /* Already viewed back — a quieter ring that still says "you have a story". */
+  border: 3px solid var(--bc-text-muted, #9EA3BE);
+  pointer-events: none;
+  z-index: 3;
+}
+/* Not yet viewed back — accent ring, matching .bc-story-tile__ava--unseen
+   so an own story reads the same as anyone else's unseen story.
+   Set directly rather than through a custom property: pseudo-element
+   custom-property inheritance resolves inconsistently across engines. */
+.bc-story-tile--create.is-fresh::after {
+  border-color: var(--bc-primary);
+}
+/* One-shot attention pull when a story is live and unseen. Three pulses,
+   not infinite: enough to notice on arrival, not a permanently blinking
+   element next to the composer. */
+.bc-story-tile--create.is-fresh .bc-story-tile__plus {
+  animation: bc-story-live-pulse 1.6s var(--bc-ease, ease) 3;
+}
+@keyframes bc-story-live-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50%      { box-shadow: 0 0 0 6px color-mix(in srgb, var(--bc-primary) 28%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bc-story-tile--create.is-fresh .bc-story-tile__plus { animation: none; }
+}
+
 .bc-story-tile__create-foot {
   position: absolute; left: 0; right: 0; bottom: 0; height: 54px; z-index: 2;
   background: var(--bc-surface);
