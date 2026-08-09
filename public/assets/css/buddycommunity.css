@@ -5924,54 +5924,19 @@ html[data-theme="dark"] {
   border: 0 !important;
 }
 /* "You have a story" state -------------------------------------------------
-   Without this the create tile looked identical whether or not a story was
-   posted. The indicator is the lifetime line below — deliberately with no
-   track ring behind it, so the tile keeps only its normal 1px border and the
-   line reads as a single clean stroke rather than a doubled outline. */
-
-/* Lifetime ring. Stretched to the tile with preserveAspectRatio="none", so
-   the geometry stays correct if the tile is ever resized. */
-.bc-story-tile__life {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 4;
-  overflow: visible;
-}
-.bc-story-tile__life-track { fill: none; stroke: none; }
-.bc-story-tile__life-bar {
-  fill: none;
-  /* Already viewed back — the line stays, just quieter. */
-  stroke: var(--bc-text-muted, #9EA3BE);
-  stroke-width: 3;
-  stroke-linecap: round;
-  /* Normalised by pathLength="100", so the offset is a percentage. */
-  stroke-dasharray: 100;
-  transition: stroke-dashoffset var(--bc-duration-slow, 350ms) var(--bc-ease, ease),
-              stroke var(--bc-duration-base, 200ms) var(--bc-ease, ease);
-}
-/* Not yet viewed back — accent line, matching .bc-story-tile__ava--unseen
-   so an own story reads the same as anyone else's unseen story. */
-.bc-story-tile--create.is-fresh .bc-story-tile__life-bar {
-  stroke: var(--bc-primary);
-}
-@media (prefers-reduced-motion: reduce) {
-  .bc-story-tile__life-bar { transition: none; }
-}
-/* One-shot attention pull when a story is live and unseen. Three pulses,
-   not infinite: enough to notice on arrival, not a permanently blinking
-   element next to the composer. */
-.bc-story-tile--create.is-fresh .bc-story-tile__plus {
-  animation: bc-story-live-pulse 1.6s var(--bc-ease, ease) 3;
+   No ring or outline: the tile keeps its normal 1px border, and the pulsing
+   halo on the + button is the whole indicator, alongside the "Your story"
+   label. Kept soft and slow so a permanently animating element next to the
+   composer stays in peripheral vision rather than competing with it. */
+.bc-story-tile--create.is-live .bc-story-tile__plus {
+  animation: bc-story-live-pulse 2.4s var(--bc-ease, ease) infinite;
 }
 @keyframes bc-story-live-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 transparent; }
-  50%      { box-shadow: 0 0 0 6px color-mix(in srgb, var(--bc-primary) 28%, transparent); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--bc-primary) 45%, transparent); }
+  70%      { box-shadow: 0 0 0 10px color-mix(in srgb, var(--bc-primary) 0%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bc-story-tile--create.is-fresh .bc-story-tile__plus { animation: none; }
+  .bc-story-tile--create.is-live .bc-story-tile__plus { animation: none; }
 }
 
 .bc-story-tile__create-foot {
