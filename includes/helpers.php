@@ -743,6 +743,41 @@ if ( ! function_exists( 'bc_verified_badge' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_verified_badge_alpine' ) ) {
+	/**
+	 * Print a verified badge bound to an Alpine expression.
+	 *
+	 * The companion to bc_verified_badge() for lists rendered client-side,
+	 * where the member is not known at PHP render time. Both emit the same
+	 * markup so a badge looks identical whichever path drew it — the whole
+	 * point of routing every placement through a helper.
+	 *
+	 * Renders nothing at all when badges are switched off or Pro is inactive,
+	 * so call sites do not each need their own guard.
+	 *
+	 * @param string $expr Alpine expression that is truthy when verified,
+	 *                     e.g. "activity.author_verified".
+	 * @since 1.0.0
+	 */
+	function bc_verified_badge_alpine( string $expr, int $size = 15 ): void {
+		if ( ! get_option( 'bc_verification_show_badges', true ) ) {
+			return;
+		}
+
+		if ( ! function_exists( 'bc_is_pro' ) || ! bc_is_pro() ) {
+			return;
+		}
+
+		printf(
+			'<span class="bc-verified" x-show="%s" x-cloak title="%s" aria-label="%s">%s</span>',
+			esc_attr( $expr ),
+			esc_attr__( 'Verified', 'buddycommunity' ),
+			esc_attr__( 'Verified member', 'buddycommunity' ),
+			bc_icon_html( (string) get_option( 'bc_verification_icon', 'check-circle' ), 'bc-verified__icon', $size ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bc_icon_html escapes its own attributes.
+		);
+	}
+}
+
 if ( ! function_exists( 'bc_output_icon_sprite' ) ) {
 	/**
 	 * Output the inline SVG sprite into the page (hooked onto wp_footer).

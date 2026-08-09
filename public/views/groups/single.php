@@ -411,7 +411,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									class="bc-avatar bc-avatar--md" loading="lazy" width="40" height="40">
 								<div class="bc-activity-item__meta">
 									<span class="bc-activity-item__authorrow">
-										<a :href="'/members/' + item.author_username + '/'" class="bc-activity-item__author" x-text="item.author_name"></a>
+										<a :href="'/members/' + item.author_username + '/'" class="bc-activity-item__author" x-text="item.author_name"></a><?php bc_verified_badge_alpine( 'item.author_verified', 14 ); ?>
 										<template x-if="item.feeling"><span class="bc-activity-feeling"><span x-text="feelingText(item.feeling)"></span> <span x-text="item.feeling.emoji"></span></span></template>
 										<span class="bc-activity-item__action" x-show="item.is_stream" x-html="item.content" x-cloak></span>
 									</span>
@@ -712,7 +712,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 											<div class="bc-comment__bubble">
 												<div style="display:flex;align-items:baseline;gap:var(--bc-space-2);margin-bottom:2px">
 													<a :href="'/members/' + comment.author_username + '/'"
-														class="bc-comment__author" x-text="comment.author_name"></a>
+														class="bc-comment__author" x-text="comment.author_name"></a><?php bc_verified_badge_alpine( 'comment.author_verified', 13 ); ?>
 													<span style="font-size:var(--bc-text-xs);color:var(--bc-text-muted)"
 														x-text="timeAgo(comment.created_at)"></span>
 												</div>

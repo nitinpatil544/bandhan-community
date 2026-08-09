@@ -538,7 +538,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									class="bc-avatar bc-avatar--md" loading="lazy" width="40" height="40">
 								<div class="bc-activity-item__meta">
 									<span class="bc-activity-item__authorrow">
-										<a :href="'/members/' + post.author_username + '/'" class="bc-activity-item__author" x-text="post.author_name"></a>
+										<a :href="'/members/' + post.author_username + '/'" class="bc-activity-item__author" x-text="post.author_name"></a><?php bc_verified_badge_alpine( 'post.author_verified', 14 ); ?>
 										<template x-if="post.feeling"><span class="bc-activity-feeling"><span x-text="feelingText(post.feeling)"></span> <span x-text="post.feeling.emoji"></span></span></template>
 										<span class="bc-activity-item__action" x-show="post.is_stream" x-html="post.content" x-cloak></span>
 									</span>

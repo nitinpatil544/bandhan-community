@@ -650,7 +650,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						height="40">
 					<div class="bc-activity-item__meta">
 						<span class="bc-activity-item__authorrow">
-								<a :href="'/members/' + activity.author_username + '/'" class="bc-activity-item__author" x-text="activity.author_name"></a>
+								<a :href="'/members/' + activity.author_username + '/'" class="bc-activity-item__author" x-text="activity.author_name"></a><?php bc_verified_badge_alpine( 'activity.author_verified', 14 ); ?>
 								<!-- "in [Group Name]" badge: visible when the post came from a group. -->
 								<template x-if="activity.group_id && activity.group_name">
 									<span class="bc-activity-item__in-group">
@@ -1185,7 +1185,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 											<div class="bc-comment__meta">
 												<a :href="'/members/' + comment.author_username + '/'"
 													class="bc-comment__author"
-													x-text="comment.author_name"></a>
+													x-text="comment.author_name"></a><?php bc_verified_badge_alpine( 'comment.author_verified', 13 ); ?>
 												<span class="bc-comment__time"
 													x-text="timeAgo(comment.created_at)"></span>
 											</div>
@@ -1255,7 +1255,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 														<div class="bc-comment__meta">
 															<a :href="'/members/' + reply.author_username + '/'"
 																class="bc-comment__author"
-																x-text="reply.author_name"></a>
+																x-text="reply.author_name"></a><?php bc_verified_badge_alpine( 'reply.author_verified', 13 ); ?>
 															<span class="bc-comment__time"
 																x-text="timeAgo(reply.created_at)"></span>
 														</div>
@@ -1591,7 +1591,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									<div class="bc-lb-comment">
 										<img :src="comment.author_avatar" :alt="comment.author_name" class="bc-lb-comment__avatar" width="32" height="32">
 										<div class="bc-lb-comment__bubble">
-											<span class="bc-lb-comment__name" x-text="comment.author_name"></span>
+											<span class="bc-lb-comment__name" x-text="comment.author_name"></span><?php bc_verified_badge_alpine( 'comment.author_verified', 13 ); ?>
 											<span x-html="comment.content_html" x-show="comment.content_html"></span><span x-text="comment.content" x-show="! comment.content_html"></span>
 										</div>
 									</div>
@@ -1602,7 +1602,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 												<div class="bc-lb-comment bc-lb-comment--reply">
 													<img :src="reply.author_avatar" :alt="reply.author_name" class="bc-lb-comment__avatar bc-lb-comment__avatar--sm" width="24" height="24">
 													<div class="bc-lb-comment__bubble">
-														<span class="bc-lb-comment__name" x-text="reply.author_name"></span>
+														<span class="bc-lb-comment__name" x-text="reply.author_name"></span><?php bc_verified_badge_alpine( 'reply.author_verified', 13 ); ?>
 														<span x-html="reply.content_html" x-show="reply.content_html"></span><span x-text="reply.content" x-show="! reply.content_html"></span>
 													</div>
 												</div>

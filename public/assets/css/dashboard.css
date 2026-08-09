@@ -556,8 +556,13 @@ html[data-theme="dark"] .bc-dash-brand__v-dark  { display: block; }
 }
 .bc-dash-person:hover { background: var(--bc-surface-alt); }
 .bc-dash-person .bc-avatar { width: 36px; height: 36px; border-radius: var(--bc-radius-full); flex: 0 0 auto; }
-.bc-dash-person__name { font-size: var(--bc-text-sm); font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bc-dash-person__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bc-success); flex: 0 0 auto; }
+/* The name shrinks rather than grows so the verified badge sits against it.
+   With flex:1 the name filled the row and pushed the badge over to the online
+   dot, reading as if it belonged to the dot rather than to the member. */
+.bc-dash-person__name { font-size: var(--bc-text-sm); font-weight: 500; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* margin-left:auto keeps the dot pinned right now that the name no longer
+   spans the gap. */
+.bc-dash-person__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bc-success); flex: 0 0 auto; margin-left: auto; }
 
 .bc-dash-logout {
   display: flex; align-items: center; gap: var(--bc-space-2);

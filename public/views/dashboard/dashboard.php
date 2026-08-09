@@ -411,6 +411,7 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 									<a class="bc-dash-person" :href="'/members/' + m.username + '/'">
 										<img :src="m.avatar_url" :alt="m.name" class="bc-avatar" width="36" height="36" loading="lazy">
 										<span class="bc-dash-person__name" x-text="m.name"></span>
+									<?php bc_verified_badge_alpine( 'm.is_verified', 13 ); ?>
 										<span class="bc-dash-person__dot" :class="{ 'bc-hide': ! m.is_online }" aria-hidden="true" title="<?php esc_attr_e( 'Online', 'buddycommunity' ); ?>"></span>
 									</a>
 								</template>
@@ -534,7 +535,7 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 								<a class="bc-dash-reco__user" href="<?php echo esc_url( $bc_member_url( $bc_r ) ); ?>">
 									<?php echo get_avatar( $bc_r->ID, 40, '', '', [ 'class' => 'bc-avatar' ] ); ?>
 									<span class="bc-dash-reco__meta">
-										<span class="bc-dash-reco__name"><?php echo esc_html( $bc_r->display_name ); ?></span>
+										<span class="bc-dash-reco__name"><?php echo esc_html( $bc_r->display_name ); ?><?php bc_verified_badge( (int) $bc_r->ID, 13 ); ?></span>
 										<span class="bc-dash-reco__sub"><?php esc_html_e( 'Suggested member', 'buddycommunity' ); ?></span>
 									</span>
 								</a>
