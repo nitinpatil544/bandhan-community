@@ -2998,6 +2998,75 @@
 
 .bc-toast__icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
 .bc-toast__body { flex: 1; }
+
+/* Notification card toast -------------------------------------------------
+   The base .bc-toast hardcodes a fade-out at 3.5s, which would cut these off
+   before their own timer runs. Cards carry more to read than a one-line
+   status, so they opt out of that animation and are dismissed by JS instead. */
+.bc-toast--notif {
+  animation: bc-slide-up var(--bc-duration-base) var(--bc-ease-out);
+  align-items: center;
+  gap: var(--bc-space-3);
+  padding: 12px 14px;
+  min-width: 300px;
+  max-width: 380px;
+  border-left: 0;
+  transition: opacity var(--bc-duration-base) var(--bc-ease),
+              transform var(--bc-duration-base) var(--bc-ease);
+}
+.bc-toast--notif.bc-toast--leaving {
+  opacity: 0;
+  transform: translateX(12px);
+}
+
+/* Avatar with the type badge, the same pairing the notifications popover and
+   the workspace activity feed already use. */
+.bc-toast-notif__media { position: relative; flex: 0 0 auto; width: 40px; height: 40px; }
+.bc-toast-notif__avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; display: block; }
+.bc-toast-notif__type {
+  position: absolute; right: -3px; bottom: -3px;
+  width: 18px; height: 18px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bc-notif-tone, var(--bc-primary));
+  color: #fff;
+  border: 2px solid var(--bc-surface);
+}
+.bc-toast-notif__type svg { width: 11px; height: 11px; }
+
+.bc-toast-notif__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.bc-toast-notif__msg {
+  font-size: var(--bc-text-sm);
+  line-height: 1.4;
+  color: var(--bc-text);
+  /* Two lines then ellipsis: a long message must not grow the card unbounded. */
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bc-toast-notif__time {
+  font-size: 11px;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--bc-text-secondary);
+}
+
+.bc-toast-notif__close {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  width: 22px; height: 22px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; background: none; cursor: pointer;
+  font-size: 18px; line-height: 1;
+  color: var(--bc-text-muted, var(--bc-text-secondary));
+  border-radius: var(--bc-radius-sm);
+}
+.bc-toast-notif__close:hover {
+  background: color-mix(in srgb, var(--bc-text) 8%, transparent);
+  color: var(--bc-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-toast--notif { animation: none; transition: none; }
+}
 .bc-toast__title { font-size: var(--bc-text-sm); font-weight: 600; margin: 0 0 2px; }
 .bc-toast__msg   { font-size: var(--bc-text-xs); color: var(--bc-text-secondary); margin: 0; }
 .bc-toast__close {

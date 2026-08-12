@@ -106,6 +106,8 @@
 			loading: false,
 			_timer: null,
 			_primed: false,
+			_toastPrimed: false,
+			_lastId: 0,
 
 			init: function () {
 				var self = this;
@@ -136,12 +138,66 @@
 						var newCount = (r.data && r.data.count) || 0;
 						// Chime only when the unread count rises after the first
 						// (baseline) fetch, so we don't ring on initial page load.
-						if (self._primed && newCount > self.count) {
+						var rose = self._primed && newCount > self.count;
+						if (rose) {
 							playChime();
 						}
 						self.count = newCount;
 						self._primed = true;
+
+						// Same baseline rule for toasts: the first fetch only
+						// records where we started, so opening a page with a
+						// backlog of unread items does not fire a stack of
+						// popups for things the member already knew about.
+						if (c.toasts) {
+							if (!self._toastPrimed) {
+								self.primeToasts();
+							} else if (rose) {
+								self.toastNew();
+							}
+						}
 					}
+				});
+			},
+
+			// Record the newest id without showing anything.
+			primeToasts: function () {
+				var self = this;
+				self._toastPrimed = true;
+				return api(c.listPath).then(function (r) {
+					if (r && r.success && Array.isArray(r.data)) {
+						self._lastId = r.data.reduce(function (max, n) {
+							return Math.max(max, parseInt(n.id, 10) || 0);
+						}, 0);
+					}
+				});
+			},
+
+			// Show a card for anything newer than the last id we saw. Capped so
+			// a burst cannot bury the screen, and skipped entirely while the
+			// dropdown is open — the member is already looking at the list.
+			toastNew: function () {
+				var self = this;
+				if (self.open || !window.bcToast || !window.bcToast.notification) return;
+
+				return api(c.listPath).then(function (r) {
+					if (!r || !r.success || !Array.isArray(r.data)) return;
+
+					var fresh = r.data.filter(function (n) {
+						return (parseInt(n.id, 10) || 0) > self._lastId && !n.is_read;
+					});
+
+					if (!fresh.length) return;
+
+					self._lastId = fresh.reduce(function (max, n) {
+						return Math.max(max, parseInt(n.id, 10) || 0);
+					}, self._lastId);
+
+					// Oldest first so the newest ends up nearest the corner,
+					// and never more than three at once.
+					fresh.slice(0, 3).reverse().forEach(function (n, i) {
+						setTimeout(function () { window.bcToast.notification(n); }, i * 150);
+					});
 				});
 			},
 
@@ -211,6 +267,9 @@
 		return menu({
 			countPath: '/notifications/unread-count',
 			listPath: '/notifications?per_page=10',
+			// Only notifications pop a card. Messages already have their own
+			// unread treatment, and toasting both would double up on a reply.
+			toasts: true,
 			viewAllUrl: CFG.notificationsUrl,
 			// Clicking a notification goes to its related page.
 			urlOf: function (n) { return n.link || CFG.notificationsUrl; },
