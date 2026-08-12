@@ -7851,8 +7851,6 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
   display: flex;
   align-items: center;
   justify-content: center;
-  /* The glyph is a triangle, so its visual centre sits left of its box centre. */
-  padding-left: 4px;
   transition: background var(--bc-duration-fast) var(--bc-ease),
               transform var(--bc-duration-fast) var(--bc-ease);
 }
