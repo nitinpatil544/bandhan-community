@@ -72,6 +72,18 @@
 	}
 
 	/** Relative "time ago" string from an ISO / MySQL datetime. */
+	/**
+	 * Parse a server timestamp as UTC.
+	 *
+	 * The API returns "YYYY-MM-DD HH:MM:SS" with no zone. Safari treats that
+	 * bare form as local time, which would put the watermark hours out and
+	 * either suppress every toast or replay old ones.
+	 */
+	function utcMs(value) {
+		var ms = Date.parse(String(value || '').replace(' ', 'T') + 'Z');
+		return isNaN(ms) ? 0 : ms;
+	}
+
 	function timeAgo(value) {
 		if (!value) { return ''; }
 		var then = new Date(String(value).replace(' ', 'T'));
@@ -107,7 +119,11 @@
 			_timer: null,
 			_primed: false,
 			_toastPrimed: false,
-			_lastId: 0,
+			// Watermark is a timestamp, not an id: a repeat notification
+			// refreshes the existing row rather than inserting a new one, so
+			// its id is unchanged and only created_at moves.
+			_lastSeenAt: 0,
+			_notifVersion: null,
 
 			init: function () {
 				var self = this;
@@ -152,8 +168,12 @@
 						if (c.toasts) {
 							if (!self._toastPrimed) {
 								self.primeToasts();
-							} else if (rose) {
-								self.toastNew();
+							} else {
+								// The unread count is not a sufficient trigger:
+								// a refreshed notification was already unread,
+								// so the count does not move. The version
+								// counter changes for any notification activity.
+								self.checkVersion(rose);
 							}
 						}
 					}
@@ -166,10 +186,24 @@
 				self._toastPrimed = true;
 				return api(c.listPath).then(function (r) {
 					if (r && r.success && Array.isArray(r.data)) {
-						self._lastId = r.data.reduce(function (max, n) {
-							return Math.max(max, parseInt(n.id, 10) || 0);
+						self._lastSeenAt = r.data.reduce(function (max, n) {
+							return Math.max(max, utcMs(n.created_at));
 						}, 0);
 					}
+				});
+			},
+
+			// One cheap read to decide whether anything happened at all.
+			checkVersion: function (rose) {
+				var self = this;
+				return api('/notifications/version').then(function (r) {
+					if (!r || !r.success) return;
+					var v = (r.data && r.data.version) || 0;
+					var changed = self._notifVersion !== null && v !== self._notifVersion;
+					self._notifVersion = v;
+					if (changed || rose) self.toastNew();
+				}).catch(function () {
+					if (rose) self.toastNew();
 				});
 			},
 
@@ -189,7 +223,7 @@
 					// later poll and could surface once its category was
 					// re-enabled, long after the fact.
 					var seen = r.data.filter(function (n) {
-						return (parseInt(n.id, 10) || 0) > self._lastId;
+						return utcMs(n.created_at) > self._lastSeenAt;
 					});
 
 					var allowed = window.bcHeader && window.bcHeader.toastTypes;
@@ -201,9 +235,9 @@
 						return allowed.indexOf(n.type) !== -1;
 					});
 
-					self._lastId = seen.reduce(function (max, n) {
-						return Math.max(max, parseInt(n.id, 10) || 0);
-					}, self._lastId);
+					self._lastSeenAt = seen.reduce(function (max, n) {
+						return Math.max(max, utcMs(n.created_at));
+					}, self._lastSeenAt);
 
 					if (!fresh.length) return;
 

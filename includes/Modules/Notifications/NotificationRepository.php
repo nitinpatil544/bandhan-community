@@ -44,7 +44,41 @@ class NotificationRepository extends Repository {
 			(int) ( $args['object_id'] ?? 0 )
 		) );
 
-		if ( $exists ) return false;
+		// An identical unread notification already exists. Refresh it rather
+		// than dropping the event on the floor: previously this returned false,
+		// so a second comment from the same person on the same post produced
+		// no bell change, no sound and no pop-up until the first was read —
+		// repeat activity went silent exactly when it was most active.
+		//
+		// Updating in place keeps the original intent (one row per person per
+		// post, instead of ten near-identical entries) while making the row
+		// resurface at the top with a current timestamp.
+		if ( $exists ) {
+			$this->update(
+				[
+					'created_at' => current_time( 'mysql', true ),
+					'data'       => isset( $args['data'] ) ? wp_json_encode( $args['data'] ) : null,
+				],
+				[ 'id' => (int) $exists ],
+				[ '%s', '%s' ],
+				[ '%d' ]
+			);
+
+			// Still bump, so the client learns something changed and can toast.
+			$this->bump_version( (int) $args['user_id'] );
+
+			/**
+			 * Fires when a repeat notification refreshed an existing unread row
+			 * rather than creating a new one.
+			 *
+			 * @since 1.0.0
+			 * @param int   $notification_id Existing row that was refreshed.
+			 * @param array $args            Incoming notification arguments.
+			 */
+			do_action( 'bc_notification_refreshed', (int) $exists, $args );
+
+			return (int) $exists;
+		}
 
 		$id = $this->insert( [
 			'user_id'     => (int) $args['user_id'],
