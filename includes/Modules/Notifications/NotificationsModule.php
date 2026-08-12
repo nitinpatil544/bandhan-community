@@ -61,6 +61,12 @@ class NotificationsModule implements Module {
 		register_rest_route( BC_REST_NS, '/notifications/unread-count', [
 			[ 'methods' => \WP_REST_Server::READABLE, 'callback' => [ $this, 'rest_unread_count' ], 'permission_callback' => [ $this, 'rest_require_login' ] ],
 		] );
+		// Deliberately the cheapest endpoint in the plugin: one user meta read,
+		// no table access. The bell polls this frequently and only calls
+		// unread-count when the number has moved.
+		register_rest_route( BC_REST_NS, '/notifications/version', [
+			[ 'methods' => \WP_REST_Server::READABLE, 'callback' => [ $this, 'rest_version' ], 'permission_callback' => [ $this, 'rest_require_login' ] ],
+		] );
 		register_rest_route( BC_REST_NS, '/notifications/bulk', [
 			[ 'methods' => \WP_REST_Server::CREATABLE, 'callback' => [ $this, 'rest_bulk' ], 'permission_callback' => [ $this, 'rest_require_login' ] ],
 		] );
@@ -202,6 +208,25 @@ class NotificationsModule implements Module {
 
 	public function rest_unread_count( \WP_REST_Request $request ): \WP_REST_Response {
 		return rest_ensure_response( [ 'success' => true, 'data' => [ 'count' => $this->repository->get_unread_count( get_current_user_id() ) ] ] );
+	}
+
+	/**
+	 * The caller's notification version — a number that changes whenever their
+	 * notifications do. Says nothing about what changed, only that something
+	 * did, which is all the client needs to decide whether to fetch properly.
+	 *
+	 * Marked no-store because a cached response here would freeze the bell for
+	 * the length of the cache.
+	 */
+	public function rest_version( \WP_REST_Request $request ): \WP_REST_Response {
+		$response = rest_ensure_response( [
+			'success' => true,
+			'data'    => [ 'version' => $this->repository->get_version( get_current_user_id() ) ],
+		] );
+
+		$response->header( 'Cache-Control', 'no-store, max-age=0' );
+
+		return $response;
 	}
 
 	// -------------------------------------------------------------------------
@@ -639,16 +664,99 @@ class NotificationsModule implements Module {
 					count: 0, open: false, items: [], loading: false,
 					restUrl: '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
 					nonce:   '<?php echo esc_js( $nonce ); ?>',
+					// Live-update state. `live` mirrors the admin setting; with it
+					// off everything below collapses to the original single
+					// 60s interval, which is the documented escape hatch.
+					live: <?php echo bc_notif_live_enabled() ? 'true' : 'false'; ?>,
+					fastMs: <?php echo (int) bc_notif_live_interval() * 1000; ?>,
+					slowMs: 60000,
+					_timer: null,
+					_inFlight: false,
+					_debounce: null,
+					_version: null,
+
 					async init() {
 						if (!window.bcData?.isLoggedIn && !<?php echo is_user_logged_in() ? 'true' : 'false'; ?>) return;
 						await this.fetchCount();
-						setInterval(() => this.fetchCount(), 60000);
+
+						if (!this.live) {
+							// Original behaviour, unchanged.
+							this._timer = setInterval(() => this.fetchCount(), this.slowMs);
+							return;
+						}
+
+						this.schedule();
+
+						// A backgrounded tab used to poll exactly as hard as a
+						// focused one. Back off when hidden, and catch up at once
+						// on return rather than waiting out the interval.
+						document.addEventListener('visibilitychange', () => {
+							this.schedule();
+							if (!document.hidden) this.refresh();
+						});
+
+						// The Pro service worker already broadcasts this whenever a
+						// push arrives; nothing listened for it until now. When it
+						// fires we are exactly as current as the server, so the
+						// poll is redundant work rather than the source of truth.
+						document.addEventListener('bc:push-received', () => this.refresh());
+
+						window.addEventListener('pagehide', () => {
+							clearInterval(this._timer);
+							clearTimeout(this._debounce);
+							this._timer = null;
+						}, { once: true });
 					},
+
+					// One interval, rescheduled rather than stacked — the guard
+					// that a previous timer bug in this plugin was missing.
+					schedule() {
+						clearInterval(this._timer);
+						const every = document.hidden ? this.slowMs : this.fastMs;
+						this._timer = setInterval(() => this.check(), every);
+					},
+
+					// Cheap "did anything change?" probe. Only escalates to a real
+					// fetch when the counter moved, so a quiet tab never re-renders.
+					async check() {
+						if (this._inFlight) return;
+						try {
+							const r = await fetch(this.restUrl + '/notifications/version', {headers:{'X-WP-Nonce':this.nonce}});
+							const j = await r.json();
+							if (!j.success) return;
+							const v = j.data?.version ?? 0;
+							if (this._version !== null && v === this._version) return;
+							this._version = v;
+							this.refresh();
+						} catch(_) {}
+					},
+
+					// Every path funnels through here so push and polling can
+					// never drift into different behaviour. Debounced so a burst
+					// of ten events costs one request, not ten.
+					refresh() {
+						clearTimeout(this._debounce);
+						this._debounce = setTimeout(() => this.fetchCount(), 500);
+					},
+
 					async fetchCount() {
+						if (this._inFlight) return;
+						this._inFlight = true;
 						try {
 							const r = await fetch(this.restUrl + '/notifications/unread-count', {headers:{'X-WP-Nonce':this.nonce}});
 							const j = await r.json();
 							if (j.success) this.count = j.data?.count ?? 0;
+							// Refresh the open list too, but never while the member
+							// is reading it — only top up the badge in that case.
+							if (this.open && !this.loading) this.reloadItems();
+						} catch(_) {} finally { this._inFlight = false; }
+					},
+
+					async reloadItems() {
+						try {
+							const r = await fetch(bcRest(this.restUrl, '/notifications', 'per_page=10'), {headers:{'X-WP-Nonce':this.nonce}});
+							const j = await r.json();
+							if (j.success) this.items = j.data || [];
 						} catch(_) {}
 					},
 					async toggle() {

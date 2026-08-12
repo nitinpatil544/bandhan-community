@@ -407,6 +407,10 @@ JS;
 			'userId'    => get_current_user_id(),
 			'isLoggedIn'=> is_user_logged_in(),
 			'version'   => BC_VERSION,
+			// Live-notification cadence. Passed as data rather than compiled in,
+			// so changing the setting takes effect without rebuilding the bundle.
+			'notifLive'         => bc_notif_live_enabled(),
+			'notifLiveInterval' => bc_notif_live_interval(),
 			'i18n'      => $this->get_public_i18n(),
 		];
 	}
@@ -433,7 +437,12 @@ JS;
 		 * @since 1.2.0
 		 * @param int $interval Default 30000 (30 seconds).
 		 */
-		$interval = (int) apply_filters( 'bc_header_poll_interval', 30000 );
+		// Default now follows the Live updates setting rather than a fixed 30s.
+		// With live updates off it falls back to the previous 30s, so a site
+		// that turns the feature off keeps exactly its old cadence. The filter
+		// still wins, so any existing override is untouched.
+		$default_interval = bc_notif_live_enabled() ? bc_notif_live_interval() * 1000 : 30000;
+		$interval         = (int) apply_filters( 'bc_header_poll_interval', $default_interval );
 
 		return [
 			'restUrl'          => esc_url_raw( rest_url( BC_REST_NS ) ),

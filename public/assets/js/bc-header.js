@@ -116,6 +116,17 @@
 				document.addEventListener('visibilitychange', function () {
 					if (!document.hidden) { self.fetchCount(); }
 				});
+				// The Pro service worker already broadcasts this on every push,
+				// and until now nothing listened. When it fires we are exactly
+				// as current as the server, so this is the instant path and the
+				// interval above is only a fallback.
+				document.addEventListener('bc:push-received', function () {
+					self.fetchCount();
+				});
+				window.addEventListener('pagehide', function () {
+					clearInterval(self._timer);
+					self._timer = null;
+				}, { once: true });
 			},
 
 			fetchCount: function () {

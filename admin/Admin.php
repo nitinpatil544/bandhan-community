@@ -418,10 +418,13 @@ class Admin {
 		register_setting( 'bc_settings_notifications', 'bc_email_notifications',  [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_notifications', 'bc_notification_sound',   [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_notifications', 'bc_sound_member_control', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_notifications', 'bc_notif_live',          [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bc_settings_notifications', 'bc_notif_live_interval', [ 'type' => 'integer', 'default' => 10,   'sanitize_callback' => [ $this, 'sanitize_live_interval' ] ] );
 
 		add_settings_section( 'bc_section_notifications', '', '__return_empty_string', 'bc-settings-notifications' );
 		add_settings_field( 'bc_email_notifications',  __( 'Email notifications', 'buddycommunity' ), [ $this, 'field_email_notifications' ],  'bc-settings-notifications', 'bc_section_notifications' );
 		add_settings_field( 'bc_notification_sound',   __( 'Notification sound',  'buddycommunity' ), [ $this, 'field_notification_sound' ],    'bc-settings-notifications', 'bc_section_notifications' );
+		add_settings_field( 'bc_notif_live',           __( 'Live updates',        'buddycommunity' ), [ $this, 'field_notif_live' ],           'bc-settings-notifications', 'bc_section_notifications' );
 		add_settings_field( 'bc_sound_member_control', __( 'Member sound control','buddycommunity' ), [ $this, 'field_sound_member_control' ],  'bc-settings-notifications', 'bc_section_notifications' );
 
 		// Email branding — shown on the same tab, in its own section. Applies to
@@ -1366,6 +1369,31 @@ class Admin {
 		echo '<p class="description" style="margin-top:12px">' . esc_html__( 'With the notice on but no page or URL set, the form shows the plain sentence it always has, rather than a broken link.', 'buddycommunity' ) . '</p>';
 
 		echo '</fieldset>';
+	}
+
+	/** Clamped to the same 5–120 range the front end enforces. */
+	public function sanitize_live_interval( mixed $value ): int {
+		return max( 5, min( 120, (int) $value ) );
+	}
+
+	public function field_notif_live(): void {
+		$on       = (bool) get_option( 'bc_notif_live', true );
+		$interval = (int) get_option( 'bc_notif_live_interval', 10 );
+
+		echo '<fieldset><label>';
+		echo '<input type="hidden" name="bc_notif_live" value="0">';
+		echo '<input type="checkbox" name="bc_notif_live" value="1" ' . checked( $on, true, false ) . '> ';
+		echo esc_html__( 'Update the notification bell while members are on the site', 'buddycommunity' );
+		echo '</label></fieldset>';
+
+		printf(
+			'<p style="margin-top:10px">%s <input type="number" name="bc_notif_live_interval" value="%s" min="5" max="120" class="small-text"> %s</p>',
+			esc_html__( 'Check every', 'buddycommunity' ),
+			esc_attr( (string) $interval ),
+			esc_html__( 'seconds while the tab is in view', 'buddycommunity' )
+		);
+
+		echo '<p class="description">' . esc_html__( 'A backgrounded tab always falls back to once a minute. With Pro push enabled, notifications arrive instantly and this interval is only a safety net. Turning this off restores the previous fixed 60-second check.', 'buddycommunity' ) . '</p>';
 	}
 
 	public function field_member_type_filter(): void {

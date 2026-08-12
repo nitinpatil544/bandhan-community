@@ -288,9 +288,68 @@ function bcNotifications() {
 			} catch(e) {} finally { this.bulkBusy = false; }
 		},
 
+		// Live-update plumbing, mirroring the bell so both learn about a
+		// change the same way and cannot drift apart.
+		live: <?php echo bc_notif_live_enabled() ? 'true' : 'false'; ?>,
+		fastMs: <?php echo (int) bc_notif_live_interval() * 1000; ?>,
+		slowMs: 60000,
+		_timer: null,
+		_debounce: null,
+		_version: null,
+
 		async init() {
 			await this.load();
 			await this.loadCounts();
+
+			if ( ! this.live ) return;
+
+			this.schedule();
+
+			document.addEventListener( 'visibilitychange', () => {
+				this.schedule();
+				if ( ! document.hidden ) this.liveRefresh();
+			} );
+
+			// Dispatched by the Pro service worker when a push arrives.
+			document.addEventListener( 'bc:push-received', () => this.liveRefresh() );
+
+			window.addEventListener( 'pagehide', () => {
+				clearInterval( this._timer );
+				clearTimeout( this._debounce );
+				this._timer = null;
+			}, { once: true } );
+		},
+
+		schedule() {
+			clearInterval( this._timer );
+			this._timer = setInterval( () => this.checkVersion(), document.hidden ? this.slowMs : this.fastMs );
+		},
+
+		async checkVersion() {
+			if ( this.loading || this.bulkBusy ) return;
+			try {
+				const r = await fetch( `${this.restUrl}/notifications/version`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const j = await r.json();
+				if ( ! j.success ) return;
+				const v = j.data?.version ?? 0;
+				if ( this._version !== null && v === this._version ) return;
+				this._version = v;
+				this.liveRefresh();
+			} catch(e) {}
+		},
+
+		// Reloading the list under someone who is mid-selection would throw
+		// away their checkboxes and their scroll position, so hold off while
+		// anything is selected and just move the counts.
+		liveRefresh() {
+			clearTimeout( this._debounce );
+			this._debounce = setTimeout( async () => {
+				await this.loadCounts();
+				if ( this.selected.length || this.loading || this.bulkBusy ) return;
+				const atTop = window.scrollY < 80;
+				await this.reload();
+				if ( atTop ) window.scrollTo( { top: 0 } );
+			}, 500 );
 		},
 
 		setFilter( key ) {

@@ -687,6 +687,36 @@ if ( ! function_exists( 'bc_icon_html' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_notif_live_enabled' ) ) {
+	/**
+	 * Whether the bell refreshes on a live cadence.
+	 *
+	 * Off returns the bell to exactly its previous behaviour — a single 60s
+	 * interval — so a site that hits trouble reverts with one checkbox rather
+	 * than a rollback.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_notif_live_enabled(): bool {
+		return (bool) get_option( 'bc_notif_live', true );
+	}
+}
+
+if ( ! function_exists( 'bc_notif_live_interval' ) ) {
+	/**
+	 * Seconds between checks while the tab is focused.
+	 *
+	 * Clamped to 5–120. Below five seconds the request cost stops being
+	 * justified by the freshness gained, and an unbounded value from a stale
+	 * option should not be able to hammer a site.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_notif_live_interval(): int {
+		return max( 5, min( 120, (int) get_option( 'bc_notif_live_interval', 10 ) ) );
+	}
+}
+
 if ( ! function_exists( 'bc_legal_links' ) ) {
 	/**
 	 * The Terms and Privacy destinations for the registration notice.

@@ -13,6 +13,13 @@ use BuddyCommunity\Database\Repository;
 
 class NotificationRepository extends Repository {
 
+	/**
+	 * User meta holding the per-user notification version counter.
+	 * Meta rather than a table: this is a throwaway signal, not a record, and
+	 * it inherits object-cache invalidation from update_user_meta() for free.
+	 */
+	public const VERSION_META = 'bc_notif_version';
+
 	protected function get_table_name(): string {
 		return 'bc_notifications';
 	}
@@ -39,7 +46,7 @@ class NotificationRepository extends Repository {
 
 		if ( $exists ) return false;
 
-		return $this->insert( [
+		$id = $this->insert( [
 			'user_id'     => (int) $args['user_id'],
 			'type'        => $args['type'],
 			'actor_id'    => $args['actor_id']    ?? null,
@@ -48,6 +55,52 @@ class NotificationRepository extends Repository {
 			'data'        => isset( $args['data'] ) ? wp_json_encode( $args['data'] ) : null,
 			'is_read'     => 0,
 		], [ '%d', '%s', '%d', '%s', '%d', '%s', '%d' ] );
+
+		// Bump here rather than on the bc_notification_sent action: not every
+		// creation path fires that action, and a missed bump would leave the
+		// recipient's bell stale until its slow fallback poll. One choke point
+		// cannot be forgotten by a future module.
+		if ( $id ) {
+			$this->bump_version( (int) $args['user_id'] );
+		}
+
+		return $id;
+	}
+
+	/**
+	 * Per-user counter that changes whenever their notifications change.
+	 *
+	 * Exists so the bell can ask "is there anything new?" with a single user
+	 * meta read instead of running the unread-count query on every poll. Only
+	 * the *change* is meaningful — the absolute value is never compared against
+	 * anything, so drift, a reset, or a missing row are all harmless: the
+	 * client simply falls back to its slow interval.
+	 *
+	 * Deliberately best-effort. A failure here must never prevent a
+	 * notification from being created, which is why it is not wrapped in any
+	 * error handling that could surface to the caller.
+	 *
+	 * @since 1.0.0
+	 */
+	public function bump_version( int $user_id ): void {
+		if ( $user_id <= 0 ) {
+			return;
+		}
+
+		update_user_meta( $user_id, self::VERSION_META, $this->get_version( $user_id ) + 1 );
+	}
+
+	/**
+	 * Current notification version for a member. Zero when they have none.
+	 *
+	 * @since 1.0.0
+	 */
+	public function get_version( int $user_id ): int {
+		if ( $user_id <= 0 ) {
+			return 0;
+		}
+
+		return (int) get_user_meta( $user_id, self::VERSION_META, true );
 	}
 
 	public function get_notification( int $id ): ?object {
@@ -112,12 +165,22 @@ class NotificationRepository extends Repository {
 	}
 
 	public function mark_read( int $id ): void {
+		// Read the owner before updating: this signature takes only an id, and
+		// the version counter is per user. One extra indexed lookup on a
+		// primary key, and only on an explicit read action — not on any hot
+		// listing path.
+		$owner = $this->get_notification( $id );
+
 		$this->update(
 			[ 'is_read' => 1, 'read_at' => current_time( 'mysql', true ) ],
 			[ 'id' => $id ],
 			[ '%d', '%s' ],
 			[ '%d' ]
 		);
+
+		if ( $owner ) {
+			$this->bump_version( (int) $owner->user_id );
+		}
 	}
 
 	/**
@@ -136,10 +199,16 @@ class NotificationRepository extends Repository {
 		$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 		$params       = array_merge( [ current_time( 'mysql', true ), $user_id ], $ids );
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return (int) $wpdb->query( $wpdb->prepare(
+		$affected = (int) $wpdb->query( $wpdb->prepare(
 			"UPDATE {$this->table} SET is_read = 1, read_at = %s WHERE user_id = %d AND id IN ($placeholders)",
 			...$params
 		) );
+
+		// Read-state is part of what the bell shows, so another tab must learn
+		// about it the same way it learns about new arrivals.
+		$this->bump_version( $user_id );
+
+		return $affected;
 	}
 
 	/**
@@ -158,10 +227,14 @@ class NotificationRepository extends Repository {
 		$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
 		$params       = array_merge( [ $user_id ], $ids );
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return (int) $wpdb->query( $wpdb->prepare(
+		$deleted = (int) $wpdb->query( $wpdb->prepare(
 			"DELETE FROM {$this->table} WHERE user_id = %d AND id IN ($placeholders)",
 			...$params
 		) );
+
+		$this->bump_version( $user_id );
+
+		return $deleted;
 	}
 
 	public function mark_all_read( int $user_id ): void {
@@ -173,6 +246,8 @@ class NotificationRepository extends Repository {
 			[ '%d', '%s' ],
 			[ '%d', '%d' ]
 		);
+
+		$this->bump_version( $user_id );
 	}
 
 	public function get_unread_count( int $user_id ): int {
