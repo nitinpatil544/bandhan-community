@@ -116,7 +116,11 @@ class NotificationsModule implements Module {
 	 *
 	 * @return array<string,string[]>
 	 */
-	private function filter_category_types(): array {
+	/**
+	 * Static so the map has one definition that helpers and templates can read
+	 * without constructing the module (its constructor needs the Plugin).
+	 */
+	public static function filter_category_types(): array {
 		/**
 		 * Filter the notification filter-category → types map so other modules
 		 * (e.g. Pro events) can register their own notification types under a tab.
@@ -145,7 +149,7 @@ class NotificationsModule implements Module {
 		if ( 'unread' === $category ) {
 			$unread_only = true;
 		}
-		$types = $this->filter_category_types()[ $category ] ?? [];
+		$types = self::filter_category_types()[ $category ] ?? [];
 
 		$result = $this->repository->get_notifications( $user_id, $per_page, $cursor, $unread_only, $types, $search );
 
@@ -169,7 +173,7 @@ class NotificationsModule implements Module {
 			'unread' => $this->repository->get_unread_count( $user_id ),
 		];
 
-		foreach ( $this->filter_category_types() as $category => $types ) {
+		foreach ( self::filter_category_types() as $category => $types ) {
 			$counts[ $category ] = 0;
 			foreach ( $types as $type ) {
 				$counts[ $category ] += $by_type[ $type ] ?? 0;

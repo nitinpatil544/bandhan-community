@@ -702,6 +702,77 @@ if ( ! function_exists( 'bc_notif_live_enabled' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_notif_toast_categories' ) ) {
+	/**
+	 * Notification categories allowed to pop up as a toast.
+	 *
+	 * Uses the same category names as the notifications filter bar and Pro's
+	 * push preferences, so a site has one taxonomy rather than three competing
+	 * lists. Defaults to every category, which keeps behaviour identical for
+	 * anyone who never opens the setting.
+	 *
+	 * @return string[]
+	 * @since 1.0.0
+	 */
+	function bc_notif_toast_categories(): array {
+		$all   = array_keys( bc_notif_category_map() );
+		$saved = get_option( 'bc_notif_toast_categories', null );
+
+		// null means "never configured" — not the same as "all unticked",
+		// which must be respected as a deliberate choice to show none.
+		if ( null === $saved ) {
+			return $all;
+		}
+
+		return array_values( array_intersect( $all, (array) $saved ) );
+	}
+}
+
+if ( ! function_exists( 'bc_notif_toast_types' ) ) {
+	/**
+	 * Notification types allowed to pop up, flattened from the enabled
+	 * categories. This is what the browser is given, so the type→category
+	 * mapping stays defined once, on the server.
+	 *
+	 * @return string[]
+	 * @since 1.0.0
+	 */
+	function bc_notif_toast_types(): array {
+		$map   = bc_notif_category_map();
+		$types = [];
+
+		foreach ( bc_notif_toast_categories() as $category ) {
+			foreach ( (array) ( $map[ $category ] ?? [] ) as $type ) {
+				$types[] = $type;
+			}
+		}
+
+		return array_values( array_unique( $types ) );
+	}
+}
+
+if ( ! function_exists( 'bc_notif_category_map' ) ) {
+	/**
+	 * category => notification types, read from the Notifications module so
+	 * the map has a single definition. Anything a module registers through
+	 * bc_notification_filter_categories is included automatically.
+	 *
+	 * @return array<string,string[]>
+	 * @since 1.0.0
+	 */
+	function bc_notif_category_map(): array {
+		static $map = null;
+
+		if ( null !== $map ) {
+			return $map;
+		}
+
+		$map = \BuddyCommunity\Modules\Notifications\NotificationsModule::filter_category_types();
+
+		return $map;
+	}
+}
+
 if ( ! function_exists( 'bc_notif_live_interval' ) ) {
 	/**
 	 * Seconds between checks while the tab is focused.

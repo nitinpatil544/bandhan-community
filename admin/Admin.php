@@ -420,11 +420,13 @@ class Admin {
 		register_setting( 'bc_settings_notifications', 'bc_sound_member_control', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_notifications', 'bc_notif_live',          [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_notifications', 'bc_notif_live_interval', [ 'type' => 'integer', 'default' => 10,   'sanitize_callback' => [ $this, 'sanitize_live_interval' ] ] );
+		register_setting( 'bc_settings_notifications', 'bc_notif_toast_categories', [ 'type' => 'array', 'default' => null, 'sanitize_callback' => [ $this, 'sanitize_toast_categories' ] ] );
 
 		add_settings_section( 'bc_section_notifications', '', '__return_empty_string', 'bc-settings-notifications' );
 		add_settings_field( 'bc_email_notifications',  __( 'Email notifications', 'buddycommunity' ), [ $this, 'field_email_notifications' ],  'bc-settings-notifications', 'bc_section_notifications' );
 		add_settings_field( 'bc_notification_sound',   __( 'Notification sound',  'buddycommunity' ), [ $this, 'field_notification_sound' ],    'bc-settings-notifications', 'bc_section_notifications' );
 		add_settings_field( 'bc_notif_live',           __( 'Live updates',        'buddycommunity' ), [ $this, 'field_notif_live' ],           'bc-settings-notifications', 'bc_section_notifications' );
+		add_settings_field( 'bc_notif_toast_categories', __( 'Pop-up notifications', 'buddycommunity' ), [ $this, 'field_toast_categories' ], 'bc-settings-notifications', 'bc_section_notifications' );
 		add_settings_field( 'bc_sound_member_control', __( 'Member sound control','buddycommunity' ), [ $this, 'field_sound_member_control' ],  'bc-settings-notifications', 'bc_section_notifications' );
 
 		// Email branding — shown on the same tab, in its own section. Applies to
@@ -1394,6 +1396,45 @@ class Admin {
 		);
 
 		echo '<p class="description">' . esc_html__( 'A backgrounded tab always falls back to once a minute. With Pro push enabled, notifications arrive instantly and this interval is only a safety net. Turning this off restores the previous fixed 60-second check.', 'buddycommunity' ) . '</p>';
+	}
+
+	/**
+	 * Only known category slugs survive. An empty submission is stored as an
+	 * empty array, not discarded — unticking everything is a deliberate
+	 * "show no pop-ups" choice and must not silently fall back to all.
+	 */
+	public function sanitize_toast_categories( mixed $value ): array {
+		$known = array_keys( bc_notif_category_map() );
+
+		return array_values( array_intersect( $known, array_map( 'sanitize_key', (array) $value ) ) );
+	}
+
+	public function field_toast_categories(): void {
+		$allowed = bc_notif_toast_categories();
+		$labels  = [
+			'comments'  => __( 'Comments and replies', 'buddycommunity' ),
+			'reactions' => __( 'Likes and reshares', 'buddycommunity' ),
+			'social'    => __( 'Friends and groups', 'buddycommunity' ),
+			'events'    => __( 'Events', 'buddycommunity' ),
+			'messages'  => __( 'Private messages', 'buddycommunity' ),
+		];
+
+		echo '<fieldset>';
+		// Always submit the key, so unticking every box still posts a value
+		// and is stored as "none" rather than looking like an absent field.
+		echo '<input type="hidden" name="bc_notif_toast_categories[]" value="">';
+
+		foreach ( array_keys( bc_notif_category_map() ) as $cat ) {
+			printf(
+				'<label style="display:block;margin-bottom:6px"><input type="checkbox" name="bc_notif_toast_categories[]" value="%s" %s> %s</label>',
+				esc_attr( $cat ),
+				checked( in_array( $cat, $allowed, true ), true, false ),
+				esc_html( $labels[ $cat ] ?? ucfirst( str_replace( '_', ' ', $cat ) ) )
+			);
+		}
+		echo '</fieldset>';
+
+		echo '<p class="description">' . esc_html__( 'Which notifications slide in as a card while a member is browsing. Everything still reaches the bell and the notifications page regardless — this only controls the pop-up.', 'buddycommunity' ) . '</p>';
 	}
 
 	public function field_member_type_filter(): void {

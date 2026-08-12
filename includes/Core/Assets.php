@@ -448,6 +448,10 @@ JS;
 			'restUrl'          => esc_url_raw( rest_url( BC_REST_NS ) ),
 			'nonce'            => wp_create_nonce( 'wp_rest' ),
 			'pollInterval'     => $interval,
+			// Flattened to a type list rather than category names: the client
+			// receives a notification's type, and resolving the category in JS
+			// would mean shipping a second copy of the map that could drift.
+			'toastTypes'       => bc_notif_toast_types(),
 			'messagesUrl'      => esc_url_raw( $messages_url ),
 			'notificationsUrl' => esc_url_raw( $notifications_url ),
 			// Whether to play a sound when a new notification/message arrives.

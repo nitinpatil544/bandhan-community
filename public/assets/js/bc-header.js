@@ -183,15 +183,29 @@
 				return api(c.listPath).then(function (r) {
 					if (!r || !r.success || !Array.isArray(r.data)) return;
 
-					var fresh = r.data.filter(function (n) {
-						return (parseInt(n.id, 10) || 0) > self._lastId && !n.is_read;
+					// Advance the watermark past everything seen, including
+					// types that are not allowed to pop up — otherwise a
+					// filtered-out notification would be re-evaluated on every
+					// later poll and could surface once its category was
+					// re-enabled, long after the fact.
+					var seen = r.data.filter(function (n) {
+						return (parseInt(n.id, 10) || 0) > self._lastId;
 					});
 
-					if (!fresh.length) return;
+					var allowed = window.bcHeader && window.bcHeader.toastTypes;
+					var fresh = seen.filter(function (n) {
+						if (n.is_read) return false;
+						// No list configured at all: show everything, matching
+						// the server-side "never configured" default.
+						if (!Array.isArray(allowed)) return true;
+						return allowed.indexOf(n.type) !== -1;
+					});
 
-					self._lastId = fresh.reduce(function (max, n) {
+					self._lastId = seen.reduce(function (max, n) {
 						return Math.max(max, parseInt(n.id, 10) || 0);
 					}, self._lastId);
+
+					if (!fresh.length) return;
 
 					// Oldest first so the newest ends up nearest the corner,
 					// and never more than three at once.
