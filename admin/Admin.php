@@ -1417,6 +1417,9 @@ class Admin {
 			'social'    => __( 'Friends and groups', 'buddycommunity' ),
 			'events'    => __( 'Events', 'buddycommunity' ),
 			'messages'  => __( 'Private messages', 'buddycommunity' ),
+			'moderation' => __( 'Moderation and announcements', 'buddycommunity' ),
+			'membership' => __( 'Membership', 'buddycommunity' ),
+			'workspaces' => __( 'Workspaces', 'buddycommunity' ),
 		];
 
 		echo '<fieldset>';

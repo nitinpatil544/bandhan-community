@@ -30,6 +30,10 @@ class NotificationsModule implements Module {
 		$loader->add_action( 'bc_activity_reshared',       $this, 'on_activity_reshared',  10, 3 );
 		$loader->add_action( 'bc_friend_request_sent',     $this, 'on_friend_request',     10, 2 );
 		$loader->add_action( 'bc_friend_request_accepted', $this, 'on_friend_accepted',    10, 2 );
+		// Following someone produced no notification at all: FollowModule fired
+		// bc_user_followed but nothing listened, so gaining a follower was
+		// silent everywhere — bell, email and now pop-ups.
+		$loader->add_action( 'bc_user_followed',           $this, 'on_user_followed',      10, 2 );
 		$loader->add_action( 'bc_member_joined_group',     $this, 'on_group_join',         10, 3 );
 		$loader->add_action( 'bc_message_sent',            $this, 'on_message_sent',       10, 3 );
 
@@ -131,9 +135,16 @@ class NotificationsModule implements Module {
 		return (array) apply_filters( 'bc_notification_filter_categories', [
 			'comments'  => [ 'comment_added', 'forum_reply' ],
 			'reactions' => [ 'activity_liked', 'activity_reshared' ],
-			'social'    => [ 'friend_request', 'friend_accepted', 'group_new_member', 'group_invite', 'group_deleted', 'group_removed' ],
+			'social'    => [ 'friend_request', 'friend_accepted', 'new_follower', 'profile_view', 'group_new_member', 'group_invite', 'group_deleted', 'group_removed' ],
 			'events'    => [ 'event_created', 'event_rsvp', 'event_cancelled', 'event_reminder' ],
 			'messages'  => [ 'new_message' ],
+			// These types were created by modules but belonged to no category,
+			// so they could never be filtered on the notifications page and
+			// could never be configured for pop-ups. Grouping them here fixes
+			// both at once, because every consumer reads this one map.
+			'moderation' => [ 'post_removed', 'admin_broadcast' ],
+			'membership' => [ 'membership_plan' ],
+			'workspaces' => [ 'workspace_invited', 'workspace_role_changed', 'workspace_task_assigned', 'workspace_task_due', 'workspace_lock_taken' ],
 		] );
 	}
 
@@ -260,6 +271,31 @@ class NotificationsModule implements Module {
 		if ( $notif_id ) {
 			$this->sender->maybe_send_email( $notif_id );
 			do_action( 'bc_notification_sent', $notif_id, (int) $post->user_id, 'activity_liked' );
+		}
+	}
+
+	/**
+	 * Someone followed a member.
+	 *
+	 * Follow is one-way and needs no approval, so this is purely informational
+	 * — unlike a friend request, there is nothing to accept.
+	 */
+	public function on_user_followed( int $follower_id, int $following_id ): void {
+		if ( $follower_id === $following_id ) {
+			return;
+		}
+
+		$notif_id = $this->repository->create( [
+			'user_id'     => $following_id,
+			'type'        => 'new_follower',
+			'actor_id'    => $follower_id,
+			'object_type' => 'user',
+			'object_id'   => $follower_id,
+		] );
+
+		if ( $notif_id ) {
+			$this->sender->maybe_send_email( $notif_id );
+			do_action( 'bc_notification_sent', $notif_id, $following_id, 'new_follower' );
 		}
 	}
 
@@ -511,6 +547,7 @@ class NotificationsModule implements Module {
 			'activity_reshared'=> sprintf( __( '%s reshared your post.', 'buddycommunity' ), $name ),
 			'friend_request'   => sprintf( __( '%s sent you a friend request.', 'buddycommunity' ), $name ),
 			'friend_accepted'  => sprintf( __( '%s accepted your friend request.', 'buddycommunity' ), $name ),
+			'new_follower'     => sprintf( __( '%s started following you.', 'buddycommunity' ), $name ),
 			'group_new_member' => sprintf( __( '%s joined your group.', 'buddycommunity' ), $name ),
 			'group_invite'     => sprintf( __( '%s invited you to a group.', 'buddycommunity' ), $name ),
 			'new_message'      => sprintf( __( '%s sent you a message.', 'buddycommunity' ), $name ),

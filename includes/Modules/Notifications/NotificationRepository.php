@@ -77,7 +77,13 @@ class NotificationRepository extends Repository {
 			 */
 			do_action( 'bc_notification_refreshed', (int) $exists, $args );
 
-			return (int) $exists;
+			// Deliberately still falsy. Callers treat a truthy return as "a new
+			// notification was created" and go on to send an email and fire
+			// bc_notification_sent — and maybe_send_email() has no re-send
+			// guard, so returning the id here would email the member again for
+			// every repeat comment. The row has been refreshed and the version
+			// bumped, which is all the bell and the pop-up need.
+			return false;
 		}
 
 		$id = $this->insert( [
