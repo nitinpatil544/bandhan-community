@@ -520,13 +520,15 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 							<!-- Activity-stream group card (join / create) -->
 							<template x-if="item.is_stream && item.stream_card && item.stream_card.kind !== 'user'">
-								<div class="bc-groupcard">
+								<div class="bc-groupcard"
+									:style="'--bc-groupcard-cover:' + (item.stream_card.color || '') + ';--bc-groupcard-avatar:' + (item.stream_card.avatar_color || '')">
 									<a class="bc-groupcard__cover" :href="item.stream_card.url"
 										:style="item.stream_card.cover ? ('background-image:url(' + item.stream_card.cover + ')') : ''"></a>
 									<div class="bc-groupcard__body">
 										<a class="bc-groupcard__avatar" :href="item.stream_card.url">
 											<img x-show="item.stream_card.avatar" :src="item.stream_card.avatar" alt="" loading="lazy">
-											<span x-show="! item.stream_card.avatar" class="bc-groupcard__avatar-fallback"><?php bc_icon( 'users', '', 22 ); ?></span>
+											<span x-show="! item.stream_card.avatar" class="bc-groupcard__avatar-fallback"
+												x-text="(item.stream_card.name || '?').charAt(0).toUpperCase()"></span>
 										</a>
 										<div class="bc-groupcard__meta">
 											<a class="bc-groupcard__name" :href="item.stream_card.url" x-text="item.stream_card.name"></a>

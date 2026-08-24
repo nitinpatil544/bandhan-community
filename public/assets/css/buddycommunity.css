@@ -7412,7 +7412,11 @@ ol.bc-rt-list { list-style: decimal; }
 
 /* Modern group card */
 .bc-groupcard { margin: var(--bc-space-3, 12px) 0; border: 1px solid var(--bc-border); border-radius: var(--bc-radius-lg, 14px); overflow: hidden; background: var(--bc-surface); }
-.bc-groupcard__cover { display: block; height: 120px; background: linear-gradient(135deg, var(--bc-primary), #7C3AED); background-size: cover; background-position: center; }
+/* Falls back to the old shared gradient when no colour is supplied — an older
+   cached feed response, or a third-party template rendering this card. */
+.bc-groupcard__cover { display: block; height: 120px; background: var(--bc-groupcard-cover, linear-gradient(135deg, var(--bc-primary), #7C3AED)); background-size: cover; background-position: center; }
+/* Replaces an inline margin-top on the nested card inside a reshare. */
+.bc-groupcard--shared { margin-top: var(--bc-space-2, 8px); }
 .bc-groupcard__body { display: flex; align-items: center; gap: var(--bc-space-3, 12px); padding: 0 var(--bc-space-4, 16px) var(--bc-space-4, 16px); }
 .bc-groupcard__avatar {
 	flex: 0 0 auto; width: 64px; height: 64px; margin-top: -28px;
@@ -7421,7 +7425,14 @@ ol.bc-rt-list { list-style: decimal; }
 	box-shadow: var(--bc-shadow-sm, 0 2px 8px rgba(0,0,0,.08));
 }
 .bc-groupcard__avatar img { width: 100%; height: 100%; object-fit: cover; }
-.bc-groupcard__avatar-fallback { display: flex; color: var(--bc-text-muted); }
+/* Group initial on the group's own colour, matching the tile in the directory.
+   Was a grey generic icon, which read as "no group" next to a coloured cover. */
+.bc-groupcard__avatar-fallback {
+	display: flex; align-items: center; justify-content: center;
+	width: 100%; height: 100%;
+	background: var(--bc-groupcard-avatar, var(--bc-surface-alt));
+	color: #fff; font-weight: 700; font-size: 26px; line-height: 1;
+}
 .bc-groupcard__meta { flex: 1 1 auto; min-width: 0; padding-top: var(--bc-space-2, 8px); }
 .bc-groupcard__name { display: block; font-weight: 700; color: var(--bc-text); text-decoration: none; font-size: var(--bc-text-base, 1rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bc-groupcard__name:hover { color: var(--bc-primary); }

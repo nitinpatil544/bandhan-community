@@ -160,12 +160,57 @@ class ActivityStreamModule implements Module {
 	private function group_card( object $group ): string {
 		return (string) wp_json_encode( [
 			'card'    => 'group',
+			// Stored so the card can generate the same colour the groups
+			// directory generates, which seeds covers from the id rather than
+			// the name (two groups may share a name — ids 1 and 5 here both
+			// being "WordPress Developers"). Rows written before this existed
+			// are handled by card_group_id().
+			'id'      => (int) $group->id,
 			'name'    => (string) $group->name,
 			'url'     => bc_group_url( $group->slug ),
 			'cover'   => (string) ( $group->cover_url ?? '' ),
 			'avatar'  => (string) ( $group->avatar_url ?? '' ),
 			'members' => (int) ( $group->member_count ?? 0 ),
 		] );
+	}
+
+	/**
+	 * Group id behind a stored card, for generating its colour.
+	 *
+	 * New cards carry the id outright. Cards written before that was stored
+	 * only have the group URL, and those rows are the ones already sitting in
+	 * people's feeds — leaving them out would have meant the fix appeared to
+	 * do nothing until every group was joined again. So the slug is read back
+	 * out of the URL and resolved once.
+	 *
+	 * Memoised per request rather than queried per activity: a page of
+	 * activities usually references only one or two distinct groups, and
+	 * without this a feed of twenty group joins would issue twenty queries.
+	 *
+	 * @param array<string,mixed> $card Decoded card payload.
+	 * @return int Group id, or 0 when it cannot be resolved.
+	 * @since 1.0.0
+	 */
+	private function card_group_id( array $card ): int {
+		if ( ! empty( $card['id'] ) ) {
+			return (int) $card['id'];
+		}
+
+		$path = wp_parse_url( (string) ( $card['url'] ?? '' ), PHP_URL_PATH );
+		$slug = is_string( $path ) ? basename( untrailingslashit( $path ) ) : '';
+
+		if ( '' === $slug ) {
+			return 0;
+		}
+
+		static $resolved = [];
+
+		if ( ! array_key_exists( $slug, $resolved ) ) {
+			$group             = ( new GroupRepository() )->get_group_by_slug( $slug );
+			$resolved[ $slug ] = $group ? (int) $group->id : 0;
+		}
+
+		return $resolved[ $slug ];
 	}
 
 	/**
@@ -423,6 +468,22 @@ class ActivityStreamModule implements Module {
 					'username' => isset( $card['username'] ) ? sanitize_text_field( $card['username'] ) : '',
 					'members'  => isset( $card['members'] ) ? (int) $card['members'] : 0,
 				];
+
+				// Generated colours for a group with no artwork of its own, so
+				// the card in the feed matches that group's tile in the
+				// directory and its own page instead of showing the one shared
+				// gradient every group used to get here. Computed server-side
+				// rather than in the feed script because bc_group_color() is
+				// already the single definition of this mapping.
+				if ( 'group' === $kind ) {
+					$card_name  = $data['stream_card']['name'];
+					$card_group = $this->card_group_id( $card );
+
+					$data['stream_card']['color'] = bc_group_color(
+						$card_group > 0 ? $card_group : (string) $card_name
+					);
+					$data['stream_card']['avatar_color'] = bc_group_color( (string) $card_name );
+				}
 			}
 		} elseif ( '' !== $payload ) {
 			$data['stream_image'] = esc_url( $payload );

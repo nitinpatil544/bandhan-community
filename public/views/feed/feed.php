@@ -899,13 +899,15 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 								<!-- Stream card embedded in a reshare (group join/create, friendship) -->
 								<template x-if="activity.shared.is_stream && activity.shared.stream_card && activity.shared.stream_card.kind === 'group'">
-									<div class="bc-groupcard" style="margin-top:8px">
+									<div class="bc-groupcard bc-groupcard--shared"
+										:style="'--bc-groupcard-cover:' + (activity.shared.stream_card.color || '') + ';--bc-groupcard-avatar:' + (activity.shared.stream_card.avatar_color || '')">
 										<a class="bc-groupcard__cover" :href="activity.shared.stream_card.url"
 											:style="activity.shared.stream_card.cover ? ('background-image:url(' + activity.shared.stream_card.cover + ')') : ''"></a>
 										<div class="bc-groupcard__body">
 											<a class="bc-groupcard__avatar" :href="activity.shared.stream_card.url">
 												<img x-show="activity.shared.stream_card.avatar" :src="activity.shared.stream_card.avatar" alt="" loading="lazy">
-												<span x-show="! activity.shared.stream_card.avatar" class="bc-groupcard__avatar-fallback"><?php bc_icon( 'users', '', 22 ); ?></span>
+												<span x-show="! activity.shared.stream_card.avatar" class="bc-groupcard__avatar-fallback"
+													x-text="(activity.shared.stream_card.name || '?').charAt(0).toUpperCase()"></span>
 											</a>
 											<div class="bc-groupcard__meta">
 												<a class="bc-groupcard__name" :href="activity.shared.stream_card.url" x-text="activity.shared.stream_card.name"></a>
@@ -978,13 +980,15 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 				<!-- Activity-stream group card (join / create) -->
 				<template x-if="activity.is_stream && activity.stream_card && activity.stream_card.kind === 'group'">
-					<div class="bc-groupcard">
+					<div class="bc-groupcard"
+						:style="'--bc-groupcard-cover:' + (activity.stream_card.color || '') + ';--bc-groupcard-avatar:' + (activity.stream_card.avatar_color || '')">
 						<a class="bc-groupcard__cover" :href="activity.stream_card.url"
 							:style="activity.stream_card.cover ? ('background-image:url(' + activity.stream_card.cover + ')') : ''"></a>
 						<div class="bc-groupcard__body">
 							<a class="bc-groupcard__avatar" :href="activity.stream_card.url">
 								<img x-show="activity.stream_card.avatar" :src="activity.stream_card.avatar" alt="" loading="lazy">
-								<span x-show="! activity.stream_card.avatar" class="bc-groupcard__avatar-fallback"><?php bc_icon( 'users', '', 22 ); ?></span>
+								<span x-show="! activity.stream_card.avatar" class="bc-groupcard__avatar-fallback"
+									x-text="(activity.stream_card.name || '?').charAt(0).toUpperCase()"></span>
 							</a>
 							<div class="bc-groupcard__meta">
 								<a class="bc-groupcard__name" :href="activity.stream_card.url" x-text="activity.stream_card.name"></a>
