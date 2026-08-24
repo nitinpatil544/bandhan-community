@@ -419,8 +419,14 @@ function bcGroups() {
 	return {
 		// Deterministic cover colour. Accepts a numeric id (distinct per group,
 		// even for identical names) or falls back to hashing a string.
+		//
+		// The palette is printed by bc_group_palette() rather than written here,
+		// because the single group page has to generate the same colour in PHP.
+		// Two hand-kept copies had already drifted — a group showed gold in this
+		// list and purple on its own page — so there is now one list, and the
+		// hash below is mirrored by bc_group_color().
 		groupColor( seed ) {
-			const palette = [ '#7C3AED','#EC4899','#059669','#F59E0B','#2563EB','#0891B2','#DC2626','#D946EF','#0EA5A4','#E11D48','#6366F1','#CA8A04' ];
+			const palette = <?php echo wp_json_encode( array_values( bc_group_palette() ) ); ?>;
 			let n;
 			if ( typeof seed === 'number' ) {
 				n = seed;

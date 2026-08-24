@@ -702,6 +702,79 @@ if ( ! function_exists( 'bc_notif_live_enabled' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_group_palette' ) ) {
+	/**
+	 * Colours used for generated group covers and avatars.
+	 *
+	 * Printed into the groups directory script as well, so the JS and PHP sides
+	 * cannot drift onto different palettes — which is exactly what had happened:
+	 * the directory used these twelve while the single group page used a
+	 * separate six, so one group appeared gold in the list and purple on its
+	 * own page.
+	 *
+	 * @return string[]
+	 * @since 1.0.0
+	 */
+	function bc_group_palette(): array {
+		return [
+			'#7C3AED', '#EC4899', '#059669', '#F59E0B', '#2563EB', '#0891B2',
+			'#DC2626', '#D946EF', '#0EA5A4', '#E11D48', '#6366F1', '#CA8A04',
+		];
+	}
+}
+
+if ( ! function_exists( 'bc_group_color' ) ) {
+	/**
+	 * Deterministic colour for a group, from its id or its name.
+	 *
+	 * Mirrors groupColor() in the groups directory script exactly — same
+	 * palette, same hash — so a group looks identical wherever it appears.
+	 * An integer seed is used directly (ids are already well distributed); a
+	 * string is hashed with the same 31-multiplier the JS uses, wrapped to
+	 * uint32 to stand in for JavaScript's `>>> 0`.
+	 *
+	 * The characters are read as UTF-16 code units rather than bytes, because
+	 * that is what charCodeAt() gives the JS side. Reading bytes instead looked
+	 * correct in testing but sent every non-ASCII group name — "Café Group",
+	 * "日本語" — to a different colour here than in the directory.
+	 *
+	 * @param int|string $seed Group id, or group name.
+	 * @since 1.0.0
+	 */
+	function bc_group_color( int|string $seed ): string {
+		$palette = bc_group_palette();
+
+		if ( is_int( $seed ) ) {
+			$n = $seed;
+		} else {
+			$s = (string) $seed;
+
+			// Match charCodeAt(): UTF-16 code units, not bytes. Falls back to
+			// bytes only if mbstring is unavailable, which stays correct for
+			// ASCII names and is the same answer the old code gave.
+			$units = [];
+			if ( '' !== $s ) {
+				if ( function_exists( 'mb_convert_encoding' ) ) {
+					$utf16 = mb_convert_encoding( $s, 'UTF-16LE', 'UTF-8' );
+					$units = is_string( $utf16 ) && '' !== $utf16 ? (array) unpack( 'v*', $utf16 ) : [];
+				}
+				if ( ! $units ) {
+					$units = array_map( 'ord', str_split( $s ) );
+				}
+			}
+
+			$n = 0;
+			foreach ( (array) $units as $unit ) {
+				// n stays below 2^32, so n * 31 peaks around 2^37 — comfortably
+				// inside PHP's 64-bit int, no silent promotion to float.
+				$n = ( $n * 31 + (int) $unit ) % 4294967296;
+			}
+		}
+
+		return $palette[ abs( (int) $n ) % count( $palette ) ];
+	}
+}
+
 if ( ! function_exists( 'bc_notif_toast_categories' ) ) {
 	/**
 	 * Notification categories allowed to pop up as a toast.

@@ -47,10 +47,13 @@ $bc_cover_url         = $bc_group->cover_url ?? '';
 $bc_group_image_nonce = wp_create_nonce( 'bc_group_image_nonce' );
 $bc_ajax_url          = admin_url( 'admin-ajax.php' );
 
-// Deterministic fallback colour from the group name.
-$bc_colors         = [ '#5B6AF0', '#F06B6B', '#34C98A', '#FFC857', '#A78BFA', '#F59E0B' ];
-$bc_color_seed     = array_sum( array_map( 'ord', str_split( substr( $bc_group->name ?? 'G', 0, 4 ) ) ) );
-$bc_fallback_color = $bc_colors[ $bc_color_seed % count( $bc_colors ) ];
+// Generated colours, seeded exactly as the groups directory seeds them — cover
+// from the id, avatar from the name — so a group without uploaded artwork looks
+// the same here as it does in the list. Previously this page used its own
+// six-colour palette and its own hash, and drew no per-group cover at all, so
+// every group shared one gradient and each one changed colour when you opened it.
+$bc_cover_color    = bc_group_color( (int) $bc_group_id );
+$bc_fallback_color = bc_group_color( (string) ( $bc_group->name ?? 'G' ) );
 $bc_initial        = mb_strtoupper( mb_substr( $bc_group->name ?? 'G', 0, 1 ) );
 
 $bc_vis_icon = match( $bc_group->visibility ) {
@@ -105,7 +108,16 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 	<?php do_action( 'bc_before_group', $bc_group_id ); ?>
 
-	<div class="bc-profile bc-profile--side">
+	<?php
+	// The only inline styling on this page, and it carries no styling rules —
+	// just the two generated colours, handed over as custom properties. A
+	// per-group colour cannot live in a static stylesheet, and passing it as
+	// variables keeps every actual declaration in buddycommunity.css where a
+	// theme can still override it. This also let a much longer inline style be
+	// deleted from the avatar below.
+	?>
+	<div class="bc-profile bc-profile--side bc-profile--group"
+		style="--bc-group-cover:<?php echo esc_attr( $bc_cover_color ); ?>;--bc-group-avatar:<?php echo esc_attr( $bc_fallback_color ); ?>">
 
 		<!-- Cover -->
 		<div class="bc-profile__cover" role="img" aria-label="<?php esc_attr_e( 'Group cover', 'buddycommunity' ); ?>">
@@ -175,8 +187,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								loading="lazy" width="120" height="120">
 						</template>
 						<template x-if="! avatarUrl">
-							<div class="bc-avatar bc-avatar--2xl"
-								style="background:<?php echo esc_attr( $bc_fallback_color ); ?>;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:700;color:#fff;line-height:1"
+							<div class="bc-avatar bc-avatar--2xl bc-avatar--generated"
 								role="img"
 								aria-label="<?php echo esc_attr( $bc_group->name ); ?>">
 								<span><?php echo esc_html( $bc_initial ); ?></span>

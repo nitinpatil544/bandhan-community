@@ -1795,6 +1795,36 @@
 }
 .bc-profile__cover:hover .bc-profile__cover-edit { opacity: 1; }
 
+/* Group covers use the colour generated for that group, matching the tile in
+   the groups directory. The shared gradient above stays as the fallback, so a
+   theme or template that does not set --bc-group-cover is unaffected. */
+.bc-profile--group .bc-profile__cover {
+  background: var(--bc-group-cover, linear-gradient(135deg, var(--bc-primary) 0%, var(--bc-accent) 55%, var(--bc-accent-alt) 100%));
+}
+
+/* Letter avatar shown when a group or member has uploaded no photo. Replaces
+   an inline style; the colour still arrives as a custom property because it is
+   generated per group.
+
+   Deliberately doubled (.bc-avatar.bc-avatar--generated) rather than written as
+   a single class: .bc-avatar already sets `background` and `display` at the
+   same specificity, so a lone .bc-avatar--generated would win only by sitting
+   later in this file — and silently lose the day someone reorders it. */
+.bc-avatar.bc-avatar--generated {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  background:      var(--bc-group-avatar, var(--bc-primary));
+  color:           #fff;
+  font-weight:     700;
+  line-height:     1;
+}
+.bc-avatar--generated.bc-avatar--2xl { font-size: 48px; }
+.bc-avatar--generated.bc-avatar--xl  { font-size: 32px; }
+.bc-avatar--generated.bc-avatar--lg  { font-size: 22px; }
+.bc-avatar--generated.bc-avatar--md  { font-size: 16px; }
+.bc-avatar--generated.bc-avatar--sm  { font-size: 13px; }
+
 /* ── Hero (white card under cover) ── */
 .bc-profile__hero {
   background:    var(--bc-surface);
