@@ -702,20 +702,24 @@ if ( ! function_exists( 'bc_notif_live_enabled' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_group_palette' ) ) {
+if ( ! function_exists( 'bc_generated_palette' ) ) {
 	/**
-	 * Colours used for generated group covers and avatars.
+	 * Colours used wherever a cover or avatar has to be generated — groups and
+	 * members alike, so a group placeholder and a member placeholder sitting
+	 * next to each other look like one system.
 	 *
-	 * Printed into the groups directory script as well, so the JS and PHP sides
-	 * cannot drift onto different palettes — which is exactly what had happened:
-	 * the directory used these twelve while the single group page used a
-	 * separate six, so one group appeared gold in the list and purple on its
-	 * own page.
+	 * This is the single definition. It is printed into the groups and members
+	 * directory scripts rather than copied into them, because copies drift:
+	 * these twelve colours had been written out five separate times, and the
+	 * group directory and the single group page had already fallen onto
+	 * different palettes entirely.
+	 *
+	 * Every entry is dark enough for white lettering.
 	 *
 	 * @return string[]
 	 * @since 1.0.0
 	 */
-	function bc_group_palette(): array {
+	function bc_generated_palette(): array {
 		return [
 			'#7C3AED', '#EC4899', '#059669', '#F59E0B', '#2563EB', '#0891B2',
 			'#DC2626', '#D946EF', '#0EA5A4', '#E11D48', '#6366F1', '#CA8A04',
@@ -723,26 +727,38 @@ if ( ! function_exists( 'bc_group_palette' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_group_color' ) ) {
+if ( ! function_exists( 'bc_group_palette' ) ) {
 	/**
-	 * Deterministic colour for a group, from its id or its name.
+	 * Group-facing spelling of bc_generated_palette().
 	 *
-	 * Mirrors groupColor() in the groups directory script exactly — same
-	 * palette, same hash — so a group looks identical wherever it appears.
-	 * An integer seed is used directly (ids are already well distributed); a
-	 * string is hashed with the same 31-multiplier the JS uses, wrapped to
-	 * uint32 to stand in for JavaScript's `>>> 0`.
+	 * @return string[]
+	 * @since 1.0.0
+	 */
+	function bc_group_palette(): array {
+		return bc_generated_palette();
+	}
+}
+
+if ( ! function_exists( 'bc_generated_color' ) ) {
+	/**
+	 * Deterministic colour for a group or a member, from an id or a name.
+	 *
+	 * Mirrors groupColor() and memberColor() in the directory scripts exactly —
+	 * same palette, same hash — so the subject looks identical wherever it
+	 * appears. An integer seed is used directly (ids are already well
+	 * distributed); a string is hashed with the same 31-multiplier the JS uses,
+	 * wrapped to uint32 to stand in for JavaScript's `>>> 0`.
 	 *
 	 * The characters are read as UTF-16 code units rather than bytes, because
 	 * that is what charCodeAt() gives the JS side. Reading bytes instead looked
-	 * correct in testing but sent every non-ASCII group name — "Café Group",
-	 * "日本語" — to a different colour here than in the directory.
+	 * correct across 24,000 ASCII inputs but sent every non-ASCII name — "Café
+	 * Group", "日本語" — to a different colour here than in the directory.
 	 *
-	 * @param int|string $seed Group id, or group name.
+	 * @param int|string $seed Numeric id, or a display name.
 	 * @since 1.0.0
 	 */
-	function bc_group_color( int|string $seed ): string {
-		$palette = bc_group_palette();
+	function bc_generated_color( int|string $seed ): string {
+		$palette = bc_generated_palette();
 
 		if ( is_int( $seed ) ) {
 			$n = $seed;
@@ -772,6 +788,37 @@ if ( ! function_exists( 'bc_group_color' ) ) {
 		}
 
 		return $palette[ abs( (int) $n ) % count( $palette ) ];
+	}
+}
+
+if ( ! function_exists( 'bc_group_color' ) ) {
+	/**
+	 * Group-facing spelling of bc_generated_color().
+	 *
+	 * @param int|string $seed Group id, or group name.
+	 * @since 1.0.0
+	 */
+	function bc_group_color( int|string $seed ): string {
+		return bc_generated_color( $seed );
+	}
+}
+
+if ( ! function_exists( 'bc_member_color' ) ) {
+	/**
+	 * Colour generated for a member.
+	 *
+	 * Seeded by display name, because that is what the members directory has
+	 * always hashed for its card covers and changing it would repaint every
+	 * card in the list. Note the member's *avatar* is seeded by user id
+	 * instead — see ProfileModule::avatar_parts() — so a member's cover and
+	 * their letter tile are two different colours by design, the same way a
+	 * group's are.
+	 *
+	 * @param string $name Display name.
+	 * @since 1.0.0
+	 */
+	function bc_member_color( string $name ): string {
+		return bc_generated_color( $name );
 	}
 }
 

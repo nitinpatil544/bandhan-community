@@ -493,7 +493,16 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 			<?php endif; ?>
 
 			<!-- Profile card -->
-			<div class="bc-dash-card bc-dash-profile">
+			<?php
+			// Same generated colour this member gets in the directory and on
+			// their own profile, so the sidebar card is not the one place still
+			// showing the shared gradient. Logged-out visitors keep the
+			// gradient, since there is no member to generate a colour from.
+			$bc_dash_cover = $bc_logged
+				? sprintf( ' style="--bc-member-cover:%s"', esc_attr( bc_member_color( (string) $bc_user->display_name ) ) )
+				: '';
+			?>
+			<div class="bc-dash-card bc-dash-profile"<?php echo $bc_dash_cover; // phpcs:ignore WordPress.Security.EscapingOutput.OutputNotEscaped -- built above from esc_attr(). ?>>
 				<div class="bc-dash-profile__cover"></div>
 				<div class="bc-dash-profile__avatar">
 					<?php echo $bc_logged ? get_avatar( $bc_user->ID, 72, '', '', [ 'class' => 'bc-avatar' ] ) : get_avatar( 0, 72, '', '', [ 'class' => 'bc-avatar' ] ); ?>

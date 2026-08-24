@@ -210,21 +210,14 @@ class ProfileModule implements Module {
 	}
 
 	/**
-	 * Palette for generated avatars.
+	 * Query variable the generated avatar is served from.
 	 *
-	 * The same twelve colours the group cards use, so a member placeholder and
-	 * a group placeholder sitting next to each other look like one system.
-	 * Every entry is dark enough for white lettering.
-	 *
-	 * @var string[]
+	 * The palette these avatars use is bc_generated_palette(). It used to be
+	 * copied into this class as a private const — correctly, and with a comment
+	 * saying it was "the same twelve colours the group cards use", which is
+	 * exactly the kind of note that stops being true the first time someone
+	 * edits one of the two lists.
 	 */
-	private const AVATAR_PALETTE = [
-		'#7C3AED', '#EC4899', '#059669', '#F59E0B',
-		'#2563EB', '#0891B2', '#DC2626', '#D946EF',
-		'#0EA5A4', '#E11D48', '#6366F1', '#CA8A04',
-	];
-
-	/** Query variable the generated avatar is served from. */
 	public const AVATAR_QUERY_VAR = 'bc_avatar';
 
 	/**
@@ -329,7 +322,10 @@ class ProfileModule implements Module {
 
 		return [
 			'initial' => $initial,
-			'colour'  => self::AVATAR_PALETTE[ $user_id % count( self::AVATAR_PALETTE ) ],
+			// Seeded by id, not name: two members called "Alex" should not get
+			// the same tile. bc_generated_color() with an integer indexes the
+			// palette directly, which is what the removed const did.
+			'colour'  => bc_generated_color( $user_id ),
 		];
 	}
 

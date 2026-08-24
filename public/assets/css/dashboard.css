@@ -582,7 +582,9 @@ html[data-theme="dark"] .bc-dash-brand__v-dark  { display: block; }
 .bc-dash-profile { overflow: hidden; }
 .bc-dash-profile__cover {
   height: 84px;
-  background: linear-gradient(120deg, var(--bc-primary) 0%, var(--bc-accent-alt) 100%);
+  /* The member's generated colour when there is one (see dashboard.php); the
+     original gradient otherwise, which is what a logged-out visitor gets. */
+  background: var(--bc-member-cover, linear-gradient(120deg, var(--bc-primary) 0%, var(--bc-accent-alt) 100%));
 }
 .bc-dash-profile__avatar { margin-top: -40px; text-align: center; }
 .bc-dash-profile__avatar .bc-avatar {

@@ -490,8 +490,11 @@ function bcMembers() {
 			}
 		},
 
+		// Palette printed by bc_generated_palette() rather than written here, so
+		// this list and the one the member's own profile page uses cannot drift
+		// apart. The hash below is mirrored by bc_generated_color().
 		memberColor( name ) {
-			const palette = [ '#7C3AED','#EC4899','#059669','#F59E0B','#2563EB','#0891B2','#DC2626','#D946EF','#0EA5A4','#E11D48','#6366F1','#CA8A04' ];
+			const palette = <?php echo wp_json_encode( array_values( bc_generated_palette() ) ); ?>;
 			const s = name || '';
 			let h = 0;
 			for ( let i = 0; i < s.length; i++ ) h = ( h * 31 + s.charCodeAt(i) ) >>> 0;

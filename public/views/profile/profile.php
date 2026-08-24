@@ -162,7 +162,17 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 	<?php do_action( 'bc_before_profile', $bc_uid ); ?>
 
-	<div class="bc-profile bc-profile--side">
+	<?php
+	// Generated cover colour, seeded by display name exactly as the members
+	// directory seeds its card covers — so a member with no cover photo keeps
+	// the same colour when you open their profile. Every profile used to show
+	// one shared gradient here regardless of whose it was.
+	//
+	// Handed to CSS as a custom property so the declaration itself stays in
+	// buddycommunity.css and a theme can still override it.
+	?>
+	<div class="bc-profile bc-profile--side bc-profile--member"
+		style="--bc-member-cover:<?php echo esc_attr( bc_member_color( (string) $bc_profile_user->display_name ) ); ?>">
 
 		<!-- Cover photo -->
 		<div class="bc-profile__cover" role="img" aria-label="<?php esc_attr_e( 'Cover photo', 'buddycommunity' ); ?>">

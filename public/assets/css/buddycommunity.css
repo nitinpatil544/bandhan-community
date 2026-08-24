@@ -1802,6 +1802,13 @@
   background: var(--bc-group-cover, linear-gradient(135deg, var(--bc-primary) 0%, var(--bc-accent) 55%, var(--bc-accent-alt) 100%));
 }
 
+/* Likewise for a member profile, matching that member's card in the members
+   directory. Both keep the shared gradient above as the var() fallback, so a
+   template that sets neither property renders exactly as it did before. */
+.bc-profile--member .bc-profile__cover {
+  background: var(--bc-member-cover, linear-gradient(135deg, var(--bc-primary) 0%, var(--bc-accent) 55%, var(--bc-accent-alt) 100%));
+}
+
 /* Letter avatar shown when a group or member has uploaded no photo. Replaces
    an inline style; the colour still arrives as a custom property because it is
    generated per group.
