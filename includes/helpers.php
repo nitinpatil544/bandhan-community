@@ -702,6 +702,85 @@ if ( ! function_exists( 'bc_notif_live_enabled' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_ai_api_key' ) ) {
+	/**
+	 * The configured AI API key.
+	 *
+	 * Prefers the BC_AI_API_KEY constant, so an operator who can edit
+	 * wp-config.php can keep the key out of the database entirely — it then
+	 * never appears in a database dump, a migration, or a staging clone. That
+	 * is the posture worth recommending; the option exists because most site
+	 * owners cannot edit that file.
+	 *
+	 * Never echo the return value, expose it through REST, or pass it to
+	 * wp_localize_script(). Every provider call is server-side.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_ai_api_key(): string {
+		if ( defined( 'BC_AI_API_KEY' ) && is_string( BC_AI_API_KEY ) ) {
+			return trim( BC_AI_API_KEY );
+		}
+
+		return trim( (string) get_option( 'bc_ai_api_key', '' ) );
+	}
+}
+
+if ( ! function_exists( 'bc_ai_enabled' ) ) {
+	/**
+	 * Whether AI features are switched on.
+	 *
+	 * Defaults to false. Sending member content to a third party is a decision
+	 * a site operator has to make deliberately — in some jurisdictions with a
+	 * data processing agreement in place — so the plugin does not make it for
+	 * them by shipping this on.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_ai_enabled(): bool {
+		return (bool) get_option( 'bc_ai_enabled', false );
+	}
+}
+
+if ( ! function_exists( 'bc_ai_feature_enabled' ) ) {
+	/**
+	 * Whether one AI feature is on. Requires the master switch as well.
+	 *
+	 * @param string $feature moderation | triage | composer
+	 * @since 1.0.0
+	 */
+	function bc_ai_feature_enabled( string $feature ): bool {
+		if ( ! bc_ai_enabled() ) {
+			return false;
+		}
+
+		return (bool) get_option( 'bc_ai_feature_' . sanitize_key( $feature ), true );
+	}
+}
+
+if ( ! function_exists( 'bc_ai_moderation_categories' ) ) {
+	/**
+	 * Categories a model may return, and the only ones ever acted on.
+	 *
+	 * This list is the allow-list that classification output is validated
+	 * against. Anything a model invents outside it is discarded rather than
+	 * trusted, so a hallucinated label cannot reach a moderation decision.
+	 *
+	 * @return string[]
+	 * @since 1.0.0
+	 */
+	function bc_ai_moderation_categories(): array {
+		return (array) apply_filters( 'bc_ai_moderation_categories', [
+			'harassment',
+			'hate',
+			'sexual',
+			'violence',
+			'self_harm',
+			'spam',
+		] );
+	}
+}
+
 if ( ! function_exists( 'bc_generated_palette' ) ) {
 	/**
 	 * Colours used wherever a cover or avatar has to be generated — groups and
@@ -1467,6 +1546,7 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 			'membership' => [ 'label' => __( 'Membership', 'buddycommunity' ),        'desc' => __( 'Paid membership plans/tiers with gated content and feature limits.', 'buddycommunity' ), 'pro' => true, 'icon' => '💳' ],
 			'ads'        => [ 'label' => __( 'Advertising', 'buddycommunity' ),       'desc' => __( 'Sponsored cards in the feed and sidebar with scheduling, caps and click stats.', 'buddycommunity' ), 'pro' => true, 'icon' => '📢' ],
 			'verification' => [ 'label' => __( 'Verification', 'buddycommunity' ),   'desc' => __( 'Verified badges for members you have vetted, granted from the Members screen.', 'buddycommunity' ), 'pro' => true, 'icon' => '✅' ],
+			'ai'         => [ 'label' => __( 'AI Assistant', 'buddycommunity' ),      'desc' => __( 'Moderation, report triage and writing help. Needs your own API key and is off until you enable it.', 'buddycommunity' ), 'pro' => true, 'icon' => '✨' ],
 		];
 
 		/**
@@ -1883,6 +1963,9 @@ if ( ! function_exists( 'bc_uninstall_table_list' ) ) {
 			'bc_workspace_templates',
 			// 0031 — member verification.
 			'bc_member_verification',
+			// 0032 — AI support.
+			'bc_ai_verdicts',
+			'bc_ai_queue',
 			// Migration tracking table itself.
 			'bc_migrations',
 		];

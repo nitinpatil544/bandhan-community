@@ -8468,3 +8468,42 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
   .bc-ws-member__main { flex-basis: 100%; }
   .bc-ws-member__actions { flex-basis: 100%; justify-content: flex-end; }
 }
+
+/* ── AI writing assist (Pro) ────────────────────────────────────────────────
+   The button sits in the composer toolbar and reuses .bc-composer__tool-btn,
+   so it inherits the toolbar's sizing and the icon/label toggle rather than
+   defining a second, nearly-identical button. Only the menu is new. */
+.bc-ai-assist { position: relative; display: inline-flex; }
+.bc-ai-assist__icon { font-size: 16px; line-height: 1; }
+.bc-ai-assist__menu {
+  position:      absolute;
+  bottom:        calc(100% + 6px);
+  left:          0;
+  z-index:       30;
+  min-width:     200px;
+  padding:       var(--bc-space-1, 4px);
+  background:    var(--bc-surface);
+  border:        1px solid var(--bc-border);
+  border-radius: var(--bc-radius-md, 10px);
+  box-shadow:    var(--bc-shadow-md, 0 8px 24px rgba(0,0,0,.12));
+}
+.bc-ai-assist__item {
+  display:     block;
+  width:       100%;
+  padding:     8px 12px;
+  border:      0;
+  background:  none;
+  text-align:  left;
+  font-size:   var(--bc-text-sm, .875rem);
+  color:       var(--bc-text);
+  cursor:      pointer;
+  border-radius: var(--bc-radius-sm, 6px);
+}
+.bc-ai-assist__item:hover,
+.bc-ai-assist__item:focus-visible { background: var(--bc-surface-alt); }
+.bc-ai-assist__note {
+  margin:    4px 0 0;
+  padding:   6px 12px;
+  font-size: var(--bc-text-xs, .75rem);
+  color:     var(--bc-error, #DC2626);
+}
