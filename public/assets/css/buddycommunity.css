@@ -8507,3 +8507,5 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
   font-size: var(--bc-text-xs, .75rem);
   color:     var(--bc-error, #DC2626);
 }
+.bc-ai-assist__undo { border-top: 0.5px solid var(--bc-border); border-radius: 0; margin-top: 2px; }
+.bc-ai-assist__note--error { color: var(--bc-error, #DC2626); }
