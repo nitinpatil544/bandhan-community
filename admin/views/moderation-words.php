@@ -20,9 +20,10 @@ $bc_terms_repo = new \BuddyCommunity\Modules\Moderation\TermRepository();
 $bc_log_repo   = new \BuddyCommunity\Modules\Moderation\ModerationLogRepository();
 
 $bc_tabs = [
-	'terms' => __( 'Restricted words', 'buddycommunity' ),
-	'allow' => __( 'Allowed words', 'buddycommunity' ),
-	'log'   => __( 'Log', 'buddycommunity' ),
+	'terms'    => __( 'Restricted words', 'buddycommunity' ),
+	'allow'    => __( 'Allowed words', 'buddycommunity' ),
+	'log'      => __( 'Log', 'buddycommunity' ),
+	'settings' => __( 'Settings', 'buddycommunity' ),
 ];
 
 $bc_base    = admin_url( 'admin.php?page=bc-words' );
@@ -52,7 +53,91 @@ $bc_is_allow = 'allow' === $view;
 		<?php endforeach; ?>
 	</h2>
 
-	<?php if ( 'log' === $view ) : ?>
+	<?php if ( 'settings' === $view ) : ?>
+
+		<form method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>" style="max-width:46em;margin-top:1.5em">
+			<?php settings_fields( 'bc_settings_words' ); ?>
+
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Filtering', 'buddycommunity' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="bc_moderation_enabled" value="1"
+								<?php checked( (bool) get_option( 'bc_moderation_enabled', true ) ); ?>>
+							<?php esc_html_e( 'Check content against the restricted-word list', 'buddycommunity' ); ?>
+						</label>
+						<p class="description">
+							<?php esc_html_e( 'On by default. With an empty word list nothing is affected either way.', 'buddycommunity' ); ?>
+						</p>
+					</td>
+				</tr>
+
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Default severity', 'buddycommunity' ); ?></th>
+					<td>
+						<?php $bc_default = (string) get_option( 'bc_moderation_default_severity', 'block' ); ?>
+						<select name="bc_moderation_default_severity">
+							<option value="block" <?php selected( $bc_default, 'block' ); ?>><?php esc_html_e( 'Block', 'buddycommunity' ); ?></option>
+							<option value="warn"  <?php selected( $bc_default, 'warn' ); ?>><?php esc_html_e( 'Warn', 'buddycommunity' ); ?></option>
+							<option value="flag"  <?php selected( $bc_default, 'flag' ); ?>><?php esc_html_e( 'Flag', 'buddycommunity' ); ?></option>
+						</select>
+						<p class="description"><?php esc_html_e( 'Pre-selected when you add a new word. Existing words keep their own setting.', 'buddycommunity' ); ?></p>
+					</td>
+				</tr>
+
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Exempt roles', 'buddycommunity' ); ?></th>
+					<td>
+						<?php
+						$bc_exempt = (array) get_option( 'bc_moderation_exempt_roles', [] );
+
+						foreach ( wp_roles()->get_names() as $bc_role => $bc_label ) {
+							printf(
+								'<label style="display:block;margin-bottom:4px"><input type="checkbox" name="bc_moderation_exempt_roles[]" value="%s" %s> %s</label>',
+								esc_attr( $bc_role ),
+								checked( in_array( $bc_role, $bc_exempt, true ), true, false ),
+								esc_html( $bc_label )
+							);
+						}
+						?>
+						<p class="description">
+							<?php esc_html_e( 'Nobody is exempt by default. Exempting administrators sounds harmless, but on a small community it can leave most of the content unchecked.', 'buddycommunity' ); ?>
+							<br>
+							<?php esc_html_e( 'Reporting abuse and searching are never filtered, whatever you choose here — a member has to be able to quote what they are reporting.', 'buddycommunity' ); ?>
+						</p>
+					</td>
+				</tr>
+
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Notify on flag', 'buddycommunity' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="bc_moderation_notify" value="1"
+								<?php checked( (bool) get_option( 'bc_moderation_notify', false ) ); ?>>
+							<?php esc_html_e( 'Email administrators when content is flagged', 'buddycommunity' ); ?>
+						</label>
+						<p class="description">
+							<?php esc_html_e( 'Off by default. On a busy community one email per flag becomes a mailbox nobody reads, which is worse than no notification because it looks like coverage.', 'buddycommunity' ); ?>
+						</p>
+					</td>
+				</tr>
+
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Keep log entries', 'buddycommunity' ); ?></th>
+					<td>
+						<input type="number" min="0" name="bc_moderation_log_days" class="small-text"
+							value="<?php echo esc_attr( (string) get_option( 'bc_moderation_log_days', 180 ) ); ?>">
+						<?php esc_html_e( 'days', 'buddycommunity' ); ?>
+						<p class="description"><?php esc_html_e( '0 keeps everything.', 'buddycommunity' ); ?></p>
+					</td>
+				</tr>
+			</table>
+
+			<?php submit_button(); ?>
+		</form>
+
+	<?php elseif ( 'log' === $view ) : ?>
 
 		<?php
 		$bc_action_filter = sanitize_key( $_GET['action_filter'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -190,12 +275,13 @@ $bc_is_allow = 'allow' === $view;
 							placeholder="<?php esc_attr_e( 'word or phrase', 'buddycommunity' ); ?>"></p>
 
 						<?php if ( ! $bc_is_allow ) : ?>
+							<?php $bc_default_sev = (string) get_option( 'bc_moderation_default_severity', 'block' ); ?>
 							<p>
 								<label><?php esc_html_e( 'Severity', 'buddycommunity' ); ?><br>
 									<select name="severity">
-										<option value="block"><?php esc_html_e( 'Block — cannot be posted', 'buddycommunity' ); ?></option>
-										<option value="warn"><?php esc_html_e( 'Warn — ask them to revise', 'buddycommunity' ); ?></option>
-										<option value="flag"><?php esc_html_e( 'Flag — publish, send for review', 'buddycommunity' ); ?></option>
+										<option value="block" <?php selected( $bc_default_sev, 'block' ); ?>><?php esc_html_e( 'Block — cannot be posted', 'buddycommunity' ); ?></option>
+										<option value="warn"  <?php selected( $bc_default_sev, 'warn' ); ?>><?php esc_html_e( 'Warn — ask them to revise', 'buddycommunity' ); ?></option>
+										<option value="flag"  <?php selected( $bc_default_sev, 'flag' ); ?>><?php esc_html_e( 'Flag — publish, send for review', 'buddycommunity' ); ?></option>
 									</select>
 								</label>
 							</p>

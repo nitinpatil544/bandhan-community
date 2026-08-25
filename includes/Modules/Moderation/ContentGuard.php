@@ -50,6 +50,56 @@ class ContentGuard {
 	}
 
 	/**
+	 * Routes the filter must not police.
+	 *
+	 * Reporting abuse is the important one, and it is easy to get wrong. A
+	 * member reporting a slur has to be able to quote it in the reason field —
+	 * and `reason` is one of the inspected fields, so without this exclusion the
+	 * filter would block the very report it exists to make possible. The same
+	 * applies to a moderator resolving one.
+	 *
+	 * Search is excluded for the same shape of reason: a member searching for a
+	 * term in order to find and report its use should not be refused.
+	 */
+	private function exempt_route( string $route ): bool {
+		$exempt = (array) apply_filters( 'bc_moderation_exempt_routes', [
+			'/' . BC_REST_NS . '/reports',
+			'/' . BC_REST_NS . '/search',
+		] );
+
+		foreach ( $exempt as $prefix ) {
+			if ( str_starts_with( $route, (string) $prefix ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether the current member is exempt by role.
+	 *
+	 * Empty by default. Exempting administrators sounds harmless and on a small
+	 * community means most of the content is unmoderated, so it is offered
+	 * rather than assumed.
+	 */
+	private function exempt_user(): bool {
+		$roles = (array) get_option( 'bc_moderation_exempt_roles', [] );
+
+		if ( ! $roles ) {
+			return false;
+		}
+
+		$user = wp_get_current_user();
+
+		if ( ! $user || ! $user->exists() ) {
+			return false;
+		}
+
+		return (bool) array_intersect( $roles, (array) $user->roles );
+	}
+
+	/**
 	 * Inspect a write request before its handler runs.
 	 *
 	 * @param mixed            $response
@@ -71,11 +121,17 @@ class ContentGuard {
 			return $response;
 		}
 
-		if ( ! str_starts_with( ltrim( (string) $request->get_route(), '/' ), BC_REST_NS ) ) {
+		$route = (string) $request->get_route();
+
+		if ( ! str_starts_with( ltrim( $route, '/' ), BC_REST_NS ) ) {
 			return $response;
 		}
 
 		if ( ! bc_moderation_enabled() ) {
+			return $response;
+		}
+
+		if ( $this->exempt_route( $route ) || $this->exempt_user() ) {
 			return $response;
 		}
 

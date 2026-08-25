@@ -54,6 +54,10 @@ class ModerationModule implements Module {
 
 		// Restricted-word management.
 		$loader->add_action( 'admin_menu', $this, 'register_words_menu', 20 );
+		$loader->add_action( 'admin_init', $this, 'register_word_settings' );
+		$loader->add_action( 'bc_moderation_flagged', $this, 'notify_moderators', 10, 2 );
+		$loader->add_action( 'bc_moderation_prune_log', $this, 'prune_log' );
+		$loader->add_action( 'init', $this, 'schedule_log_prune' );
 		$loader->add_action( 'admin_post_bc_mod_add_term', $this, 'handle_add_term' );
 		$loader->add_action( 'admin_post_bc_mod_remove_term', $this, 'handle_remove_term' );
 		$loader->add_action( 'admin_post_bc_mod_import_terms', $this, 'handle_import_terms' );
@@ -239,6 +243,96 @@ class ModerationModule implements Module {
 			'bc-words',
 			[ $this, 'render_words_page' ]
 		);
+	}
+
+	/**
+	 * Behaviour options for the word filter.
+	 *
+	 * bc_moderation_enabled already existed as an option with no editor
+	 * anywhere — read by the guard, settable by nobody. That is the same
+	 * orphan pattern as the old bc_profanity_list, so it gets a control here
+	 * rather than another comment explaining that it cannot be changed.
+	 */
+	public function register_word_settings(): void {
+		$group = 'bc_settings_words';
+
+		register_setting( $group, 'bc_moderation_enabled', [
+			'type' => 'boolean', 'default' => true,
+			'sanitize_callback' => static fn( $v ): bool => (bool) $v,
+		] );
+		register_setting( $group, 'bc_moderation_default_severity', [
+			'type' => 'string', 'default' => WordFilter::BLOCK,
+			'sanitize_callback' => static fn( $v ): string =>
+				in_array( $v, [ WordFilter::BLOCK, WordFilter::WARN, WordFilter::FLAG ], true ) ? (string) $v : WordFilter::BLOCK,
+		] );
+		register_setting( $group, 'bc_moderation_exempt_roles', [
+			'type' => 'array', 'default' => [],
+			'sanitize_callback' => static fn( $v ): array => array_values( array_map( 'sanitize_key', (array) $v ) ),
+		] );
+		register_setting( $group, 'bc_moderation_notify', [
+			'type' => 'boolean', 'default' => false,
+			'sanitize_callback' => static fn( $v ): bool => (bool) $v,
+		] );
+		register_setting( $group, 'bc_moderation_log_days', [
+			'type' => 'integer', 'default' => 180, 'sanitize_callback' => 'absint',
+		] );
+	}
+
+	/**
+	 * Email moderators when content is flagged, if asked to.
+	 *
+	 * Off by default. On a busy community a flag-per-email is a mailbox nobody
+	 * reads within a week, which is worse than no notification because it looks
+	 * like coverage.
+	 *
+	 * @param array $verdict
+	 */
+	public function notify_moderators( array $verdict, $request = null ): void {
+		if ( ! get_option( 'bc_moderation_notify', false ) ) {
+			return;
+		}
+
+		$to = array_filter( array_map(
+			static fn( \WP_User $u ): string => (string) $u->user_email,
+			get_users( [ 'role__in' => [ 'administrator', 'editor' ], 'number' => 20 ] )
+		) );
+
+		if ( ! $to ) {
+			return;
+		}
+
+		wp_mail(
+			$to,
+			sprintf(
+				/* translators: %s: site name. */
+				__( '[%s] Content flagged for review', 'buddycommunity' ),
+				wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES )
+			),
+			sprintf(
+				// The excerpt is already redacted, so the email does not carry
+				// the term either — mail is the least private place it could go.
+				"%s\n\n%s\n\n%s",
+				__( 'A member published content that matched a flagged term.', 'buddycommunity' ),
+				(string) $verdict['excerpt'],
+				admin_url( 'admin.php?page=bc-words&view=log&action_filter=flagged' )
+			)
+		);
+	}
+
+	public function schedule_log_prune(): void {
+		if ( ! wp_next_scheduled( 'bc_moderation_prune_log' ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'bc_moderation_prune_log' );
+		}
+	}
+
+	public function prune_log(): void {
+		$days = (int) get_option( 'bc_moderation_log_days', 180 );
+
+		// Zero means keep everything. An administrator clearing the field is
+		// asking for no expiry, not for the log to be emptied.
+		if ( $days > 0 ) {
+			$this->log->prune( $days );
+		}
 	}
 
 	public function render_words_page(): void {

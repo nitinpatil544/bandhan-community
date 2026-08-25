@@ -8578,3 +8578,33 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 @media (prefers-reduced-motion: reduce) {
   .bc-story-create__emoji-btn { transition: none; }
 }
+
+/* ── Composer moderation notice ────────────────────────────────────────────
+   Sits under the field and stays there. Deliberately not a toast: this is the
+   one failure a member can act on, and they need to read it while rewriting.
+   Tone is informational, not an accusation — an allow-list exists precisely
+   because ordinary words contain other words, so the member may have written
+   something entirely innocent. */
+.bc-composer__notice {
+  display:       flex;
+  align-items:   flex-start;
+  gap:           8px;
+  margin:        var(--bc-space-2, 8px) 0 0;
+  padding:       10px 12px;
+  border:        1px solid var(--bc-border);
+  border-radius: var(--bc-radius-md, 10px);
+  font-size:     var(--bc-text-sm, .875rem);
+  line-height:   1.5;
+  color:         var(--bc-text);
+}
+.bc-composer__notice-icon { flex: 0 0 auto; margin-top: 1px; }
+.bc-composer__notice--block {
+  background:   var(--bc-error-faint, #FEF2F2);
+  border-color: color-mix(in srgb, var(--bc-error, #DC2626) 35%, transparent);
+}
+.bc-composer__notice--block .bc-composer__notice-icon { color: var(--bc-error, #DC2626); }
+.bc-composer__notice--warn {
+  background:   var(--bc-warning-faint, #FFFBEB);
+  border-color: color-mix(in srgb, var(--bc-warning, #D97706) 35%, transparent);
+}
+.bc-composer__notice--warn .bc-composer__notice-icon { color: var(--bc-warning, #D97706); }

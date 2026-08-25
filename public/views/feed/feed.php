@@ -142,7 +142,24 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						placeholder="<?php esc_attr_e( "What's on your mind?", 'buddycommunity' ); ?>"
 						rows="5"
 						maxlength="<?php echo esc_attr( get_option( 'bc_max_post_length', 5000 ) ); ?>"
-						<?php if ( bc_rich_text_enabled() ) : ?>x-on:keydown="rtKeydown($event)"<?php endif; ?>></textarea>
+						<?php if ( bc_rich_text_enabled() ) : ?>x-on:keydown="rtKeydown($event)"<?php endif; ?>
+							x-on:input="moderationNotice = ''"></textarea>
+
+					<?php
+					// Inline, under the field, and persistent — not a toast.
+					// A member whose post was refused needs the reason to still
+					// be on screen while they edit it; a message that fades
+					// after four seconds leaves them looking at a composer that
+					// simply refused to work.
+					?>
+					<div class="bc-composer__notice"
+						:class="moderationSeverity === 'warn' ? 'bc-composer__notice--warn' : 'bc-composer__notice--block'"
+						x-show="moderationNotice" x-cloak role="alert" aria-live="polite">
+						<span class="bc-composer__notice-icon" aria-hidden="true">
+							<?php bc_icon( 'alert-circle', '', 16 ); ?>
+						</span>
+						<span x-text="moderationNotice"></span>
+					</div>
 
 					<!-- Background ("status card") swatches — text-only short posts. -->
 					<div class="bc-bg-swatches" x-show="attachedMedia.length === 0 && ! showPollComposer" x-cloak>
@@ -1810,6 +1827,11 @@ function bcFeed() {
 		composerExpanded:false,
 		composerOpen:    false,
 		posting:         false,
+
+		// Moderation refusal shown under the composer field. Kept as state
+		// rather than a toast so it stays visible while the member edits.
+		moderationNotice:   '',
+		moderationSeverity: '',
 		maxLength:       <?php echo (int) get_option( 'bc_max_post_length', 5000 ); ?>,
 
 		// Status-card backgrounds (key => CSS), parsed from data-backgrounds.
@@ -2608,9 +2630,27 @@ function bcFeed() {
 				} );
 				const json = await res.json();
 				if ( ! json.success ) {
+					// A moderation refusal is shown under the field and left
+					// there. It is the one failure the member can actually act
+					// on, and they need to read it while editing — unlike a
+					// network error, which a toast is fine for.
+					//
+					// Note the response shape: WP_Error from the REST guard has
+					// no `success` key at all, so this branch catches it, and
+					// json.code is what distinguishes it from a genuine failure.
+					if ( json.code === 'bc_content_blocked' || json.code === 'bc_content_warned' ) {
+						this.moderationSeverity = ( json.code === 'bc_content_warned' ) ? 'warn' : 'block';
+						this.moderationNotice   = json.message || '';
+						this.$nextTick( () => { this.$refs.composerText && this.$refs.composerText.focus(); } );
+						return;
+					}
+
 					window.bcToast && window.bcToast.error( json.message || '<?php echo esc_js( __( 'Could not publish your post.', 'buddycommunity' ) ); ?>' );
 					return;
 				}
+
+				this.moderationNotice   = '';
+				this.moderationSeverity = '';
 
 				let activity = { ...json.data, showComments: false, comments: [], newComment: '', _commentsLoaded: false, _commenting: false, showMenu: false, editing: false, editContent: '', _saving: false };
 
