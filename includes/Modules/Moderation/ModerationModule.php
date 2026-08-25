@@ -13,15 +13,34 @@ use BuddyCommunity\Core\Plugin;
 class ModerationModule implements Module {
 
 	private ModerationRepository $repository;
+	private WordFilter $filter;
+	private TermRepository $terms;
+	private ModerationLogRepository $log;
+	private ContentGuard $guard;
 
 	public function __construct( private readonly Plugin $plugin ) {
 		$this->repository = new ModerationRepository();
+		$this->terms      = new TermRepository();
+		$this->filter     = new WordFilter( $this->terms );
+		$this->log        = new ModerationLogRepository();
+		$this->guard      = new ContentGuard( $this->filter, $this->log );
 	}
 
 	public function get_id(): string { return 'moderation'; }
 
 	public function register( Loader $loader ): void {
-		// Filter post content before saving.
+		// Enforcement, at write time, in one place.
+		//
+		// Everything members write goes through this plugin's REST namespace —
+		// posts, comments, messages, workspaces, tasks, documents, groups,
+		// forum — and a mobile client would use the same routes, so one guard
+		// covers web and mobile rather than each handler remembering to check.
+		$loader->add_filter( 'rest_request_before_callbacks', $this->guard, 'guard', 10, 3 );
+
+		// Display mask, kept for content published before a term was added.
+		// Enforcement now happens at write time, so this only exists to cover
+		// history; it is one compiled pattern per request rather than the
+		// per-word loop it replaced.
 		$loader->add_filter( 'bc_activity_content', $this, 'filter_profanity', 5, 3 );
 
 		// NOTE: the admin reports queue is registered once by Admin::register_menus
@@ -32,6 +51,13 @@ class ModerationModule implements Module {
 		// Legacy AJAX fallbacks (kept for back-compat; the admin UI uses REST).
 		$loader->add_action( 'wp_ajax_bc_resolve_report', $this, 'ajax_resolve_report' );
 		$loader->add_action( 'wp_ajax_bc_dismiss_report', $this, 'ajax_dismiss_report' );
+
+		// Restricted-word management.
+		$loader->add_action( 'admin_menu', $this, 'register_words_menu', 20 );
+		$loader->add_action( 'admin_post_bc_mod_add_term', $this, 'handle_add_term' );
+		$loader->add_action( 'admin_post_bc_mod_remove_term', $this, 'handle_remove_term' );
+		$loader->add_action( 'admin_post_bc_mod_import_terms', $this, 'handle_import_terms' );
+		$loader->add_action( 'wp_ajax_bc_mod_test', $this, 'ajax_test_text' );
 	}
 
 	public function register_rest_routes(): void {
@@ -165,26 +191,170 @@ class ModerationModule implements Module {
 	// Content filter
 	// -------------------------------------------------------------------------
 
+	/**
+	 * Mask restricted words in already-published content.
+	 *
+	 * Rewritten to one compiled alternation for the whole list. The previous
+	 * version ran a separate preg_replace per banned word per activity — a
+	 * 200-word list on a 20-item feed was 4,000 regex executions per page view,
+	 * repeated on every view of content that had not changed. This is one pass
+	 * per activity.
+	 *
+	 * It masks and no longer decides anything: content that would be refused
+	 * today is refused at write time by ContentGuard. This exists so a term
+	 * added on Tuesday still hides matches in Monday's posts.
+	 */
 	public function filter_profanity( string $content, int $activity_id, int $user_id ): string {
-		if ( ! get_option( 'bc_profanity_filter_enabled', true ) ) return $content;
-
-		$words = (array) get_option( 'bc_profanity_list', [] );
-		if ( empty( $words ) ) return $content;
-
-		foreach ( $words as $word ) {
-			$word    = trim( sanitize_text_field( $word ) );
-			if ( ! $word ) continue;
-			$pattern = '/\b' . preg_quote( $word, '/' ) . '\b/iu';
-			$replace = str_repeat( '*', mb_strlen( $word ) );
-			$content = preg_replace( $pattern, $replace, $content ) ?? $content;
+		if ( ! get_option( 'bc_profanity_filter_enabled', true ) || '' === $content ) {
+			return $content;
 		}
 
-		return $content;
+		$pattern = $this->filter->mask_pattern();
+
+		if ( '' === $pattern ) {
+			return $content;
+		}
+
+		return (string) preg_replace_callback(
+			$pattern,
+			static fn( array $m ): string => str_repeat( '*', mb_strlen( $m[0], 'UTF-8' ) ),
+			$content
+		) ?: $content;
 	}
 
 	// -------------------------------------------------------------------------
 	// Admin
 	// -------------------------------------------------------------------------
+
+	// -------------------------------------------------------------------------
+	// Restricted words admin
+	// -------------------------------------------------------------------------
+
+	public function register_words_menu(): void {
+		add_submenu_page(
+			'buddycommunity',
+			__( 'Restricted words', 'buddycommunity' ),
+			__( 'Restricted words', 'buddycommunity' ),
+			'manage_options',
+			'bc-words',
+			[ $this, 'render_words_page' ]
+		);
+	}
+
+	public function render_words_page(): void {
+		$view = sanitize_key( $_GET['view'] ?? 'terms' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		require BC_PLUGIN_DIR . 'admin/views/moderation-words.php';
+	}
+
+	private function words_url( string $view = 'terms' ): string {
+		return add_query_arg(
+			[ 'page' => 'bc-words', 'view' => $view ],
+			admin_url( 'admin.php' )
+		);
+	}
+
+	public function handle_add_term(): void {
+		check_admin_referer( 'bc_mod_term' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'buddycommunity' ) );
+		}
+
+		$is_allow = ! empty( $_POST['is_allow'] );
+		$raw      = sanitize_text_field( wp_unslash( (string) ( $_POST['term'] ?? '' ) ) );
+
+		$this->terms->add(
+			$raw,
+			sanitize_key( (string) ( $_POST['severity'] ?? WordFilter::BLOCK ) ),
+			$is_allow,
+			sanitize_key( (string) ( $_POST['match_type'] ?? 'word' ) )
+		);
+
+		wp_safe_redirect( $this->words_url( $is_allow ? 'allow' : 'terms' ) );
+		exit;
+	}
+
+	public function handle_remove_term(): void {
+		check_admin_referer( 'bc_mod_term' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'buddycommunity' ) );
+		}
+
+		$this->terms->remove( absint( $_POST['id'] ?? 0 ) );
+
+		wp_safe_redirect( $this->words_url( sanitize_key( (string) ( $_POST['view'] ?? 'terms' ) ) ) );
+		exit;
+	}
+
+	/**
+	 * Bulk import, one term per line.
+	 *
+	 * Exists because the realistic way an administrator populates this is by
+	 * pasting a list they already have, not by typing two hundred words into a
+	 * single-entry form.
+	 */
+	public function handle_import_terms(): void {
+		check_admin_referer( 'bc_mod_term' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'buddycommunity' ) );
+		}
+
+		$is_allow = ! empty( $_POST['is_allow'] );
+		$severity = sanitize_key( (string) ( $_POST['severity'] ?? WordFilter::BLOCK ) );
+		$blob     = (string) wp_unslash( $_POST['terms'] ?? '' );
+
+		foreach ( preg_split( '/\R/u', $blob ) ?: [] as $line ) {
+			$line = sanitize_text_field( trim( $line ) );
+
+			if ( '' !== $line ) {
+				$this->terms->add( $line, $severity, $is_allow );
+			}
+		}
+
+		wp_safe_redirect( $this->words_url( $is_allow ? 'allow' : 'terms' ) );
+		exit;
+	}
+
+	/**
+	 * "What would happen to this text?"
+	 *
+	 * Without it an administrator has no way to check a rule short of posting
+	 * as a member and seeing whether they are refused — and no way at all to
+	 * find out *why* something was allowed through.
+	 */
+	public function ajax_test_text(): void {
+		check_ajax_referer( 'bc_mod_test', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( [ 'message' => __( 'Not allowed.', 'buddycommunity' ) ], 403 );
+		}
+
+		$text   = (string) wp_unslash( $_POST['text'] ?? '' );
+		$result = $this->filter->inspect( $text );
+
+		if ( ! $result['matched'] ) {
+			wp_send_json_success( [
+				'action'  => 'allowed',
+				'message' => __( 'Allowed — nothing in this text matches the list.', 'buddycommunity' ),
+			] );
+		}
+
+		$labels = [
+			WordFilter::BLOCK => __( 'Blocked — the member could not post this.', 'buddycommunity' ),
+			WordFilter::WARN  => __( 'Warned — the member is asked to revise, and may confirm.', 'buddycommunity' ),
+			WordFilter::FLAG  => __( 'Flagged — published, and sent for review.', 'buddycommunity' ),
+		];
+
+		wp_send_json_success( [
+			'action'   => $result['severity'],
+			'message'  => $labels[ $result['severity'] ] ?? '',
+			'rule'     => $result['term_id'],
+			'excerpt'  => $result['excerpt'],
+		] );
+	}
 
 	public function register_admin_menu(): void {
 		$pending_count = $this->repository->count_pending_reports();

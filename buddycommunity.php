@@ -29,7 +29,7 @@ define( 'BC_PLUGIN_FILE',  __FILE__ );
 define( 'BC_PLUGIN_DIR',   plugin_dir_path( __FILE__ ) );
 define( 'BC_PLUGIN_URL',   plugin_dir_url( __FILE__ ) );
 define( 'BC_PLUGIN_BASE',  plugin_basename( __FILE__ ) );
-define( 'BC_DB_VERSION',   '1.20.0' );
+define( 'BC_DB_VERSION',   '1.21.0' );
 define( 'BC_REST_NS',      'buddycommunity/v1' );
 define( 'BC_MIN_WP',       '6.3' );
 define( 'BC_MIN_PHP',      '8.1' );

@@ -702,6 +702,61 @@ if ( ! function_exists( 'bc_notif_live_enabled' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_moderation_enabled' ) ) {
+	/**
+	 * Whether restricted-word enforcement is on.
+	 *
+	 * Defaults to true. Unlike the AI features, nothing leaves the site and
+	 * there is no cost, so the safe default is protection on — and a site with
+	 * an empty word list is unaffected either way.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_moderation_enabled(): bool {
+		return (bool) apply_filters( 'bc_moderation_enabled', (bool) get_option( 'bc_moderation_enabled', true ) );
+	}
+}
+
+if ( ! function_exists( 'bc_moderate_text' ) ) {
+	/**
+	 * Check a string against the restricted-word list.
+	 *
+	 * For code that is not behind a REST route — admin-post handlers, shortcode
+	 * forms, third-party integrations. REST writes are already covered
+	 * centrally by ContentGuard and do not need to call this.
+	 *
+	 * Returns the verdict rather than throwing or echoing, so the caller
+	 * decides what to do. The excerpt is redacted; the matched term is never
+	 * included.
+	 *
+	 * @return array{matched:bool,severity:string,term_id:int,excerpt:string}
+	 * @since 1.0.0
+	 */
+	function bc_moderate_text( string $text, string $context = '' ): array {
+		static $filter = null;
+
+		if ( ! bc_moderation_enabled() ) {
+			return [ 'matched' => false, 'severity' => '', 'term_id' => 0, 'excerpt' => '' ];
+		}
+
+		if ( null === $filter ) {
+			$filter = new \BuddyCommunity\Modules\Moderation\WordFilter();
+		}
+
+		$result = $filter->inspect( $text );
+
+		/**
+		 * Filter a moderation verdict before the caller acts on it.
+		 *
+		 * @since 1.0.0
+		 * @param array  $result
+		 * @param string $text
+		 * @param string $context
+		 */
+		return (array) apply_filters( 'bc_moderation_verdict', $result, $text, $context );
+	}
+}
+
 if ( ! function_exists( 'bc_ai_api_key' ) ) {
 	/**
 	 * The configured AI API key.
@@ -1966,6 +2021,9 @@ if ( ! function_exists( 'bc_uninstall_table_list' ) ) {
 			// 0032 — AI support.
 			'bc_ai_verdicts',
 			'bc_ai_queue',
+			// 0034 — restricted words and the moderation log.
+			'bc_moderation_terms',
+			'bc_moderation_log',
 			// Migration tracking table itself.
 			'bc_migrations',
 		];
