@@ -8401,7 +8401,11 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
    rows on nothing. Mixing the surface tokens gives the list its own step,
    in whichever palette is active. */
 .bc-ws-panel {
-  background: var(--bc-well);
+  /* Card surface, not the tinted --bc-well used by the board columns. The well
+     tint reads as a distinct grey slab dropped inside an otherwise white panel,
+     which is what it looked like in the members list. The border alone is
+     enough to delimit the group. */
+  background: var(--bc-surface);
   border: 1px solid var(--bc-border);
   border-radius: var(--bc-radius-lg);
   padding: 2px var(--bc-space-3);
