@@ -21,6 +21,18 @@ if ( ! in_array( $status, $allowed_statuses, true ) ) $status = 'pending';
 
 $where        = $status !== 'all' ? $wpdb->prepare( 'WHERE r.status = %s', $status ) : '';
 $reports      = $wpdb->get_results( "SELECT r.*, u.display_name AS reporter_name FROM {$table} r LEFT JOIN {$wpdb->users} u ON r.reporter_id = u.ID {$where} ORDER BY r.created_at DESC LIMIT {$per_page} OFFSET {$offset}" );
+/**
+ * Filter the reports about to be listed.
+ *
+ * Lets a module annotate rows (e.g. attach an AI severity score) and reorder
+ * them. Applied to the page that is already loaded rather than to the SQL, so
+ * an annotator can sort on data that does not live in bc_reports.
+ *
+ * @since 1.0.0
+ * @param object[] $reports Rows for this page.
+ * @param string   $status  Current tab.
+ */
+$reports      = (array) apply_filters( 'bc_admin_reports', (array) $reports, $status );
 $total        = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} r {$where}" );
 $total_pages  = (int) ceil( $total / $per_page );
 $pending_count= (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE status='pending'" );
@@ -83,6 +95,20 @@ $tab_labels = [
 					<th class="bc-th-checkbox">
 						<input type="checkbox" id="cb-select-all" aria-label="<?php esc_attr_e( 'Select all', 'buddycommunity' ); ?>">
 					</th>
+					<?php
+					// Only shown when something actually annotated the rows, so
+					// a site without the AI module sees the table exactly as
+					// before rather than an empty column with no explanation.
+					$bc_has_severity = (bool) array_filter(
+						$reports,
+						static fn( $r ): bool => isset( $r->ai_score )
+					);
+					?>
+					<?php if ( $bc_has_severity ) : ?>
+						<th title="<?php esc_attr_e( 'How serious the AI judged this report. Advisory only.', 'buddycommunity' ); ?>">
+							<?php esc_html_e( 'Severity', 'buddycommunity' ); ?>
+						</th>
+					<?php endif; ?>
 					<th><?php esc_html_e( 'Content', 'buddycommunity' ); ?></th>
 					<th><?php esc_html_e( 'Reporter', 'buddycommunity' ); ?></th>
 					<th><?php esc_html_e( 'Reason', 'buddycommunity' ); ?></th>
@@ -137,6 +163,33 @@ $tab_labels = [
 				<td class="bc-pl-20">
 					<input type="checkbox" name="report[]" value="<?php echo esc_attr( $report->id ); ?>">
 				</td>
+				<?php if ( $bc_has_severity ) : ?>
+					<td class="bc-cell-nowrap">
+						<?php if ( isset( $report->ai_score ) ) : ?>
+							<?php
+							$bc_score = (float) $report->ai_score;
+							// Banded, not just a bare number: a moderator
+							// scanning the list needs to see where to look, not
+							// to compare decimals.
+							// Reuses the pill modifiers this admin CSS already
+							// defines rather than inventing danger/muted, which
+							// would have rendered as unstyled text.
+							$bc_tone = $bc_score >= 0.8 ? 'error' : ( $bc_score >= 0.5 ? 'warning' : 'neutral' );
+							$bc_cats = isset( $report->ai_categories ) ? (array) $report->ai_categories : [];
+							?>
+							<span class="bc-pill bc-pill--<?php echo esc_attr( $bc_tone ); ?>"
+								title="<?php echo esc_attr(
+									$bc_cats
+										? implode( ', ', $bc_cats )
+										: __( 'Nothing flagged', 'buddycommunity' )
+								); ?>">
+								<?php echo esc_html( number_format_i18n( $bc_score, 2 ) ); ?>
+							</span>
+						<?php else : ?>
+							<span class="bc-text-faint" title="<?php esc_attr_e( 'Not scored yet', 'buddycommunity' ); ?>">—</span>
+						<?php endif; ?>
+					</td>
+				<?php endif; ?>
 				<td>
 					<div class="bc-text-strong-sm">
 						<?php echo esc_html( $type ); ?>
