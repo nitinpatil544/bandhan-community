@@ -8513,3 +8513,68 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 }
 .bc-ai-assist__undo { border-top: 0.5px solid var(--bc-border); border-radius: 0; margin-top: 2px; }
 .bc-ai-assist__note--error { color: var(--bc-error, #DC2626); }
+
+/* ── Story composer: emoji ─────────────────────────────────────────────────
+   The button sits inside the textarea's own box rather than beside it, so the
+   text field keeps the full width of the sheet — the composer is already
+   narrow on a phone and a control in the row would have cost it ~40px. */
+.bc-story-create__text {
+  position:      relative;
+  margin-bottom: var(--bc-space-3);
+}
+.bc-story-create__text .bc-textarea {
+  width:         100%;
+  margin-bottom: 0;
+  padding-right: 42px;
+}
+.bc-story-create__emoji-btn {
+  position:    absolute;
+  right:       8px;
+  bottom:      8px;
+  width:       28px;
+  height:      28px;
+  display:     flex;
+  align-items: center;
+  justify-content: center;
+  padding:     0;
+  border:      0;
+  border-radius: var(--bc-radius-full);
+  background:  transparent;
+  font-size:   17px;
+  line-height: 1;
+  cursor:      pointer;
+  opacity:     .7;
+  transition:  opacity var(--bc-duration-fast) var(--bc-ease), background var(--bc-duration-fast) var(--bc-ease);
+}
+.bc-story-create__emoji-btn:hover,
+.bc-story-create__emoji-btn:focus-visible,
+.bc-story-create__emoji-btn.is-active {
+  opacity:    1;
+  background: color-mix(in srgb, var(--bc-text) 10%, transparent);
+}
+/* Opens upward: the composer sheet puts this field near its lower half, and a
+   downward panel was clipped by the sheet on shorter viewports. */
+.bc-story-create__emoji-pop {
+  position:      absolute;
+  bottom:        calc(100% + 6px);
+  right:         0;
+  z-index:       40;
+  border-radius: var(--bc-radius-lg);
+  overflow:      hidden;
+  box-shadow:    var(--bc-shadow-lg, 0 12px 32px rgba(0,0,0,.24));
+}
+.bc-story-create__emoji-pop emoji-picker {
+  --background:            var(--bc-surface);
+  --border-color:          var(--bc-border);
+  --input-border-color:    var(--bc-border);
+  --input-font-color:      var(--bc-text);
+  --input-placeholder-color: var(--bc-text-muted);
+  --category-font-color:   var(--bc-text-muted);
+  --button-active-background: color-mix(in srgb, var(--bc-text) 12%, transparent);
+  --button-hover-background:  color-mix(in srgb, var(--bc-text) 8%, transparent);
+  height: 300px;
+  width:  min(320px, 78vw);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bc-story-create__emoji-btn { transition: none; }
+}
