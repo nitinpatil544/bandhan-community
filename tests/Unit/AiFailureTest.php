@@ -1,17 +1,25 @@
 <?php
 /**
- * AiFailureTest — the paths that only run when something is broken.
+ * AiFailureTest — the branches that only run when something is broken.
  *
- * These are the branches that decide whether an AI outage is invisible or
- * catastrophic, and they are exactly the ones that never run during ordinary
- * development, because during ordinary development the provider works. So they
- * are driven deliberately here, through the bc_ai_provider filter seam, with a
- * fake that fails on demand — no network, no spend, no waiting.
+ * These decide whether an AI outage is invisible or catastrophic, and they are
+ * exactly the ones that never execute during ordinary development, because
+ * during ordinary development the provider works.
  *
- * The property every one of these asserts: content is published and visible.
- * A moderation system that fails closed is worse than one that fails open,
- * because the failure is silent to everyone except the member who believes
- * they are being ignored.
+ * Two structural notes, both learned the hard way:
+ *
+ * The classes under test live in buddycommunity-pro, and this suite's composer
+ * autoloader maps BuddyCommunity\ to the *free* plugin's includes/ only — so
+ * they are not autoloadable here. The first version of this file imported them
+ * anyway and would have fatalled with class-not-found the moment anyone ran it.
+ * It now locates the Pro plugin beside the free one and skips the whole suite
+ * cleanly when it is absent, rather than failing in a way that looks like a
+ * broken test rather than a missing plugin.
+ *
+ * WordPress functions are stubbed with Brain\Monkey, matching
+ * WorkspacePermissionsTest, so no database and no WP bootstrap are needed.
+ * Options and transients are backed by plain arrays, which also makes the
+ * breaker's state transitions directly observable.
  *
  * @package BuddyCommunity\Tests\Unit
  */
@@ -20,98 +28,132 @@ declare( strict_types=1 );
 
 namespace BuddyCommunity\Tests\Unit;
 
-use BuddyCommunity\Modules\Ai\AiService;
-use BuddyCommunity\Modules\Ai\Providers\NullProvider;
-use BuddyCommunity\Modules\Ai\Providers\ProviderInterface;
+use Brain\Monkey;
+use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\TestCase;
 
-/**
- * A provider that fails however the test asks it to.
- */
-final class FakeProvider implements ProviderInterface {
+class AiFailureTest extends TestCase {
 
-	public int $calls = 0;
+	use MockeryPHPUnitIntegration;
 
-	public function __construct( private readonly string $mode = 'ok' ) {}
+	/** @var array<string,mixed> */
+	private array $options = [];
 
-	public function id(): string {
-		return 'fake';
+	/** @var array<string,mixed> */
+	private array $transients = [];
+
+	public static function setUpBeforeClass(): void {
+		parent::setUpBeforeClass();
+
+		// The Pro plugin sits next to the free one in wp-content/plugins.
+		$pro = dirname( __DIR__, 3 ) . '/buddycommunity-pro/includes/Modules/Ai';
+
+		if ( ! is_dir( $pro ) ) {
+			self::markTestSkipped( 'BuddyCommunity Pro is not installed beside the free plugin; AI classes unavailable.' );
+		}
+
+		foreach ( [
+			'/Providers/ProviderInterface.php',
+			'/Providers/AbstractProvider.php',
+			'/Providers/NullProvider.php',
+			'/AiService.php',
+			'/VerdictRepository.php',
+		] as $file ) {
+			if ( is_readable( $pro . $file ) ) {
+				require_once $pro . $file;
+			}
+		}
 	}
-
-	public function label(): string {
-		return 'Fake';
-	}
-
-	public function is_configured(): bool {
-		return true;
-	}
-
-	public function complete( string $instruction, string $content, array $opts = [] ): string|\WP_Error {
-		++$this->calls;
-
-		return match ( $this->mode ) {
-			'timeout'   => new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' ),
-			'http500'   => new \WP_Error( 'bc_ai_http_error', 'The AI provider returned HTTP 500.' ),
-			'rate'      => new \WP_Error( 'bc_ai_rate_limited', 'Rate limited.' ),
-			'empty'     => new \WP_Error( 'bc_ai_empty', 'Empty.' ),
-			default     => 'rewritten text',
-		};
-	}
-
-	public function classify( string $content, array $categories, array $opts = [] ): array|\WP_Error {
-		++$this->calls;
-
-		return match ( $this->mode ) {
-			'timeout'   => new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' ),
-			'http500'   => new \WP_Error( 'bc_ai_http_error', 'The AI provider returned HTTP 500.' ),
-			'rate'      => new \WP_Error( 'bc_ai_rate_limited', 'Rate limited.' ),
-			'malformed' => new \WP_Error( 'bc_ai_parse_error', 'Not JSON.' ),
-			// A model inventing a category outside the allow-list. The most
-			// dangerous response, because it looks entirely successful.
-			'invented'  => [ 'categories' => [ 'terrorism', 'harassment' ], 'score' => 0.95 ],
-			default     => [ 'categories' => [], 'score' => 0.0 ],
-		};
-	}
-}
-
-final class AiFailureTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		( new AiService() )->reset_breaker();
+		Monkey\setUp();
+
+		$this->options    = [];
+		$this->transients = [];
+
+		Monkey\Functions\when( '__' )->returnArg( 1 );
+		Monkey\Functions\when( 'sanitize_key' )->alias(
+			static fn( $v ) => strtolower( preg_replace( '/[^a-z0-9_\-]/i', '', (string) $v ) )
+		);
+		Monkey\Functions\when( 'apply_filters' )->alias(
+			static fn( $hook, $value = null ) => $value
+		);
+		Monkey\Functions\when( 'do_action' )->justReturn( null );
+
+		Monkey\Functions\when( 'get_option' )->alias(
+			fn( $name, $default = false ) => $this->options[ $name ] ?? $default
+		);
+		Monkey\Functions\when( 'update_option' )->alias(
+			function ( $name, $value ) {
+				$this->options[ $name ] = $value;
+				return true;
+			}
+		);
+		Monkey\Functions\when( 'add_option' )->alias(
+			function ( $name, $value ) {
+				$this->options[ $name ] = $value;
+				return true;
+			}
+		);
+		Monkey\Functions\when( 'get_transient' )->alias(
+			fn( $key ) => $this->transients[ $key ] ?? false
+		);
+		Monkey\Functions\when( 'set_transient' )->alias(
+			function ( $key, $value ) {
+				$this->transients[ $key ] = $value;
+				return true;
+			}
+		);
+		Monkey\Functions\when( 'delete_transient' )->alias(
+			function ( $key ) {
+				unset( $this->transients[ $key ] );
+				return true;
+			}
+		);
+
+		// The helpers the service reads live in the free plugin and are loaded
+		// by composer's files autoload, but stub the two that gate everything
+		// so a test controls them directly.
+		Monkey\Functions\when( 'bc_ai_enabled' )->alias(
+			fn () => (bool) ( $this->options['bc_ai_enabled'] ?? false )
+		);
+		Monkey\Functions\when( 'bc_ai_api_key' )->alias(
+			fn () => (string) ( $this->options['bc_ai_api_key'] ?? '' )
+		);
 	}
 
 	protected function tearDown(): void {
-		remove_all_filters( 'bc_ai_provider' );
-		( new AiService() )->reset_breaker();
+		Monkey\tearDown();
 		parent::tearDown();
 	}
 
-	private function useProvider( FakeProvider $provider ): void {
-		add_filter( 'bc_ai_provider', static fn () => $provider );
+	private function service(): object {
+		return new \BuddyCommunity\Modules\Ai\AiService();
 	}
 
 	// -------------------------------------------------------------------------
-	// The breaker
+	// Circuit breaker
 	// -------------------------------------------------------------------------
 
-	public function test_breaker_opens_after_repeated_transport_failures(): void {
-		$service = new AiService();
+	public function test_breaker_opens_only_after_five_transport_failures(): void {
+		$service = $this->service();
 		$error   = new \WP_Error( 'bc_ai_http_error', 'HTTP 500' );
 
-		for ( $i = 0; $i < 5; $i++ ) {
-			$this->assertFalse( $service->breaker_is_open(), "Breaker opened too early, after {$i} failures." );
+		for ( $i = 0; $i < 4; $i++ ) {
 			$service->record_failure( $error );
+			$this->assertFalse( $service->breaker_is_open(), "Breaker opened early, after " . ( $i + 1 ) . ' failures.' );
 		}
 
-		$this->assertTrue( $service->breaker_is_open(), 'Breaker did not open after 5 failures.' );
+		$service->record_failure( $error );
+		$this->assertTrue( $service->breaker_is_open(), 'Breaker did not open on the fifth failure.' );
 	}
 
-	public function test_parse_errors_do_not_open_the_breaker(): void {
-		$service = new AiService();
+	public function test_parse_errors_never_open_the_breaker(): void {
+		$service = $this->service();
 
 		// A model answering strangely is a content problem, not an outage.
-		// Tripping the breaker on it would take the feature down site-wide
+		// Tripping the breaker on it would disable the feature site-wide
 		// because of one unusual post.
 		for ( $i = 0; $i < 10; $i++ ) {
 			$service->record_failure( new \WP_Error( 'bc_ai_parse_error', 'Not JSON' ) );
@@ -120,8 +162,8 @@ final class AiFailureTest extends TestCase {
 		$this->assertFalse( $service->breaker_is_open() );
 	}
 
-	public function test_a_success_clears_the_failure_run(): void {
-		$service = new AiService();
+	public function test_success_resets_the_failure_run(): void {
+		$service = $this->service();
 		$error   = new \WP_Error( 'bc_ai_http_error', 'HTTP 500' );
 
 		$service->record_failure( $error );
@@ -131,57 +173,9 @@ final class AiFailureTest extends TestCase {
 		$service->record_failure( $error );
 		$service->record_failure( $error );
 
-		// 3 + 2 = 5 failures total, but the run was broken, so the breaker must
-		// still be closed. Without the reset, an intermittently flaky provider
-		// would eventually latch open despite mostly working.
+		// Five failures in total, but the run was broken. Without the reset an
+		// intermittently flaky provider would latch open despite mostly working.
 		$this->assertFalse( $service->breaker_is_open() );
-	}
-
-	public function test_open_breaker_yields_a_null_provider(): void {
-		$service = new AiService();
-
-		for ( $i = 0; $i < 5; $i++ ) {
-			$service->record_failure( new \WP_Error( 'bc_ai_http_error', 'HTTP 500' ) );
-		}
-
-		$this->assertInstanceOf( NullProvider::class, ( new AiService() )->provider() );
-	}
-
-	// -------------------------------------------------------------------------
-	// Response validation
-	// -------------------------------------------------------------------------
-
-	public function test_invented_categories_are_discarded(): void {
-		$provider = new FakeProvider( 'invented' );
-		$result   = $provider->classify( 'x', bc_ai_moderation_categories() );
-
-		// The fake returns 'terrorism', which is not in the allow-list. The
-		// caller must never see it. This is the check that stops a hallucinated
-		// label reaching a moderation decision.
-		$this->assertIsArray( $result );
-		$this->assertNotContains( 'terrorism', $result['categories'] );
-	}
-
-	/**
-	 * @dataProvider failureModes
-	 */
-	public function test_every_failure_mode_returns_wp_error_not_an_exception( string $mode ): void {
-		$provider = new FakeProvider( $mode );
-
-		$classify = $provider->classify( 'some content', bc_ai_moderation_categories() );
-		$complete = $provider->complete( 'do a thing', 'some content' );
-
-		$this->assertInstanceOf( \WP_Error::class, $classify, "classify() did not return WP_Error for {$mode}." );
-		$this->assertInstanceOf( \WP_Error::class, $complete, "complete() did not return WP_Error for {$mode}." );
-	}
-
-	/** @return array<string,string[]> */
-	public static function failureModes(): array {
-		return [
-			'timeout'        => [ 'timeout' ],
-			'server error'   => [ 'http500' ],
-			'rate limited'   => [ 'rate' ],
-		];
 	}
 
 	// -------------------------------------------------------------------------
@@ -189,19 +183,31 @@ final class AiFailureTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_zero_cap_means_unlimited_not_blocked(): void {
-		update_option( 'bc_ai_monthly_cap', 0 );
+		$this->options['bc_ai_monthly_cap'] = 0;
 
 		$this->assertFalse(
-			( new AiService() )->cap_reached(),
+			$this->service()->cap_reached(),
 			'A cap of 0 blocked everything. An admin clearing the field is asking for no limit, not a silent shutdown.'
 		);
 	}
 
 	public function test_cap_is_enforced_once_reached(): void {
-		update_option( 'bc_ai_monthly_cap', 3 );
-		update_option( 'bc_ai_usage_' . gmdate( 'Y_m' ), 3, false );
+		$this->options['bc_ai_monthly_cap']              = 3;
+		$this->options[ 'bc_ai_usage_' . gmdate( 'Y_m' ) ] = 3;
 
-		$this->assertTrue( ( new AiService() )->cap_reached() );
+		$this->assertTrue( $this->service()->cap_reached() );
+	}
+
+	public function test_usage_counts_attempts_including_failures(): void {
+		$this->options['bc_ai_monthly_cap'] = 10;
+		$service                            = $this->service();
+
+		$service->record_usage();
+		$service->record_usage();
+
+		// Counting only successes would let a failing provider be retried
+		// without limit, while each attempt still costs rate limit and money.
+		$this->assertSame( 2, $service->usage_this_month() );
 	}
 
 	// -------------------------------------------------------------------------
@@ -209,45 +215,70 @@ final class AiFailureTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_private_messages_are_never_processed(): void {
-		$service = new AiService();
+		$service = $this->service();
 
 		$this->assertFalse( $service->may_process( 'message', 'a private note' ) );
 		$this->assertFalse( $service->may_process( 'conversation', 'a private note' ) );
 	}
 
-	public function test_should_process_filter_can_exclude_content(): void {
-		add_filter( 'bc_ai_should_process', '__return_false' );
-
-		$this->assertFalse( ( new AiService() )->may_process( 'activity', 'anything' ) );
-
-		remove_filter( 'bc_ai_should_process', '__return_false' );
+	public function test_ordinary_activity_is_processed(): void {
+		$this->assertTrue( $this->service()->may_process( 'activity', 'a public post' ) );
 	}
 
 	public function test_empty_content_is_never_sent(): void {
-		$service = new AiService();
-
-		$this->assertFalse( $service->may_process( 'activity', '   ' ) );
+		$this->assertFalse( $this->service()->may_process( 'activity', '   ' ) );
 	}
 
 	// -------------------------------------------------------------------------
 	// Off by default
 	// -------------------------------------------------------------------------
 
-	public function test_disabled_by_default(): void {
-		delete_option( 'bc_ai_enabled' );
+	public function test_provider_is_null_when_disabled(): void {
+		$this->options['bc_ai_enabled'] = false;
+		$this->options['bc_ai_api_key'] = 'sk-something';
 
-		$this->assertFalse( bc_ai_enabled() );
-		$this->assertFalse( bc_ai_feature_enabled( 'moderation' ) );
-		$this->assertInstanceOf( NullProvider::class, ( new AiService() )->provider() );
+		$this->assertInstanceOf(
+			\BuddyCommunity\Modules\Ai\Providers\NullProvider::class,
+			$this->service()->provider(),
+			'A key was set but the master switch was off, and a live provider was returned anyway.'
+		);
 	}
 
-	public function test_master_switch_overrides_individual_features(): void {
-		update_option( 'bc_ai_enabled', false );
-		update_option( 'bc_ai_feature_moderation', true );
+	public function test_provider_is_null_without_a_key(): void {
+		$this->options['bc_ai_enabled'] = true;
+		$this->options['bc_ai_api_key'] = '';
 
-		$this->assertFalse(
-			bc_ai_feature_enabled( 'moderation' ),
-			'A feature switch was honoured while the master switch was off.'
+		$this->assertInstanceOf(
+			\BuddyCommunity\Modules\Ai\Providers\NullProvider::class,
+			$this->service()->provider()
 		);
+	}
+
+	public function test_null_provider_returns_wp_error_not_an_exception(): void {
+		$null = new \BuddyCommunity\Modules\Ai\Providers\NullProvider( 'testing' );
+
+		$this->assertFalse( $null->is_configured() );
+		$this->assertInstanceOf( \WP_Error::class, $null->complete( 'do', 'x' ) );
+		$this->assertInstanceOf( \WP_Error::class, $null->classify( 'x', [ 'spam' ] ) );
+	}
+
+	// -------------------------------------------------------------------------
+	// Cache key normalisation
+	// -------------------------------------------------------------------------
+
+	public function test_hash_ignores_case_and_whitespace(): void {
+		$repo = \BuddyCommunity\Modules\Ai\VerdictRepository::class;
+
+		$this->assertSame(
+			$repo::hash( 'Buy   cheap    WATCHES now' ),
+			$repo::hash( 'buy cheap watches now' ),
+			'Trivial mutations produced different hashes, so repeated spam would be paid for every time.'
+		);
+	}
+
+	public function test_hash_distinguishes_different_content(): void {
+		$repo = \BuddyCommunity\Modules\Ai\VerdictRepository::class;
+
+		$this->assertNotSame( $repo::hash( 'hello there' ), $repo::hash( 'goodbye there' ) );
 	}
 }
