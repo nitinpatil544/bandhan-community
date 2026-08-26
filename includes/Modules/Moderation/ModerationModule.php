@@ -61,6 +61,7 @@ class ModerationModule implements Module {
 		$loader->add_action( 'admin_post_bc_mod_add_term', $this, 'handle_add_term' );
 		$loader->add_action( 'admin_post_bc_mod_remove_term', $this, 'handle_remove_term' );
 		$loader->add_action( 'admin_post_bc_mod_import_terms', $this, 'handle_import_terms' );
+		$loader->add_action( 'admin_post_bc_mod_seed_starter', $this, 'handle_seed_starter' );
 		$loader->add_action( 'wp_ajax_bc_mod_test', $this, 'ajax_test_text' );
 	}
 
@@ -409,6 +410,19 @@ class ModerationModule implements Module {
 		}
 
 		wp_safe_redirect( $this->words_url( $is_allow ? 'allow' : 'terms' ) );
+		exit;
+	}
+
+	public function handle_seed_starter(): void {
+		check_admin_referer( 'bc_mod_term' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'buddycommunity' ) );
+		}
+
+		$added = $this->terms->seed_starter();
+
+		wp_safe_redirect( add_query_arg( 'seeded', $added, $this->words_url( 'terms' ) ) );
 		exit;
 	}
 

@@ -182,6 +182,38 @@ class WordFilterTest extends TestCase {
 		];
 	}
 
+	/**
+	 * @dataProvider spacedWithAdjacentWord
+	 */
+	public function test_spaced_letters_next_to_a_short_word_are_caught( string $text ): void {
+		// Regression, found in live testing: joining a spaced-out run also
+		// swallows an adjacent single-letter word, so "you are a r e t a r d"
+		// collapsed to "aretard" and stopped matching on a word boundary. Any
+		// sentence containing "a" or "i" beside the evasion did the same, which
+		// is most of them.
+		$this->assertTrue(
+			$this->filter( $this->rule( 'retard' ) )->inspect( $text )['matched'],
+			"\"{$text}\" slipped through."
+		);
+	}
+
+	/** @return array<string,string[]> */
+	public static function spacedWithAdjacentWord(): array {
+		return [
+			'article before' => [ 'you are a r e t a r d' ],
+			'i before'       => [ 'i am a r e t a r d' ],
+			'run alone'      => [ 'r e t a r d' ],
+			'uppercase'      => [ 'R E T A R D' ],
+			'dotted'         => [ 'r.e.t.a.r.d' ],
+		];
+	}
+
+	public function test_a_run_of_unrelated_letters_does_not_match(): void {
+		// The collapsed-run pass matches without word boundaries, so this is
+		// the check that it has not become a substring free-for-all.
+		$this->assertFalse( $this->filter( $this->rule( 'retard' ) )->inspect( 'a b c d e f' )['matched'] );
+	}
+
 	public function test_repeated_letters_are_caught(): void {
 		// Regression: the normalised pass originally reduced only the text and
 		// not the rules, so "baaaadword" collapsed to a different shape than the

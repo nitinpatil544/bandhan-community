@@ -230,14 +230,33 @@ $bc_is_allow = 'allow' === $view;
 					$bc_rows = $bc_terms_repo->all( $bc_is_allow );
 					if ( ! $bc_rows ) :
 						?>
-						<tr><td colspan="4">
-							<?php
-							echo esc_html(
-								$bc_is_allow
-									? __( 'No exceptions yet.', 'buddycommunity' )
-									: __( 'No restricted words yet. Nothing is blocked until you add some.', 'buddycommunity' )
-							);
-							?>
+						<tr><td colspan="4" style="padding:16px">
+							<?php if ( $bc_is_allow ) : ?>
+								<?php esc_html_e( 'No exceptions yet.', 'buddycommunity' ); ?>
+							<?php else : ?>
+								<?php
+								// An empty list is the honest default, but it also
+								// means the feature does nothing — which reads as
+								// broken rather than as "waiting for you". So the
+								// empty state says so and offers the shortcut,
+								// rather than leaving an administrator to type a
+								// hundred words in one at a time.
+								?>
+								<p style="margin-top:0"><strong><?php esc_html_e( 'Nothing is being blocked yet.', 'buddycommunity' ); ?></strong></p>
+								<p class="description" style="margin-bottom:12px">
+									<?php esc_html_e( 'No words ship with the plugin — what a community treats as unacceptable is its own decision. Add your own on the right, or start from a common English list and edit it.', 'buddycommunity' ); ?>
+								</p>
+								<form method="post" action="<?php echo esc_url( $bc_action ); ?>">
+									<?php wp_nonce_field( 'bc_mod_term' ); ?>
+									<input type="hidden" name="action" value="bc_mod_seed_starter">
+									<button class="button button-primary" type="submit">
+										<?php esc_html_e( 'Load a starter list', 'buddycommunity' ); ?>
+									</button>
+									<span class="description" style="margin-left:8px">
+										<?php esc_html_e( 'Slurs blocked, general swearing flagged for review. Edit or remove anything afterwards.', 'buddycommunity' ); ?>
+									</span>
+								</form>
+							<?php endif; ?>
 						</td></tr>
 					<?php endif; ?>
 					<?php foreach ( $bc_rows as $bc_row ) : ?>

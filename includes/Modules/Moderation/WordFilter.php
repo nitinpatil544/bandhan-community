@@ -76,7 +76,8 @@ class WordFilter {
 			// than the stored "badword" unless both sides get identical
 			// treatment, and testing caught exactly that — every other evasion
 			// was detected while repeated letters slipped through.
-			$this->match( $this->normalise( $text ), $this->normalise_rules( $rules ) )
+			$this->match( $this->normalise( $text ), $this->normalise_rules( $rules ) ),
+			$this->match_runs( $text, $rules )
 		);
 
 		if ( ! $hits ) {
@@ -217,6 +218,60 @@ class WordFilter {
 		$out = (string) preg_replace( '/(?<=\w)[*._\-]+(?=\w)/u', '', $out );
 
 		return $out;
+	}
+
+	/**
+	 * Match against runs of single letters spaced out by hand.
+	 *
+	 * "you are a r e t a r d" defeated the ordinary normalised pass, and the
+	 * reason is worth recording: joining the run also swallows the article, so
+	 * the text collapses to "aretard", and that no longer matches "retard" on a
+	 * word boundary. Any single-letter word next to an evasion does the same —
+	 * "i", "a", "o" — so it is not an edge case, it is most sentences.
+	 *
+	 * Inside a collapsed run the match is a substring test with no boundary.
+	 * That is safe precisely here and nowhere else: nobody writes ordinary
+	 * prose as "c l a s s", so the Scunthorpe problem that word boundaries
+	 * exist to prevent cannot arise in a string that only exists because
+	 * someone spaced their letters out.
+	 *
+	 * @param array{terms:array<int,array<string,mixed>>,allow:string[]} $rules
+	 * @return array<int,array{id:int,term:string,severity:string}>
+	 */
+	private function match_runs( string $text, array $rules ): array {
+		$prepared = strtr(
+			function_exists( 'remove_accents' )
+				? remove_accents( mb_strtolower( $text, 'UTF-8' ) )
+				: mb_strtolower( $text, 'UTF-8' ),
+			self::LOOKALIKES
+		);
+
+		if ( ! preg_match_all( '/\b(?:\w[\s._\-*]+){2,}\w\b/u', $prepared, $matches ) ) {
+			return [];
+		}
+
+		$hits = [];
+
+		foreach ( $matches[0] as $run ) {
+			$run = (string) preg_replace( '/[\s._\-*]+/u', '', $run );
+			$run = (string) preg_replace( '/(.)\1+/u', '$1', $run );
+
+			foreach ( $rules['terms'] as $rule ) {
+				$term = $this->normalise( (string) $rule['term'] );
+
+				if ( '' === $term || ! str_contains( $run, $term ) ) {
+					continue;
+				}
+
+				$hits[] = [
+					'id'       => (int) $rule['id'],
+					'term'     => (string) $rule['term'],
+					'severity' => (string) $rule['severity'],
+				];
+			}
+		}
+
+		return $hits;
 	}
 
 	/**

@@ -153,6 +153,66 @@ class TermRepository extends Repository {
 		return $this->find_where( [ 'is_allow' => $is_allow ? 1 : 0 ], 'term', 'ASC' );
 	}
 
+	/**
+	 * A starter list, loaded on request rather than shipped active.
+	 *
+	 * Nothing here is installed automatically. What a community treats as
+	 * unacceptable differs enormously — a gaming clan and a bereavement support
+	 * forum need different lists, and a plugin that arrives with opinions about
+	 * which words are allowed would be wrong for most of them.
+	 *
+	 * But an empty list means the feature does nothing until an administrator
+	 * types a hundred words in one at a time, which reads as broken. One click
+	 * to a sensible baseline, then edit, is the honest middle: the choice is
+	 * still theirs, it is just no longer a chore.
+	 *
+	 * Split by severity because the two groups are not comparable. Slurs are
+	 * aimed at people and default to blocking; general swearing is often
+	 * ordinary register in a casual community and defaults to flagging, so a
+	 * moderator sees it without the member being stopped.
+	 *
+	 * @return array{block:string[],flag:string[]}
+	 */
+	public static function starter_list(): array {
+		return (array) apply_filters( 'bc_moderation_starter_list', [
+			// Slurs and targeted abuse.
+			'block' => [
+				'nigger', 'nigga', 'faggot', 'fag', 'tranny', 'kike', 'spic',
+				'chink', 'gook', 'wetback', 'paki', 'coon', 'raghead',
+				'retard', 'retarded', 'mongoloid', 'cripple',
+				'whore', 'slut', 'cunt', 'bitch',
+				'kill yourself', 'kys', 'go die',
+			],
+			// General profanity — published, but a moderator sees it.
+			'flag' => [
+				'fuck', 'fucking', 'fucked', 'motherfucker', 'shit', 'bullshit',
+				'asshole', 'arsehole', 'bastard', 'dick', 'prick', 'twat',
+				'wanker', 'bollocks', 'piss', 'crap', 'douchebag',
+			],
+		] );
+	}
+
+	/**
+	 * Install the starter list. Existing entries are left alone.
+	 *
+	 * @return int How many were added.
+	 */
+	public function seed_starter(): int {
+		$added = 0;
+
+		foreach ( self::starter_list() as $severity => $words ) {
+			foreach ( $words as $word ) {
+				if ( $this->add( $word, $severity ) ) {
+					++$added;
+				}
+			}
+		}
+
+		$this->flush_cache();
+
+		return $added;
+	}
+
 	private function valid_severity( string $severity ): string {
 		return in_array( $severity, [ WordFilter::BLOCK, WordFilter::WARN, WordFilter::FLAG ], true )
 			? $severity
