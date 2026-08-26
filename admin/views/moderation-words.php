@@ -1,6 +1,12 @@
 <?php
 /**
- * Restricted words — term list, allow-list, tester, and the moderation log.
+ * Restricted words — term list, allow-list, tester, log and settings.
+ *
+ * Uses the plugin's own admin vocabulary (bc-filter-tabs, bc-card,
+ * bc-admin-table, bc-pill, bc-action-btn, bc-settings-section) rather than
+ * WordPress defaults. The first version of this screen used widefat,
+ * nav-tab-wrapper and .card, which work but look like a different plugin
+ * bolted on next to the rest of the admin.
  *
  * Rendered by ModerationModule::render_words_page(), which supplies $view.
  *
@@ -18,17 +24,34 @@ $view = $view ?? 'terms';
 
 $bc_terms_repo = new \BuddyCommunity\Modules\Moderation\TermRepository();
 $bc_log_repo   = new \BuddyCommunity\Modules\Moderation\ModerationLogRepository();
+$bc_word_filter = new \BuddyCommunity\Modules\Moderation\WordFilter( $bc_terms_repo );
+
+$bc_base     = admin_url( 'admin.php?page=bc-words' );
+$bc_action   = admin_url( 'admin-post.php' );
+$bc_is_allow = 'allow' === $view;
+
+$bc_all_terms = $bc_terms_repo->all( false );
+$bc_all_allow = $bc_terms_repo->all( true );
+$bc_counts    = $bc_log_repo->counts();
 
 $bc_tabs = [
-	'terms'    => __( 'Restricted words', 'buddycommunity' ),
-	'allow'    => __( 'Allowed words', 'buddycommunity' ),
-	'log'      => __( 'Log', 'buddycommunity' ),
-	'settings' => __( 'Settings', 'buddycommunity' ),
+	'terms'    => [ 'label' => __( 'Restricted words', 'buddycommunity' ), 'count' => count( $bc_all_terms ) ],
+	'allow'    => [ 'label' => __( 'Allowed words', 'buddycommunity' ),    'count' => count( $bc_all_allow ) ],
+	'log'      => [ 'label' => __( 'Log', 'buddycommunity' ),              'count' => array_sum( $bc_counts ) ],
+	'settings' => [ 'label' => __( 'Settings', 'buddycommunity' ),         'count' => 0 ],
 ];
 
-$bc_base    = admin_url( 'admin.php?page=bc-words' );
-$bc_action  = admin_url( 'admin-post.php' );
-$bc_is_allow = 'allow' === $view;
+/** Severity → the pill the rest of the admin already uses for that weight. */
+$bc_sev_pill = [
+	'block' => 'bc-pill--error',
+	'warn'  => 'bc-pill--warning',
+	'flag'  => 'bc-pill--primary',
+];
+$bc_sev_label = [
+	'block' => __( 'Block', 'buddycommunity' ),
+	'warn'  => __( 'Warn', 'buddycommunity' ),
+	'flag'  => __( 'Flag', 'buddycommunity' ),
+];
 ?>
 <div class="wrap bc-admin-wrap">
 
@@ -36,7 +59,12 @@ $bc_is_allow = 'allow' === $view;
 		<div class="bc-page-header__left">
 			<div class="bc-page-header__icon"><span class="dashicons dashicons-shield"></span></div>
 			<div>
-				<h1 class="bc-page-header__title"><?php esc_html_e( 'Restricted words', 'buddycommunity' ); ?></h1>
+				<h1 class="bc-page-header__title">
+					<?php esc_html_e( 'Restricted words', 'buddycommunity' ); ?>
+					<?php if ( $bc_all_terms ) : ?>
+						<span class="bc-pill bc-pill--count bc-ml-8 bc-valign-mid"><?php echo esc_html( (string) count( $bc_all_terms ) ); ?></span>
+					<?php endif; ?>
+				</h1>
 				<p class="bc-page-header__subtitle">
 					<?php esc_html_e( 'Words that block, warn or flag content when a member writes them.', 'buddycommunity' ); ?>
 				</p>
@@ -44,304 +72,398 @@ $bc_is_allow = 'allow' === $view;
 		</div>
 	</div>
 
-	<h2 class="nav-tab-wrapper">
-		<?php foreach ( $bc_tabs as $bc_slug => $bc_label ) : ?>
-			<a class="nav-tab <?php echo $view === $bc_slug ? 'nav-tab-active' : ''; ?>"
-				href="<?php echo esc_url( add_query_arg( 'view', $bc_slug, $bc_base ) ); ?>">
-				<?php echo esc_html( $bc_label ); ?>
+	<div class="bc-filter-tabs bc-filter-tabs--spaced">
+		<?php foreach ( $bc_tabs as $bc_slug => $bc_tab ) : ?>
+			<a href="<?php echo esc_url( add_query_arg( 'view', $bc_slug, $bc_base ) ); ?>"
+				class="bc-filter-tab <?php echo $view === $bc_slug ? 'bc-filter-tab--active' : ''; ?>">
+				<?php echo esc_html( $bc_tab['label'] ); ?>
+				<?php if ( $bc_tab['count'] > 0 ) : ?>
+					<span class="bc-pill bc-pill--neutral bc-pill--tight"><?php echo esc_html( (string) $bc_tab['count'] ); ?></span>
+				<?php endif; ?>
 			</a>
 		<?php endforeach; ?>
-	</h2>
+	</div>
 
 	<?php if ( 'settings' === $view ) : ?>
 
-		<form method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>" style="max-width:46em;margin-top:1.5em">
+		<form method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>" class="bc-maxw-720">
 			<?php settings_fields( 'bc_settings_words' ); ?>
 
-			<table class="form-table" role="presentation">
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Filtering', 'buddycommunity' ); ?></th>
-					<td>
-						<label>
+			<div class="bc-settings-section">
+				<h2 class="bc-settings-section__title"><?php esc_html_e( 'Behaviour', 'buddycommunity' ); ?></h2>
+
+				<div class="bc-field-row">
+					<div class="bc-field-row__label"><?php esc_html_e( 'Filtering', 'buddycommunity' ); ?></div>
+					<div class="bc-field-row__control">
+						<label class="bc-check-label">
 							<input type="checkbox" name="bc_moderation_enabled" value="1"
 								<?php checked( (bool) get_option( 'bc_moderation_enabled', true ) ); ?>>
 							<?php esc_html_e( 'Check content against the restricted-word list', 'buddycommunity' ); ?>
 						</label>
-						<p class="description">
+						<p class="bc-field__hint">
 							<?php esc_html_e( 'On by default. With an empty word list nothing is affected either way.', 'buddycommunity' ); ?>
 						</p>
-					</td>
-				</tr>
+					</div>
+				</div>
 
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Default severity', 'buddycommunity' ); ?></th>
-					<td>
+				<div class="bc-field-row">
+					<div class="bc-field-row__label"><?php esc_html_e( 'Default severity', 'buddycommunity' ); ?></div>
+					<div class="bc-field-row__control">
 						<?php $bc_default = (string) get_option( 'bc_moderation_default_severity', 'block' ); ?>
 						<select name="bc_moderation_default_severity">
-							<option value="block" <?php selected( $bc_default, 'block' ); ?>><?php esc_html_e( 'Block', 'buddycommunity' ); ?></option>
-							<option value="warn"  <?php selected( $bc_default, 'warn' ); ?>><?php esc_html_e( 'Warn', 'buddycommunity' ); ?></option>
-							<option value="flag"  <?php selected( $bc_default, 'flag' ); ?>><?php esc_html_e( 'Flag', 'buddycommunity' ); ?></option>
+							<?php foreach ( $bc_sev_label as $bc_key => $bc_name ) : ?>
+								<option value="<?php echo esc_attr( $bc_key ); ?>" <?php selected( $bc_default, $bc_key ); ?>>
+									<?php echo esc_html( $bc_name ); ?>
+								</option>
+							<?php endforeach; ?>
 						</select>
-						<p class="description"><?php esc_html_e( 'Pre-selected when you add a new word. Existing words keep their own setting.', 'buddycommunity' ); ?></p>
-					</td>
-				</tr>
+						<p class="bc-field__hint"><?php esc_html_e( 'Pre-selected when you add a word. Existing words keep their own setting.', 'buddycommunity' ); ?></p>
+					</div>
+				</div>
 
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Exempt roles', 'buddycommunity' ); ?></th>
-					<td>
-						<?php
-						$bc_exempt = (array) get_option( 'bc_moderation_exempt_roles', [] );
+				<div class="bc-field-row">
+					<div class="bc-field-row__label"><?php esc_html_e( 'Exempt roles', 'buddycommunity' ); ?></div>
+					<div class="bc-field-row__control">
+						<div class="bc-check-stack">
+							<?php
+							$bc_exempt = (array) get_option( 'bc_moderation_exempt_roles', [] );
 
-						foreach ( wp_roles()->get_names() as $bc_role => $bc_label ) {
-							printf(
-								'<label style="display:block;margin-bottom:4px"><input type="checkbox" name="bc_moderation_exempt_roles[]" value="%s" %s> %s</label>',
-								esc_attr( $bc_role ),
-								checked( in_array( $bc_role, $bc_exempt, true ), true, false ),
-								esc_html( $bc_label )
-							);
-						}
-						?>
-						<p class="description">
+							foreach ( wp_roles()->get_names() as $bc_role => $bc_role_label ) {
+								printf(
+									'<label class="bc-check-label"><input type="checkbox" name="bc_moderation_exempt_roles[]" value="%s" %s> %s</label>',
+									esc_attr( $bc_role ),
+									checked( in_array( $bc_role, $bc_exempt, true ), true, false ),
+									esc_html( $bc_role_label )
+								);
+							}
+							?>
+						</div>
+						<p class="bc-field__hint">
 							<?php esc_html_e( 'Nobody is exempt by default. Exempting administrators sounds harmless, but on a small community it can leave most of the content unchecked.', 'buddycommunity' ); ?>
-							<br>
-							<?php esc_html_e( 'Reporting abuse and searching are never filtered, whatever you choose here — a member has to be able to quote what they are reporting.', 'buddycommunity' ); ?>
 						</p>
-					</td>
-				</tr>
+						<p class="bc-field__hint">
+							<?php esc_html_e( 'Reporting abuse and searching are never filtered, whatever you choose — a member has to be able to quote what they are reporting.', 'buddycommunity' ); ?>
+						</p>
+					</div>
+				</div>
 
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Notify on flag', 'buddycommunity' ); ?></th>
-					<td>
-						<label>
+				<div class="bc-field-row">
+					<div class="bc-field-row__label"><?php esc_html_e( 'Notify on flag', 'buddycommunity' ); ?></div>
+					<div class="bc-field-row__control">
+						<label class="bc-check-label">
 							<input type="checkbox" name="bc_moderation_notify" value="1"
 								<?php checked( (bool) get_option( 'bc_moderation_notify', false ) ); ?>>
 							<?php esc_html_e( 'Email administrators when content is flagged', 'buddycommunity' ); ?>
 						</label>
-						<p class="description">
+						<p class="bc-field__hint">
 							<?php esc_html_e( 'Off by default. On a busy community one email per flag becomes a mailbox nobody reads, which is worse than no notification because it looks like coverage.', 'buddycommunity' ); ?>
 						</p>
-					</td>
-				</tr>
+					</div>
+				</div>
 
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Keep log entries', 'buddycommunity' ); ?></th>
-					<td>
-						<input type="number" min="0" name="bc_moderation_log_days" class="small-text"
+				<div class="bc-field-row">
+					<div class="bc-field-row__label"><?php esc_html_e( 'Keep log entries', 'buddycommunity' ); ?></div>
+					<div class="bc-field-row__control">
+						<input type="number" min="0" name="bc_moderation_log_days" class="bc-w-80"
 							value="<?php echo esc_attr( (string) get_option( 'bc_moderation_log_days', 180 ) ); ?>">
-						<?php esc_html_e( 'days', 'buddycommunity' ); ?>
-						<p class="description"><?php esc_html_e( '0 keeps everything.', 'buddycommunity' ); ?></p>
-					</td>
-				</tr>
-			</table>
+						<span class="bc-text-faint"><?php esc_html_e( 'days', 'buddycommunity' ); ?></span>
+						<p class="bc-field__hint"><?php esc_html_e( '0 keeps everything.', 'buddycommunity' ); ?></p>
+					</div>
+				</div>
+			</div>
 
-			<?php submit_button(); ?>
+			<button type="submit" class="bc-action-btn bc-action-btn--primary bc-btn--md">
+				<?php esc_html_e( 'Save settings', 'buddycommunity' ); ?>
+			</button>
 		</form>
 
 	<?php elseif ( 'log' === $view ) : ?>
 
 		<?php
-		$bc_action_filter = sanitize_key( $_GET['action_filter'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$bc_page          = max( 1, (int) ( $_GET['paged'] ?? 1 ) );      // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$bc_log           = $bc_log_repo->page( $bc_action_filter, 30, $bc_page );
-		$bc_counts        = $bc_log_repo->counts();
+		$bc_filter = sanitize_key( $_GET['action_filter'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$bc_paged  = max( 1, (int) ( $_GET['paged'] ?? 1 ) );      // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$bc_log    = $bc_log_repo->page( $bc_filter, 30, $bc_paged );
+
+		$bc_actions = [
+			''        => [ 'label' => __( 'All', 'buddycommunity' ),     'pill' => 'bc-pill--neutral' ],
+			'blocked' => [ 'label' => __( 'Blocked', 'buddycommunity' ), 'pill' => 'bc-pill--error' ],
+			'warned'  => [ 'label' => __( 'Warned', 'buddycommunity' ),  'pill' => 'bc-pill--warning' ],
+			'flagged' => [ 'label' => __( 'Flagged', 'buddycommunity' ), 'pill' => 'bc-pill--primary' ],
+		];
 		?>
 
-		<p style="margin:1em 0">
-			<?php
-			foreach ( [ '' => __( 'All', 'buddycommunity' ), 'blocked' => __( 'Blocked', 'buddycommunity' ), 'warned' => __( 'Warned', 'buddycommunity' ), 'flagged' => __( 'Flagged', 'buddycommunity' ) ] as $bc_key => $bc_label ) {
-				printf(
-					'<a href="%s" class="button %s">%s%s</a> ',
-					esc_url( add_query_arg( [ 'view' => 'log', 'action_filter' => $bc_key ], $bc_base ) ),
-					$bc_action_filter === $bc_key ? 'button-primary' : '',
-					esc_html( $bc_label ),
-					'' !== $bc_key ? ' (' . (int) ( $bc_counts[ $bc_key ] ?? 0 ) . ')' : ''
-				);
-			}
-			?>
-		</p>
-
-		<table class="widefat striped">
-			<thead>
-				<tr>
-					<th><?php esc_html_e( 'When', 'buddycommunity' ); ?></th>
-					<th><?php esc_html_e( 'Member', 'buddycommunity' ); ?></th>
-					<th><?php esc_html_e( 'Action', 'buddycommunity' ); ?></th>
-					<th><?php esc_html_e( 'Rule', 'buddycommunity' ); ?></th>
-					<th><?php esc_html_e( 'Where', 'buddycommunity' ); ?></th>
-					<th><?php esc_html_e( 'Excerpt', 'buddycommunity' ); ?></th>
-				</tr>
-			</thead>
-			<tbody>
-			<?php if ( ! $bc_log['items'] ) : ?>
-				<tr><td colspan="6"><?php esc_html_e( 'Nothing logged yet.', 'buddycommunity' ); ?></td></tr>
-			<?php endif; ?>
-			<?php foreach ( $bc_log['items'] as $bc_row ) :
-				$bc_user  = $bc_row->user_id ? get_userdata( (int) $bc_row->user_id ) : null;
-				$bc_tone  = [ 'blocked' => '#b32d2e', 'warned' => '#996800', 'flagged' => '#2271b1' ][ $bc_row->action ] ?? '#50575e';
-				?>
-				<tr>
-					<td><?php echo esc_html( get_date_from_gmt( (string) $bc_row->created_at, 'Y-m-d H:i' ) ); ?></td>
-					<td><?php echo esc_html( $bc_user ? $bc_user->display_name : __( 'Guest', 'buddycommunity' ) ); ?></td>
-					<td><strong style="color:<?php echo esc_attr( $bc_tone ); ?>"><?php echo esc_html( ucfirst( (string) $bc_row->action ) ); ?></strong></td>
-					<td>#<?php echo (int) $bc_row->term_id; ?></td>
-					<td><code style="font-size:11px"><?php echo esc_html( (string) $bc_row->context ); ?></code></td>
-					<?php
-					// The excerpt is stored already redacted — the matched term
-					// is replaced before it ever reaches this table, so a slur is
-					// not reprinted into a screen moderators read all day.
-					?>
-					<td><?php echo esc_html( (string) $bc_row->excerpt ); ?></td>
-				</tr>
+		<div class="bc-filter-tabs bc-mb-16">
+			<?php foreach ( $bc_actions as $bc_key => $bc_meta ) : ?>
+				<a href="<?php echo esc_url( add_query_arg( [ 'view' => 'log', 'action_filter' => $bc_key ], $bc_base ) ); ?>"
+					class="bc-filter-tab <?php echo $bc_filter === $bc_key ? 'bc-filter-tab--active' : ''; ?>">
+					<?php echo esc_html( $bc_meta['label'] ); ?>
+					<?php if ( '' !== $bc_key && ! empty( $bc_counts[ $bc_key ] ) ) : ?>
+						<span class="bc-pill <?php echo esc_attr( $bc_meta['pill'] ); ?> bc-pill--tight">
+							<?php echo esc_html( (string) $bc_counts[ $bc_key ] ); ?>
+						</span>
+					<?php endif; ?>
+				</a>
 			<?php endforeach; ?>
-			</tbody>
-		</table>
+		</div>
 
-		<?php if ( $bc_log['total'] > 30 ) : ?>
-			<p style="margin-top:1em">
-				<?php
-				echo wp_kses_post( paginate_links( [
-					'base'    => add_query_arg( [ 'view' => 'log', 'action_filter' => $bc_action_filter, 'paged' => '%#%' ], $bc_base ),
-					'format'  => '',
-					'current' => $bc_page,
-					'total'   => (int) ceil( $bc_log['total'] / 30 ),
-				] ) ?? '' );
-				?>
-			</p>
-		<?php endif; ?>
-
-	<?php else : ?>
-
-		<div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;margin-top:1em">
-
-			<div style="flex:1 1 420px;min-width:320px">
-				<table class="widefat striped">
+		<?php if ( ! $bc_log['items'] ) : ?>
+			<div class="bc-card">
+				<div class="bc-empty-state">
+					<span class="bc-empty-state__icon dashicons dashicons-yes-alt" aria-hidden="true"></span>
+					<h3><?php esc_html_e( 'Nothing logged yet', 'buddycommunity' ); ?></h3>
+					<p><?php esc_html_e( 'Blocked, warned and flagged content will appear here.', 'buddycommunity' ); ?></p>
+				</div>
+			</div>
+		<?php else : ?>
+			<div class="bc-card bc-card--flush">
+				<div class="bc-words-scroll">
+				<table class="bc-admin-table">
 					<thead>
 						<tr>
-							<th><?php esc_html_e( 'Word or phrase', 'buddycommunity' ); ?></th>
-							<?php if ( ! $bc_is_allow ) : ?>
-								<th><?php esc_html_e( 'Severity', 'buddycommunity' ); ?></th>
-								<th><?php esc_html_e( 'Match', 'buddycommunity' ); ?></th>
-							<?php endif; ?>
-							<th></th>
+							<th><?php esc_html_e( 'When', 'buddycommunity' ); ?></th>
+							<th><?php esc_html_e( 'Member', 'buddycommunity' ); ?></th>
+							<th><?php esc_html_e( 'Action', 'buddycommunity' ); ?></th>
+							<th><?php esc_html_e( 'Rule', 'buddycommunity' ); ?></th>
+							<th><?php esc_html_e( 'Where', 'buddycommunity' ); ?></th>
+							<th><?php esc_html_e( 'Excerpt', 'buddycommunity' ); ?></th>
 						</tr>
 					</thead>
 					<tbody>
 					<?php
-					$bc_rows = $bc_terms_repo->all( $bc_is_allow );
-					if ( ! $bc_rows ) :
+					foreach ( $bc_log['items'] as $bc_row ) :
+						$bc_user = $bc_row->user_id ? get_userdata( (int) $bc_row->user_id ) : null;
+						$bc_pill = [
+							'blocked' => 'bc-pill--error',
+							'warned'  => 'bc-pill--warning',
+							'flagged' => 'bc-pill--primary',
+						][ $bc_row->action ] ?? 'bc-pill--neutral';
 						?>
-						<tr><td colspan="4" style="padding:16px">
-							<?php if ( $bc_is_allow ) : ?>
-								<?php esc_html_e( 'No exceptions yet.', 'buddycommunity' ); ?>
-							<?php else : ?>
-								<?php
-								// An empty list is the honest default, but it also
-								// means the feature does nothing — which reads as
-								// broken rather than as "waiting for you". So the
-								// empty state says so and offers the shortcut,
-								// rather than leaving an administrator to type a
-								// hundred words in one at a time.
-								?>
-								<p style="margin-top:0"><strong><?php esc_html_e( 'Nothing is being blocked yet.', 'buddycommunity' ); ?></strong></p>
-								<p class="description" style="margin-bottom:12px">
-									<?php esc_html_e( 'No words ship with the plugin — what a community treats as unacceptable is its own decision. Add your own on the right, or start from a common English list and edit it.', 'buddycommunity' ); ?>
-								</p>
-								<form method="post" action="<?php echo esc_url( $bc_action ); ?>">
-									<?php wp_nonce_field( 'bc_mod_term' ); ?>
-									<input type="hidden" name="action" value="bc_mod_seed_starter">
-									<button class="button button-primary" type="submit">
-										<?php esc_html_e( 'Load a starter list', 'buddycommunity' ); ?>
-									</button>
-									<span class="description" style="margin-left:8px">
-										<?php esc_html_e( 'Slurs blocked, general swearing flagged for review. Edit or remove anything afterwards.', 'buddycommunity' ); ?>
-									</span>
-								</form>
-							<?php endif; ?>
-						</td></tr>
-					<?php endif; ?>
-					<?php foreach ( $bc_rows as $bc_row ) : ?>
 						<tr>
-							<td><code><?php echo esc_html( (string) $bc_row->term ); ?></code></td>
-							<?php if ( ! $bc_is_allow ) : ?>
-								<td><?php echo esc_html( ucfirst( (string) $bc_row->severity ) ); ?></td>
-								<td><?php echo esc_html( (string) $bc_row->match_type ); ?></td>
-							<?php endif; ?>
-							<td style="text-align:right">
-								<form method="post" action="<?php echo esc_url( $bc_action ); ?>" style="display:inline">
-									<?php wp_nonce_field( 'bc_mod_term' ); ?>
-									<input type="hidden" name="action" value="bc_mod_remove_term">
-									<input type="hidden" name="id" value="<?php echo (int) $bc_row->id; ?>">
-									<input type="hidden" name="view" value="<?php echo esc_attr( $view ); ?>">
-									<button class="button-link delete" type="submit"><?php esc_html_e( 'Remove', 'buddycommunity' ); ?></button>
-								</form>
+							<td class="bc-cell-nowrap bc-cell-dim">
+								<?php echo esc_html( get_date_from_gmt( (string) $bc_row->created_at, 'Y-m-d H:i' ) ); ?>
 							</td>
+							<td class="bc-cell-strong">
+								<?php echo esc_html( $bc_user ? $bc_user->display_name : __( 'Guest', 'buddycommunity' ) ); ?>
+							</td>
+							<td>
+								<span class="bc-pill <?php echo esc_attr( $bc_pill ); ?>">
+									<?php echo esc_html( ucfirst( (string) $bc_row->action ) ); ?>
+								</span>
+							</td>
+							<td class="bc-cell-dim">#<?php echo (int) $bc_row->term_id; ?></td>
+							<td><code class="bc-mono bc-text-11"><?php echo esc_html( (string) $bc_row->context ); ?></code></td>
+							<?php
+							// Redacted again on the way out. Entries are already
+							// redacted when written, but that cannot heal rows
+							// stored before the redaction understood evasions —
+							// and this table was printing "you are a r e t a r d"
+							// in full because the literal spelling never appeared
+							// in the text. Masking at render costs one pass over
+							// thirty short strings and makes the screen safe
+							// whatever is in the column.
+							?>
+							<td class="bc-cell-truncate"><?php echo esc_html( $bc_word_filter->redact_all( (string) $bc_row->excerpt ) ); ?></td>
 						</tr>
 					<?php endforeach; ?>
 					</tbody>
 				</table>
+				</div>
 			</div>
 
-			<div style="flex:0 1 340px;min-width:300px">
+			<?php if ( $bc_log['total'] > 30 ) : ?>
+				<div class="bc-mt-16">
+					<?php
+					echo wp_kses_post( (string) paginate_links( [
+						'base'    => add_query_arg( [ 'view' => 'log', 'action_filter' => $bc_filter, 'paged' => '%#%' ], $bc_base ),
+						'format'  => '',
+						'current' => $bc_paged,
+						'total'   => (int) ceil( $bc_log['total'] / 30 ),
+					] ) );
+					?>
+				</div>
+			<?php endif; ?>
+		<?php endif; ?>
 
-				<div class="card" style="padding:12px 16px;margin-bottom:16px">
-					<h3 style="margin-top:0"><?php esc_html_e( 'Add', 'buddycommunity' ); ?></h3>
-					<form method="post" action="<?php echo esc_url( $bc_action ); ?>">
-						<?php wp_nonce_field( 'bc_mod_term' ); ?>
-						<input type="hidden" name="action" value="bc_mod_add_term">
-						<input type="hidden" name="is_allow" value="<?php echo $bc_is_allow ? '1' : ''; ?>">
+	<?php else : ?>
 
-						<p><input type="text" name="term" class="regular-text" required
-							placeholder="<?php esc_attr_e( 'word or phrase', 'buddycommunity' ); ?>"></p>
+		<div class="bc-admin-grid bc-admin-grid--2col bc-words-grid">
 
-						<?php if ( ! $bc_is_allow ) : ?>
-							<?php $bc_default_sev = (string) get_option( 'bc_moderation_default_severity', 'block' ); ?>
-							<p>
-								<label><?php esc_html_e( 'Severity', 'buddycommunity' ); ?><br>
-									<select name="severity">
+			<div>
+				<?php $bc_rows = $bc_is_allow ? $bc_all_allow : $bc_all_terms; ?>
+
+				<?php if ( ! $bc_rows ) : ?>
+					<div class="bc-card">
+						<div class="bc-empty-state">
+							<span class="bc-empty-state__icon dashicons dashicons-<?php echo $bc_is_allow ? 'yes' : 'shield-alt'; ?>" aria-hidden="true"></span>
+							<?php if ( $bc_is_allow ) : ?>
+								<h3><?php esc_html_e( 'No exceptions yet', 'buddycommunity' ); ?></h3>
+								<p><?php esc_html_e( 'Add ordinary words that should never be matched, such as “class” or “analysis”.', 'buddycommunity' ); ?></p>
+							<?php else : ?>
+								<h3><?php esc_html_e( 'Nothing is being blocked yet', 'buddycommunity' ); ?></h3>
+								<p>
+									<?php esc_html_e( 'No words ship with the plugin — what a community treats as unacceptable is its own decision. Add your own, or start from a common English list and edit it.', 'buddycommunity' ); ?>
+								</p>
+								<form method="post" action="<?php echo esc_url( $bc_action ); ?>" class="bc-mt-16">
+									<?php wp_nonce_field( 'bc_mod_term' ); ?>
+									<input type="hidden" name="action" value="bc_mod_seed_starter">
+									<button type="submit" class="bc-action-btn bc-action-btn--primary bc-btn--md">
+										<?php esc_html_e( 'Load a starter list', 'buddycommunity' ); ?>
+									</button>
+									<p class="bc-field__hint bc-mt-8">
+										<?php esc_html_e( 'Slurs blocked, general swearing flagged for review. Edit or remove anything afterwards.', 'buddycommunity' ); ?>
+									</p>
+								</form>
+							<?php endif; ?>
+						</div>
+					</div>
+				<?php else : ?>
+					<div class="bc-card bc-card--flush">
+						<div class="bc-words-scroll">
+						<table class="bc-admin-table">
+							<thead>
+								<tr>
+									<th><?php esc_html_e( 'Word or phrase', 'buddycommunity' ); ?></th>
+									<?php if ( ! $bc_is_allow ) : ?>
+										<th><?php esc_html_e( 'Severity', 'buddycommunity' ); ?></th>
+										<th><?php esc_html_e( 'Match', 'buddycommunity' ); ?></th>
+									<?php endif; ?>
+									<th class="bc-th-actions"></th>
+								</tr>
+							</thead>
+							<tbody>
+							<?php foreach ( $bc_rows as $bc_row ) : ?>
+								<tr>
+									<td><code class="bc-mono"><?php echo esc_html( (string) $bc_row->term ); ?></code></td>
+									<?php if ( ! $bc_is_allow ) : ?>
+										<td>
+											<span class="bc-pill <?php echo esc_attr( $bc_sev_pill[ $bc_row->severity ] ?? 'bc-pill--neutral' ); ?>">
+												<?php echo esc_html( $bc_sev_label[ $bc_row->severity ] ?? (string) $bc_row->severity ); ?>
+											</span>
+										</td>
+										<td class="bc-cell-dim">
+											<?php
+											echo esc_html(
+												'substring' === $bc_row->match_type
+													? __( 'inside words', 'buddycommunity' )
+													: __( 'whole word', 'buddycommunity' )
+											);
+											?>
+										</td>
+									<?php endif; ?>
+									<td class="bc-cell-actions">
+										<form method="post" action="<?php echo esc_url( $bc_action ); ?>" class="bc-inline">
+											<?php wp_nonce_field( 'bc_mod_term' ); ?>
+											<input type="hidden" name="action" value="bc_mod_remove_term">
+											<input type="hidden" name="id" value="<?php echo (int) $bc_row->id; ?>">
+											<input type="hidden" name="view" value="<?php echo esc_attr( $view ); ?>">
+											<button type="submit" class="bc-action-btn bc-btn--danger-ghost bc-btn--xs">
+												<?php esc_html_e( 'Remove', 'buddycommunity' ); ?>
+											</button>
+										</form>
+									</td>
+								</tr>
+							<?php endforeach; ?>
+							</tbody>
+						</table>
+						</div>
+					</div>
+				<?php endif; ?>
+			</div>
+
+			<div class="bc-stack">
+
+				<div class="bc-card bc-card--flush">
+					<div class="bc-card__header"><h2 class="bc-card__title"><?php esc_html_e( 'Add a word', 'buddycommunity' ); ?></h2></div>
+					<div class="bc-card-body">
+						<form method="post" action="<?php echo esc_url( $bc_action ); ?>">
+							<?php wp_nonce_field( 'bc_mod_term' ); ?>
+							<input type="hidden" name="action" value="bc_mod_add_term">
+							<input type="hidden" name="is_allow" value="<?php echo $bc_is_allow ? '1' : ''; ?>">
+
+							<div class="bc-field bc-field--full">
+								<input type="text" name="term" class="bc-w-full" required
+									placeholder="<?php esc_attr_e( 'word or phrase', 'buddycommunity' ); ?>">
+							</div>
+
+							<?php if ( ! $bc_is_allow ) : ?>
+								<?php $bc_default_sev = (string) get_option( 'bc_moderation_default_severity', 'block' ); ?>
+								<div class="bc-field bc-mt-12">
+									<label class="bc-field__label"><?php esc_html_e( 'Severity', 'buddycommunity' ); ?></label>
+									<select name="severity" class="bc-w-full">
 										<option value="block" <?php selected( $bc_default_sev, 'block' ); ?>><?php esc_html_e( 'Block — cannot be posted', 'buddycommunity' ); ?></option>
 										<option value="warn"  <?php selected( $bc_default_sev, 'warn' ); ?>><?php esc_html_e( 'Warn — ask them to revise', 'buddycommunity' ); ?></option>
 										<option value="flag"  <?php selected( $bc_default_sev, 'flag' ); ?>><?php esc_html_e( 'Flag — publish, send for review', 'buddycommunity' ); ?></option>
 									</select>
-								</label>
-							</p>
-							<p>
-								<label><input type="checkbox" name="match_type" value="substring">
-									<?php esc_html_e( 'Match inside longer words', 'buddycommunity' ); ?></label>
-								<br><span class="description"><?php esc_html_e( 'Off by default. On, this will also match legitimate words that happen to contain it.', 'buddycommunity' ); ?></span>
-							</p>
-						<?php endif; ?>
+								</div>
 
-						<p><button class="button button-primary" type="submit"><?php esc_html_e( 'Add', 'buddycommunity' ); ?></button></p>
-					</form>
+								<div class="bc-field bc-mt-12">
+									<label class="bc-check-label">
+										<input type="checkbox" name="match_type" value="substring">
+										<?php esc_html_e( 'Match inside longer words', 'buddycommunity' ); ?>
+									</label>
+									<p class="bc-field__hint">
+										<?php esc_html_e( 'Off by default. On, this also matches legitimate words that happen to contain it.', 'buddycommunity' ); ?>
+									</p>
+								</div>
+							<?php endif; ?>
+
+							<div class="bc-mt-16">
+								<button type="submit" class="bc-action-btn bc-action-btn--primary bc-btn--md">
+									<?php esc_html_e( 'Add', 'buddycommunity' ); ?>
+								</button>
+							</div>
+						</form>
+					</div>
 				</div>
 
-				<div class="card" style="padding:12px 16px;margin-bottom:16px">
-					<h3 style="margin-top:0"><?php esc_html_e( 'Import', 'buddycommunity' ); ?></h3>
-					<form method="post" action="<?php echo esc_url( $bc_action ); ?>">
-						<?php wp_nonce_field( 'bc_mod_term' ); ?>
-						<input type="hidden" name="action" value="bc_mod_import_terms">
-						<input type="hidden" name="is_allow" value="<?php echo $bc_is_allow ? '1' : ''; ?>">
-						<p><textarea name="terms" rows="5" class="large-text code"
-							placeholder="<?php esc_attr_e( "one per line", 'buddycommunity' ); ?>"></textarea></p>
-						<?php if ( ! $bc_is_allow ) : ?>
-							<p><select name="severity">
-								<option value="block"><?php esc_html_e( 'All as: Block', 'buddycommunity' ); ?></option>
-								<option value="warn"><?php esc_html_e( 'All as: Warn', 'buddycommunity' ); ?></option>
-								<option value="flag"><?php esc_html_e( 'All as: Flag', 'buddycommunity' ); ?></option>
-							</select></p>
-						<?php endif; ?>
-						<p><button class="button" type="submit"><?php esc_html_e( 'Import', 'buddycommunity' ); ?></button></p>
-					</form>
+				<div class="bc-card bc-card--flush">
+					<div class="bc-card__header"><h2 class="bc-card__title"><?php esc_html_e( 'Import', 'buddycommunity' ); ?></h2></div>
+					<div class="bc-card-body">
+						<form method="post" action="<?php echo esc_url( $bc_action ); ?>">
+							<?php wp_nonce_field( 'bc_mod_term' ); ?>
+							<input type="hidden" name="action" value="bc_mod_import_terms">
+							<input type="hidden" name="is_allow" value="<?php echo $bc_is_allow ? '1' : ''; ?>">
+
+							<div class="bc-field bc-field--full">
+								<textarea name="terms" rows="5" class="bc-w-full bc-mono bc-resize-y"
+									placeholder="<?php esc_attr_e( 'one per line', 'buddycommunity' ); ?>"></textarea>
+							</div>
+
+							<?php if ( ! $bc_is_allow ) : ?>
+								<div class="bc-field bc-mt-12">
+									<select name="severity" class="bc-w-full">
+										<option value="block"><?php esc_html_e( 'Add all as: Block', 'buddycommunity' ); ?></option>
+										<option value="warn"><?php esc_html_e( 'Add all as: Warn', 'buddycommunity' ); ?></option>
+										<option value="flag"><?php esc_html_e( 'Add all as: Flag', 'buddycommunity' ); ?></option>
+									</select>
+								</div>
+							<?php endif; ?>
+
+							<div class="bc-mt-16">
+								<button type="submit" class="bc-action-btn bc-action-btn--ghost bc-btn--md">
+									<?php esc_html_e( 'Import', 'buddycommunity' ); ?>
+								</button>
+							</div>
+						</form>
+					</div>
 				</div>
 
-				<div class="card" style="padding:12px 16px">
-					<h3 style="margin-top:0"><?php esc_html_e( 'Test some text', 'buddycommunity' ); ?></h3>
-					<p class="description"><?php esc_html_e( 'See what would happen to a member writing this, without posting anything.', 'buddycommunity' ); ?></p>
-					<p><textarea id="bc-mod-test" rows="3" class="large-text"></textarea></p>
-					<p>
-						<button class="button" id="bc-mod-test-go"><?php esc_html_e( 'Check', 'buddycommunity' ); ?></button>
-						<span id="bc-mod-test-out" style="margin-left:8px" aria-live="polite"></span>
-					</p>
+				<div class="bc-card bc-card--flush">
+					<div class="bc-card__header"><h2 class="bc-card__title"><?php esc_html_e( 'Test some text', 'buddycommunity' ); ?></h2></div>
+					<div class="bc-card-body">
+						<p class="bc-card-desc bc-mb-12">
+							<?php esc_html_e( 'See what would happen to a member writing this, without posting anything.', 'buddycommunity' ); ?>
+						</p>
+						<div class="bc-field bc-field--full">
+							<textarea id="bc-mod-test" rows="3" class="bc-w-full bc-resize-y"></textarea>
+						</div>
+						<div class="bc-mt-12 bc-row-8 bc-row--center">
+							<button class="bc-action-btn bc-action-btn--ghost bc-btn--md" id="bc-mod-test-go">
+								<?php esc_html_e( 'Check', 'buddycommunity' ); ?>
+							</button>
+							<span id="bc-mod-test-out" class="bc-text-13" aria-live="polite"></span>
+						</div>
+					</div>
 				</div>
 
 			</div>
@@ -359,13 +481,21 @@ $bc_is_allow = 'allow' === $view;
 				body.append( 'nonce', <?php echo wp_json_encode( wp_create_nonce( 'bc_mod_test' ) ); ?> );
 				body.append( 'text', document.getElementById( 'bc-mod-test' ).value );
 				out.textContent = '…';
+				out.className = 'bc-text-13 bc-text-faint';
 				try {
 					var r = await fetch( <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>, { method: 'POST', body: body, credentials: 'same-origin' } );
 					var j = await r.json();
-					out.textContent = j.data && j.data.message ? j.data.message : '';
-					out.style.color = ( j.data && j.data.action === 'allowed' ) ? '#1a7f37' : '#b32d2e';
+					var action = ( j.data && j.data.action ) || '';
+					out.textContent = ( j.data && j.data.message ) ? j.data.message : '';
+					out.className = 'bc-text-13 ' + (
+						action === 'allowed' ? 'bc-text-success'
+						: action === 'flag'  ? 'bc-text-primary'
+						: action === 'warn'  ? 'bc-text-warning'
+						: 'bc-text-error'
+					);
 				} catch ( err ) {
 					out.textContent = <?php echo wp_json_encode( __( 'Could not run the check.', 'buddycommunity' ) ); ?>;
+					out.className = 'bc-text-13 bc-text-error';
 				}
 			} );
 		}() );

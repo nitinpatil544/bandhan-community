@@ -2339,3 +2339,17 @@
   margin: 0;
   flex-shrink: 0;
 }
+
+/* ── Restricted words: narrow-screen containment ───────────────────────────
+   A grid track of `1fr` keeps min-width:auto, so it cannot shrink below its
+   content's min-content width. With a table inside, that was 575px — and on a
+   380px phone the whole admin page grew a horizontal scrollbar. Measured
+   against the existing Moderation and Members screens, which do not do this,
+   so it was this screen's problem rather than a plugin-wide one.
+
+   min-width:0 lets the track shrink; the wrapper then scrolls the table alone
+   instead of the page. */
+.bc-words-grid,
+.bc-words-grid > * { min-width: 0; }
+.bc-words-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.bc-words-scroll > .bc-admin-table { min-width: 460px; }

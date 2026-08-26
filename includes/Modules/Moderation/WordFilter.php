@@ -275,6 +275,83 @@ class WordFilter {
 	}
 
 	/**
+	 * Mask every restricted term found in a string, however disguised.
+	 *
+	 * Used when rendering the moderation log. Redaction already happens when
+	 * the entry is written, but that cannot heal rows stored before a fix — and
+	 * this screen had exactly that problem: entries written while redaction only
+	 * handled the literal spelling still print the abuse in full.
+	 *
+	 * Doing it again at display costs one pass over thirty short strings and
+	 * means the log is safe regardless of what is in the column.
+	 */
+	public function redact_all( string $text ): string {
+		if ( '' === trim( $text ) ) {
+			return $text;
+		}
+
+		foreach ( $this->rules()['terms'] as $rule ) {
+			$term = (string) $rule['term'];
+
+			if ( '' === $term ) {
+				continue;
+			}
+
+			$text = (string) preg_replace( $this->fuzzy_pattern( $term ), '[…]', $text );
+		}
+
+		// Collapse the runs of adjacent placeholders that a spaced-out evasion
+		// can produce, so the excerpt still reads as a sentence.
+		return (string) preg_replace( '/(?:\[…\][\s.]*){2,}/u', '[…] ', $text );
+	}
+
+	/**
+	 * A pattern matching a term however it was disguised.
+	 *
+	 * Built from the term itself: each character becomes "that character or a
+	 * look-alike, repeated", with optional separators between. So "retard"
+	 * also covers "r e t a r d", "r.e.t.a.r.d", "r3t4rd" and "reeetard".
+	 *
+	 * Used only for redaction, never for detection. Detection has to be
+	 * conservative because a false positive refuses a member's post; redaction
+	 * can afford to be greedy, because the cost of over-masking a log excerpt is
+	 * nothing and the cost of under-masking is reprinting abuse.
+	 */
+	private function fuzzy_pattern( string $term ): string {
+		// Reverse of LOOKALIKES: letter => the characters used to imitate it.
+		//
+		// The cast is not cosmetic. PHP silently converts numeric string array
+		// keys to integers, so '0' => 'o' arrives here as int 0, and
+		// preg_quote() rejects an int outright — a fatal on the admin screen,
+		// not a quiet miss.
+		$imitators = [];
+
+		foreach ( self::LOOKALIKES as $glyph => $letter ) {
+			$imitators[ $letter ][] = (string) $glyph;
+		}
+
+		$sep   = '[\s._*\-]*';
+		$parts = [];
+
+		foreach ( preg_split( '//u', mb_strtolower( $term, 'UTF-8' ), -1, PREG_SPLIT_NO_EMPTY ) ?: [] as $char ) {
+			if ( preg_match( '/\s/u', $char ) ) {
+				$parts[] = $sep;
+				continue;
+			}
+
+			$class = preg_quote( $char, '/' );
+
+			foreach ( $imitators[ $char ] ?? [] as $glyph ) {
+				$class .= preg_quote( $glyph, '/' );
+			}
+
+			$parts[] = '[' . $class . ']+';
+		}
+
+		return '/' . implode( $sep, $parts ) . '/iu';
+	}
+
+	/**
 	 * The same rule set with every term and allow entry normalised.
 	 *
 	 * @param array{terms:array<int,array<string,mixed>>,allow:string[]} $rules
@@ -303,6 +380,16 @@ class WordFilter {
 			'[…]',
 			$text
 		);
+
+		// The literal pattern only catches the word as stored. When the match
+		// came from the normalised or collapsed-run pass the original text does
+		// not contain that spelling — so "you are a r e t a r d" survived
+		// untouched and the log printed the abuse in full, which is precisely
+		// what the redaction exists to prevent. Seen in the log screen, not in
+		// a test: every row from an evasion was unredacted.
+		if ( $masked === $text ) {
+			$masked = (string) preg_replace( $this->fuzzy_pattern( $term ), '[…]', $text );
+		}
 
 		$masked = trim( (string) preg_replace( '/\s+/u', ' ', $masked ) );
 
