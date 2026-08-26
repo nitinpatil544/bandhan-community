@@ -373,7 +373,7 @@ $bc_sev_label = [
 			<div class="bc-stack">
 
 				<div class="bc-card bc-card--flush">
-					<div class="bc-card__header"><h2 class="bc-card__title"><?php esc_html_e( 'Add a word', 'buddycommunity' ); ?></h2></div>
+					<div class="bc-card__header bc-card__header--flush"><h2 class="bc-card__title"><?php esc_html_e( 'Add a word', 'buddycommunity' ); ?></h2></div>
 					<div class="bc-card-body">
 						<form method="post" action="<?php echo esc_url( $bc_action ); ?>">
 							<?php wp_nonce_field( 'bc_mod_term' ); ?>
@@ -417,7 +417,7 @@ $bc_sev_label = [
 				</div>
 
 				<div class="bc-card bc-card--flush">
-					<div class="bc-card__header"><h2 class="bc-card__title"><?php esc_html_e( 'Import', 'buddycommunity' ); ?></h2></div>
+					<div class="bc-card__header bc-card__header--flush"><h2 class="bc-card__title"><?php esc_html_e( 'Import', 'buddycommunity' ); ?></h2></div>
 					<div class="bc-card-body">
 						<form method="post" action="<?php echo esc_url( $bc_action ); ?>">
 							<?php wp_nonce_field( 'bc_mod_term' ); ?>
@@ -449,7 +449,7 @@ $bc_sev_label = [
 				</div>
 
 				<div class="bc-card bc-card--flush">
-					<div class="bc-card__header"><h2 class="bc-card__title"><?php esc_html_e( 'Test some text', 'buddycommunity' ); ?></h2></div>
+					<div class="bc-card__header bc-card__header--flush"><h2 class="bc-card__title"><?php esc_html_e( 'Test some text', 'buddycommunity' ); ?></h2></div>
 					<div class="bc-card-body">
 						<p class="bc-card-desc bc-mb-12">
 							<?php esc_html_e( 'See what would happen to a member writing this, without posting anything.', 'buddycommunity' ); ?>
