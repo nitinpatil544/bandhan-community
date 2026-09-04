@@ -182,6 +182,17 @@ class FeedModule implements Module {
 		$object_id   = (int) $request->get_param( 'id' );
 		$object_type = sanitize_key( (string) ( $request->get_param( 'object_type' ) ?: 'activity' ) );
 
+		// Who reacted is part of the post's audience too. Without this, the
+		// names of everyone who liked a private post are readable by anyone who
+		// knows its id — the post stays hidden while its readership does not.
+		if ( 'activity' === $object_type ) {
+			$activity = $this->repository->get_activity( $object_id );
+
+			if ( ! $activity || ! bc_user_can_view_activity( $activity ) ) {
+				return rest_ensure_response( [ 'success' => true, 'data' => [] ] );
+			}
+		}
+
 		$rows = $this->repository->get_reactors( $object_id, $object_type, 100 );
 
 		$data = array_map( static function ( object $row ): array {
@@ -535,6 +546,14 @@ class FeedModule implements Module {
 
 		if ( ! $activity ) {
 			return new \WP_Error( 'bc_not_found', __( 'Activity not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+		}
+
+		// The feed list has filtered by privacy since day one; this by-id path
+		// never did, so a friends-only or private post was hidden from the feed
+		// and then served in full to a guest who simply asked for its id.
+		// Verified against a live site before and after this line.
+		if ( ! bc_user_can_view_activity( $activity ) ) {
+			return bc_forbidden_error();
 		}
 
 		return rest_ensure_response( [ 'success' => true, 'data' => $this->format_activity( $activity ) ] );
@@ -911,9 +930,17 @@ class FeedModule implements Module {
 
 	public function rest_get_comments( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$activity_id = (int) $request->get_param( 'id' );
+		$activity    = $this->repository->get_activity( $activity_id );
 
-		if ( ! $this->repository->get_activity( $activity_id ) ) {
+		if ( ! $activity ) {
 			return new \WP_Error( 'bc_not_found', __( 'Activity not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+		}
+
+		// Comments inherit the post's audience. Checking only that the post
+		// exists would hand back the whole discussion under a private post —
+		// the replies are often more revealing than the post itself.
+		if ( ! bc_user_can_view_activity( $activity ) ) {
+			return bc_forbidden_error();
 		}
 
 		$comments = $this->repository->get_comments( $activity_id );

@@ -214,9 +214,23 @@ class GroupsModule implements Module {
 		];
 		$result = $this->repository->get_groups( $args );
 
+		// The docblock above this method used to promise that private and
+		// hidden groups were hidden from anyone who is not a member. Nothing
+		// implemented it: filter 'mine' means "groups belonging to $user_id, any
+		// visibility", and $user_id here is the profile being *viewed*, not the
+		// viewer. So visiting any member's profile listed their private groups.
+		//
+		// Filtering after the query rather than before keeps this to one change:
+		// get_groups()'s 'mine' filter is used by the member's own group list
+		// too, where returning every visibility is correct.
+		$items = array_values( array_filter(
+			$result['items'],
+			static fn( $group ): bool => bc_user_can_view_group( $group )
+		) );
+
 		return rest_ensure_response( [
 			'success' => true,
-			'data'    => array_map( [ $this, 'format_group' ], $result['items'] ),
+			'data'    => array_map( [ $this, 'format_group' ], $items ),
 			'meta'    => [ 'next_cursor' => $result['next_cursor'] ],
 		] );
 	}
@@ -313,6 +327,15 @@ class GroupsModule implements Module {
 		if ( ! $group ) {
 			return new \WP_Error( 'bc_not_found', __( 'Group not found.', 'buddycommunity' ), [ 'status' => 404 ] );
 		}
+
+		// The directory has always excluded private and hidden groups; this
+		// by-id path did not, so both were readable in full — name, description,
+		// member count — by any guest who tried sequential ids. A hidden group
+		// that is one URL away from being read is not hidden.
+		if ( ! bc_user_can_view_group( $group ) ) {
+			return bc_forbidden_error( 'bc_not_found', __( 'Group not found.', 'buddycommunity' ) );
+		}
+
 		return rest_ensure_response( [ 'success' => true, 'data' => $this->format_group( $group ) ] );
 	}
 
@@ -372,6 +395,14 @@ class GroupsModule implements Module {
 
 	public function rest_list_members( \WP_REST_Request $request ): \WP_REST_Response {
 		$group_id = (int) $request->get_param( 'id' );
+
+		// Same gate as the group itself. A private group whose membership list
+		// is public tells an outsider exactly who is in it, which is most of
+		// what the privacy setting was meant to protect.
+		if ( ! bc_user_can_view_group( $group_id ) ) {
+			return rest_ensure_response( [ 'success' => true, 'data' => [] ] );
+		}
+
 		$members  = $this->repository->get_members( $group_id );
 
 		// Blocked users (either direction) are hidden from each other

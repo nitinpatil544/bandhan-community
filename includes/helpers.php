@@ -451,6 +451,232 @@ if ( ! function_exists( 'bc_is_muted' ) ) {
 	}
 }
 
+// -----------------------------------------------------------------------------
+// Read authorisation
+//
+// One place that decides whether somebody may see a group or a post, because
+// the alternative was measured and found wanting: the *list* endpoints filtered
+// correctly while the single-item endpoints did not, so a private post was
+// hidden from the feed and served in full from /feed/{id}. Every rule split
+// across two implementations eventually diverges; these exist so the by-id path
+// and the list path can never disagree again.
+//
+// Both are read checks only. Nothing here grants a capability, and the answer is
+// always "may this person see it", never "may they change it".
+// -----------------------------------------------------------------------------
+
+if ( ! function_exists( 'bc_user_can_view_group' ) ) {
+	/**
+	 * Whether a member may see a group at all.
+	 *
+	 * Public groups are visible to everyone including guests. Private and hidden
+	 * groups are visible only to active members — and to administrators, who
+	 * need to be able to moderate what they cannot otherwise see.
+	 *
+	 * The difference between private and hidden is discoverability (whether the
+	 * group appears in the directory), not readability, so both are treated the
+	 * same here. The directory already excludes them.
+	 *
+	 * @since 1.0.0
+	 * @param object|int $group   Group row, or its id.
+	 * @param int|null   $user_id Viewer; defaults to the current user.
+	 */
+	function bc_user_can_view_group( $group, ?int $user_id = null ): bool {
+		static $cache = [];
+
+		$user_id = null === $user_id ? get_current_user_id() : $user_id;
+
+		if ( is_numeric( $group ) ) {
+			$group = ( new \BuddyCommunity\Modules\Groups\GroupRepository() )->get_group( (int) $group );
+		}
+
+		if ( ! is_object( $group ) || empty( $group->id ) ) {
+			return false;
+		}
+
+		$group_id   = (int) $group->id;
+		$visibility = (string) ( $group->visibility ?? 'public' );
+
+		if ( 'public' === $visibility ) {
+			return true;
+		}
+
+		if ( $user_id < 1 ) {
+			return false;
+		}
+
+		$key = $group_id . ':' . $user_id;
+
+		if ( ! isset( $cache[ $key ] ) ) {
+			// Memoised because a feed render can ask about the same group for
+			// every item on the page; without it this is one query per post.
+			$cache[ $key ] = ( new \BuddyCommunity\Modules\Groups\GroupRepository() )->is_member( $group_id, $user_id )
+				|| user_can( $user_id, 'manage_options' );
+		}
+
+		/**
+		 * Filter whether a member may view a group.
+		 *
+		 * @since 1.0.0
+		 * @param bool   $can_view
+		 * @param object $group
+		 * @param int    $user_id
+		 */
+		return (bool) apply_filters( 'bc_user_can_view_group', $cache[ $key ], $group, $user_id );
+	}
+}
+
+if ( ! function_exists( 'bc_user_can_view_activity' ) ) {
+	/**
+	 * Whether a member may see a single post.
+	 *
+	 * Mirrors the WHERE clause in FeedRepository::get_feed() exactly:
+	 *   public  — everyone
+	 *   friends — the author and their friends
+	 *   private — the author alone
+	 * and on top of that, a post inside a non-public group is readable only by
+	 * people who can see the group.
+	 *
+	 * Administrators are exempt so moderation still works on content that is,
+	 * by definition, hidden from them.
+	 *
+	 * @since 1.0.0
+	 * @param object   $activity Activity row.
+	 * @param int|null $user_id  Viewer; defaults to the current user.
+	 */
+	function bc_user_can_view_activity( $activity, ?int $user_id = null ): bool {
+		$user_id = null === $user_id ? get_current_user_id() : $user_id;
+
+		if ( ! is_object( $activity ) || empty( $activity->id ) ) {
+			return false;
+		}
+
+		$author  = (int) ( $activity->user_id ?? 0 );
+		$privacy = (string) ( $activity->privacy ?? 'public' );
+		$can     = false;
+
+		if ( $user_id > 0 && $user_id === $author ) {
+			$can = true;
+		} elseif ( $user_id > 0 && user_can( $user_id, 'manage_options' ) ) {
+			$can = true;
+		} elseif ( 'public' === $privacy ) {
+			$can = true;
+		} elseif ( 'friends' === $privacy && $user_id > 0 ) {
+			$can = ( new \BuddyCommunity\Modules\Friends\FriendRepository() )->are_friends( $user_id, $author );
+		}
+		// 'private' for anyone but the author falls through as false.
+
+		// A group post is gated by the group as well as by its own privacy. Both
+		// have to pass: a "public" post inside a private group is public only to
+		// the people who can see that group.
+		if ( $can && ! empty( $activity->group_id ) ) {
+			$can = bc_user_can_view_group( (int) $activity->group_id, $user_id );
+		}
+
+		/**
+		 * Filter whether a member may view an activity.
+		 *
+		 * @since 1.0.0
+		 * @param bool   $can_view
+		 * @param object $activity
+		 * @param int    $user_id
+		 */
+		return (bool) apply_filters( 'bc_user_can_view_activity', $can, $activity, $user_id );
+	}
+}
+
+if ( ! function_exists( 'bc_is_safe_remote_url' ) ) {
+	/**
+	 * Whether a URL supplied by a member is safe for the server to request.
+	 *
+	 * This exists because a push subscription's endpoint is chosen by the
+	 * client and later fetched by the server on cron. Without a check, any
+	 * logged-in member could point it at http://127.0.0.1:6379/, at a cloud
+	 * provider's metadata address, or at an internal admin panel, and have the
+	 * site issue requests there on their behalf — a server-side request forgery
+	 * whose only prerequisite is an account. Confirmed by storing exactly those
+	 * values before this function existed.
+	 *
+	 * Three gates, in order of cheapness:
+	 *
+	 * 1. HTTPS only. file://, gopher:// and friends are not transport for
+	 *    anything this plugin sends, and plain HTTP would leak the payload.
+	 * 2. wp_http_validate_url(), which resolves the host and rejects the
+	 *    private and loopback ranges.
+	 * 3. An explicit re-check of the resolved address, because core makes an
+	 *    exception for the site's own host — reasonable for core's purposes,
+	 *    and not something to inherit for a member-supplied URL.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_is_safe_remote_url( string $url ): bool {
+		$url = trim( $url );
+
+		if ( '' === $url || strlen( $url ) > 2000 ) {
+			return false;
+		}
+
+		$parts = wp_parse_url( $url );
+
+		if ( ! $parts || empty( $parts['host'] ) || ( $parts['scheme'] ?? '' ) !== 'https' ) {
+			return false;
+		}
+
+		if ( ! wp_http_validate_url( $url ) ) {
+			return false;
+		}
+
+		$host = $parts['host'];
+		$ip   = filter_var( $host, FILTER_VALIDATE_IP ) ? $host : gethostbyname( $host );
+
+		// gethostbyname() hands back the input unchanged when it cannot
+		// resolve. A name that does not resolve is not safe to request.
+		if ( $ip === $host && ! filter_var( $host, FILTER_VALIDATE_IP ) ) {
+			return false;
+		}
+
+		$public = filter_var(
+			$ip,
+			FILTER_VALIDATE_IP,
+			FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
+		);
+
+		/**
+		 * Filter whether a member-supplied URL may be requested by the server.
+		 *
+		 * Sites that genuinely need an internal endpoint can allow it here.
+		 * Loosening this re-opens an SSRF, so it is deliberately a decision
+		 * somebody has to write code to make.
+		 *
+		 * @since 1.0.0
+		 * @param bool   $safe
+		 * @param string $url
+		 * @param string $ip  Resolved address.
+		 */
+		return (bool) apply_filters( 'bc_is_safe_remote_url', false !== $public, $url, (string) $ip );
+	}
+}
+
+if ( ! function_exists( 'bc_forbidden_error' ) ) {
+	/**
+	 * The response for "you may not see this".
+	 *
+	 * Deliberately 404, not 403. A 403 on /feed/{id} confirms that the post
+	 * exists, which lets anyone enumerate ids to learn how much private content
+	 * a member has and when they posted it. Refusing to distinguish "no such
+	 * post" from "not yours" gives that away for free.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_forbidden_error( string $code = 'bc_not_found', string $message = '' ): \WP_Error {
+		return new \WP_Error(
+			$code,
+			'' !== $message ? $message : __( 'Not found.', 'buddycommunity' ),
+			[ 'status' => 404 ]
+		);
+	}
+}
+
 if ( ! function_exists( 'bc_mute_user' ) ) {
 	/**
 	 * Mute a user. Idempotent; refuses self-mutes.

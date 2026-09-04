@@ -32,6 +32,24 @@ abstract class Repository {
 	 */
 	abstract protected function get_table_name(): string;
 
+	/**
+	 * Strip anything that is not a column-name character.
+	 *
+	 * $wpdb->prepare() parameterises *values*; an identifier cannot be a
+	 * placeholder, so column names reach the query by interpolation. Every
+	 * caller in this codebase passes a literal today, which makes this
+	 * defence-in-depth rather than a fix — but "no caller passes user input
+	 * yet" is a property of the callers, not of this method, and it stops being
+	 * true the first time somebody forwards a request parameter into $where.
+	 * The same guard is already applied to $orderby a few lines below; this
+	 * closes the matching gap on the WHERE side.
+	 *
+	 * @since 1.0.0
+	 */
+	protected static function safe_column( string $column ): string {
+		return (string) preg_replace( '/[^a-zA-Z0-9_]/', '', $column );
+	}
+
 	// -------------------------------------------------------------------------
 	// Core CRUD
 	// -------------------------------------------------------------------------
@@ -141,7 +159,7 @@ abstract class Repository {
 		if ( $where ) {
 			$conditions = [];
 			foreach ( $where as $col => $val ) {
-				$conditions[] = "`{$col}` = %s";
+				$conditions[] = '`' . self::safe_column( (string) $col ) . '` = %s';
 				$values[]     = $val;
 			}
 			$sql .= ' WHERE ' . implode( ' AND ', $conditions );
@@ -181,7 +199,7 @@ abstract class Repository {
 		if ( $where ) {
 			$conditions = [];
 			foreach ( $where as $col => $val ) {
-				$conditions[] = "`{$col}` = %s";
+				$conditions[] = '`' . self::safe_column( (string) $col ) . '` = %s';
 				$values[]     = $val;
 			}
 			$sql .= ' WHERE ' . implode( ' AND ', $conditions );

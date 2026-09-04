@@ -139,6 +139,16 @@ class FeedRepository extends Repository {
 
 		if ( ! empty( $args['group_id'] ) ) {
 			// Group-specific feed: show only this group's posts.
+			//
+			// The group's own visibility has to be checked here as well. This
+			// branch skips the membership filtering in the elseif below, so
+			// before this check /feed?group_id={private group} returned that
+			// group's posts to an anonymous guest — the one place where asking
+			// for a narrower feed granted a wider audience. Confirmed live.
+			if ( ! bc_user_can_view_group( (int) $args['group_id'], $current_uid ) ) {
+				return [ 'items' => [], 'next_cursor' => null ];
+			}
+
 			$where_parts[] = 'a.group_id = %d';
 			$values[]      = $args['group_id'];
 		} elseif ( empty( $args['bookmarked_by'] ) ) {
@@ -216,8 +226,14 @@ class FeedRepository extends Repository {
 	private function get_member_group_ids( int $user_id ): array {
 		global $wpdb;
 		$table = $wpdb->prefix . 'bc_group_members';
+		// 'active', not 'accepted'. bc_group_members.status is
+		// ENUM('active','banned','invited','pending') — 'accepted' belongs to
+		// bc_friendships and can never match here, so this returned an empty
+		// list for everybody and the private-group branch below was dead code.
+		// It failed closed, which is why nobody noticed: members simply never
+		// saw their private groups' posts in the main feed.
 		$rows  = $wpdb->get_results( $wpdb->prepare(
-			"SELECT group_id FROM {$table} WHERE user_id = %d AND status = 'accepted'",
+			"SELECT group_id FROM {$table} WHERE user_id = %d AND status = 'active'",
 			$user_id
 		) );
 		return array_map( static fn( $r ) => (int) $r->group_id, $rows ?: [] );
