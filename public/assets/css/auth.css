@@ -13,6 +13,7 @@
 body.bc-auth-wall-body {
 	margin: 0;
 	min-height: 100vh;
+	min-height: 100dvh;
 	font-family: var(--bc-font);
 	color: var(--bc-text);
 	background:
@@ -33,11 +34,13 @@ body.bc-auth-wall-body {
 	inset: 0;
 	z-index: var(--bc-z-overlay, 900);
 	background: rgba(15, 23, 42, 0.55);
+	-webkit-backdrop-filter: blur(3px);
 	backdrop-filter: blur(3px);
 }
 
 .bc-auth--wall .bc-auth__overlay {
 	background: transparent;
+	-webkit-backdrop-filter: none;
 	backdrop-filter: none;
 }
 
@@ -49,6 +52,7 @@ body.bc-auth-wall-body {
 	transform: translate(-50%, -50%);
 	width: min(420px, calc(100vw - 2rem));
 	max-height: calc(100vh - 2rem);
+	max-height: calc(100dvh - 2rem);
 	overflow-y: auto;
 	padding: var(--bc-space-6, 1.5rem);
 	background: var(--bc-surface, #fff);

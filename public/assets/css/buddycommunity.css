@@ -1096,6 +1096,7 @@
   align-items:     center;
   justify-content: center;
   background: rgba(0,0,0,.72);
+  -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   padding:    16px;
 }
@@ -2061,6 +2062,7 @@
 .bc-messages-layout {
   display:        flex;
   height:         calc(100vh - 120px);
+  height: calc(100dvh - 120px);
   min-height:     500px;
   background:     var(--bc-surface);
   border:         1px solid var(--bc-border);
@@ -3126,6 +3128,7 @@
   justify-content: center;
   padding:   var(--bc-space-4);
   animation: bc-fade-in var(--bc-duration-base) var(--bc-ease-out);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
 
@@ -3465,7 +3468,7 @@
   .bc-mobile-nav__icon { font-size: 22px; }
 
   /* Message area on mobile */
-  .bc-messages-layout { height: calc(100vh - 80px); }
+  .bc-messages-layout { height: calc(100vh - 80px); height: calc(100dvh - 80px); }
   /* Single-pane on mobile: show the list OR the open conversation, never both. */
   .bc-conversations   { display: none; }
   .bc-conversations.show { display: flex; width: 100%; }
@@ -4469,6 +4472,7 @@
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.03em;
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
 
@@ -4843,6 +4847,7 @@
   font-size:       var(--bc-text-xs);
   font-weight:     600;
   cursor:          pointer;
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   transition:      background var(--bc-duration-fast) var(--bc-ease);
   line-height:     1;
@@ -5356,9 +5361,24 @@ html[data-theme="dark"] {
 .bc-group-card__icon--fallback { font-size: 24px; }
 .bc-group-card__vis-badge {
   border: none;
+  -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   padding: 4px 10px;
 }
+/* The badge is inline-flex, but Alpine's x-if template can only contain a
+   single root element, so its icon and label are wrapped in a plain <span>.
+   That wrapper is the badge's only flex child — the gap and alignment stop
+   there and never reach the icon or the text, which fall back to inline layout
+   and wrap onto two lines as soon as the badge is narrow. On an iPhone the
+   globe sat on one line and "Public" on the next. Restating the layout on the
+   wrapper puts them back on one row; nowrap stops any future wrap. */
+.bc-group-card__vis-badge > span {
+  display:     inline-flex;
+  align-items: center;
+  gap:         4px;
+  white-space: nowrap;
+}
+
 .bc-group-card__vis-badge--public {
   background: rgba(255, 255, 255, 0.92);
   color: var(--bc-success);
@@ -5560,7 +5580,12 @@ html[data-theme="dark"] {
 .bc-media-lightbox__stage-area {
   flex: 1 1 auto;
   min-width: 0;
-  height: 100vh;  /* explicit height so top:50% resolves correctly for nav arrows */
+  /* Explicit height so top:50% resolves correctly for the nav arrows.
+     100vh first as the fallback, then 100dvh: on iOS Safari 100vh counts the
+     address bar as visible space, so a "full height" story viewer runs off the
+     bottom of the screen and takes its controls with it. */
+  height: 100vh;
+  height: 100dvh;
   position: relative;
   display: flex;
   align-items: center;
@@ -6387,7 +6412,7 @@ html[data-theme="dark"] {
 .bc-story-viewers__time { margin-left: auto; color: var(--bc-text-muted); font-size: var(--bc-text-xs); }
 
 @media (max-width: 600px) {
-  .bc-story-viewer__card { width: 100vw; height: 100vh; border-radius: 0; aspect-ratio: auto; }
+  .bc-story-viewer__card { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; aspect-ratio: auto; }
   .bc-story-viewer__side { display: none; }
 
   /* The card goes full-bleed here, so the close button — which is anchored to
@@ -6453,7 +6478,40 @@ html[data-theme="dark"] {
   --emoji-size: 1.3rem;
 }
 @media (max-width: 480px) {
-  .bc-emoji-picker { width: 300px; --num-columns: 7; }
+  .bc-emoji-picker { --num-columns: 7; }
+}
+
+/* Anchoring the panel to its button works on a wide screen and cannot work on a
+   narrow one. The picker is ~300px; the emoji button sits in a right-aligned
+   toolbar, so `right: 0` sends the panel 300px leftward from there and its left
+   edge lands off the viewport — on an iPhone the whole first column and the
+   search field were clipped by the screen edge, with no way to scroll to them.
+   The existing overrides above solve clipping by a *modal*, which is a
+   different boundary and does not help here.
+
+   Below 600px the panel stops being anchored to the button at all and becomes a
+   sheet pinned to the viewport, so there is no arrangement of button position
+   and panel width that can push it off-screen. `max()` with the safe-area
+   insets keeps it clear of the home indicator and of rounded display corners in
+   landscape. */
+@media (max-width: 600px) {
+  .bc-emoji-pop,
+  .bc-modal .bc-emoji-pop,
+  .bc-story-create__emoji-pop {
+    position:  fixed;
+    top:       auto;
+    left:      max(8px, env(safe-area-inset-left));
+    right:     max(8px, env(safe-area-inset-right));
+    bottom:    max(8px, env(safe-area-inset-bottom));
+    width:     auto;
+    max-width: none;
+  }
+
+  .bc-emoji-pop .bc-emoji-picker,
+  .bc-story-create__emoji-pop emoji-picker {
+    width:  100%;
+    height: min(320px, 45vh);
+  }
 }
 
 /* ==========================================================================
@@ -8659,3 +8717,140 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
   border-color: color-mix(in srgb, var(--bc-warning, #D97706) 35%, transparent);
 }
 .bc-composer__notice--warn .bc-composer__notice-icon { color: var(--bc-warning, #D97706); }
+
+/* ==========================================================================
+   iOS Safari / WebKit
+   --------------------------------------------------------------------------
+   These are the differences real WebKit has from Blink, so none of them show
+   up in Chrome's device emulation — they only appear on an actual iPhone or in
+   the iOS Simulator. Grouped here rather than scattered so the reason survives.
+   ========================================================================== */
+
+/* 1. Form controls under 16px make iOS Safari zoom the whole page on focus,
+      and it does not zoom back out afterwards — the member is left on a
+      magnified, sideways-scrolling page with no obvious way back. The design
+      uses 14px and 12px inputs in several places, which is fine on a mouse and
+      is the single most jarring mobile bug in the stylesheet.
+
+      Scoped to coarse pointers so the desktop sizing is untouched, and set on
+      the control itself so surrounding labels and hints keep their scale. */
+@media (hover: none) and (pointer: coarse) {
+	.bc-input,
+	.bc-input--sm,
+	.bc-input--lg,
+	.bc-select,
+	.bc-textarea,
+	.bc-composer__input,
+	.bc-dir__search-input,
+	.bc-pf-privacy select,
+	input[type="text"],
+	input[type="email"],
+	input[type="url"],
+	input[type="tel"],
+	input[type="number"],
+	input[type="search"],
+	input[type="password"],
+	textarea,
+	select {
+		font-size: 16px;
+	}
+}
+
+/* 2. Anything pinned to the bottom sits under the home indicator on a notched
+      iPhone. .bc-mobile-nav already accounts for it; these did not, so their
+      last row of controls was partly untappable. */
+@supports (padding: max(0px)) {
+	.bc-modal--sheet,
+	.bc-story-viewer__controls,
+	.bc-composer__footer--fixed {
+		padding-bottom: max(var(--bc-space-3, 12px), env(safe-area-inset-bottom));
+	}
+}
+
+@media (max-width: 768px) {
+	@supports (padding: max(0px)) {
+		.bc-modal {
+			padding-bottom: max(var(--bc-space-3, 12px), env(safe-area-inset-bottom));
+		}
+	}
+}
+
+/* 3. Momentum scrolling inside overflow panes. Without it, older iOS stops
+      dead the moment a finger lifts, which reads as a stuck list rather than a
+      styling choice. Harmless everywhere else. */
+.bc-messages-layout__list,
+.bc-modal__body,
+.bc-dropdown__menu {
+	-webkit-overflow-scrolling: touch;
+}
+
+/* ==========================================================================
+   Native control tint
+   --------------------------------------------------------------------------
+   Radios and checkboxes were only tinted in three specific places (bulk bar,
+   notification and conversation checkboxes); everywhere else they fell back to
+   the browser default. That default is a strong blue, which on iOS sits right
+   next to a red brand and reads as another product's UI — the "In person /
+   Online" radios in the event form were the clearest example.
+
+   One declaration covers every native control the plugin renders. It is not
+   iOS-specific; Chrome and Firefox default to blue too.
+   ========================================================================== */
+.bc-wrap input[type="radio"],
+.bc-wrap input[type="checkbox"],
+.bc-modal input[type="radio"],
+.bc-modal input[type="checkbox"],
+.bc-card input[type="radio"],
+.bc-card input[type="checkbox"],
+.bc-field input[type="radio"],
+.bc-field input[type="checkbox"],
+.bc-radio input[type="radio"],
+.bc-radio input[type="checkbox"],
+.bc-check-label input[type="checkbox"],
+input[type="range"].bc-range {
+	accent-color: var(--bc-primary);
+}
+
+/* ==========================================================================
+   Heading colour inside the plugin
+   --------------------------------------------------------------------------
+   .bc-wrap sets `color: var(--bc-text)`, and almost everything inherits it
+   correctly. Headings do not: a theme that styles `h4 { color: … }` targets the
+   element itself, and a rule on the element always beats a colour inherited
+   from an ancestor — inheritance is the weakest source there is. So every
+   heading the plugin renders without its own colour took the theme's, which is
+   a dark ink chosen for a light page. In dark mode those headings were dark on
+   dark: "Birthday" and "Social links" in the profile editor were effectively
+   invisible.
+
+   29 heading rules in this stylesheet set typography but no colour, so this is
+   fixed once at the root rather than 29 times. Doubling .bc-wrap raises
+   specificity to (0,2,1) so it also wins against a theme rule like
+   `.entry-content h4` regardless of which stylesheet loads last — the one thing
+   a plugin cannot control.
+   ========================================================================== */
+.bc-wrap.bc-wrap h1,
+.bc-wrap.bc-wrap h2,
+.bc-wrap.bc-wrap h3,
+.bc-wrap.bc-wrap h4,
+.bc-wrap.bc-wrap h5,
+.bc-wrap.bc-wrap h6 {
+	color: var(--bc-text);
+}
+
+/* Modals and popovers render outside .bc-wrap in some views, so they need the
+   same treatment rather than relying on where they happen to sit in the DOM. */
+.bc-modal h1, .bc-modal h2, .bc-modal h3,
+.bc-modal h4, .bc-modal h5, .bc-modal h6,
+.bc-dash-pop h1, .bc-dash-pop h2, .bc-dash-pop h3,
+.bc-dash-pop h4, .bc-dash-pop h5, .bc-dash-pop h6 {
+	color: var(--bc-text);
+}
+
+/* Secondary headings stay deliberately quieter than body text — but as a
+   documented choice in the plugin's own palette, not as whatever ink the
+   active theme happened to apply. */
+.bc-profile-edit__subtitle,
+.bc-profile-edit__title {
+	color: var(--bc-text);
+}

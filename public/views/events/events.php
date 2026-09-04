@@ -289,9 +289,31 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 	/* Form modal */
 	.bc-event-modal { max-width:560px; }
 	.bc-event-modal__body { display:flex; flex-direction:column; gap:var(--bc-space-3,12px); }
-	.bc-event-form__cover { position:relative; height:150px; border-radius:var(--bc-radius-md,12px); background-size:cover; background-position:center; background-color:var(--bc-surface-alt); display:flex; align-items:center; justify-content:center; }
-	.bc-event-form__cover.is-empty { background:linear-gradient(135deg,var(--bc-primary,#2563eb),var(--bc-primary-dark,#1e40af)); }
-	.bc-event-form__cover-btn { display:inline-flex; align-items:center; gap:6px; border:0; cursor:pointer; background:rgba(0,0,0,.55); color:#fff; padding:.5rem .9rem; border-radius:var(--bc-radius-full,999px); font:inherit; font-size:var(--bc-text-sm,.85rem); }
+	/* Flex items shrink before their container scrolls. This body is a flex
+	   column inside a modal capped at 90vh, so on a phone every field was being
+	   squeezed instead of the body scrolling — and the cover, being the only
+	   child with a fixed height, took nearly all of it and collapsed to a few
+	   pixels. That is what the "red bar with a darker red pill" was: a crushed
+	   cover with its button spilling out of it, not two backgrounds.
+	   flex-shrink:0 makes the body scroll, which is what overflow-y:auto on
+	   .bc-modal__body was always for. */
+	.bc-event-modal__body > * { flex-shrink:0; }
+	.bc-event-form__cover { position:relative; flex:0 0 150px; height:150px; min-height:150px; border-radius:var(--bc-radius-md,12px); background-size:cover; background-position:center; background-color:var(--bc-surface-alt); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+	/* Empty state is a neutral dashed placeholder, not a brand-coloured block.
+	   It used to paint a --bc-primary gradient with a rgba(0,0,0,.55) pill on
+	   top: legible against the default blue, but on a red brand (#C30404 here)
+	   the translucent black pill just reads as a second, darker red rectangle
+	   inside the first, which looks like a rendering fault rather than a button.
+	   A neutral surface also says "nothing here yet" more clearly than a solid
+	   colour block does. */
+	.bc-event-form__cover.is-empty { background:var(--bc-surface-alt); border:2px dashed var(--bc-border); }
+	.bc-event-form__cover-btn { display:inline-flex; align-items:center; gap:6px; cursor:pointer; background:var(--bc-surface); color:var(--bc-text); border:1px solid var(--bc-border); padding:.5rem .9rem; border-radius:var(--bc-radius-full,999px); font:inherit; font-size:var(--bc-text-sm,.85rem); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.06); transition:background var(--bc-duration-fast,120ms) ease, border-color var(--bc-duration-fast,120ms) ease; }
+	.bc-event-form__cover-btn:hover { background:var(--bc-surface-alt); border-color:var(--bc-text-muted); }
+	/* Once a cover image is set the button sits on top of a photo, where a
+	   surface-coloured chip can vanish into a light image — so there, and only
+	   there, it keeps the dark translucent treatment. */
+	.bc-event-form__cover:not(.is-empty) .bc-event-form__cover-btn { background:rgba(0,0,0,.6); color:#fff; border-color:rgba(255,255,255,.25); }
+	.bc-event-form__cover:not(.is-empty) .bc-event-form__cover-btn:hover { background:rgba(0,0,0,.75); }
 	.bc-event-form__cover-spin { position:absolute; bottom:8px; right:10px; color:#fff; font-size:12px; background:rgba(0,0,0,.5); padding:2px 8px; border-radius:6px; }
 	.bc-field { display:flex; flex-direction:column; gap:5px; }
 	.bc-field__label { font-size:var(--bc-text-sm,.85rem); font-weight:600; color:var(--bc-text-secondary); }
