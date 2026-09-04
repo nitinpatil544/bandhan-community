@@ -1602,6 +1602,7 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 			'ads'        => [ 'label' => __( 'Advertising', 'buddycommunity' ),       'desc' => __( 'Sponsored cards in the feed and sidebar with scheduling, caps and click stats.', 'buddycommunity' ), 'pro' => true, 'icon' => '📢' ],
 			'verification' => [ 'label' => __( 'Verification', 'buddycommunity' ),   'desc' => __( 'Verified badges for members you have vetted, granted from the Members screen.', 'buddycommunity' ), 'pro' => true, 'icon' => '✅' ],
 			'ai'         => [ 'label' => __( 'AI Assistant', 'buddycommunity' ),      'desc' => __( 'Moderation, report triage and writing help. Needs your own API key and is off until you enable it.', 'buddycommunity' ), 'pro' => true, 'icon' => '✨' ],
+			'app'        => [ 'label' => __( 'App Support', 'buddycommunity' ),       'desc' => __( 'Let a mobile app sign in. Adds token authentication, a device list members control, and a versioned API for whoever builds the client.', 'buddycommunity' ), 'pro' => true, 'icon' => '📱' ],
 		];
 
 		/**
@@ -2024,6 +2025,8 @@ if ( ! function_exists( 'bc_uninstall_table_list' ) ) {
 			// 0034 — restricted words and the moderation log.
 			'bc_moderation_terms',
 			'bc_moderation_log',
+			// 0035 — app access tokens.
+			'bc_app_tokens',
 			// Migration tracking table itself.
 			'bc_migrations',
 		];

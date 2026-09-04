@@ -7700,6 +7700,57 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 .bc-plan-card__note { font-size: .78rem; color: var(--bc-text-muted); margin: 0; }
 
 /* ==========================================================================
+   Apps and devices (Settings → Security, Pro App module)
+   ========================================================================== */
+.bc-app-devices { margin-top: var(--bc-space-4, 16px); padding-top: var(--bc-space-4, 16px); border-top: 1px solid var(--bc-border); }
+.bc-app-devices__title { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; font-size: var(--bc-text-sm, .875rem); font-weight: 600; color: var(--bc-text); }
+.bc-app-devices__list { display: flex; flex-direction: column; gap: 8px; margin-top: var(--bc-space-3, 12px); }
+
+.bc-app-device {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 12px;
+	background: var(--bc-surface-alt);
+	border: 1px solid var(--bc-border);
+	border-radius: 8px;
+}
+
+/* min-width:0 so a long device name or a full IPv6 address truncates instead
+   of forcing the row wider than the card that holds it — a 1fr/auto row keeps
+   min-width:auto by default, which is what pushes a settings panel into
+   horizontal scroll on a narrow phone. */
+.bc-app-device__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bc-app-device__name { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: var(--bc-text-sm, .875rem); color: var(--bc-text); }
+.bc-app-device__name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bc-app-device__meta { font-size: var(--bc-text-xs, .75rem); color: var(--bc-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.bc-app-device__current {
+	flex: none;
+	padding: 1px 8px;
+	border-radius: 999px;
+	background: var(--bc-primary-soft, rgba(79, 70, 229, .12));
+	color: var(--bc-primary);
+	font-size: var(--bc-text-xs, .75rem);
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.bc-app-device__actions { flex: none; display: flex; align-items: center; gap: 8px; }
+.bc-app-device__question { font-size: var(--bc-text-xs, .75rem); color: var(--bc-text-muted); }
+
+/* Below ~480px the confirm step carries three items and cannot share a line
+   with the device name without either wrapping mid-word or overflowing. The
+   row becomes a stack instead, and the buttons keep their full tap targets. */
+@media (max-width: 480px) {
+	.bc-app-device { flex-wrap: wrap; }
+	.bc-app-device__main { flex-basis: 100%; }
+	.bc-app-device__actions { width: 100%; justify-content: flex-end; }
+	.bc-app-device__actions--confirm { flex-wrap: wrap; justify-content: flex-start; }
+	.bc-app-device__question { flex-basis: 100%; }
+}
+
+/* ==========================================================================
    Two-factor authentication (Settings → Security)
    ========================================================================== */
 .bc-2fa__on { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--bc-success, #059669); margin: 0 0 4px; }

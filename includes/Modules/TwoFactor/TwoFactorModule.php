@@ -233,8 +233,28 @@ class TwoFactorModule implements Module {
 	/** Read the 2FA code from the current login request (modal or wp-login). */
 	private function submitted_code(): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- auth flow; the surrounding login already verifies its own nonce.
-		$raw = $_POST['bc_2fa_code'] ?? '';
-		return trim( sanitize_text_field( wp_unslash( (string) $raw ) ) );
+		$raw  = $_POST['bc_2fa_code'] ?? '';
+		$code = trim( sanitize_text_field( wp_unslash( (string) $raw ) ) );
+
+		if ( '' !== $code ) {
+			return $code;
+		}
+
+		/**
+		 * Supply a second-factor code that did not arrive as a form post.
+		 *
+		 * A JSON REST body does not populate $_POST, so a non-browser client —
+		 * the mobile app sign-in endpoint, for one — has no way to reach the
+		 * check above. This lets such a caller hand over the *candidate* code
+		 * only. Everything that decides whether it is correct, including the
+		 * per-user attempt limit and one-time backup codes, stays here.
+		 *
+		 * @since 1.0.0
+		 * @param string $code Empty by default.
+		 */
+		$code = (string) apply_filters( 'bc_2fa_submitted_code', '' );
+
+		return trim( sanitize_text_field( $code ) );
 	}
 
 	/** Verify a submitted code by the user's method, or a one-time backup code. */
