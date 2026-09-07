@@ -57,7 +57,46 @@ if [ ! -d "$PRO_DIR" ]; then
   exit 1
 fi
 
+# ---------------------------------------------------------------------------
+# Runtime artefacts that are NOT in git but ARE required at runtime.
+#
+# /vendor and /node_modules are gitignored, and the Vite bundles under
+# public/assets/js/ are build output. A clone that has not run `composer
+# install` and `npm run build` will still zip perfectly happily — and produce a
+# package that white-screens on activation (no autoloader) or renders an
+# unstyled, non-interactive page (no Alpine bundle).
+#
+# Both failures appear only on the machine the zip is installed on, never on the
+# machine it was built on, which makes them expensive to diagnose. Failing here
+# costs one line of output instead.
+# ---------------------------------------------------------------------------
+REQUIRED_ARTEFACTS=(
+  "$FREE_DIR/vendor/autoload.php"
+  "$FREE_DIR/public/assets/js/buddycommunity.js"
+  "$FREE_DIR/public/assets/js/polyfills-legacy.js"
+  "$FREE_DIR/public/assets/css/buddycommunity.css"
+  "$FREE_DIR/public/assets/css/dashboard.css"
+  "$FREE_DIR/public/assets/icons/sprite.svg"
+)
+
+MISSING=0
+for artefact in "${REQUIRED_ARTEFACTS[@]}"; do
+  if [ ! -s "$artefact" ]; then
+    echo "ERROR: required build artefact missing or empty: ${artefact#"$FREE_DIR"/}" >&2
+    MISSING=$(( MISSING + 1 ))
+  fi
+done
+
+if [ "$MISSING" -gt 0 ]; then
+  echo >&2
+  echo "  Run these in $FREE_DIR before building:" >&2
+  echo "    composer install --no-dev --optimize-autoloader" >&2
+  echo "    npm ci && npm run build" >&2
+  exit 1
+fi
+
 echo_ok "node $(node --version), npm $(npm --version)"
+echo_ok "Runtime artefacts present (vendor autoloader, JS bundles, CSS, sprite)"
 echo_ok "Free plugin: $FREE_DIR"
 echo_ok "Pro  plugin: $PRO_DIR"
 

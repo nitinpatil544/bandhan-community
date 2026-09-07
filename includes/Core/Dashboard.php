@@ -75,6 +75,12 @@ class Dashboard {
 		$loader->add_action( 'wp_enqueue_scripts', $this, 'dequeue_theme_styles', 9999 );
 		$loader->add_filter( 'body_class', $this, 'filter_body_class' );
 
+		// Themes also reach a standalone page through wp_head and wp_footer,
+		// which this template must still fire for plugin assets. PHP_INT_MIN so
+		// theme callbacks are removed before any of them run.
+		$loader->add_action( 'wp_head', $this, 'unhook_theme_head', PHP_INT_MIN );
+		$loader->add_action( 'wp_footer', $this, 'unhook_theme_footer', PHP_INT_MIN );
+
 		// Canonicalise legacy ?section= deep links to a dedicated page's clean
 		// URL, when one exists (see class docblock).
 		$loader->add_action( 'template_redirect', $this, 'maybe_redirect_legacy_section_url' );
@@ -260,6 +266,196 @@ class Dashboard {
 		 * @param \WP_Styles $styles The styles registry.
 		 */
 		do_action( 'bc_dashboard_dequeue_styles', $styles );
+
+		$this->dequeue_theme_scripts();
+	}
+
+	/**
+	 * Remove the active theme's JavaScript on a standalone community page.
+	 *
+	 * The theme's stylesheets have been dropped since 1.1.0, but its scripts
+	 * were left running — and on a plain theme that is harmless, which is why it
+	 * went unnoticed. On a feature-rich theme it is not. Diagnosed on a live
+	 * BuddyX Pro install, where a standalone community page was still loading
+	 * the theme's sticky-kit, more-menu, custom and colour-mode scripts. Those
+	 * reposition sidebar elements and run a second, competing light/dark system,
+	 * so the community layout was rearranged and the theme toggle fought the
+	 * plugin's own — the page had two owners for the same DOM.
+	 *
+	 * A standalone page is meant to be "fully independent of the active theme"
+	 * (see maybe_standalone_template). Dropping the CSS but keeping the JS made
+	 * that only half true, and the half that was missing is the half that
+	 * mutates the DOM.
+	 *
+	 * Matched by source directory, exactly as the stylesheet pass is, so parent
+	 * and child themes are both covered and no other plugin is touched.
+	 *
+	 * @since 1.0.0
+	 */
+	private function dequeue_theme_scripts(): void {
+		$scripts = wp_scripts();
+
+		if ( ! $scripts instanceof \WP_Scripts ) {
+			return;
+		}
+
+		/**
+		 * Whether to drop the theme's scripts on standalone community pages.
+		 *
+		 * Return false for a theme whose JavaScript the community pages genuinely
+		 * need. Note that leaving it on means the theme may lay out, restyle or
+		 * re-parent the community app.
+		 *
+		 * @since 1.0.0
+		 * @param bool $dequeue Default true.
+		 */
+		if ( ! (bool) apply_filters( 'bc_dashboard_dequeue_theme_scripts', true ) ) {
+			return;
+		}
+
+		$theme_dirs = array_unique(
+			[
+				trailingslashit( get_template_directory_uri() ),
+				trailingslashit( get_stylesheet_directory_uri() ),
+			]
+		);
+
+		foreach ( $scripts->registered as $handle => $dep ) {
+			$src = is_string( $dep->src ?? null ) ? $dep->src : '';
+
+			if ( '' === $src ) {
+				continue;
+			}
+
+			foreach ( $theme_dirs as $dir ) {
+				if ( false !== strpos( $src, $dir ) ) {
+					wp_dequeue_script( $handle );
+					break;
+				}
+			}
+		}
+
+		/**
+		 * Fires after theme scripts are dequeued on the standalone dashboard.
+		 *
+		 * @since 1.0.0
+		 * @param \WP_Scripts $scripts The scripts registry.
+		 */
+		do_action( 'bc_dashboard_dequeue_scripts', $scripts );
+	}
+
+	public function unhook_theme_head(): void {
+		$this->unhook_theme_output( 'wp_head' );
+	}
+
+	public function unhook_theme_footer(): void {
+		$this->unhook_theme_output( 'wp_footer' );
+	}
+
+	/**
+	 * Remove theme-owned callbacks from wp_head / wp_footer.
+	 *
+	 * Dequeuing the theme's stylesheets and scripts is not enough, because a
+	 * theme's third route onto the page is these two actions — and a standalone
+	 * document has to keep firing them, since that is how every *plugin* prints
+	 * its assets.
+	 *
+	 * Found on a live BuddyX Pro install: the theme prints a floating
+	 * light/dark switcher straight onto the body from wp_footer. Its stylesheet
+	 * had been dequeued, so it rendered as two bare icons in the corner, and its
+	 * script kept toggling `light-mode` on the body while the plugin was setting
+	 * `data-theme` on the html element. Two systems owned dark mode and neither
+	 * won.
+	 *
+	 * Ownership is decided by the file a callback is *defined in*, not by its
+	 * name — reflection gives the true source even for closures and for classes
+	 * whose names say nothing about where they live. Only callbacks defined
+	 * inside the parent or child theme directory are removed, so plugins and
+	 * core are untouched.
+	 *
+	 * @since 1.0.0
+	 * @param string $hook 'wp_head' or 'wp_footer'.
+	 */
+	private function unhook_theme_output( string $hook ): void {
+		if ( ! self::is_standalone_request() ) {
+			return;
+		}
+
+		/**
+		 * Whether to remove theme output from standalone community pages.
+		 *
+		 * Return false for a theme whose head or footer output the community
+		 * pages genuinely need — analytics injected by the theme, say.
+		 *
+		 * @since 1.0.0
+		 * @param bool   $unhook Default true.
+		 * @param string $hook   The hook being cleaned.
+		 */
+		if ( ! (bool) apply_filters( 'bc_dashboard_unhook_theme_output', true, $hook ) ) {
+			return;
+		}
+
+		global $wp_filter;
+
+		if ( empty( $wp_filter[ $hook ] ) || ! $wp_filter[ $hook ] instanceof \WP_Hook ) {
+			return;
+		}
+
+		$theme_dirs = array_unique(
+			[
+				trailingslashit( wp_normalize_path( get_template_directory() ) ),
+				trailingslashit( wp_normalize_path( get_stylesheet_directory() ) ),
+			]
+		);
+
+		// Snapshot before iterating: remove_action() mutates this structure.
+		$callbacks = $wp_filter[ $hook ]->callbacks;
+
+		foreach ( $callbacks as $priority => $entries ) {
+			foreach ( $entries as $entry ) {
+				$file = self::callback_file( $entry['function'] ?? null );
+
+				if ( '' === $file ) {
+					continue;
+				}
+
+				foreach ( $theme_dirs as $dir ) {
+					if ( str_starts_with( $file, $dir ) ) {
+						remove_action( $hook, $entry['function'], $priority );
+						break;
+					}
+				}
+			}
+		}
+	}
+
+	/**
+	 * The file a callable is defined in, or '' when it cannot be determined.
+	 *
+	 * Everything is guarded: this runs over every callback another site has
+	 * registered, and a reflection failure on one badly-formed entry must not
+	 * take down the page it was meant to protect.
+	 *
+	 * @param mixed $fn
+	 */
+	private static function callback_file( $fn ): string {
+		try {
+			if ( $fn instanceof \Closure ) {
+				$ref = new \ReflectionFunction( $fn );
+			} elseif ( is_string( $fn ) && function_exists( $fn ) ) {
+				$ref = new \ReflectionFunction( $fn );
+			} elseif ( is_array( $fn ) && count( $fn ) === 2 && method_exists( $fn[0], (string) $fn[1] ) ) {
+				$ref = new \ReflectionMethod( $fn[0], (string) $fn[1] );
+			} elseif ( is_object( $fn ) && method_exists( $fn, '__invoke' ) ) {
+				$ref = new \ReflectionMethod( $fn, '__invoke' );
+			} else {
+				return '';
+			}
+
+			return wp_normalize_path( (string) $ref->getFileName() );
+		} catch ( \Throwable $e ) {
+			return '';
+		}
 	}
 
 	/**
