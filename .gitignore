@@ -13,3 +13,15 @@ dist/
 
 # Logs
 *.log
+
+# Temporary migration test harness.
+#
+# Not product code and must never be committed: it is a secret-gated endpoint
+# that can seed and tear down demo data, activate plugins, and run or roll back
+# an import, with its key written in the file in plain text. It exists so the
+# importer can be exercised against real community data on sites the developer
+# cannot write files to directly.
+#
+# It is also excluded from release builds — see build-release.sh, which refuses
+# to include it unless BC_TEST_BUILD=1 is set explicitly.
+/bc-temp-migration-lab.php

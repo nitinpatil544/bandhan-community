@@ -149,6 +149,23 @@ RSYNC_EXCLUDES=(
   "--exclude=phpstan.neon*"
 )
 
+# The migration test harness is a secret-gated endpoint that can seed and tear
+# down demo data, activate plugins, and run or roll back an import — with its
+# key in the file in plain text. Excluded by default, because "remember to
+# delete it before release" is not a safeguard; the one time it is forgotten is
+# the time it matters.
+#
+# Set BC_TEST_BUILD=1 to include it when building a zip for a test site.
+if [ "${BC_TEST_BUILD:-0}" = "1" ]; then
+  if [ -f "$FREE_DIR/bc-temp-migration-lab.php" ]; then
+    echo "  ⚠ TEST BUILD — including bc-temp-migration-lab.php. Do NOT publish this zip." >&2
+  else
+    echo "  ⚠ BC_TEST_BUILD=1 but bc-temp-migration-lab.php is not present." >&2
+  fi
+else
+  RSYNC_EXCLUDES+=( "--exclude=/bc-temp-migration-lab.php" )
+fi
+
 rsync -a --quiet "${RSYNC_EXCLUDES[@]}" "$FREE_DIR/" "$FREE_STAGING/"
 
 echo_ok "Free plugin staged ($(find "$FREE_STAGING" -type f | wc -l | tr -d ' ') files)"
