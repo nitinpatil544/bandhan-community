@@ -125,8 +125,19 @@ class NotificationsImporter extends AbstractImporter {
 			return $this->nothing( $after );
 		}
 
-		$dest     = $this->dest( 'bc_notifications' );
-		$users    = $this->existing_users( array_map( static fn( $r ): int => (int) $r->user_id, $rows ) );
+		$dest = $this->dest( 'bc_notifications' );
+
+		// Recipients *and* actors. A notification whose recipient is gone has
+		// nobody to show it to and is skipped; one whose actor is gone is still
+		// worth keeping — "someone commented on your post" is true and useful —
+		// but it must be stored with no actor rather than with an id that
+		// resolves to nothing. Both columns are checked in one query.
+		$users = $this->existing_users( array_merge(
+			array_map( static fn( $r ): int => (int) $r->user_id, $rows ),
+			array_map( static fn( $r ): int => (int) $r->item_id, $rows ),
+			array_map( static fn( $r ): int => (int) $r->secondary_item_id, $rows )
+		) );
+
 		$imported = 0;
 		$cursor   = $after;
 
@@ -164,7 +175,14 @@ class NotificationsImporter extends AbstractImporter {
 				continue;
 			}
 
-			$actor    = (int) ( $row->{$rule['actor']} ?? 0 );
+			$actor = (int) ( $row->{$rule['actor']} ?? 0 );
+
+			// Dropped rather than carried across when the member no longer
+			// exists here. See the comment on $users above.
+			if ( ! isset( $users[ $actor ] ) ) {
+				$actor = 0;
+			}
+
 			$resolved = $this->resolve_object( $rule['object'], (int) $row->item_id );
 
 			$inserted = $wpdb->insert(

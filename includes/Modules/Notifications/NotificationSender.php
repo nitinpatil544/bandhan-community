@@ -37,7 +37,7 @@ class NotificationSender {
 		$opted_out = get_user_meta( (int) $notif->user_id, 'bc_email_notifications_disabled', true );
 		if ( $opted_out ) return;
 
-		$actor      = $notif->actor_id ? get_userdata( (int) $notif->actor_id ) : null;
+		$actor      = bc_get_user( (int) ( $notif->actor_id ?? 0 ) );
 		$actor_name = $actor ? $actor->display_name : __( 'Someone', 'buddycommunity' );
 
 		$subject = $this->build_subject( $notif->type, $actor_name );

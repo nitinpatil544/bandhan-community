@@ -287,6 +287,35 @@ if ( ! function_exists( 'bc_esc_avatar_url' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_get_user' ) ) {
+	/**
+	 * A user, or null — never false.
+	 *
+	 * get_userdata() returns boolean false for a user that does not exist, which
+	 * reads as "no user" and behaves like it in every truthiness test, so the
+	 * difference is invisible right up until the value reaches a parameter typed
+	 * ?WP_User. Then it is a fatal TypeError, and because the request dies
+	 * mid-response the caller sees a 500 with no JSON — which in the notifications
+	 * list showed up as a permanently empty list beside a non-zero unread badge,
+	 * the count and the list being two different endpoints.
+	 *
+	 * Rows referencing a since-deleted member are normal: members get deleted,
+	 * and an imported community can name actors that were never created here.
+	 * So the null case is expected and must be representable.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_get_user( int $user_id ): ?\WP_User {
+		if ( $user_id < 1 ) {
+			return null;
+		}
+
+		$user = get_userdata( $user_id );
+
+		return $user instanceof \WP_User ? $user : null;
+	}
+}
+
 if ( ! function_exists( 'bc_avatar' ) ) {
 	/**
 	 * Output a user avatar img tag with fallback initials.

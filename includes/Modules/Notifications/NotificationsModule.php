@@ -506,7 +506,7 @@ class NotificationsModule implements Module {
 	// -------------------------------------------------------------------------
 
 	private function format_notification( object $n ): array {
-		$actor = $n->actor_id ? get_userdata( (int) $n->actor_id ) : null;
+		$actor = bc_get_user( (int) ( $n->actor_id ?? 0 ) );
 		$data  = $n->data ? json_decode( $n->data, true ) : [];
 
 		/** @since 1.0.0 */
@@ -566,7 +566,7 @@ class NotificationsModule implements Module {
 	private function build_link( object $n ): string {
 		$type  = (string) $n->type;
 		$oid   = (int) ( $n->object_id ?? 0 );
-		$actor = $n->actor_id ? get_userdata( (int) $n->actor_id ) : null;
+		$actor = bc_get_user( (int) ( $n->actor_id ?? 0 ) );
 
 		switch ( $type ) {
 			case 'friend_request':
