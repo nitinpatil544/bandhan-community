@@ -81,14 +81,62 @@ $bc_started = $bc_runner->map()->has_any();
 								<td class="bc-cell-roomy bc-th-center" data-cell="total"><?php echo esc_html( number_format_i18n( $bc_step['total'] ) ); ?></td>
 								<td class="bc-cell-roomy bc-th-center" data-cell="imported"><?php echo esc_html( number_format_i18n( $bc_step['imported'] ) ); ?></td>
 								<td class="bc-cell-roomy" data-cell="status">
-									<?php if ( ! $bc_step['ready'] ) : ?>
-										<span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Skipped', 'buddycommunity' ); ?></span>
-										<p class="bc-text-faint--sm bc-mt-4"><?php echo esc_html( $bc_step['reason'] ); ?></p>
-									<?php elseif ( $bc_step['imported'] >= $bc_step['total'] && $bc_step['total'] > 0 ) : ?>
-										<span class="bc-pill bc-pill--success"><?php esc_html_e( 'Done', 'buddycommunity' ); ?></span>
-									<?php else : ?>
-										<span class="bc-pill bc-pill--neutral"><?php esc_html_e( 'Pending', 'buddycommunity' ); ?></span>
-									<?php endif; ?>
+									<?php
+									switch ( $bc_step['status'] ) {
+										case 'blocked':
+											?>
+											<span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Skipped', 'buddycommunity' ); ?></span>
+											<p class="bc-text-faint--sm bc-mt-4"><?php echo esc_html( $bc_step['reason'] ); ?></p>
+											<?php
+											break;
+
+										case 'empty':
+											?>
+											<span class="bc-pill bc-pill--neutral"><?php esc_html_e( 'Nothing to import', 'buddycommunity' ); ?></span>
+											<?php
+											break;
+
+										case 'running':
+											?>
+											<span class="bc-pill bc-pill--primary"><?php esc_html_e( 'Importing…', 'buddycommunity' ); ?></span>
+											<?php
+											break;
+
+										case 'done':
+											?>
+											<span class="bc-pill bc-pill--success"><?php esc_html_e( 'Done', 'buddycommunity' ); ?></span>
+											<?php
+											// A step can finish having deliberately left rows behind —
+											// content whose author no longer exists, most often. Saying so
+											// is the difference between a number that does not add up and
+											// a number that is explained.
+											if ( $bc_step['skipped'] > 0 ) :
+												?>
+												<p class="bc-text-faint--sm bc-mt-4">
+													<?php
+													printf(
+														/* translators: %s: number of rows skipped */
+														esc_html( _n( '%s row skipped — its author or recipient no longer exists.', '%s rows skipped — their authors or recipients no longer exist.', (int) $bc_step['skipped'], 'buddycommunity' ) ),
+														esc_html( number_format_i18n( $bc_step['skipped'] ) )
+													);
+													?>
+												</p>
+												<?php
+											endif;
+											break;
+
+										case 'partial':
+											?>
+											<span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Partly done', 'buddycommunity' ); ?></span>
+											<?php
+											break;
+
+										default:
+											?>
+											<span class="bc-pill bc-pill--neutral"><?php esc_html_e( 'Not started', 'buddycommunity' ); ?></span>
+											<?php
+									}
+									?>
 								</td>
 							</tr>
 							<?php endforeach; ?>
@@ -189,7 +237,12 @@ $bc_started = $bc_runner->map()->has_any();
 
 		data.steps.forEach( function ( step ) {
 			total += step.total;
-			done  += Math.min( step.imported, step.total );
+
+			// Progress counts source rows *read*, not rows written. Counting
+			// writes leaves the bar permanently short of 100% on any community
+			// with a deleted member, because those rows are skipped on purpose
+			// and no amount of running will ever import them.
+			done += Math.min( step.processed || 0, step.total );
 
 			var row = document.querySelector( '[data-step="' + step.id + '"]' );
 			if ( ! row ) { return; }
@@ -199,12 +252,20 @@ $bc_started = $bc_runner->map()->has_any();
 			if ( step.current ) { label = step.label; }
 
 			var status = row.querySelector( '[data-cell="status"]' );
-			if ( ! step.ready ) { return; }
+			if ( ! status || ! step.ready ) { return; }
+
+			var pill = function ( kind, text ) {
+				status.innerHTML = '<span class="bc-pill bc-pill--' + kind + '">' + text + '</span>';
+			};
 
 			if ( step.current ) {
-				status.innerHTML = '<span class="bc-pill bc-pill--primary"><?php echo esc_js( __( 'Importing…', 'buddycommunity' ) ); ?></span>';
-			} else if ( step.total > 0 && step.imported >= step.total ) {
-				status.innerHTML = '<span class="bc-pill bc-pill--success"><?php echo esc_js( __( 'Done', 'buddycommunity' ) ); ?></span>';
+				pill( 'primary', '<?php echo esc_js( __( 'Importing…', 'buddycommunity' ) ); ?>' );
+			} else if ( step.total === 0 ) {
+				pill( 'neutral', '<?php echo esc_js( __( 'Nothing to import', 'buddycommunity' ) ); ?>' );
+			} else if ( ( step.processed || 0 ) >= step.total ) {
+				pill( 'success', '<?php echo esc_js( __( 'Done', 'buddycommunity' ) ); ?>' );
+			} else if ( ( step.processed || 0 ) > 0 ) {
+				pill( 'warning', '<?php echo esc_js( __( 'Partly done', 'buddycommunity' ) ); ?>' );
 			}
 		} );
 

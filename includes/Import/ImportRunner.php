@@ -120,6 +120,9 @@ class ImportRunner {
 			return [ 'available' => false, 'source' => '', 'steps' => [], 'total' => 0 ];
 		}
 
+		$state     = $this->state();
+		$processed = is_array( $state['processed'] ?? null ) ? $state['processed'] : [];
+
 		$steps = [];
 		$total = 0;
 
@@ -128,13 +131,24 @@ class ImportRunner {
 			$count      = $inspection['ready'] ? $importer->total() : 0;
 			$total     += $count;
 
+			$done = $importer->done();
+			$seen = (int) ( $processed[ $id ] ?? 0 );
+
 			$steps[] = [
-				'id'       => $id,
-				'label'    => $importer->label(),
-				'ready'    => $inspection['ready'],
-				'reason'   => $inspection['reason'],
-				'total'    => $count,
-				'imported' => $importer->done(),
+				'id'        => $id,
+				'label'     => $importer->label(),
+				'ready'     => $inspection['ready'],
+				'reason'    => $inspection['reason'],
+				'total'     => $count,
+				'imported'  => $done,
+				// Source rows read, which is not the same as rows written.
+				'processed' => $seen,
+				// Read but deliberately not written: a deleted author, a
+				// notification type this install does not have. Shown rather
+				// than left as an unexplained shortfall, because a total that
+				// does not add up reads as data loss.
+				'skipped'   => max( 0, min( $seen, $count ) - $done ),
+				'status'    => $this->step_status( $id, $inspection['ready'], $count, $seen, $state ),
 			];
 		}
 
@@ -144,6 +158,43 @@ class ImportRunner {
 			'steps'     => $steps,
 			'total'     => $total,
 		];
+	}
+
+	/**
+	 * Where a step stands.
+	 *
+	 * Completion is "every source row has been read", not "imported equals
+	 * found". Those are different questions, and answering the second one was
+	 * wrong in both directions: a step with nothing to import sat at Pending
+	 * forever, and so did one that finished but legitimately skipped a few rows
+	 * — 96 of 100 messages, say, where the other four belong to deleted members
+	 * and will never import no matter how many times it runs. Both told the
+	 * operator that work remained when none did, and the remedy the word
+	 * "pending" implies — run it again — changes nothing.
+	 *
+	 * @return string One of: blocked, empty, running, done, partial, pending.
+	 */
+	private function step_status( string $id, bool $ready, int $total, int $processed, array $state ): string {
+		// Readiness is passed in rather than re-derived: the caller has already
+		// inspected the step, and inspecting it again means another round of
+		// SHOW TABLES / SHOW COLUMNS per step on every admin page load.
+		if ( ! $ready ) {
+			return 'blocked';
+		}
+
+		if ( 0 === $total ) {
+			return 'empty';
+		}
+
+		if ( ! empty( $state['running'] ) && ( $state['step'] ?? '' ) === $id ) {
+			return 'running';
+		}
+
+		if ( $processed >= $total ) {
+			return 'done';
+		}
+
+		return $processed > 0 ? 'partial' : 'pending';
 	}
 
 	// -------------------------------------------------------------------------

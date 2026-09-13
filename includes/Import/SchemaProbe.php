@@ -69,6 +69,9 @@ class SchemaProbe {
 	/** @var array<string,string[]> table => actual column names */
 	private array $columns = [];
 
+	/** @var array<string,bool> fully-qualified table => present */
+	private array $table_exists = [];
+
 	/**
 	 * Locate the BuddyPress tables.
 	 *
@@ -172,11 +175,26 @@ class SchemaProbe {
 		return $this->exists( $prefix . $name ) ? $prefix . $name : null;
 	}
 
-	/** Whether a fully-qualified table is present. */
+	/**
+	 * Whether a fully-qualified table is present.
+	 *
+	 * Memoised for the request. The import screen inspects every step, each
+	 * step names one or two tables, and several steps name the same table — so
+	 * without this a single page load issues the same SHOW TABLES a dozen
+	 * times. Tables do not appear or vanish mid-request.
+	 */
 	private function exists( string $full ): bool {
+		if ( isset( $this->table_exists[ $full ] ) ) {
+			return $this->table_exists[ $full ];
+		}
+
 		global $wpdb;
 
-		return $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $full ) ) ) === $full;
+		$this->table_exists[ $full ] = $wpdb->get_var(
+			$wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $full ) )
+		) === $full;
+
+		return $this->table_exists[ $full ];
 	}
 
 	/**
