@@ -19,7 +19,9 @@ use BuddyCommunity\Import\Importers\CommentsImporter;
 use BuddyCommunity\Import\Importers\FriendshipsImporter;
 use BuddyCommunity\Import\Importers\GroupMembersImporter;
 use BuddyCommunity\Import\Importers\GroupsImporter;
+use BuddyCommunity\Import\Importers\MediaImporter;
 use BuddyCommunity\Import\Importers\MessagesImporter;
+use BuddyCommunity\Import\Importers\NotificationsImporter;
 use BuddyCommunity\Import\Importers\ProfileFieldsImporter;
 use BuddyCommunity\Import\Importers\ProfileValuesImporter;
 
@@ -51,13 +53,40 @@ class ImportRunner {
 			ActivitiesImporter::class,
 			CommentsImporter::class,
 			MessagesImporter::class,
+			// Last, and in this order for a reason: both resolve references
+			// through the map, so everything they can point at must already be
+			// imported. A notification whose activity is not yet mapped loses
+			// its link; media whose activity is not yet mapped loses its post.
+			MediaImporter::class,
+			NotificationsImporter::class,
 		];
 
 		$this->steps = [];
+
 		foreach ( $classes as $class ) {
 			$importer = new $class( $this->probe, $this->map );
+
+			// A step whose source cannot supply it is not offered at all —
+			// BuddyPress has no media tables, and listing a step that can only
+			// ever report zero invites the question "why did nothing import?"
+			if ( ! $this->source_supports( $importer->step_id() ) ) {
+				continue;
+			}
+
 			$this->steps[ $importer->step_id() ] = $importer;
 		}
+	}
+
+	/**
+	 * Whether the detected source offers a step.
+	 *
+	 * Defaults to true when no adapter is registered, so the runner behaves
+	 * exactly as it did before the adapter layer existed.
+	 */
+	private function source_supports( string $step ): bool {
+		$adapter = SourceRegistry::active();
+
+		return $adapter ? in_array( $step, $adapter->supports(), true ) : true;
 	}
 
 	public function probe(): SchemaProbe {
@@ -294,6 +323,10 @@ class ImportRunner {
 	 * @var array<string,string>
 	 */
 	private const ROLLBACK_TABLES = [
+		// Newest first: these reference the rows below them, so removing them
+		// first means nothing is ever left pointing at something deleted.
+		'notifications'  => 'bc_notifications',
+		'media'          => 'bc_media',
 		'comments'       => 'bc_comments',
 		'activities'     => 'bc_activities',
 		'messages'       => 'bc_messages',

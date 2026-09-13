@@ -39,6 +39,10 @@ class SchemaProbe {
 		'bp_messages_recipients'=> [ 'id', 'user_id', 'thread_id', 'is_deleted' ],
 		'bp_xprofile_fields'    => [ 'id', 'group_id', 'parent_id', 'type', 'name', 'description', 'is_required', 'field_order' ],
 		'bp_xprofile_data'      => [ 'id', 'field_id', 'user_id', 'value' ],
+		// Confirmed against live BuddyPress 14.5.2 and BuddyBoss 3.4.4.
+		'bp_notifications'      => [ 'id', 'user_id', 'item_id', 'secondary_item_id', 'component_name', 'component_action', 'date_notified', 'is_new' ],
+		// BuddyBoss only; BuddyPress has no equivalent table.
+		'bp_media'              => [ 'id', 'blog_id', 'attachment_id', 'user_id', 'title', 'album_id', 'activity_id', 'privacy', 'date_created' ],
 	];
 
 	/**
@@ -55,6 +59,8 @@ class SchemaProbe {
 		'activities'     => [ 'bp_activity' ],
 		'comments'       => [ 'bp_activity' ],
 		'messages'       => [ 'bp_messages_messages', 'bp_messages_recipients' ],
+		'notifications'  => [ 'bp_notifications' ],
+		'media'          => [ 'bp_media' ],
 	];
 
 	/** Resolved prefix for the source tables, e.g. "wp_". */
@@ -75,6 +81,20 @@ class SchemaProbe {
 	public function prefix(): ?string {
 		if ( null !== $this->prefix ) {
 			return '' === $this->prefix ? null : $this->prefix;
+		}
+
+		// The detected adapter is the authority when there is one. Its own
+		// probing is broader than the fallback below — BuddyPress's adapter also
+		// looks for xprofile tables — and the two disagreeing would be the worst
+		// kind of bug: the step list would come from the adapter's prefix while
+		// the importers read from this one, so a site could be told a step was
+		// ready and then import nothing from it.
+		$info = SourceRegistry::active_info();
+
+		if ( $info && '' !== $info->prefix ) {
+			$this->prefix = $info->prefix;
+
+			return $this->prefix;
 		}
 
 		global $wpdb;
@@ -111,25 +131,34 @@ class SchemaProbe {
 	}
 
 	/**
-	 * Best guess at which product the tables belong to.
+	 * Which product the tables belong to.
 	 *
-	 * Only used for wording in the UI — both import identically.
+	 * Delegates to the source registry, which asks each adapter to identify
+	 * itself in priority order so a fork claims the site before the platform it
+	 * forked from.
+	 *
+	 * The previous implementation listed `bp_invitations` as a BuddyBoss marker.
+	 * It is not: BuddyPress has shipped that table since 10.0, and a schema
+	 * capture from a live BuddyPress 14.5.2 install confirms it. Every modern
+	 * BuddyPress site was therefore announcing itself as "BuddyBoss" on the
+	 * import screen — harmless to the import itself, since both read
+	 * identically, but the first thing an operator reads before trusting the
+	 * tool with their data, and it was wrong.
 	 */
 	public function source_label(): string {
 		if ( ! $this->is_available() ) {
 			return '';
 		}
 
-		global $wpdb;
+		$info = SourceRegistry::active_info();
 
-		// BuddyBoss ships tables BuddyPress has no equivalent for.
-		foreach ( [ 'bp_document', 'bp_media', 'bp_invitations' ] as $marker ) {
-			$table = $this->prefix() . $marker;
-			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
-				return 'BuddyBoss';
-			}
+		if ( $info ) {
+			return $info->display();
 		}
 
+		// The registry is empty only if no adapter registered, which would mean
+		// something failed at boot. Falling back to the safer of the two labels
+		// is better than asserting a fork we have not detected.
 		return 'BuddyPress';
 	}
 
@@ -140,10 +169,14 @@ class SchemaProbe {
 			return null;
 		}
 
-		$table = $prefix . $name;
+		return $this->exists( $prefix . $name ) ? $prefix . $name : null;
+	}
 
+	/** Whether a fully-qualified table is present. */
+	private function exists( string $full ): bool {
 		global $wpdb;
-		return $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ? $table : null;
+
+		return $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $full ) ) ) === $full;
 	}
 
 	/**
@@ -152,26 +185,74 @@ class SchemaProbe {
 	 * @return string[]
 	 */
 	public function columns( string $name ): array {
-		if ( isset( $this->columns[ $name ] ) ) {
-			return $this->columns[ $name ];
+		$prefix = $this->prefix();
+
+		return null === $prefix ? [] : $this->columns_of( $prefix . $name );
+	}
+
+	/**
+	 * Actual column names on a fully-qualified table.
+	 *
+	 * @return string[]
+	 */
+	private function columns_of( string $full ): array {
+		if ( isset( $this->columns[ $full ] ) ) {
+			return $this->columns[ $full ];
 		}
 
-		$table = $this->table( $name );
-		if ( null === $table ) {
-			$this->columns[ $name ] = [];
+		if ( ! $this->exists( $full ) ) {
+			$this->columns[ $full ] = [];
 			return [];
 		}
 
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results( "SHOW COLUMNS FROM {$table}" );
+		$rows = $wpdb->get_results( "SHOW COLUMNS FROM {$full}" );
 
-		$this->columns[ $name ] = array_map(
+		$this->columns[ $full ] = array_map(
 			static fn( object $r ): string => (string) $r->Field,
 			is_array( $rows ) ? $rows : []
 		);
 
-		return $this->columns[ $name ];
+		return $this->columns[ $full ];
+	}
+
+	/**
+	 * What a step needs: fully-qualified table name => required columns.
+	 *
+	 * Sourced from the detected adapter when there is one, so a fork that keeps
+	 * its media in tables BuddyPress never had is judged against its own schema
+	 * rather than against BuddyPress's. The constants above remain the fallback
+	 * for the case where no adapter registered at all, which keeps the probe
+	 * working exactly as it did before the adapter layer existed.
+	 *
+	 * @return array<string,string[]>
+	 */
+	private function step_requirements( string $step ): array {
+		$adapter = SourceRegistry::active();
+
+		if ( $adapter ) {
+			$needs = [];
+
+			foreach ( $adapter->step_tables( $step ) as $logical ) {
+				// A logical table the adapter does not map has no real table to
+				// check; naming it as absent is the honest report.
+				$full = $adapter->table( $logical );
+
+				$needs[ $full ?? $logical ] = $adapter->required_columns( $logical );
+			}
+
+			return $needs;
+		}
+
+		$prefix = $this->prefix() ?? '';
+		$needs  = [];
+
+		foreach ( self::STEP_TABLES[ $step ] ?? [] as $name ) {
+			$needs[ $prefix . $name ] = self::REQUIRED[ $name ] ?? [];
+		}
+
+		return $needs;
 	}
 
 	/**
@@ -180,18 +261,16 @@ class SchemaProbe {
 	 * @return array{step:string,ready:bool,reason:string,missing:array<string,string[]>}
 	 */
 	public function inspect_step( string $step ): array {
-		$tables  = self::STEP_TABLES[ $step ] ?? [];
 		$missing = [];
 		$absent  = [];
 
-		foreach ( $tables as $name ) {
-			if ( null === $this->table( $name ) ) {
+		foreach ( $this->step_requirements( $step ) as $name => $need ) {
+			if ( ! $this->exists( (string) $name ) ) {
 				$absent[] = $name;
 				continue;
 			}
 
-			$have = $this->columns( $name );
-			$need = self::REQUIRED[ $name ] ?? [];
+			$have = $this->columns_of( (string) $name );
 			$gap  = array_values( array_diff( $need, $have ) );
 
 			if ( $gap ) {
@@ -239,9 +318,11 @@ class SchemaProbe {
 	 * @return array<string,array{step:string,ready:bool,reason:string,missing:array<string,string[]>}>
 	 */
 	public function inspect_all(): array {
-		$report = [];
+		$adapter = SourceRegistry::active();
+		$steps   = $adapter ? $adapter->supports() : array_keys( self::STEP_TABLES );
+		$report  = [];
 
-		foreach ( array_keys( self::STEP_TABLES ) as $step ) {
+		foreach ( $steps as $step ) {
 			$report[ $step ] = $this->inspect_step( $step );
 		}
 

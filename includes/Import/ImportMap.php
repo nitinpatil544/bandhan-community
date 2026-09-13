@@ -14,13 +14,41 @@ namespace BuddyCommunity\Import;
 
 class ImportMap {
 
+	/**
+	 * Fallback source id.
+	 *
+	 * Every row imported before the adapter layer existed was written with this
+	 * value, so it must keep resolving to BuddyPress or those sites lose the
+	 * ledger their migration can be rolled back with.
+	 */
 	public const SOURCE = 'buddypress';
 
 	private string $table;
 
-	public function __construct() {
+	/** Which source's rows this instance reads and writes. */
+	private string $source;
+
+	/**
+	 * @param string $source Source id; defaults to whichever source is active,
+	 *                       falling back to BuddyPress so existing rows and
+	 *                       existing callers behave exactly as before.
+	 */
+	public function __construct( string $source = '' ) {
 		global $wpdb;
+
 		$this->table = $wpdb->prefix . 'bc_import_map';
+
+		if ( '' === $source ) {
+			$active = SourceRegistry::active();
+			$source = $active ? $active->id() : self::SOURCE;
+		}
+
+		$this->source = $source;
+	}
+
+	/** The source id this map is scoped to. */
+	public function source(): string {
+		return $this->source;
 	}
 
 	/**
@@ -38,7 +66,7 @@ class ImportMap {
 		$affected = $wpdb->query( $wpdb->prepare(
 			"INSERT IGNORE INTO {$this->table} (source, object_type, source_id, target_id, imported_at)
 			 VALUES (%s, %s, %d, %d, %s)",
-			self::SOURCE,
+			$this->source,
 			$object_type,
 			$source_id,
 			$target_id,
@@ -55,7 +83,7 @@ class ImportMap {
 		$id = $wpdb->get_var( $wpdb->prepare(
 			"SELECT target_id FROM {$this->table}
 			 WHERE source = %s AND object_type = %s AND source_id = %d LIMIT 1",
-			self::SOURCE,
+			$this->source,
 			$object_type,
 			$source_id
 		) );
@@ -85,7 +113,7 @@ class ImportMap {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			"SELECT source_id, target_id FROM {$this->table}
 			 WHERE source = %s AND object_type = %s AND source_id IN ({$placeholders})",
-			array_merge( [ self::SOURCE, $object_type ], $source_ids )
+			array_merge( [ $this->source, $object_type ], $source_ids )
 		);
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
@@ -105,7 +133,7 @@ class ImportMap {
 
 		return (int) $wpdb->get_var( $wpdb->prepare(
 			"SELECT COUNT(*) FROM {$this->table} WHERE source = %s AND object_type = %s",
-			self::SOURCE,
+			$this->source,
 			$object_type
 		) );
 	}
@@ -123,7 +151,7 @@ class ImportMap {
 
 		return (int) $wpdb->get_var( $wpdb->prepare(
 			"SELECT COALESCE(MAX(source_id), 0) FROM {$this->table} WHERE source = %s AND object_type = %s",
-			self::SOURCE,
+			$this->source,
 			$object_type
 		) );
 	}
@@ -139,7 +167,7 @@ class ImportMap {
 		$rows = $wpdb->get_col( $wpdb->prepare(
 			"SELECT target_id FROM {$this->table}
 			 WHERE source = %s AND object_type = %s ORDER BY id ASC LIMIT %d",
-			self::SOURCE,
+			$this->source,
 			$object_type,
 			$limit
 		) );
@@ -152,7 +180,7 @@ class ImportMap {
 		global $wpdb;
 
 		if ( ! $target_ids ) {
-			$wpdb->delete( $this->table, [ 'source' => self::SOURCE, 'object_type' => $object_type ], [ '%s', '%s' ] );
+			$wpdb->delete( $this->table, [ 'source' => $this->source, 'object_type' => $object_type ], [ '%s', '%s' ] );
 			return;
 		}
 
@@ -164,7 +192,7 @@ class ImportMap {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			"DELETE FROM {$this->table}
 			 WHERE source = %s AND object_type = %s AND target_id IN ({$placeholders})",
-			array_merge( [ self::SOURCE, $object_type ], $ids )
+			array_merge( [ $this->source, $object_type ], $ids )
 		) );
 	}
 
@@ -174,7 +202,7 @@ class ImportMap {
 
 		return (int) $wpdb->get_var( $wpdb->prepare(
 			"SELECT COUNT(*) FROM {$this->table} WHERE source = %s LIMIT 1",
-			self::SOURCE
+			$this->source
 		) ) > 0;
 	}
 
@@ -189,7 +217,7 @@ class ImportMap {
 		$rows = $wpdb->get_results( $wpdb->prepare(
 			"SELECT object_type, COUNT(*) AS total FROM {$this->table}
 			 WHERE source = %s GROUP BY object_type",
-			self::SOURCE
+			$this->source
 		) );
 
 		$out = [];

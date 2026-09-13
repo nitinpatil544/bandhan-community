@@ -26,6 +26,25 @@ class ImportModule implements Module {
 
 	public function register( Loader $loader ): void {
 		$loader->add_action( 'admin_menu', $this, 'register_menu', 20 );
+
+		// Built-in source adapters go through the same public filter a third
+		// party would use, so nothing here gets a private path into the
+		// registry that an external adapter could not also take.
+		$loader->add_filter( 'bc_migration_sources', $this, 'register_sources' );
+	}
+
+	/**
+	 * @param array<int|string,\BuddyCommunity\Import\SourceAdapter> $sources
+	 * @return array<int|string,\BuddyCommunity\Import\SourceAdapter>
+	 */
+	public function register_sources( array $sources ): array {
+		// Order here is irrelevant — the registry sorts by detect_priority(),
+		// which is what keeps a BuddyBoss site from being claimed by the
+		// BuddyPress adapter it is a fork of.
+		$sources[] = new \BuddyCommunity\Import\Sources\BuddyPressAdapter();
+		$sources[] = new \BuddyCommunity\Import\Sources\BuddyBossAdapter();
+
+		return $sources;
 	}
 
 	public function register_menu(): void {

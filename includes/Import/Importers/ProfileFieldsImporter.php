@@ -111,7 +111,7 @@ class ProfileFieldsImporter extends AbstractImporter {
 			$slug = $this->unique_slug( $dest, $name );
 
 			$inserted = $wpdb->insert( $dest, [
-				'field_group' => 'general',
+				'field_group' => $this->group_name( (int) ( $row->group_id ?? 0 ) ),
 				'name'        => $name,
 				'slug'        => $slug,
 				'type'        => $type,
@@ -132,5 +132,51 @@ class ProfileFieldsImporter extends AbstractImporter {
 			'imported'  => $imported,
 			'cursor'    => (int) end( $rows )->id,
 		];
+	}
+
+	/** @var array<int,string> group_id => name, resolved once per run */
+	private array $groups = [];
+
+	/**
+	 * The field's group name, used as our `field_group`.
+	 *
+	 * BuddyPress groups fields into tabs ("Base", "Work", and so on) and stores
+	 * the grouping in a separate table; we keep it as a string on the field
+	 * itself. Reading it is deliberately defensive rather than required: a site
+	 * missing bp_xprofile_groups still imports every field, it just lands them
+	 * all in one group. Losing the tab names is a cosmetic loss; refusing to
+	 * import anyone's profile fields over it would not be.
+	 */
+	private function group_name( int $group_id ): string {
+		if ( $group_id < 1 ) {
+			return 'general';
+		}
+
+		if ( isset( $this->groups[ $group_id ] ) ) {
+			return $this->groups[ $group_id ];
+		}
+
+		$table = $this->src( 'bp_xprofile_groups' );
+		$name  = '';
+
+		if ( null !== $table ) {
+			global $wpdb;
+
+			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			$name = (string) $wpdb->get_var( $wpdb->prepare(
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT name FROM {$table} WHERE id = %d",
+				$group_id
+			) );
+		}
+
+		// The column is VARCHAR(100); a longer name would be truncated by MySQL
+		// anyway, so cut it here where the result is predictable.
+		$name = trim( $name );
+		$name = '' === $name ? 'general' : mb_substr( $name, 0, 100 );
+
+		$this->groups[ $group_id ] = $name;
+
+		return $name;
 	}
 }
