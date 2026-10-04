@@ -19,7 +19,7 @@ $bc_current_user_id = bc_current_user_id();
 	<div class="bc-dir__header">
 		<div class="bc-dir__header-left">
 			<h2 class="bc-dir__title"><?php esc_html_e( 'Members', 'buddycommunity' ); ?></h2>
-			<span class="bc-dir__count" x-show="total > 0">
+			<span class="bc-dir__count" x-show="total > 0" x-cloak>
 				<span x-text="total.toLocaleString()"></span>
 				<?php esc_html_e( 'members', 'buddycommunity' ); ?>
 			</span>

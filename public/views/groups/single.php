@@ -144,18 +144,15 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						class="bc-btn bc-btn--sm bc-btn--secondary bc-profile__cover-btn"
 						:class="{ 'bc-btn--loading': coverUploading }"
 						style="cursor:pointer">
-						<template x-if="! coverUploading">
-							<span style="display:flex;align-items:center;gap:5px">
-								<svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 13v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3M10 3v10M6 7l4-4 4 4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
-								<?php esc_html_e( 'Edit cover', 'buddycommunity' ); ?>
-							</span>
-						</template>
-						<template x-if="coverUploading">
-							<span style="display:flex;align-items:center;gap:5px">
-								<span class="bc-spinner bc-spinner--xs" role="status"></span>
-								<?php esc_html_e( 'Uploading…', 'buddycommunity' ); ?>
-							</span>
-						</template>
+						<span class="bc-btn__state" x-show="! coverUploading">
+							<svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 13v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3M10 3v10M6 7l4-4 4 4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+							<?php esc_html_e( 'Edit cover', 'buddycommunity' ); ?>
+						</span>
+						<?php // Never true on first paint — an upload cannot already be running. ?>
+						<span class="bc-btn__state" x-show="coverUploading" style="display:none">
+							<span class="bc-spinner bc-spinner--xs" role="status"></span>
+							<?php esc_html_e( 'Uploading…', 'buddycommunity' ); ?>
+						</span>
 					</label>
 					<input id="bc-group-cover-upload" type="file" accept="image/jpeg,image/png,image/webp,image/gif"
 						class="bc-sr-only"
@@ -166,7 +163,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					<button
 						x-show="coverUrl"
 						class="bc-btn bc-btn--sm bc-profile__cover-btn"
-						style="background:rgba(0,0,0,.45);color:#fff;border-color:transparent"
+						style="background:rgba(0,0,0,.45);color:#fff;border-color:transparent<?php echo '' === $bc_cover_url ? ';display:none' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
 						x-on:click="removeGroupCover()"
 						:disabled="coverUploading"
 						type="button">
@@ -176,6 +173,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 				<!-- Cover upload error -->
 				<p x-show="coverError" x-text="coverError"
+					x-cloak
 					role="alert"
 					class="bc-img-error-tooltip bc-img-error-tooltip--cover">
 				</p>
@@ -220,12 +218,12 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							<span x-show="! avatarUploading">
 								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
 							</span>
-							<span x-show="avatarUploading" class="bc-spinner bc-spinner--sm" role="status">
+							<span x-show="avatarUploading" class="bc-spinner bc-spinner--sm" role="status" style="display:none">
 								<span class="bc-sr-only"><?php esc_html_e( 'Uploading…', 'buddycommunity' ); ?></span>
 							</span>
 							<input type="file" accept="image/*" style="display:none" x-on:change="uploadGroupAvatar($event)" :disabled="avatarUploading">
 						</label>
-						<p x-show="avatarError" x-text="avatarError" class="bc-img-error-tooltip" aria-live="polite"></p>
+						<p x-show="avatarError" x-text="avatarError" x-cloak class="bc-img-error-tooltip" aria-live="polite"></p>
 						<?php endif; ?>
 					</div>
 				</div>
@@ -304,14 +302,15 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								:disabled="joining"
 								x-on:click="joinGroup()">
 								<span x-show="! joining">+ <?php echo $bc_is_invited ? esc_html__( 'Accept Invite', 'buddycommunity' ) : esc_html__( 'Join Group', 'buddycommunity' ); ?></span>
-								<span x-show="joining"><?php esc_html_e( 'Joining…', 'buddycommunity' ); ?></span>
+								<?php // Never true on first paint; hidden so both labels do not show at once. ?>
+							<span x-show="joining" style="display:none"><?php esc_html_e( 'Joining…', 'buddycommunity' ); ?></span>
 							</button>
 						<?php elseif ( $bc_role !== 'admin' ) : ?>
 							<button class="bc-btn bc-btn--secondary bc-btn--sm"
 								:disabled="leaving"
 								x-on:click="leaveGroup()">
 								<span x-show="! leaving"><?php bc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Joined', 'buddycommunity' ); ?></span>
-								<span x-show="leaving"><?php esc_html_e( 'Leaving…', 'buddycommunity' ); ?></span>
+								<span x-show="leaving" style="display:none"><?php esc_html_e( 'Leaving…', 'buddycommunity' ); ?></span>
 							</button>
 						<?php else : ?>
 							<span class="bc-btn bc-btn--secondary bc-btn--sm" style="pointer-events:none">

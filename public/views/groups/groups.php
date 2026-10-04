@@ -20,7 +20,16 @@ $bc_current_user_id = bc_current_user_id();
 	<div class="bc-dir__header">
 		<div class="bc-dir__header-left">
 			<h2 class="bc-dir__title"><?php esc_html_e( 'Groups', 'buddycommunity' ); ?></h2>
-			<span class="bc-dir__count" x-show="total > 0">
+			<?php
+			/*
+			 * Cloaked, not server-rendered. The total comes from the same REST
+			 * call that fills the list and genuinely is not known at render
+			 * time, so there is nothing truthful to print — and without the
+			 * cloak the heading painted a bare " groups" with no number in
+			 * front of it until the request resolved.
+			 */
+			?>
+			<span class="bc-dir__count" x-show="total > 0" x-cloak>
 				<span x-text="total.toLocaleString()"></span>
 				<?php esc_html_e( 'groups', 'buddycommunity' ); ?>
 			</span>
