@@ -518,6 +518,33 @@
   color:        var(--bc-error, #dc2626);
 }
 
+/* One label inside a button that has several possible labels — the friend
+   button's Add friend / Request sent / Accept / Friends, for example.
+
+   The layout lives here rather than in a style attribute on each span because
+   Alpine's x-show works by setting and then *removing* the inline display
+   property. If the flex layout were inline too, showing the element would strip
+   it along with display:none and the icon and label would stack. With the
+   layout in a class, the server can render display:none on the states that are
+   not current, Alpine removes it when that state becomes current, and this
+   rule takes over. That is what stops every label appearing at once in the
+   moment before Alpine boots. */
+.bc-btn__state {
+  display:     inline-flex;
+  align-items: center;
+  gap:         4px;
+}
+
+/* Group cover image. Here rather than inline for the same reason as
+   .bc-btn__state: x-show reveals an element by removing the inline display
+   property, which would take display:block with it. */
+.bc-group-cover__img {
+  width:      100%;
+  height:     100%;
+  object-fit: cover;
+  display:    block;
+}
+
 .bc-btn--danger {
   background: linear-gradient(135deg, var(--bc-error) 0%, #B91C1C 100%);
   color:      var(--bc-text-inverse);

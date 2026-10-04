@@ -109,7 +109,21 @@ if ( ! $bc_is_own && $bc_current_uid ) {
 	}
 }
 
-// Stats (populated via REST on page load).
+// Counts, computed here rather than only fetched over REST after paint.
+//
+// They used to start as em-dash placeholders and fill in when the request
+// resolved, so every refresh showed "— — —" for a moment before the real
+// numbers appeared. Three indexed COUNT(*) queries are cheaper than that
+// flicker, and the REST call still runs afterwards and overwrites these, so a
+// number that changes between render and response is still corrected.
+$bc_profile_repo = new \BuddyCommunity\Modules\Profile\ProfileRepository();
+
+$bc_stats = [
+	'post_count'   => $bc_profile_repo->get_post_count( $bc_uid ),
+	'friend_count' => $bc_profile_repo->get_friend_count( $bc_uid ),
+	'group_count'  => $bc_profile_repo->get_group_count( $bc_uid ),
+];
+
 $bc_rest_url = esc_url( rest_url( BC_REST_NS ) );
 $bc_nonce    = wp_create_nonce( 'wp_rest' );
 
@@ -233,10 +247,30 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 				<div class="bc-profile__avatar-wrap">
 					<div class="bc-avatar-wrap" style="position:relative">
-						<img :src="avatarUrl"
+						<?php
+						/*
+						 * src is printed, not only bound.
+						 *
+						 * With `:src` alone the server sends an <img> with no src
+						 * at all, so until Alpine boots the browser has a sized
+						 * box and nothing to put in it — and renders the alt text
+						 * instead. That is the member's name appearing as raw text
+						 * inside the avatar circle on every load, clipped by the
+						 * circle. Printing src means the image is already correct
+						 * in the HTML and starts downloading during parse; the
+						 * binding stays so an upload still swaps it live.
+						 *
+						 * loading="lazy" is wrong here for the same reason: this
+						 * image is the top of the page, never below the fold, and
+						 * lazy defers the very request we want earliest.
+						 */
+						?>
+						<img src="<?php echo esc_url( $bc_avatar_url ); ?>"
+							:src="avatarUrl"
 							alt="<?php echo esc_attr( $bc_profile_user->display_name ); ?>"
 							class="bc-avatar bc-avatar--2xl"
-							loading="lazy"
+							decoding="async"
+							fetchpriority="high"
 							id="bc-profile-avatar">
 
 						<?php if ( $bc_is_own ) : ?>
@@ -339,15 +373,15 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 					<div class="bc-profile__stats" role="list">
 						<div class="bc-profile__stat" role="listitem" x-on:click="switchTab('posts')" style="cursor:pointer">
-							<span class="bc-profile__stat-value" x-text="stats.post_count">—</span>
+							<span class="bc-profile__stat-value" x-text="stats.post_count"><?php echo esc_html( number_format_i18n( $bc_stats['post_count'] ) ); ?></span>
 							<span class="bc-profile__stat-label"><?php esc_html_e( 'Posts', 'buddycommunity' ); ?></span>
 						</div>
 						<div class="bc-profile__stat" role="listitem" x-on:click="switchTab('friends')" style="cursor:pointer">
-							<span class="bc-profile__stat-value" x-text="stats.friend_count">—</span>
+							<span class="bc-profile__stat-value" x-text="stats.friend_count"><?php echo esc_html( number_format_i18n( $bc_stats['friend_count'] ) ); ?></span>
 							<span class="bc-profile__stat-label"><?php esc_html_e( 'Friends', 'buddycommunity' ); ?></span>
 						</div>
 						<div class="bc-profile__stat" role="listitem" x-on:click="switchTab('groups')" style="cursor:pointer">
-							<span class="bc-profile__stat-value" x-text="stats.group_count">—</span>
+							<span class="bc-profile__stat-value" x-text="stats.group_count"><?php echo esc_html( number_format_i18n( $bc_stats['group_count'] ) ); ?></span>
 							<span class="bc-profile__stat-label"><?php esc_html_e( 'Groups', 'buddycommunity' ); ?></span>
 						</div>
 					</div>
@@ -370,8 +404,35 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 				<!-- Action buttons -->
 				<div class="bc-profile__actions">
-					<?php if ( ! $bc_is_own && is_user_logged_in() ) : ?>
-						<button class="bc-btn bc-btn--sm"
+					<?php
+					if ( ! $bc_is_own && is_user_logged_in() ) :
+						/*
+						 * The whole button is rendered in its real state server-side.
+						 *
+						 * Every piece of it used to be decided by Alpine alone, so the
+						 * first paint — before Alpine had run — showed a grey button
+						 * with all four labels at once: "Add friend ✓ Request sent ✓
+						 * Accept ✓ Friends". x-show had not hidden anything yet and
+						 * :class had not coloured anything yet.
+						 *
+						 * $bc_friend_status is already known here, so the colour class
+						 * is printed and the three states that are not current are
+						 * printed with display:none. Alpine then takes over: x-show
+						 * removes that inline display when a state becomes current,
+						 * and .bc-btn__state supplies the layout.
+						 */
+						$bc_friend_btn_class = [
+							'none'             => 'bc-btn--primary',
+							'request_received' => 'bc-btn--primary',
+							'accepted'         => 'bc-btn--secondary',
+							'request_sent'     => 'bc-btn--pending',
+						][ $bc_friend_status ] ?? 'bc-btn--primary';
+
+						// Printed on every state span except the current one.
+						$bc_hide_unless = static fn( string $state ): string =>
+							$bc_friend_status === $state ? '' : ' style="display:none"';
+						?>
+						<button class="bc-btn bc-btn--sm <?php echo esc_attr( $bc_friend_btn_class ); ?>"
 							:class="{
 								'bc-btn--primary':   friendStatus === 'none' || friendStatus === 'request_received',
 								'bc-btn--secondary': friendStatus === 'accepted',
@@ -380,45 +441,49 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							:title="friendStatus === 'request_sent' ? '<?php echo esc_js( __( 'Click to cancel this friend request', 'buddycommunity' ) ); ?>' : null"
 							x-on:click="toggleFriend()"
 							:disabled="friendLoading">
-							<span x-show="friendStatus === 'none'" style="display:flex;align-items:center;gap:4px">
+							<span class="bc-btn__state" x-show="friendStatus === 'none'"<?php echo $bc_hide_unless( 'none' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
 								<?php esc_html_e( 'Add friend', 'buddycommunity' ); ?>
 							</span>
-							<span x-show="friendStatus === 'request_sent'" style="display:flex;align-items:center;gap:4px"><?php bc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Request sent', 'buddycommunity' ); ?></span>
-							<span x-show="friendStatus === 'request_received'" style="display:flex;align-items:center;gap:4px">
+							<span class="bc-btn__state" x-show="friendStatus === 'request_sent'"<?php echo $bc_hide_unless( 'request_sent' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php bc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Request sent', 'buddycommunity' ); ?></span>
+							<span class="bc-btn__state" x-show="friendStatus === 'request_received'"<?php echo $bc_hide_unless( 'request_received' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
 								<?php esc_html_e( 'Accept', 'buddycommunity' ); ?>
 							</span>
-							<span x-show="friendStatus === 'accepted'" style="display:flex;align-items:center;gap:4px">
+							<span class="bc-btn__state" x-show="friendStatus === 'accepted'"<?php echo $bc_hide_unless( 'accepted' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
 								<?php esc_html_e( 'Friends', 'buddycommunity' ); ?>
 							</span>
 						</button>
 						<?php if ( $bc_follow_enabled ) : ?>
-						<button class="bc-btn bc-btn--sm"
+						<?php
+						/*
+						 * x-if, not x-show, was the problem here: a <template> has no
+						 * rendered content until Alpine evaluates it, so before boot
+						 * this button was a correctly-sized pill containing nothing at
+						 * all. x-show keeps both labels in the HTML and hides one, so
+						 * the server can decide which is visible on first paint.
+						 */
+						$bc_follow_btn_class = $bc_is_following ? 'bc-btn--secondary' : 'bc-btn--primary';
+						?>
+						<button class="bc-btn bc-btn--sm bc-btn__state <?php echo esc_attr( $bc_follow_btn_class ); ?>"
 							x-show="followEnabled"
 							:class="isFollowing ? 'bc-btn--secondary' : 'bc-btn--primary'"
 							x-on:click="toggleFollow()"
-							:disabled="followLoading"
-							style="display:flex;align-items:center;gap:5px">
-							<template x-if="! isFollowing">
-								<span style="display:flex;align-items:center;gap:5px">
-									<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-									<?php esc_html_e( 'Follow', 'buddycommunity' ); ?>
-								</span>
-							</template>
-							<template x-if="isFollowing">
-								<span style="display:flex;align-items:center;gap:5px">
-									<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-									<?php esc_html_e( 'Following', 'buddycommunity' ); ?>
-								</span>
-							</template>
+							:disabled="followLoading">
+							<span class="bc-btn__state" x-show="! isFollowing"<?php echo $bc_is_following ? ' style="display:none"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+								<?php esc_html_e( 'Follow', 'buddycommunity' ); ?>
+							</span>
+							<span class="bc-btn__state" x-show="isFollowing"<?php echo $bc_is_following ? '' : ' style="display:none"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+								<?php esc_html_e( 'Following', 'buddycommunity' ); ?>
+							</span>
 						</button>
 						<?php endif; ?>
 
 						<a href="<?php echo esc_url( home_url( '/messages/' ) ); ?>"
-							class="bc-btn bc-btn--secondary bc-btn--sm"
-							style="display:flex;align-items:center;gap:5px">
+							class="bc-btn bc-btn--secondary bc-btn--sm bc-btn__state">
 							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
 							<?php esc_html_e( 'Message', 'buddycommunity' ); ?>
 						</a>
@@ -1607,7 +1672,10 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 function bcProfile() {
 	return {
 		currentTab:    '<?php echo esc_js( $bc_profile_tab ); ?>',
-		stats:         { post_count: '—', friend_count: '—', group_count: '—' },
+		// Seeded from the same counts the markup above was rendered with, so
+		// Alpine's first evaluation does not replace real numbers with
+		// placeholders. The REST call later overwrites these.
+		stats:         <?php echo wp_json_encode( $bc_stats ); ?>,
 		memberTypes:   [],
 		posts:         [],
 		friends:       [],

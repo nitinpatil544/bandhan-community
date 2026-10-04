@@ -121,11 +121,22 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 		<!-- Cover -->
 		<div class="bc-profile__cover" role="img" aria-label="<?php esc_attr_e( 'Group cover', 'buddycommunity' ); ?>">
-			<img :src="coverUrl || ''"
+			<?php
+			/*
+			 * src printed, not only bound — see the member profile header for the
+			 * reasoning. The layout moves to a class because x-show shows an
+			 * element by *removing* the inline display property: with display:block
+			 * in the same style attribute, showing the cover stripped it and the
+			 * image fell back to inline.
+			 */
+			?>
+			<img src="<?php echo esc_url( $bc_cover_url ); ?>"
+				:src="coverUrl || ''"
 				x-show="coverUrl"
 				alt=""
-				loading="lazy"
-				style="width:100%;height:100%;object-fit:cover;display:block">
+				class="bc-group-cover__img"
+				decoding="async"
+				<?php echo '' === $bc_cover_url ? 'style="display:none"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 			<?php if ( $bc_is_admin ) : ?>
 				<div class="bc-profile__cover-edit">
 					<!-- Upload button -->
@@ -180,19 +191,29 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				<!-- Avatar (overlaps cover, same as member profile) -->
 				<div class="bc-profile__avatar-wrap">
 					<div class="bc-avatar-wrap" style="position:relative">
-						<template x-if="avatarUrl">
-							<img :src="avatarUrl"
-								alt="<?php echo esc_attr( $bc_group->name ); ?>"
-								class="bc-avatar bc-avatar--2xl"
-								loading="lazy" width="120" height="120">
-						</template>
-						<template x-if="! avatarUrl">
-							<div class="bc-avatar bc-avatar--2xl bc-avatar--generated"
-								role="img"
-								aria-label="<?php echo esc_attr( $bc_group->name ); ?>">
-								<span><?php echo esc_html( $bc_initial ); ?></span>
-							</div>
-						</template>
+						<?php
+						/*
+						 * x-show, not x-if. A <template> has no rendered content until
+						 * Alpine evaluates it, so both of these produced nothing on
+						 * first paint and the avatar was an empty hole that filled in
+						 * a moment later. With x-show both are in the HTML and the
+						 * server decides which one is visible.
+						 */
+						?>
+						<img src="<?php echo esc_url( $bc_avatar_url ); ?>"
+							:src="avatarUrl"
+							x-show="avatarUrl"
+							alt="<?php echo esc_attr( $bc_group->name ); ?>"
+							class="bc-avatar bc-avatar--2xl"
+							decoding="async" fetchpriority="high" width="120" height="120"
+							<?php echo '' === $bc_avatar_url ? 'style="display:none"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+						<div class="bc-avatar bc-avatar--2xl bc-avatar--generated"
+							x-show="! avatarUrl"
+							role="img"
+							aria-label="<?php echo esc_attr( $bc_group->name ); ?>"
+							<?php echo '' === $bc_avatar_url ? '' : 'style="display:none"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+							<span><?php echo esc_html( $bc_initial ); ?></span>
+						</div>
 
 						<?php if ( $bc_is_admin ) : ?>
 						<label class="bc-profile__avatar-edit-btn" title="<?php esc_attr_e( 'Change group photo', 'buddycommunity' ); ?>">
