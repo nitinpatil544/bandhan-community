@@ -10,6 +10,7 @@ if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied
 
 $saved          = isset( $_GET['settings-updated'] ) && $_GET['settings-updated'];
 $pages_created  = isset( $_GET['pages-created'] ) && $_GET['pages-created'];
+$pages_invalid  = isset( $_GET['pages-invalid'] ) && $_GET['pages-invalid'];
 $demo_installed = isset( $_GET['demo-data-installed'] ) && $_GET['demo-data-installed'];
 $demo_removed   = isset( $_GET['demo-data-removed'] ) && $_GET['demo-data-removed'];
 $demo_error     = isset( $_GET['demo-data-error'] ) && $_GET['demo-data-error'] ? get_transient( 'bc_demo_data_error' ) : '';
@@ -41,9 +42,12 @@ $tab_url = fn( string $tab ) => add_query_arg( [ 'page' => 'bc-settings', 'tab' 
 // activated module's page shows up in this table automatically.
 $page_map = bc_community_pages();
 
+// "Set" means a page that can actually be visited or edited — a trashed or
+// deleted page counts as not set, so the "Create all pages" button and the
+// per-row Create/Restore button come back for it.
 $all_set = true;
 foreach ( $page_map as $opt => $p ) {
-	if ( ! (int) get_option( $opt ) ) { $all_set = false; break; }
+	if ( \BuddyCommunity\Core\PageManager::needs_page( \BuddyCommunity\Core\PageManager::page_state( (int) get_option( $opt ) ) ) ) { $all_set = false; break; }
 }
 ?>
 <div class="wrap bc-admin-wrap">
@@ -83,6 +87,13 @@ foreach ( $page_map as $opt => $p ) {
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
 		</span>
 		<div class="bc-admin-notice__body"><strong><?php esc_html_e( 'Community pages created successfully!', 'buddycommunity' ); ?></strong></div>
+		<button type="button" class="bc-admin-notice__close" aria-label="<?php esc_attr_e( 'Dismiss', 'buddycommunity' ); ?>" onclick="this.closest('.bc-admin-notice').remove()">&times;</button>
+	</div>
+	<?php endif; ?>
+
+	<?php if ( $pages_invalid ) : ?>
+	<div class="bc-admin-notice bc-admin-notice--warning" role="status">
+		<div class="bc-admin-notice__body"><strong><?php esc_html_e( 'Some pages were not changed.', 'buddycommunity' ); ?></strong> <?php esc_html_e( 'A page in the trash cannot be assigned, and another plugin\'s page needs that plugin\'s permission to change.', 'buddycommunity' ); ?></div>
 		<button type="button" class="bc-admin-notice__close" aria-label="<?php esc_attr_e( 'Dismiss', 'buddycommunity' ); ?>" onclick="this.closest('.bc-admin-notice').remove()">&times;</button>
 	</div>
 	<?php endif; ?>
@@ -486,9 +497,49 @@ foreach ( $page_map as $opt => $p ) {
 				<form method="post">
 					<?php wp_nonce_field( 'bc_page_assignments' ); ?>
 					<input type="hidden" name="bc_save_page_assignments" value="1">
+					<?php
+					// One query for every dropdown on this tab (wp_dropdown_pages()
+					// would run one per row). Trashed pages are left out: a
+					// trashed page cannot be assigned.
+					$bc_pm        = '\BuddyCommunity\Core\PageManager';
+					$bc_all_pages = get_pages( [ 'post_status' => [ 'publish', 'private', 'draft', 'pending', 'future' ], 'sort_column' => 'menu_order,post_title' ] );
+					$bc_listed    = array_map( static fn( $bc_p ) => (int) $bc_p->ID, $bc_all_pages );
+					$bc_states    = [
+						'publish'    => [ 'success', __( 'Published', 'buddycommunity' ) ],
+						'private'    => [ 'neutral', __( 'Private', 'buddycommunity' ) ],
+						'draft'      => [ 'warning', __( 'Not published', 'buddycommunity' ) ],
+						'pending'    => [ 'warning', __( 'Not published', 'buddycommunity' ) ],
+						'future'     => [ 'warning', __( 'Not published', 'buddycommunity' ) ],
+						'trash'      => [ 'error', __( 'In the trash', 'buddycommunity' ) ],
+						'missing'    => [ 'error', __( 'Deleted', 'buddycommunity' ) ],
+						'unassigned' => [ 'neutral', __( 'Not set', 'buddycommunity' ) ],
+					];
+
+					/**
+					 * Print a page dropdown. A trashed or deleted current page is
+					 * kept as a selected option, so saving the form never resets
+					 * it to "Not assigned" behind the owner's back.
+					 */
+					$bc_page_select = static function ( string $name, int $selected, string $state ) use ( $bc_all_pages, $bc_listed, $bc_states ): void {
+						printf( '<select name="%s">', esc_attr( $name ) );
+						printf( '<option value="0">%s</option>', esc_html__( '— Not assigned —', 'buddycommunity' ) );
+						if ( $selected && ! in_array( $selected, $bc_listed, true ) ) {
+							printf(
+								'<option value="%1$d" selected>%2$s</option>',
+								(int) $selected,
+								/* translators: 1: page ID, 2: state, e.g. "In the trash". */
+								esc_html( sprintf( __( '#%1$d (%2$s)', 'buddycommunity' ), $selected, $bc_states[ $state ][1] ?? $state ) )
+							);
+						}
+						echo walk_page_dropdown_tree( $bc_all_pages, 0, [ 'selected' => $selected ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Walker_PageDropdown escapes titles.
+						echo '</select>';
+					};
+					?>
 					<table class="bc-page-assign-table">
 						<?php foreach ( $page_map as $opt => $p ) :
-							$page_id = (int) get_option( $opt );
+							$page_id  = (int) get_option( $opt );
+							$bc_state = $bc_pm::page_state( $page_id );
+							$bc_pill  = $bc_states[ $bc_state ] ?? [ 'neutral', $bc_state ];
 						?>
 						<tr>
 							<td>
@@ -496,23 +547,13 @@ foreach ( $page_map as $opt => $p ) {
 								<div class="bc-mono bc-text-11 bc-text-primary bc-mt-2"><?php echo esc_html( $p['shortcode'] ); ?></div>
 							</td>
 							<td>
-								<?php wp_dropdown_pages( [
-									'name'              => esc_attr( $opt ),
-									'selected'          => $page_id,
-									'show_option_none'  => __( '— Not assigned —', 'buddycommunity' ),
-									'option_none_value' => '0',
-									'class'             => '',
-								] ); ?>
+								<?php $bc_page_select( $opt, $page_id, $bc_state ); ?>
 							</td>
 							<td class="bc-w-80">
-								<?php if ( $page_id ) : ?>
-									<span class="bc-pill bc-pill--success"><?php esc_html_e( 'Active', 'buddycommunity' ); ?></span>
-								<?php else : ?>
-									<span class="bc-pill bc-pill--neutral"><?php esc_html_e( 'Not set', 'buddycommunity' ); ?></span>
-								<?php endif; ?>
+								<span class="bc-pill bc-pill--<?php echo esc_attr( $bc_pill[0] ); ?>"><?php echo esc_html( $bc_pill[1] ); ?></span>
 							</td>
 							<td class="bc-w-110">
-								<?php if ( $page_id ) : ?>
+								<?php if ( ! $bc_pm::needs_page( $bc_state ) ) : ?>
 									<a href="<?php echo esc_url( get_permalink( $page_id ) ); ?>" target="_blank" rel="noopener"
 									   class="bc-action-btn bc-action-btn--ghost bc-btn--xs">
 										<span class="dashicons dashicons-external bc-icon-13"></span>
@@ -527,12 +568,72 @@ foreach ( $page_map as $opt => $p ) {
 											$p['title']
 										) ); ?>">
 										<span class="dashicons dashicons-plus-alt2 bc-icon-12"></span>
-										<?php esc_html_e( 'Create', 'buddycommunity' ); ?>
+										<?php echo 'trash' === $bc_state ? esc_html__( 'Restore', 'buddycommunity' ) : esc_html__( 'Create', 'buddycommunity' ); ?>
 									</button>
 								<?php endif; ?>
 							</td>
 						</tr>
 						<?php endforeach; ?>
+					</table>
+
+					<?php
+					// Pages other plugins register through the shared Page Manager
+					// contract (wbcom_page_manager_pages) — BuddyLearn's learner
+					// dashboard, for example. Saved through that plugin's own
+					// callbacks; see Admin::handle_settings_forms().
+					$bc_foreign = $bc_pm::foreign_pages();
+					$bc_groups  = [];
+					foreach ( $bc_foreign as $bc_id => $bc_entry ) {
+						$bc_groups[ (string) ( $bc_entry['plugin_label'] ?? $bc_entry['plugin'] ) ][ $bc_id ] = $bc_entry;
+					}
+					?>
+					<?php foreach ( $bc_groups as $bc_plugin_label => $bc_entries ) : ?>
+					<h3 class="bc-label-13 bc-page-assign-group"><?php echo esc_html( $bc_plugin_label ); ?></h3>
+					<table class="bc-page-assign-table">
+						<?php foreach ( $bc_entries as $bc_id => $bc_entry ) :
+							$bc_fid    = absint( call_user_func( $bc_entry['get_callback'] ) );
+							$bc_fstate = $bc_pm::page_state( $bc_fid );
+							$bc_fpill  = $bc_states[ $bc_fstate ] ?? [ 'neutral', $bc_fstate ];
+							$bc_can    = current_user_can( (string) $bc_entry['capability'] );
+						?>
+						<tr>
+							<td>
+								<span class="bc-label-13"><?php echo esc_html( (string) $bc_entry['label'] ); ?></span>
+								<?php if ( ! empty( $bc_entry['shortcode'] ) ) : ?>
+									<div class="bc-mono bc-text-11 bc-text-primary bc-mt-2">[<?php echo esc_html( (string) $bc_entry['shortcode'] ); ?>]</div>
+								<?php endif; ?>
+							</td>
+							<td>
+								<?php if ( $bc_can ) : ?>
+									<?php $bc_page_select( 'wbcom_pages[' . $bc_id . ']', $bc_fid, $bc_fstate ); ?>
+									<?php if ( ! empty( $bc_entry['layouts'] ) ) : ?>
+										<?php $bc_layout = (string) call_user_func( $bc_entry['get_layout_callback'] ); ?>
+										<select name="<?php echo esc_attr( 'wbcom_layouts[' . $bc_id . ']' ); ?>" aria-label="<?php esc_attr_e( 'Layout', 'buddycommunity' ); ?>" class="bc-mt-2">
+											<?php foreach ( (array) $bc_entry['layouts'] as $bc_value => $bc_label ) : ?>
+												<option value="<?php echo esc_attr( (string) $bc_value ); ?>" <?php selected( (string) $bc_value, $bc_layout ); ?>><?php echo esc_html( (string) $bc_label ); ?></option>
+											<?php endforeach; ?>
+										</select>
+									<?php endif; ?>
+								<?php else : ?>
+									<span class="bc-text-faint--sm"><?php echo esc_html( $bc_fid ? get_the_title( $bc_fid ) : __( '— Not assigned —', 'buddycommunity' ) ); ?></span>
+								<?php endif; ?>
+							</td>
+							<td class="bc-w-80">
+								<span class="bc-pill bc-pill--<?php echo esc_attr( $bc_fpill[0] ); ?>"><?php echo esc_html( $bc_fpill[1] ); ?></span>
+							</td>
+							<td class="bc-w-110">
+								<?php if ( ! $bc_pm::needs_page( $bc_fstate ) ) : ?>
+									<a href="<?php echo esc_url( (string) get_permalink( $bc_fid ) ); ?>" target="_blank" rel="noopener"
+									   class="bc-action-btn bc-action-btn--ghost bc-btn--xs">
+										<span class="dashicons dashicons-external bc-icon-13"></span>
+										<?php esc_html_e( 'View', 'buddycommunity' ); ?>
+									</a>
+								<?php endif; ?>
+							</td>
+						</tr>
+						<?php endforeach; ?>
+					</table>
+					<?php endforeach; ?>
 					</table>
 					<div class="bc-card-foot">
 						<button type="submit" class="bc-action-btn bc-action-btn--primary bc-btn--md">

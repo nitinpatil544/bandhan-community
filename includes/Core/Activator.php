@@ -185,6 +185,13 @@ class Activator {
 	private static function set_activation_flag(): void {
 		set_transient( 'bc_show_welcome_notice', true, HOUR_IN_SECONDS );
 
+		// The modules add their rewrite rules on `init`, which has not run
+		// yet during activation, so flushing here would save rules without
+		// /members/ and /groups/ (and Deactivator removed them). Ask the
+		// next request to flush instead, once the rules are registered:
+		// see Plugin::maybe_flush_rewrite_rules().
+		update_option( 'bc_flush_rewrite_rules', 1 );
+
 		// Consumed once by SetupWizard::maybe_redirect(). Short-lived on
 		// purpose: if the admin never loads a page after activating, the
 		// wizard should not ambush them an hour later.

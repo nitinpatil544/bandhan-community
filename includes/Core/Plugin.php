@@ -285,6 +285,10 @@ final class Plugin {
 		// Record presence for logged-in users (powers online indicators).
 		$loader->add_action( 'init', $this, 'track_user_presence' );
 
+		// Flush rewrite rules once after activation, after every module has
+		// registered its rules on `init` (priority 10).
+		$loader->add_action( 'init', $this, 'maybe_flush_rewrite_rules', 999 );
+
 		// Enqueue assets.
 		$assets = $this->make( 'assets' );
 		$loader->add_action( 'wp_enqueue_scripts',    $assets, 'enqueue_public' );
@@ -311,6 +315,10 @@ final class Plugin {
 		// Standalone front-end dashboard (/community routes + app shell).
 		( new Dashboard() )->register( $loader );
 
+		// Page Manager: validated page assignments, missing-page warning,
+		// Pages-list labels, and the shared page contract with BuddyLearn.
+		( new PageManager() )->register( $loader );
+
 		// Run the loader (attaches all queued hooks to WordPress).
 		$loader->run();
 	}
@@ -324,6 +332,23 @@ final class Plugin {
 			false,
 			BC_PLUGIN_DIR . 'languages/'
 		);
+	}
+
+	/**
+	 * Flush rewrite rules once, when Activator asked for it.
+	 *
+	 * Activation runs before `init`, so the /members/ and /groups/ rules
+	 * do not exist yet at that moment. Without this, re-activating the
+	 * plugin left those URLs returning 404 until Settings → Permalinks was
+	 * opened.
+	 */
+	public function maybe_flush_rewrite_rules(): void {
+		if ( ! get_option( 'bc_flush_rewrite_rules' ) ) {
+			return;
+		}
+
+		delete_option( 'bc_flush_rewrite_rules' );
+		flush_rewrite_rules( false );
 	}
 
 	/**

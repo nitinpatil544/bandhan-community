@@ -475,6 +475,10 @@
 .bc-page-assign-table tr:hover td { background: #FAFBFF; }
 .bc-page-assign-table td:first-child { width: 180px; font-weight: 600; color: var(--bc-a-text); }
 .bc-page-assign-table select { max-width: 220px; }
+/* Pages registered by other plugins through the shared Page Manager contract
+   (e.g. BuddyLearn) — one heading per plugin, aligned with the cells above. */
+.bc-page-assign-group { margin: 0; padding: 18px 20px 6px; border-top: 1px solid var(--bc-a-border); }
+.bc-page-assign-table select + select { margin-left: 6px; }
 
 /* ── Members table ────────────────────────────────────────────────────────── */
 .bc-admin-table {

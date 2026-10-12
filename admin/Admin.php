@@ -11,6 +11,7 @@ namespace BuddyCommunity\Admin;
 
 use BuddyCommunity\Core\Options;
 use BuddyCommunity\Core\DemoData\DemoDataManager;
+use BuddyCommunity\Core\PageManager;
 
 class Admin {
 
@@ -92,7 +93,8 @@ class Admin {
 		// the Pages tab view.
 		if ( isset( $_POST['bc_create_pages'] ) && check_admin_referer( 'bc_create_pages' ) ) {
 			foreach ( bc_community_pages() as $option => $page_data ) {
-				if ( (int) get_option( $option ) > 0 ) {
+				// Not set, trashed or deleted — a page that exists is left alone.
+				if ( ! PageManager::needs_page( PageManager::page_state( (int) get_option( $option ) ) ) ) {
 					continue;
 				}
 				$this->create_community_page( $option, $page_data );
@@ -108,17 +110,60 @@ class Admin {
 		if ( isset( $_POST['bc_create_single_page'] ) && check_admin_referer( 'bc_page_assignments' ) ) {
 			$option = sanitize_key( wp_unslash( $_POST['bc_create_single_page'] ) );
 			$pages  = bc_community_pages();
-			if ( isset( $pages[ $option ] ) && ! (int) get_option( $option ) ) {
+			if ( isset( $pages[ $option ] ) && PageManager::needs_page( PageManager::page_state( (int) get_option( $option ) ) ) ) {
 				$this->create_community_page( $option, $pages[ $option ] );
 			}
 			$this->redirect_settings( 'pages', 'pages-created' );
 		}
 
 		if ( isset( $_POST['bc_save_page_assignments'] ) && check_admin_referer( 'bc_page_assignments' ) ) {
+			$flag = 'settings-updated';
+
+			// BuddyCommunity's own pages. Only rows that were actually
+			// submitted are touched, and every value goes through
+			// PageManager::set_page_id(), which accepts 0 or a page that is
+			// not in the trash — nothing else.
 			foreach ( array_keys( bc_community_pages() ) as $opt ) {
-				update_option( $opt, absint( $_POST[ $opt ] ?? 0 ) );
+				if ( ! isset( $_POST[ $opt ] ) ) {
+					continue;
+				}
+
+				$new = absint( $_POST[ $opt ] );
+
+				if ( $new !== (int) get_option( $opt ) && ! PageManager::set_page_id( $opt, $new ) ) {
+					$flag = 'pages-invalid';
+				}
 			}
-			$this->redirect_settings( 'pages', 'settings-updated' );
+
+			// Other plugins' pages from the shared contract (BuddyLearn's
+			// dashboard, …). Written only through the owner's own callbacks,
+			// after the capability that page declared.
+			$foreign_pages   = isset( $_POST['wbcom_pages'] ) && is_array( $_POST['wbcom_pages'] ) ? wp_unslash( $_POST['wbcom_pages'] ) : [];
+			$foreign_layouts = isset( $_POST['wbcom_layouts'] ) && is_array( $_POST['wbcom_layouts'] ) ? wp_unslash( $_POST['wbcom_layouts'] ) : [];
+
+			foreach ( PageManager::foreign_pages() as $id => $entry ) {
+				$can = current_user_can( (string) $entry['capability'] );
+
+				if ( ! empty( $entry['layouts'] ) && array_key_exists( $id, $foreign_layouts ) ) {
+					$layout = sanitize_key( (string) $foreign_layouts[ $id ] );
+
+					if ( (string) call_user_func( $entry['get_layout_callback'] ) !== $layout
+						&& ( ! $can || ! call_user_func( $entry['set_layout_callback'], $layout ) ) ) {
+						$flag = 'pages-invalid';
+					}
+				}
+
+				if ( array_key_exists( $id, $foreign_pages ) ) {
+					$new = absint( $foreign_pages[ $id ] );
+
+					if ( absint( call_user_func( $entry['get_callback'] ) ) !== $new
+						&& ( ! $can || ! call_user_func( $entry['set_callback'], $new ) ) ) {
+						$flag = 'pages-invalid';
+					}
+				}
+			}
+
+			$this->redirect_settings( 'pages', $flag );
 		}
 
 		// Demo data — install / reinstall.
@@ -188,18 +233,15 @@ class Admin {
 	 * @return int The new page ID, or 0 on failure.
 	 */
 	private function create_community_page( string $option, array $page_data ): int {
-		$page_id = wp_insert_post( [
-			'post_title'   => $page_data['title'],
-			'post_name'    => $page_data['slug'] ?? '',
-			'post_content' => $page_data['shortcode'],
-			'post_status'  => 'publish',
-			'post_type'    => 'page',
-		] );
-		if ( ! $page_id || is_wp_error( $page_id ) ) {
-			return 0;
-		}
-		update_option( $option, (int) $page_id );
-		return (int) $page_id;
+		// One create path for the whole plugin: PageManager restores a
+		// trashed page instead of making a duplicate. $page_data is kept in
+		// the signature for callers; the definition is read from
+		// bc_community_pages() by option name, which is where it came from.
+		unset( $page_data );
+
+		$page_id = PageManager::create_page( $option );
+
+		return is_wp_error( $page_id ) ? 0 : (int) $page_id;
 	}
 
 	// -------------------------------------------------------------------------
@@ -1655,8 +1697,9 @@ class Admin {
 		remove_all_actions( 'user_admin_notices' );
 		remove_all_actions( 'network_admin_notices' );
 
-		// Re-attach BuddyCommunity's own welcome notice after the purge.
+		// Re-attach BuddyCommunity's own notices after the purge.
 		add_action( 'admin_notices', [ $this, 'show_welcome_notice' ] );
+		add_action( 'admin_notices', [ new PageManager(), 'problem_notice' ] );
 	}
 
 	/**

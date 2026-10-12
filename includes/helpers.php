@@ -1986,6 +1986,36 @@ if ( ! function_exists( 'bc_community_pages' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_get_page_id' ) ) {
+	/**
+	 * ID of one of BuddyCommunity's pages, in the current language.
+	 *
+	 * Resolves through WPML / Polylang when either is active. Existing code
+	 * that reads get_option( 'bc_page_members' ) keeps working; this is the
+	 * translation-aware way to ask.
+	 *
+	 * @param string $key 'members' or 'bc_page_members'.
+	 * @return int Page ID, or 0 when none is assigned.
+	 */
+	function bc_get_page_id( string $key ): int {
+		return \BuddyCommunity\Core\PageManager::get_page_id( $key );
+	}
+}
+
+if ( ! function_exists( 'bc_get_page_url' ) ) {
+	/**
+	 * URL of one of BuddyCommunity's pages.
+	 *
+	 * An empty string means the page cannot be visited (not set, trashed,
+	 * deleted or unpublished) — leave the link out rather than print it.
+	 *
+	 * @param string $key 'members' or 'bc_page_members'.
+	 */
+	function bc_get_page_url( string $key ): string {
+		return \BuddyCommunity\Core\PageManager::get_url( $key );
+	}
+}
+
 if ( ! function_exists( 'bc_demo_data_categories' ) ) {
 	/**
 	 * Catalogue of demo-data import categories offered on Settings → Demo Data.
