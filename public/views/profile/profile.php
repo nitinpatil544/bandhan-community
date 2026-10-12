@@ -745,6 +745,17 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									</div>
 								</a>
 							</template>
+							<!-- Plugin card (bc_add_activity): any plugin's object, badge text supplied by the plugin -->
+							<template x-if="post.is_stream && post.stream_card && post.stream_card.kind === 'link'">
+								<a class="bc-postcard bc-postcard--link" :href="post.stream_card.url">
+									<div class="bc-postcard__cover" x-show="post.stream_card.cover" :style="post.stream_card.cover ? ('background-image:url(' + post.stream_card.cover + ')') : ''"></div>
+									<div class="bc-postcard__body">
+										<span class="bc-postcard__badge" x-show="post.stream_card.badge" x-text="post.stream_card.badge"></span>
+										<span class="bc-postcard__title" x-text="post.stream_card.name"></span>
+										<span class="bc-postcard__excerpt" x-show="post.stream_card.excerpt" x-text="post.stream_card.excerpt"></span>
+									</div>
+								</a>
+							</template>
 
 							<template x-if="post.is_stream && post.stream_card && post.stream_card.kind === 'wc'">
 								<a class="bc-postcard bc-postcard--wc" :href="post.stream_card.url">

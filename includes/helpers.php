@@ -2459,3 +2459,417 @@ if ( ! function_exists( 'bc_pin_active' ) ) {
 		return $enabled && bc_pin_active();
 	}, 5 );
 }
+
+// -----------------------------------------------------------------------------
+// Public activity API for other plugins
+//
+// ActivityStreamModule and WordPressPostsModule record their auto-activities
+// through private methods. These functions give other plugins (BuddyLearn,
+// for example) the same ability without reaching into internal classes, so
+// BuddyCommunity can change its repositories without breaking them.
+//
+// The pattern for a plugin is:
+//   1. bc_add_activity()     — record the event, with meta that links it back
+//                              to the plugin's own object.
+//   2. bc_activity_formatted — mark it is_stream and attach a stream_card at
+//                              render time, so the phrase stays translatable
+//                              and the card always shows current data. The
+//                              'link' card kind is meant for this.
+//   3. bc_delete_activities_by_meta() — clean up when that object is deleted.
+// -----------------------------------------------------------------------------
+
+if ( ! function_exists( 'bc_reserved_activity_types' ) ) {
+	/**
+	 * Activity types BuddyCommunity itself writes. bc_add_activity() refuses
+	 * them, so another plugin cannot create rows that BuddyCommunity's own
+	 * modules would then misread.
+	 *
+	 * @since 1.0.0
+	 * @return string[]
+	 */
+	function bc_reserved_activity_types(): array {
+		return [ 'status', 'share', 'profile_photo', 'cover_photo', 'group_join', 'group_create', 'friendship', 'wp_post' ];
+	}
+}
+
+if ( ! function_exists( 'bc_add_activity' ) ) {
+	/**
+	 * Record a feed activity on behalf of another plugin.
+	 *
+	 * The content is the fallback text shown when nothing formats the
+	 * activity at render time; a small set of inline tags is allowed.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param array{user_id: int, type: string, content: string, privacy?: string, meta?: array<string, scalar>} $args Activity data.
+	 *        - type should carry the plugin's prefix, e.g. 'buddylearn_course_completed'.
+	 *        - privacy is 'public' (default), 'friends' or 'private'.
+	 *        - meta is stored in bc_activity_meta, e.g. [ 'buddylearn_course' => 12 ].
+	 * @return int New activity ID, or 0 when the activity was not recorded.
+	 */
+	function bc_add_activity( array $args ): int {
+		$user_id = isset( $args['user_id'] ) ? (int) $args['user_id'] : 0;
+		$type    = isset( $args['type'] ) ? sanitize_key( (string) $args['type'] ) : '';
+		$content = isset( $args['content'] ) ? (string) $args['content'] : '';
+		$privacy = isset( $args['privacy'] ) ? (string) $args['privacy'] : 'public';
+		$meta    = isset( $args['meta'] ) && is_array( $args['meta'] ) ? $args['meta'] : [];
+
+		if ( $user_id <= 0 || ! get_userdata( $user_id ) || '' === $type || '' === trim( $content ) ) {
+			return 0;
+		}
+
+		if ( in_array( $type, bc_reserved_activity_types(), true ) || ! bc_is_module_enabled( 'feed' ) ) {
+			return 0;
+		}
+
+		if ( ! in_array( $privacy, [ 'public', 'friends', 'private' ], true ) ) {
+			$privacy = 'public';
+		}
+
+		$content = wp_kses(
+			$content,
+			[
+				'a'      => [ 'href' => true ],
+				'strong' => [],
+				'em'     => [],
+			]
+		);
+
+		/**
+		 * Filter whether a plugin activity is recorded.
+		 *
+		 * @since 1.0.0
+		 * @param bool                $record Whether to record (default true).
+		 * @param array<string,mixed> $args   The activity data.
+		 */
+		if ( ! apply_filters( 'bc_add_activity_enabled', true, $args ) ) {
+			return 0;
+		}
+
+		$activity_id = ( new \BuddyCommunity\Modules\Feed\FeedRepository() )->create_activity( [
+			'user_id' => $user_id,
+			'type'    => $type,
+			'content' => $content,
+			'privacy' => $privacy,
+		] );
+
+		if ( ! $activity_id ) {
+			return 0;
+		}
+
+		foreach ( $meta as $meta_key => $meta_value ) {
+			$meta_key = sanitize_key( (string) $meta_key );
+
+			if ( '' !== $meta_key && is_scalar( $meta_value ) ) {
+				bc_set_activity_meta( (int) $activity_id, $meta_key, (string) $meta_value );
+			}
+		}
+
+		/**
+		 * Fires after a plugin activity is recorded.
+		 *
+		 * @since 1.0.0
+		 * @param int                 $activity_id New activity ID.
+		 * @param array<string,mixed> $args        The activity data.
+		 */
+		do_action( 'bc_activity_added', (int) $activity_id, $args );
+
+		return (int) $activity_id;
+	}
+}
+
+if ( ! function_exists( 'bc_find_activity' ) ) {
+	/**
+	 * Find a member's live activity of one type linked to a meta value.
+	 *
+	 * Lets a plugin avoid posting the same event twice. The lookup starts
+	 * from the member's own rows (indexed on user_id), so its cost depends on
+	 * one member's activity, not the whole site's.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int    $user_id    Member.
+	 * @param string $type       Activity type.
+	 * @param string $meta_key   Meta key.
+	 * @param string $meta_value Meta value.
+	 * @return int Activity ID, or 0.
+	 */
+	function bc_find_activity( int $user_id, string $type, string $meta_key, string $meta_value ): int {
+		global $wpdb;
+
+		if ( $user_id <= 0 || '' === $type || '' === $meta_key ) {
+			return 0;
+		}
+
+		$activities = $wpdb->prefix . 'bc_activities';
+		$meta       = $wpdb->prefix . 'bc_activity_meta';
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$id = $wpdb->get_var( $wpdb->prepare(
+			"SELECT a.id FROM {$activities} a
+			INNER JOIN {$meta} m ON m.activity_id = a.id
+			WHERE a.user_id = %d AND a.type = %s AND a.deleted_at IS NULL
+			AND m.meta_key = %s AND m.meta_value = %s
+			LIMIT 1",
+			$user_id,
+			sanitize_key( $type ),
+			$meta_key,
+			$meta_value
+		) );
+
+		return $id ? (int) $id : 0;
+	}
+}
+
+if ( ! function_exists( 'bc_delete_activity' ) ) {
+	/**
+	 * Remove an activity from the feed (soft delete, like a member deleting
+	 * their own post).
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $activity_id Activity ID.
+	 * @return void
+	 */
+	function bc_delete_activity( int $activity_id ): void {
+		if ( $activity_id > 0 ) {
+			( new \BuddyCommunity\Modules\Feed\FeedRepository() )->delete_activity( $activity_id );
+		}
+	}
+}
+
+if ( ! function_exists( 'bc_delete_activities_by_meta' ) ) {
+	/**
+	 * Remove every live activity linked to a meta value, e.g. all activities
+	 * about a course that has been deleted.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string $meta_key   Meta key.
+	 * @param string $meta_value Meta value.
+	 * @return int Number of activities removed.
+	 */
+	function bc_delete_activities_by_meta( string $meta_key, string $meta_value ): int {
+		global $wpdb;
+
+		if ( '' === $meta_key ) {
+			return 0;
+		}
+
+		$activities = $wpdb->prefix . 'bc_activities';
+		$meta       = $wpdb->prefix . 'bc_activity_meta';
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$ids = $wpdb->get_col( $wpdb->prepare(
+			"SELECT a.id FROM {$activities} a
+			INNER JOIN {$meta} m ON m.activity_id = a.id
+			WHERE m.meta_key = %s AND m.meta_value = %s AND a.deleted_at IS NULL",
+			$meta_key,
+			$meta_value
+		) );
+
+		foreach ( $ids as $id ) {
+			bc_delete_activity( (int) $id );
+		}
+
+		return count( $ids );
+	}
+}
+
+// -----------------------------------------------------------------------------
+// Public group membership API for other plugins
+//
+// GroupsModule's join/leave logic lives inside its REST and AJAX handlers.
+// These functions let another plugin (BuddyLearn, for example, adding course
+// students to a course group) manage membership without calling internal
+// classes, and fire the same actions a normal join/leave fires, so feed
+// posts, counts and notifications behave exactly as usual.
+//
+// They do not check the current user's permissions: the calling plugin
+// decides who may be added. They do respect bans and never remove the owner.
+// -----------------------------------------------------------------------------
+
+if ( ! function_exists( 'bc_get_group' ) ) {
+	/**
+	 * Get a live group (not deleted).
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $group_id Group ID.
+	 * @return object|null Group row, or null.
+	 */
+	function bc_get_group( int $group_id ): ?object {
+		if ( $group_id <= 0 ) {
+			return null;
+		}
+
+		$group = ( new \BuddyCommunity\Modules\Groups\GroupRepository() )->get_group( $group_id );
+
+		return ( $group && 'active' === (string) $group->status ) ? $group : null;
+	}
+}
+
+if ( ! function_exists( 'bc_get_groups_list' ) ) {
+	/**
+	 * Live groups of every visibility, as id => name, sorted by name.
+	 *
+	 * For admin pickers. Includes private and hidden groups, so never show
+	 * the result to a visitor.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $limit Maximum groups (1–500).
+	 * @return array<int, string>
+	 */
+	function bc_get_groups_list( int $limit = 200 ): array {
+		global $wpdb;
+
+		$table = $wpdb->prefix . 'bc_groups';
+		$limit = max( 1, min( $limit, 500 ) );
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results( $wpdb->prepare(
+			"SELECT id, name FROM {$table} WHERE status = 'active' AND deleted_at IS NULL ORDER BY name ASC LIMIT %d",
+			$limit
+		) );
+
+		$list = [];
+		foreach ( (array) $rows as $row ) {
+			$list[ (int) $row->id ] = (string) $row->name;
+		}
+
+		return $list;
+	}
+}
+
+if ( ! function_exists( 'bc_get_group_membership' ) ) {
+	/**
+	 * A member's row in a group: role and status, or null when there is none.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $group_id Group ID.
+	 * @param int $user_id  User ID.
+	 * @return object|null Object with role and status, or null.
+	 */
+	function bc_get_group_membership( int $group_id, int $user_id ): ?object {
+		global $wpdb;
+
+		if ( $group_id <= 0 || $user_id <= 0 ) {
+			return null;
+		}
+
+		$table = $wpdb->prefix . 'bc_group_members';
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$row = $wpdb->get_row( $wpdb->prepare(
+			"SELECT role, status FROM {$table} WHERE group_id = %d AND user_id = %d LIMIT 1",
+			$group_id,
+			$user_id
+		) );
+
+		return $row ?: null;
+	}
+}
+
+if ( ! function_exists( 'bc_is_group_member' ) ) {
+	/**
+	 * Whether a user is an active member of a group.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $group_id Group ID.
+	 * @param int $user_id  User ID.
+	 * @return bool
+	 */
+	function bc_is_group_member( int $group_id, int $user_id ): bool {
+		$row = bc_get_group_membership( $group_id, $user_id );
+
+		return $row && 'active' === (string) $row->status;
+	}
+}
+
+if ( ! function_exists( 'bc_get_group_member_role' ) ) {
+	/**
+	 * An active member's role: 'admin', 'moderator', 'member', or '' when not a member.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $group_id Group ID.
+	 * @param int $user_id  User ID.
+	 * @return string
+	 */
+	function bc_get_group_member_role( int $group_id, int $user_id ): string {
+		$row = bc_get_group_membership( $group_id, $user_id );
+
+		return ( $row && 'active' === (string) $row->status ) ? (string) $row->role : '';
+	}
+}
+
+if ( ! function_exists( 'bc_add_group_member' ) ) {
+	/**
+	 * Add a user to a group as a member, on behalf of another plugin.
+	 *
+	 * Works for private and hidden groups too (no invitation needed): the
+	 * calling plugin is responsible for deciding that the user belongs there.
+	 * A banned user is never added back.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $group_id Group ID.
+	 * @param int $user_id  User ID.
+	 * @return bool True when the user was added; false when the group or user
+	 *              does not exist, the user is banned, or already a member.
+	 */
+	function bc_add_group_member( int $group_id, int $user_id ): bool {
+		if ( ! bc_get_group( $group_id ) || $user_id <= 0 || ! get_userdata( $user_id ) ) {
+			return false;
+		}
+
+		$row = bc_get_group_membership( $group_id, $user_id );
+
+		if ( $row && in_array( (string) $row->status, [ 'active', 'banned' ], true ) ) {
+			return false;
+		}
+
+		/** This filter is documented in includes/Modules/Groups/GroupsModule.php */
+		if ( ! apply_filters( 'bc_user_can_join_group', true, $user_id, $group_id ) ) {
+			return false;
+		}
+
+		( new \BuddyCommunity\Modules\Groups\GroupRepository() )->add_member( $group_id, $user_id, 'member' );
+
+		/** This action is documented in includes/Modules/Groups/GroupsModule.php */
+		do_action( 'bc_member_joined_group', $user_id, $group_id, 'member' );
+
+		return true;
+	}
+}
+
+if ( ! function_exists( 'bc_remove_group_member' ) ) {
+	/**
+	 * Remove a member from a group, on behalf of another plugin.
+	 *
+	 * The group owner (role 'admin') is never removed.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param int $group_id Group ID.
+	 * @param int $user_id  User ID.
+	 * @return bool True when the user was removed.
+	 */
+	function bc_remove_group_member( int $group_id, int $user_id ): bool {
+		$role = bc_get_group_member_role( $group_id, $user_id );
+
+		if ( '' === $role || 'admin' === $role ) {
+			return false;
+		}
+
+		( new \BuddyCommunity\Modules\Groups\GroupRepository() )->remove_member( $group_id, $user_id );
+
+		/** This action is documented in includes/Modules/Groups/GroupsModule.php */
+		do_action( 'bc_member_left_group', $user_id, $group_id );
+
+		return true;
+	}
+}

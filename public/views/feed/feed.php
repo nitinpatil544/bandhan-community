@@ -960,6 +960,17 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 										</div>
 									</a>
 								</template>
+								<!-- Plugin card (bc_add_activity): any plugin's object, badge text supplied by the plugin -->
+								<template x-if="activity.shared.is_stream && activity.shared.stream_card && activity.shared.stream_card.kind === 'link'">
+									<a class="bc-postcard bc-postcard--link" style="margin-top:8px" :href="activity.shared.stream_card.url">
+										<div class="bc-postcard__cover" x-show="activity.shared.stream_card.cover" :style="activity.shared.stream_card.cover ? ('background-image:url(' + activity.shared.stream_card.cover + ')') : ''"></div>
+										<div class="bc-postcard__body">
+											<span class="bc-postcard__badge" x-show="activity.shared.stream_card.badge" x-text="activity.shared.stream_card.badge"></span>
+											<span class="bc-postcard__title" x-text="activity.shared.stream_card.name"></span>
+											<span class="bc-postcard__excerpt" x-show="activity.shared.stream_card.excerpt" x-text="activity.shared.stream_card.excerpt"></span>
+										</div>
+									</a>
+								</template>
 							</div>
 						</template>
 						<template x-if="! activity.shared.available">
@@ -1025,6 +1036,17 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						<div class="bc-postcard__cover" x-show="activity.stream_card.cover" :style="activity.stream_card.cover ? ('background-image:url(' + activity.stream_card.cover + ')') : ''"></div>
 						<div class="bc-postcard__body">
 							<span class="bc-postcard__badge"><?php bc_icon( 'pencil', '', 12 ); ?> <?php esc_html_e( 'Blog Post', 'buddycommunity' ); ?></span>
+							<span class="bc-postcard__title" x-text="activity.stream_card.name"></span>
+							<span class="bc-postcard__excerpt" x-show="activity.stream_card.excerpt" x-text="activity.stream_card.excerpt"></span>
+						</div>
+					</a>
+				</template>
+				<!-- Plugin card (bc_add_activity): any plugin's object, badge text supplied by the plugin -->
+				<template x-if="activity.is_stream && activity.stream_card && activity.stream_card.kind === 'link'">
+					<a class="bc-postcard bc-postcard--link" :href="activity.stream_card.url">
+						<div class="bc-postcard__cover" x-show="activity.stream_card.cover" :style="activity.stream_card.cover ? ('background-image:url(' + activity.stream_card.cover + ')') : ''"></div>
+						<div class="bc-postcard__body">
+							<span class="bc-postcard__badge" x-show="activity.stream_card.badge" x-text="activity.stream_card.badge"></span>
 							<span class="bc-postcard__title" x-text="activity.stream_card.name"></span>
 							<span class="bc-postcard__excerpt" x-show="activity.stream_card.excerpt" x-text="activity.stream_card.excerpt"></span>
 						</div>
