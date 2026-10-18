@@ -197,11 +197,11 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 			foreach ( NavMenu::items( 'header', $bc_sections ) as $bc_item ) :
 				$bc_is_custom = ! empty( $bc_item['custom'] );
 				$bc_href      = $bc_is_custom ? $bc_item['url'] : Dashboard::url( $bc_item['key'], $bc_base );
-				$bc_active    = $bc_is_custom ? NavMenu::is_current( $bc_href ) : $bc_item['key'] === $bc_current;
+				$bc_nav_active    = $bc_is_custom ? NavMenu::is_current( $bc_href ) : $bc_item['key'] === $bc_current;
 				?>
-				<a class="bc-dash-centernav__link <?php echo $bc_active ? 'is-active' : ''; ?>"
+				<a class="bc-dash-centernav__link <?php echo $bc_nav_active ? 'is-active' : ''; ?>"
 					href="<?php echo esc_url( $bc_href ); ?>"
-					<?php echo $bc_active ? 'aria-current="page"' : ''; ?>
+					<?php echo $bc_nav_active ? 'aria-current="page"' : ''; ?>
 					<?php echo ! empty( $bc_item['new_tab'] ) ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
 					<span class="bc-dash-centernav__icon"><?php bc_icon( $bc_item['icon'], '', 18 ); ?></span>
 					<span class="bc-dash-centernav__label"><?php echo esc_html( $bc_item['label'] ); ?></span>
@@ -369,11 +369,11 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 					foreach ( NavMenu::items( 'sidebar', $bc_sections ) as $bc_item ) :
 						$bc_is_custom = ! empty( $bc_item['custom'] );
 						$bc_href      = $bc_is_custom ? $bc_item['url'] : Dashboard::url( $bc_item['key'], $bc_base );
-						$bc_active    = $bc_is_custom ? NavMenu::is_current( $bc_href ) : $bc_item['key'] === $bc_current;
+						$bc_nav_active    = $bc_is_custom ? NavMenu::is_current( $bc_href ) : $bc_item['key'] === $bc_current;
 						?>
-						<a class="bc-dash-menu__item <?php echo $bc_active ? 'is-active' : ''; ?>"
+						<a class="bc-dash-menu__item <?php echo $bc_nav_active ? 'is-active' : ''; ?>"
 							href="<?php echo esc_url( $bc_href ); ?>"
-							<?php echo $bc_active ? 'aria-current="page"' : ''; ?>
+							<?php echo $bc_nav_active ? 'aria-current="page"' : ''; ?>
 							<?php echo ! empty( $bc_item['new_tab'] ) ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
 							<span class="bc-dash-menu__icon"><?php bc_icon( $bc_item['icon'], '', 18 ); ?></span>
 							<span class="bc-dash-menu__label"><?php echo esc_html( $bc_item['label'] ); ?></span>
