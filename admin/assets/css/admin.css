@@ -2697,10 +2697,29 @@
 	cursor: not-allowed;
 }
 
-.bc-nav-add-icon {
+.bc-nav-add .button {
+	line-height: 1;
+}
+
+.bc-nav-add .bc-nav-add-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 auto;
+	width: 18px;
+	height: 18px;
+	margin: 0;
+	font-size: 18px;
+	line-height: 1;
+	vertical-align: baseline;
+}
+
+.bc-nav-add .bc-nav-add-icon::before {
+	display: block;
 	width: 18px;
 	height: 18px;
 	font-size: 18px;
+	line-height: 18px;
 }
 
 .bc-nav-errors {
