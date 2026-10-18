@@ -23,6 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use BuddyCommunity\Core\Dashboard;
+use BuddyCommunity\Core\NavMenu;
 
 $bc_sections = isset( $bc_sections ) && is_array( $bc_sections ) ? $bc_sections : Dashboard::sections();
 $bc_current  = isset( $bc_current ) ? (string) $bc_current : 'feed';
@@ -70,10 +71,10 @@ $bc_stats = (array) apply_filters(
 // Optional topic chips (e.g. interests). Hidden when empty.
 $bc_topics = (array) apply_filters( 'bc_dashboard_topics', [], $bc_logged ? $bc_user->ID : 0 );
 
-// Top-bar quick links (icon buttons). Messages and notifications live on the
-// right side of the bar, so they are intentionally excluded here to avoid
-// duplicate icons.
-$bc_topnav = [ 'feed', 'members', 'groups' ];
+// The centre links in the top bar come from NavMenu (Settings → Menus). The
+// default set is Feed / Members / Groups; Messages and notifications live on the
+// right side of the bar as icon buttons, so they are not in the default set, to
+// avoid duplicate icons.
 
 // Settings → Appearance → "Container width". Default (on) breaks the app out
 // of the theme's content column to fill the full browser width; off keeps it
@@ -191,15 +192,17 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 		     active state and ?section routing stay in sync automatically. -->
 		<nav class="bc-dash-centernav" aria-label="<?php esc_attr_e( 'Primary navigation', 'buddycommunity' ); ?>">
 			<?php
-			foreach ( $bc_topnav as $bc_key ) :
-				if ( ! isset( $bc_sections[ $bc_key ] ) ) {
-					continue;
-				}
-				$bc_item = $bc_sections[ $bc_key ];
+			// Items come from Settings → Menus. With nothing saved this is exactly
+			// the three links this loop used to hardcode.
+			foreach ( NavMenu::items( 'header', $bc_sections ) as $bc_item ) :
+				$bc_is_custom = ! empty( $bc_item['custom'] );
+				$bc_href      = $bc_is_custom ? $bc_item['url'] : Dashboard::url( $bc_item['key'], $bc_base );
+				$bc_active    = $bc_is_custom ? NavMenu::is_current( $bc_href ) : $bc_item['key'] === $bc_current;
 				?>
-				<a class="bc-dash-centernav__link <?php echo $bc_key === $bc_current ? 'is-active' : ''; ?>"
-					href="<?php echo esc_url( Dashboard::url( $bc_key, $bc_base ) ); ?>"
-					<?php echo $bc_key === $bc_current ? 'aria-current="page"' : ''; ?>>
+				<a class="bc-dash-centernav__link <?php echo $bc_active ? 'is-active' : ''; ?>"
+					href="<?php echo esc_url( $bc_href ); ?>"
+					<?php echo $bc_active ? 'aria-current="page"' : ''; ?>
+					<?php echo ! empty( $bc_item['new_tab'] ) ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
 					<span class="bc-dash-centernav__icon"><?php bc_icon( $bc_item['icon'], '', 18 ); ?></span>
 					<span class="bc-dash-centernav__label"><?php echo esc_html( $bc_item['label'] ); ?></span>
 				</a>
@@ -362,12 +365,18 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 
 				<p class="bc-dash-eyebrow"><?php esc_html_e( 'Menu', 'buddycommunity' ); ?></p>
 				<nav class="bc-dash-menu" aria-label="<?php esc_attr_e( 'Community navigation', 'buddycommunity' ); ?>">
-					<?php foreach ( $bc_sections as $bc_key => $bc_section ) : ?>
-						<a class="bc-dash-menu__item <?php echo $bc_key === $bc_current ? 'is-active' : ''; ?>"
-							href="<?php echo esc_url( Dashboard::url( $bc_key, $bc_base ) ); ?>"
-							<?php echo $bc_key === $bc_current ? 'aria-current="page"' : ''; ?>>
-							<span class="bc-dash-menu__icon"><?php bc_icon( $bc_section['icon'], '', 18 ); ?></span>
-							<span class="bc-dash-menu__label"><?php echo esc_html( $bc_section['label'] ); ?></span>
+					<?php
+					foreach ( NavMenu::items( 'sidebar', $bc_sections ) as $bc_item ) :
+						$bc_is_custom = ! empty( $bc_item['custom'] );
+						$bc_href      = $bc_is_custom ? $bc_item['url'] : Dashboard::url( $bc_item['key'], $bc_base );
+						$bc_active    = $bc_is_custom ? NavMenu::is_current( $bc_href ) : $bc_item['key'] === $bc_current;
+						?>
+						<a class="bc-dash-menu__item <?php echo $bc_active ? 'is-active' : ''; ?>"
+							href="<?php echo esc_url( $bc_href ); ?>"
+							<?php echo $bc_active ? 'aria-current="page"' : ''; ?>
+							<?php echo ! empty( $bc_item['new_tab'] ) ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
+							<span class="bc-dash-menu__icon"><?php bc_icon( $bc_item['icon'], '', 18 ); ?></span>
+							<span class="bc-dash-menu__label"><?php echo esc_html( $bc_item['label'] ); ?></span>
 						</a>
 					<?php endforeach; ?>
 					<?php do_action( 'bc_dashboard_nav_after', $bc_current ); ?>

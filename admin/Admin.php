@@ -87,6 +87,36 @@ class Admin {
 			$this->redirect_settings( 'modules', 'settings-updated' );
 		}
 
+		// Community menus (Settings → Menus). Capability is already checked at
+		// the top of this method; the nonce ties the request to this form.
+		if ( isset( $_POST['bc_save_nav_menu'] ) && check_admin_referer( 'bc_save_nav_menu' ) ) {
+			$errors = [];
+
+			// wp_unslash once, then NavMenu::sanitize() treats every field as
+			// untrusted — labels, URLs, icons, visibility and section keys are
+			// each validated there, not here.
+			$input = isset( $_POST['bc_nav'] ) && is_array( $_POST['bc_nav'] )
+				? wp_unslash( $_POST['bc_nav'] ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized field-by-field in NavMenu::sanitize().
+				: [];
+
+			$clean = \BuddyCommunity\Core\NavMenu::sanitize( $input, \BuddyCommunity\Core\Dashboard::sections(), $errors );
+			\BuddyCommunity\Core\NavMenu::save( $clean );
+
+			// Problems are shown once on the next load. A transient keyed to
+			// the user, not a query arg: messages in a URL are forgeable text
+			// rendered on an admin page.
+			if ( $errors ) {
+				set_transient( 'bc_nav_menu_errors_' . get_current_user_id(), array_values( array_unique( $errors ) ), MINUTE_IN_SECONDS );
+			}
+
+			$this->redirect_settings( 'menus', 'settings-updated' );
+		}
+
+		if ( isset( $_POST['bc_reset_nav_menu'] ) && check_admin_referer( 'bc_save_nav_menu' ) ) {
+			\BuddyCommunity\Core\NavMenu::reset();
+			$this->redirect_settings( 'menus', 'settings-updated' );
+		}
+
 		// Auto-create community pages — catalogue (including any Pro modules'
 		// own pages) comes from bc_community_pages(), the single source of
 		// truth shared with the "Save page assignments" handler below and

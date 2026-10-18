@@ -25,7 +25,7 @@ if ( $demo_error ) {
  * @since 1.4.0
  * @param string[] $valid_tabs Default tab keys.
  */
-$valid_tabs  = (array) apply_filters( 'bc_admin_settings_tabs', [ 'modules', 'pages', 'feed', 'users-groups', 'search', 'moderation', 'notifications', 'appearance', 'footer', 'demo-data', 'advanced' ] );
+$valid_tabs  = (array) apply_filters( 'bc_admin_settings_tabs', [ 'modules', 'pages', 'menus', 'feed', 'users-groups', 'search', 'moderation', 'notifications', 'appearance', 'footer', 'demo-data', 'advanced' ] );
 $active_tab  = isset( $_GET['tab'] ) && in_array( $_GET['tab'], $valid_tabs, true )
 	? sanitize_key( $_GET['tab'] )
 	: 'modules';
@@ -192,6 +192,11 @@ foreach ( $page_map as $opt => $p ) {
 		   class="bc-filter-tab <?php echo $active_tab === 'notifications' ? 'bc-filter-tab--active' : ''; ?>">
 			<span class="dashicons dashicons-bell bc-tab-icon"></span>
 			<?php esc_html_e( 'Notifications', 'buddycommunity' ); ?>
+		</a>
+		<a href="<?php echo esc_url( $tab_url( 'menus' ) ); ?>"
+		   class="bc-filter-tab <?php echo $active_tab === 'menus' ? 'bc-filter-tab--active' : ''; ?>">
+			<span class="dashicons dashicons-menu bc-tab-icon"></span>
+			<?php esc_html_e( 'Menus', 'buddycommunity' ); ?>
 		</a>
 		<a href="<?php echo esc_url( $tab_url( 'appearance' ) ); ?>"
 		   class="bc-filter-tab <?php echo $active_tab === 'appearance' ? 'bc-filter-tab--active' : ''; ?>">
@@ -814,6 +819,9 @@ foreach ( $page_map as $opt => $p ) {
 					<?php submit_button( __( 'Save Settings', 'buddycommunity' ), 'primary', 'submit', true, [ 'style' => 'font-size:13px;padding:8px 20px;height:auto' ] ); ?>
 				</div>
 			</form>
+
+			<?php elseif ( $active_tab === 'menus' ) : ?>
+				<?php require BC_PLUGIN_DIR . 'admin/views/nav-menu.php'; ?>
 
 			<?php elseif ( $active_tab === 'footer' ) : ?>
 
