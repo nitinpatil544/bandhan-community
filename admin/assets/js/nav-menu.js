@@ -62,10 +62,57 @@
 		add.title    = add.disabled ? cfg.i18n.tooMany : '';
 	}
 
+	/** "3 / 6" badge; turns amber when the menu is full. */
+	function badge( section ) {
+		var location = section.getAttribute( 'data-list' );
+		var total    = rows( section.querySelector( '[data-rows]' ) ).length;
+		var max      = limitFor( location );
+		var el       = section.querySelector( '[data-count]' );
+
+		if ( ! el ) { return; }
+		el.textContent = total + ' / ' + max;
+		el.classList.toggle( 'is-full', total >= max );
+	}
+
+	/** Header preview: the visible items in their current order. */
+	function preview( section ) {
+		var bar = section.querySelector( '[data-preview]' );
+		if ( ! bar ) { return; }
+
+		bar.textContent = '';
+
+		Array.prototype.forEach.call( rows( section.querySelector( '[data-rows]' ) ), function ( row ) {
+			var hide = row.querySelector( '[data-hide]' );
+			if ( hide && hide.checked ) { return; }
+
+			var src  = row.querySelector( '[data-label]' );
+			var text = src ? ( 'INPUT' === src.tagName ? src.value : src.textContent ).trim() : '';
+			var chip = document.createElement( 'span' );
+
+			chip.className   = 'bc-nav-chip';
+			chip.textContent = text || cfg.i18n.untitled;
+			bar.appendChild( chip );
+		} );
+
+		if ( ! bar.firstChild ) {
+			var none = document.createElement( 'span' );
+			none.className   = 'bc-nav-preview__empty';
+			none.textContent = cfg.i18n.empty;
+			bar.appendChild( none );
+		}
+	}
+
 	function refresh( section ) {
 		var list = section.querySelector( '[data-rows]' );
 		syncButtons( list );
 		counts( section );
+		badge( section );
+		preview( section );
+	}
+
+	/** Reordering changes no input, so tell the page's unsaved-changes tracker. */
+	function touched() {
+		form.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 
 	form.addEventListener( 'click', function ( e ) {
@@ -89,6 +136,7 @@
 			// Keep the control the admin just used under their finger.
 			target.focus();
 			refresh( section );
+			touched();
 			return;
 		}
 
@@ -102,8 +150,10 @@
 			holder.innerHTML = tpl.innerHTML.replace( /__INDEX__/g, String( rows( list ).length ) );
 
 			var fresh = holder.firstElementChild;
+			fresh.classList.add( 'is-new' );
 			list.appendChild( fresh );
 			refresh( section );
+			touched();
 
 			var first = fresh.querySelector( 'input[type="text"]' );
 			if ( first ) { first.focus(); }
@@ -115,7 +165,95 @@
 
 			target.closest( '[data-row]' ).remove();
 			refresh( section );
+			touched();
 		}
+	} );
+
+	// Hide toggle dims the row; typing a label updates the preview.
+	form.addEventListener( 'change', function ( e ) {
+		var hide = e.target.closest ? e.target.closest( '[data-hide]' ) : null;
+		if ( hide ) {
+			hide.closest( '[data-row]' ).classList.toggle( 'is-hidden', hide.checked );
+		}
+	} );
+
+	form.addEventListener( 'input', function ( e ) {
+		if ( e.target.hasAttribute && e.target.hasAttribute( 'data-label' ) ) {
+			preview( e.target.closest( '[data-list]' ) );
+		}
+	} );
+	form.addEventListener( 'change', function ( e ) {
+		var section = e.target.closest ? e.target.closest( '[data-list]' ) : null;
+		if ( section ) { preview( section ); }
+	} );
+
+	// Drag to reorder. Only the grip starts a drag, so selecting text in the
+	// fields still works; the up/down buttons stay for keyboard users.
+	var dragRow = null;
+
+	function clearMarks( list ) {
+		Array.prototype.forEach.call( list.querySelectorAll( '.is-drop-before, .is-drop-after' ), function ( r ) {
+			r.classList.remove( 'is-drop-before', 'is-drop-after' );
+		} );
+	}
+
+	form.addEventListener( 'mousedown', function ( e ) {
+		var grip = e.target.closest ? e.target.closest( '[data-grip]' ) : null;
+		if ( grip ) { grip.closest( '[data-row]' ).draggable = true; }
+	} );
+
+	form.addEventListener( 'dragstart', function ( e ) {
+		var row = e.target.closest ? e.target.closest( '[data-row]' ) : null;
+		if ( ! row || ! row.draggable ) { return; }
+
+		dragRow = row;
+		row.classList.add( 'is-dragging' );
+		e.dataTransfer.effectAllowed = 'move';
+		e.dataTransfer.setData( 'text/plain', '' ); // Firefox needs data to start a drag.
+	} );
+
+	form.addEventListener( 'dragover', function ( e ) {
+		if ( ! dragRow ) { return; }
+
+		var over = e.target.closest ? e.target.closest( '[data-row]' ) : null;
+		var list = dragRow.parentNode;
+
+		// Stay inside the list the drag started in; header and sidebar do not mix.
+		if ( ! over || over === dragRow || over.parentNode !== list ) { return; }
+
+		e.preventDefault();
+		var box   = over.getBoundingClientRect();
+		var after = e.clientY > box.top + box.height / 2;
+
+		clearMarks( list );
+		over.classList.add( after ? 'is-drop-after' : 'is-drop-before' );
+	} );
+
+	form.addEventListener( 'drop', function ( e ) {
+		if ( ! dragRow ) { return; }
+
+		var list = dragRow.parentNode;
+		var mark = list.querySelector( '.is-drop-before, .is-drop-after' );
+		if ( ! mark ) { return; }
+
+		e.preventDefault();
+		if ( mark.classList.contains( 'is-drop-after' ) ) {
+			list.insertBefore( dragRow, mark.nextElementSibling );
+		} else {
+			list.insertBefore( dragRow, mark );
+		}
+
+		refresh( list.closest( '[data-list]' ) );
+		touched();
+	} );
+
+	form.addEventListener( 'dragend', function () {
+		if ( ! dragRow ) { return; }
+
+		dragRow.classList.remove( 'is-dragging' );
+		dragRow.draggable = false;
+		clearMarks( dragRow.parentNode );
+		dragRow = null;
 	} );
 
 	// Renumber on submit so the on-screen order is what the server receives.
