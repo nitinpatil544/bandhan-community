@@ -5325,7 +5325,8 @@ html[data-theme="dark"] {
   font-weight: 600;
   color:       var(--bc-text);
 }
-.bc-bulkbar__actions { display: inline-flex; align-items: center; gap: 6px; }
+.bc-bulkbar__actions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+.bc-bulkbar__actions .bc-btn { white-space: nowrap; }
 .bc-bulkbar input[type="checkbox"],
 .bc-notification-item__check input[type="checkbox"],
 .bc-conversation-item__check input[type="checkbox"] {
