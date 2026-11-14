@@ -2394,7 +2394,10 @@
   font-size:     var(--bc-text-sm);
   line-height:   1.5;
   max-width:     100%;
-  word-break:    break-word;
+  /* Break only when a single word is longer than the bubble. The old
+     `word-break: break-word` shrank bubbles to one letter per line next to media. */
+  word-break:    normal;
+  overflow-wrap: break-word;
 }
 
 .bc-message--theirs .bc-message__bubble {
@@ -2444,12 +2447,39 @@
 }
 
 .bc-chat__input {
-  flex:          1;
+  flex:          1 1 auto;
+  min-width:     0;
   max-height:    120px;
   overflow-y:    auto;
   resize:        none;
   border-radius: var(--bc-radius-lg);
   scrollbar-width: thin;
+}
+
+/* Missing/deleted image file: show a tidy label instead of the browser's broken-image icon */
+.bc-comment-media__item.is-broken { display: flex; align-items: center; justify-content: center; text-align: center; }
+.bc-comment-media__item.is-broken img { display: none; }
+.bc-comment-media__item.is-broken::after {
+  content:    attr(data-broken-label);
+  padding:    var(--bc-space-2);
+  font-size:  var(--bc-text-xs);
+  color:      var(--bc-text-muted);
+}
+
+/* Small screens: give the text box the room, make Send a compact round button */
+.bc-chat__input-area > .bc-btn { flex-shrink: 0; }
+@media (max-width: 640px) {
+  .bc-chat__messages   { padding: var(--bc-space-3); }
+  .bc-message          { max-width: 88%; }
+  .bc-chat__input-area { padding: var(--bc-space-2) var(--bc-space-3); gap: 4px; }
+  .bc-chat__input-area > .bc-btn--primary.bc-btn--icon {
+    width:         40px;
+    min-width:     40px;   /* beats .bc-btn:has(.bc-spinner) { min-width: 72px } */
+    height:        40px;
+    padding:       0;
+    border-radius: 50%;
+  }
+  .bc-chat__input      { min-height: 44px; }
 }
 
 /* Chat empty state */

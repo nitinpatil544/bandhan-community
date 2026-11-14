@@ -279,8 +279,10 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 									<template x-if="(msg.media || []).length > 0">
 										<div class="bc-comment-media">
 											<template x-for="m in msg.media" :key="m.id">
-												<a :href="m.url" target="_blank" rel="noopener noreferrer" class="bc-comment-media__item">
-													<img x-show="m.type === 'photo' || m.type === 'gif'" :src="m.thumbnail_url || m.url" :alt="m.alt_text || ''" loading="lazy">
+												<a :href="m.url" target="_blank" rel="noopener noreferrer" class="bc-comment-media__item"
+													data-broken-label="<?php esc_attr_e( 'Image unavailable', 'buddycommunity' ); ?>">
+													<img x-show="m.type === 'photo' || m.type === 'gif'" :src="m.thumbnail_url || m.url" :alt="m.alt_text || ''" loading="lazy"
+														x-on:error="$el.closest( '.bc-comment-media__item' ).classList.add( 'is-broken' )">
 													<video x-show="m.type === 'video'" :src="m.url + '#t=0.1'" preload="metadata" muted playsinline></video>
 													<span x-show="m.type === 'document'" class="bc-comment-media__doc" x-text="(m.alt_text || 'File')"></span>
 												</a>
@@ -345,7 +347,8 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 								x-model="newMessage"
 								x-on:keydown.enter.prevent="if(! $event.shiftKey) sendMessage()"
 								x-on:input="handleTyping()"
-								placeholder="<?php esc_attr_e( 'Type a message… (Enter to send, Shift+Enter for new line)', 'buddycommunity' ); ?>"
+								placeholder="<?php esc_attr_e( 'Type a message…', 'buddycommunity' ); ?>"
+								title="<?php esc_attr_e( 'Enter to send, Shift+Enter for a new line', 'buddycommunity' ); ?>"
 								rows="1"
 								aria-label="<?php esc_attr_e( 'Message input', 'buddycommunity' ); ?>"
 								:disabled="sending"></textarea>
