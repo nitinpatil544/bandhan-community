@@ -34,7 +34,7 @@ class MessagingModule implements Module {
 
 	public function register_rest_routes(): void {
 		register_rest_route( BC_REST_NS, '/messages', [
-			[ 'methods' => \WP_REST_Server::READABLE,  'callback' => [ $this, 'rest_list_conversations' ], 'permission_callback' => [ $this, 'rest_require_login' ], 'args' => [ 'per_page' => [ 'default' => 20, 'sanitize_callback' => 'absint' ], 'cursor' => [ 'default' => 0, 'sanitize_callback' => 'absint' ] ] ],
+			[ 'methods' => \WP_REST_Server::READABLE,  'callback' => [ $this, 'rest_list_conversations' ], 'permission_callback' => [ $this, 'rest_require_login' ], 'args' => [ 'per_page' => [ 'default' => 20, 'sanitize_callback' => 'absint' ], 'cursor' => [ 'default' => 0, 'sanitize_callback' => 'absint' ], 'status' => [ 'default' => 'inbox', 'sanitize_callback' => static fn( $v ) => in_array( (string) $v, [ 'inbox', 'archived' ], true ) ? (string) $v : 'inbox' ] ] ],
 			[ 'methods' => \WP_REST_Server::CREATABLE,  'callback' => [ $this, 'rest_send_message' ],       'permission_callback' => [ $this, 'rest_require_login' ] ],
 		] );
 		register_rest_route( BC_REST_NS, '/messages/unread-count', [
@@ -47,12 +47,53 @@ class MessagingModule implements Module {
 		register_rest_route( BC_REST_NS, '/messages/(?P<conversation_id>\d+)/read', [
 			[ 'methods' => \WP_REST_Server::EDITABLE, 'callback' => [ $this, 'rest_mark_read' ], 'permission_callback' => [ $this, 'rest_can_access_conversation' ] ],
 		] );
+		register_rest_route( BC_REST_NS, '/messages/(?P<conversation_id>\d+)/archive', [
+			[ 'methods' => \WP_REST_Server::EDITABLE, 'callback' => [ $this, 'rest_archive_conversation' ], 'permission_callback' => [ $this, 'rest_can_access_conversation' ] ],
+		] );
+		register_rest_route( BC_REST_NS, '/messages/(?P<conversation_id>\d+)/unarchive', [
+			[ 'methods' => \WP_REST_Server::EDITABLE, 'callback' => [ $this, 'rest_unarchive_conversation' ], 'permission_callback' => [ $this, 'rest_can_access_conversation' ] ],
+		] );
 	}
 
 	public function rest_list_conversations( \WP_REST_Request $request ): \WP_REST_Response {
-		$user_id = get_current_user_id();
-		$result  = $this->repository->get_user_conversations( $user_id, (int) $request->get_param( 'per_page' ), (int) $request->get_param( 'cursor' ) );
-		return rest_ensure_response( [ 'success' => true, 'data' => array_map( fn( $c ) => $this->format_conversation( $c, $user_id ), $result['items'] ), 'meta' => [ 'next_cursor' => $result['next_cursor'] ] ] );
+		$user_id         = get_current_user_id();
+		$archive_enabled = $this->archive_enabled();
+
+		// With archiving switched off (filter) or not yet migrated, the list is
+		// exactly what it was before this feature: every conversation.
+		$status = 'all';
+		if ( $archive_enabled ) {
+			$status = 'archived' === (string) $request->get_param( 'status' ) ? 'archived' : 'inbox';
+		}
+
+		$result = $this->repository->get_user_conversations( $user_id, (int) $request->get_param( 'per_page' ), (int) $request->get_param( 'cursor' ), $status );
+
+		$meta = [ 'next_cursor' => $result['next_cursor'] ];
+		if ( $archive_enabled ) {
+			$meta['archive_enabled'] = true;
+			$meta['archived_count']  = $this->repository->count_archived( $user_id );
+		}
+
+		return rest_ensure_response( [ 'success' => true, 'data' => array_map( fn( $c ) => $this->format_conversation( $c, $user_id ), $result['items'] ), 'meta' => $meta ] );
+	}
+
+	/**
+	 * Whether the archive feature is active: the column exists (migration ran)
+	 * and nobody has switched it off with the filter below. When false the
+	 * messaging module behaves exactly as it did before archiving existed.
+	 */
+	private function archive_enabled(): bool {
+		if ( ! $this->repository->supports_archive() ) {
+			return false;
+		}
+
+		/**
+		 * Filter whether members can archive conversations.
+		 *
+		 * @since 1.23.0
+		 * @param bool $enabled Default true.
+		 */
+		return (bool) apply_filters( 'bc_messages_archive_enabled', true );
 	}
 
 	public function rest_send_message( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
@@ -105,10 +146,32 @@ class MessagingModule implements Module {
 
 		$this->repository->touch_conversation( $conversation_id, $message_id );
 
+		// A new message brings an archived conversation back to the inbox of
+		// every member who had archived it, so nobody misses a reply.
+		$conversation_unarchived = false;
+		if ( $this->archive_enabled() ) {
+			/**
+			 * Filter whether a new message moves an archived conversation back to the inbox.
+			 *
+			 * @since 1.23.0
+			 * @param bool $restore         Default true.
+			 * @param int  $conversation_id Conversation ID.
+			 * @param int  $sender_id       Sender user ID.
+			 */
+			if ( (bool) apply_filters( 'bc_messages_unarchive_on_new_message', true, $conversation_id, $sender_id ) ) {
+				$restored = $this->repository->unarchive_all_participants( $conversation_id );
+				foreach ( $restored as $restored_user_id ) {
+					/** Fires after a conversation is moved back to a member's inbox. @since 1.23.0 @param int $conversation_id @param int $user_id */
+					do_action( 'bc_conversation_unarchived', $conversation_id, $restored_user_id );
+				}
+				$conversation_unarchived = in_array( $sender_id, $restored, true );
+			}
+		}
+
 		/** Fires after a message is sent. @since 1.0.0 @param int $message_id @param int $sender_id @param int $conversation_id */
 		do_action( 'bc_message_sent', $message_id, $sender_id, $conversation_id );
 
-		return rest_ensure_response( [ 'success' => true, 'data' => $this->format_message( $this->repository->get_message( $message_id ) ), 'conversation_id' => $conversation_id ] );
+		return rest_ensure_response( [ 'success' => true, 'data' => $this->format_message( $this->repository->get_message( $message_id ) ), 'conversation_id' => $conversation_id, 'conversation_unarchived' => $conversation_unarchived ] );
 	}
 
 	public function rest_get_conversation( \WP_REST_Request $request ): \WP_REST_Response {
@@ -130,6 +193,66 @@ class MessagingModule implements Module {
 		return rest_ensure_response( [ 'success' => true ] );
 	}
 
+	public function rest_archive_conversation( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		return $this->set_archived( $request, true );
+	}
+
+	public function rest_unarchive_conversation( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		return $this->set_archived( $request, false );
+	}
+
+	/**
+	 * Archive or unarchive a conversation for the CURRENT member only.
+	 * Both directions are idempotent. The caller is already known to be a
+	 * participant (rest_can_access_conversation).
+	 */
+	private function set_archived( \WP_REST_Request $request, bool $archive ): \WP_REST_Response|\WP_Error {
+		if ( ! $this->archive_enabled() ) {
+			return new \WP_Error( 'bc_not_found', __( 'Archiving is not available.', 'buddycommunity' ), [ 'status' => 404 ] );
+		}
+
+		$conversation_id = (int) $request->get_param( 'conversation_id' );
+		$user_id         = get_current_user_id();
+
+		/**
+		 * Filter whether a member may archive / unarchive a conversation.
+		 *
+		 * @since 1.23.0
+		 * @param bool $allowed         Default true.
+		 * @param int  $conversation_id Conversation ID.
+		 * @param int  $user_id         Current user ID.
+		 */
+		if ( ! (bool) apply_filters( 'bc_user_can_archive_conversation', true, $conversation_id, $user_id ) ) {
+			return new \WP_Error( 'bc_forbidden', __( 'You cannot archive this conversation.', 'buddycommunity' ), [ 'status' => 403 ] );
+		}
+
+		$changed = $archive
+			? $this->repository->archive_conversation( $conversation_id, $user_id )
+			: $this->repository->unarchive_conversation( $conversation_id, $user_id );
+
+		if ( false === $changed ) {
+			return new \WP_Error( 'bc_failed', $archive
+				? __( 'Failed to archive conversation.', 'buddycommunity' )
+				: __( 'Failed to move conversation to inbox.', 'buddycommunity' ), [ 'status' => 500 ] );
+		}
+
+		// Only announce a real state change (a repeat call is a quiet no-op).
+		if ( $changed > 0 ) {
+			if ( $archive ) {
+				/** Fires after a member archives a conversation. @since 1.23.0 @param int $conversation_id @param int $user_id */
+				do_action( 'bc_conversation_archived', $conversation_id, $user_id );
+			} else {
+				do_action( 'bc_conversation_unarchived', $conversation_id, $user_id );
+			}
+		}
+
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => [ 'id' => $conversation_id, 'is_archived' => $archive ],
+			'meta'    => [ 'archived_count' => $this->repository->count_archived( $user_id ) ],
+		] );
+	}
+
 	public function rest_mark_read( \WP_REST_Request $request ): \WP_REST_Response {
 		$cid = (int) $request->get_param( 'conversation_id' );
 		$uid = get_current_user_id();
@@ -139,7 +262,7 @@ class MessagingModule implements Module {
 	}
 
 	public function rest_unread_count( \WP_REST_Request $request ): \WP_REST_Response {
-		return rest_ensure_response( [ 'success' => true, 'data' => [ 'count' => $this->repository->get_unread_count( get_current_user_id() ) ] ] );
+		return rest_ensure_response( [ 'success' => true, 'data' => [ 'count' => $this->repository->get_unread_count( get_current_user_id(), ! $this->archive_enabled() ) ] ] );
 	}
 
 	public function rest_require_login(): bool|\WP_Error {
@@ -224,6 +347,8 @@ class MessagingModule implements Module {
 			'last_activity_at' => $conv->last_activity_at,
 			'last_message'     => $this->format_last_message_preview( $conv, $user_id ),
 			'unread_count'     => $this->repository->get_conversation_unread( (int) $conv->id, $user_id ),
+			'is_archived'      => ! empty( $conv->archived_at ),
+			'archived_at'      => $conv->archived_at ?? null,
 		];
 	}
 

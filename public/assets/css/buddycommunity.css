@@ -2252,6 +2252,85 @@
   opacity:    1;
   transform:  translateY(0);
 }
+/* Show the tooltip to the left so the list's overflow never clips it (first/last rows) */
+.bc-conv-actions .bc-conv-delete-btn::after {
+  bottom:    auto;
+  top:       50%;
+  right:     calc(100% + 8px);
+  transform: translate(4px, -50%);
+}
+.bc-conv-actions .bc-conv-delete-btn:hover::after,
+.bc-conv-actions .bc-conv-delete-btn:focus-visible::after {
+  opacity:   1;
+  transform: translate(0, -50%);
+}
+
+/* Archive button shares the trash button look; hover is neutral/primary, not red */
+.bc-conv-archive-btn:hover {
+  background: color-mix(in srgb, var(--bc-primary) 12%, var(--bc-surface));
+  color:      var(--bc-primary);
+}
+.bc-conversation-item:focus-within .bc-conv-delete-btn {
+  opacity:        1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .bc-conv-delete-btn { opacity: 1; pointer-events: auto; }
+}
+
+/* Inbox / Archived tabs */
+.bc-conv-tabs {
+  display:       flex;
+  gap:           4px;
+  padding:       8px 12px 0;
+  border-bottom: 1px solid var(--bc-border);
+}
+.bc-conv-tab {
+  display:       inline-flex;
+  align-items:   center;
+  gap:           6px;
+  padding:       8px 12px;
+  border:        none;
+  border-bottom: 2px solid transparent;
+  background:    transparent;
+  color:         var(--bc-text-secondary);
+  font-size:     var(--bc-text-sm);
+  font-weight:   500;
+  cursor:        pointer;
+  transition:    color .15s ease, border-color .15s ease;
+}
+.bc-conv-tab:hover { color: var(--bc-text); }
+.bc-conv-tab:focus-visible { outline: 2px solid var(--bc-primary); outline-offset: -2px; border-radius: var(--bc-radius-sm); }
+.bc-conv-tab.is-active {
+  color:              var(--bc-primary);
+  border-bottom-color: var(--bc-primary);
+}
+.bc-conv-tab__count {
+  min-width:     18px;
+  padding:       1px 6px;
+  border-radius: var(--bc-radius-full);
+  background:    var(--bc-surface-alt);
+  color:         var(--bc-text-secondary);
+  font-size:     11px;
+  line-height:   16px;
+  text-align:    center;
+}
+
+/* Notice shown above the messages of an archived conversation */
+.bc-archived-banner {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  gap:             12px;
+  padding:         8px 16px;
+  background:      var(--bc-surface-alt);
+  border-bottom:   1px solid var(--bc-border);
+  color:           var(--bc-text-secondary);
+  font-size:       var(--bc-text-sm);
+  flex-wrap:       wrap;
+}
+.bc-archived-banner > span { flex: 1 1 200px; min-width: 0; }
+.bc-archived-banner .bc-btn { flex-shrink: 0; white-space: nowrap; }
 
 /* Delete confirm modal */
 .bc-modal--sm { max-width: 400px; }
@@ -5261,7 +5340,8 @@ html[data-theme="dark"] {
   font-weight: 600;
   color:       var(--bc-text);
 }
-.bc-bulkbar__actions { display: inline-flex; align-items: center; gap: 6px; }
+.bc-bulkbar__actions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+.bc-bulkbar__actions .bc-btn { white-space: nowrap; }
 .bc-bulkbar input[type="checkbox"],
 .bc-notification-item__check input[type="checkbox"],
 .bc-conversation-item__check input[type="checkbox"] {

@@ -46,6 +46,22 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 					x-on:click="newMessageModal = true"><?php bc_icon( 'pencil', '', 18 ); ?></button>
 			</div>
 
+			<!-- Inbox / Archived tabs (shown only when archiving is available) -->
+			<div class="bc-conv-tabs" role="tablist" x-show="archiveEnabled" x-cloak
+				aria-label="<?php esc_attr_e( 'Conversation folders', 'buddycommunity' ); ?>"
+				x-on:keydown.arrow-right.prevent="setView( 'archived' )"
+				x-on:keydown.arrow-left.prevent="setView( 'inbox' )">
+				<button type="button" role="tab" class="bc-conv-tab" :class="{ 'is-active': view === 'inbox' }"
+					:aria-selected="view === 'inbox' ? 'true' : 'false'" x-on:click="setView( 'inbox' )">
+					<?php esc_html_e( 'Inbox', 'buddycommunity' ); ?>
+				</button>
+				<button type="button" role="tab" class="bc-conv-tab" :class="{ 'is-active': view === 'archived' }"
+					:aria-selected="view === 'archived' ? 'true' : 'false'" x-on:click="setView( 'archived' )">
+					<?php esc_html_e( 'Archived', 'buddycommunity' ); ?>
+					<span class="bc-conv-tab__count" x-show="archivedCount > 0" x-text="archivedCount"></span>
+				</button>
+			</div>
+
 			<div class="bc-conversations__search">
 				<div class="bc-search-wrap">
 					<span class="bc-search-icon" aria-hidden="true"><?php bc_icon( 'search', '', 16 ); ?></span>
@@ -67,6 +83,10 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 				<div class="bc-bulkbar__actions" x-show="selectedConvs.length > 0">
 					<button class="bc-btn bc-btn--xs bc-btn--secondary" x-on:click="bulkMarkRead()" :disabled="bulkBusy">
 						<?php bc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Mark read', 'buddycommunity' ); ?>
+					</button>
+					<button class="bc-btn bc-btn--xs bc-btn--secondary" x-show="archiveEnabled" x-cloak x-on:click="bulkArchive()" :disabled="bulkBusy">
+						<span x-show="view !== 'archived'"><?php bc_icon( 'archive', '', 14 ); ?> <?php esc_html_e( 'Archive', 'buddycommunity' ); ?></span>
+						<span x-show="view === 'archived'" x-cloak><?php bc_icon( 'inbox', '', 14 ); ?> <?php esc_html_e( 'Move to inbox', 'buddycommunity' ); ?></span>
 					</button>
 					<button class="bc-btn bc-btn--xs bc-btn--danger" x-on:click="bulkDeleteConvs()" :disabled="bulkBusy">
 						<?php bc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'buddycommunity' ); ?>
@@ -128,6 +148,13 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 
 						<!-- Trash icon (appears on hover, opens confirm modal) -->
 						<div class="bc-conv-actions" x-on:click.stop>
+							<button class="bc-conv-delete-btn bc-conv-archive-btn"
+								x-show="archiveEnabled" x-cloak
+								x-on:click.stop="view === 'archived' ? unarchiveConversation( conv ) : archiveConversation( conv )"
+								:aria-label="view === 'archived' ? '<?php echo esc_js( __( 'Move to inbox', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Archive conversation', 'buddycommunity' ) ); ?>'">
+								<span x-show="view !== 'archived'"><?php bc_icon( 'archive', '', 14 ); ?></span>
+								<span x-show="view === 'archived'" x-cloak><?php bc_icon( 'inbox', '', 14 ); ?></span>
+							</button>
 							<button class="bc-conv-delete-btn"
 								x-on:click.stop="deletingCid = conv.id"
 								title="<?php esc_attr_e( 'Delete conversation', 'buddycommunity' ); ?>"
@@ -139,11 +166,23 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 				</template>
 
 				<!-- Empty state -->
-				<template x-if="! loadingConversations && conversations.length === 0">
+				<!-- Empty state: Archived -->
+				<template x-if="! loadingConversations && conversations.length === 0 && view === 'archived'">
+					<div class="bc-empty-state bc-empty-state--flat" role="listitem">
+						<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'archive', '', 40 ); ?></div>
+						<h3><?php esc_html_e( 'No archived conversations', 'buddycommunity' ); ?></h3>
+						<p><?php esc_html_e( 'Archived conversations are kept here. Use the archive button on a conversation to move it out of your inbox.', 'buddycommunity' ); ?></p>
+					</div>
+				</template>
+
+				<template x-if="! loadingConversations && conversations.length === 0 && view === 'inbox'">
 					<div class="bc-empty-state bc-empty-state--flat" role="listitem">
 						<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'comment', '', 40 ); ?></div>
 						<h3><?php esc_html_e( 'No messages yet', 'buddycommunity' ); ?></h3>
 						<p><?php esc_html_e( 'Start a conversation by clicking the pencil icon above.', 'buddycommunity' ); ?></p>
+					<p x-show="archiveEnabled && archivedCount > 0" x-cloak>
+						<button type="button" class="bc-btn bc-btn--ghost bc-btn--xs" x-on:click="setView( 'archived' )"><?php esc_html_e( 'View archived conversations', 'buddycommunity' ); ?></button>
+					</p>
 					</div>
 				</template>
 			</nav>
@@ -177,7 +216,21 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 								class="bc-avatar bc-avatar--md" loading="lazy" width="40" height="40">
 						</div>
 						<div class="bc-chat__recipient-name" x-text="activeConv?.title"></div>
+						<button type="button" class="bc-btn bc-btn--icon bc-btn--ghost bc-chat__archive"
+							x-show="archiveEnabled" x-cloak
+							x-on:click="activeConv?.is_archived ? unarchiveConversation( activeConv ) : archiveConversation( activeConv )"
+							:title="activeConv?.is_archived ? '<?php echo esc_js( __( 'Move to inbox', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Archive conversation', 'buddycommunity' ) ); ?>'"
+							:aria-label="activeConv?.is_archived ? '<?php echo esc_js( __( 'Move to inbox', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Archive conversation', 'buddycommunity' ) ); ?>'">
+							<span x-show="! activeConv?.is_archived"><?php bc_icon( 'archive', '', 18 ); ?></span>
+							<span x-show="activeConv?.is_archived" x-cloak><?php bc_icon( 'inbox', '', 18 ); ?></span>
+						</button>
 					</header>
+
+					<!-- Archived notice -->
+					<div class="bc-archived-banner" x-show="activeConv?.is_archived" x-cloak role="status">
+						<span><?php esc_html_e( 'This conversation is archived. Sending a message moves it back to your inbox.', 'buddycommunity' ); ?></span>
+						<button type="button" class="bc-btn bc-btn--xs bc-btn--secondary" x-on:click="unarchiveConversation( activeConv )"><?php esc_html_e( 'Move to inbox', 'buddycommunity' ); ?></button>
+					</div>
 
 					<!-- Messages -->
 					<div class="bc-chat__messages"
@@ -445,6 +498,11 @@ function bcMessages() {
 		bulkBusy:             false,
 		deletingCid:          null,   // conv.id currently showing delete confirm
 		deleteConvBusy:       false,
+		view:                 'inbox',  // 'inbox' | 'archived'
+		archiveEnabled:       false,    // set from the API (false until the first list loads)
+		archivedCount:        0,
+		archiveBusy:          false,
+		_listSeq:             0,        // bumped on every local change so stale in-flight list loads are ignored
 		userId:               <?php echo (int) $bc_uid; ?>,
 		restUrl:              '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
 		nonce:                '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
@@ -477,6 +535,102 @@ function bcMessages() {
 			} catch(e) {} finally { this.bulkBusy = false; }
 		},
 
+		async setView( view ) {
+			if ( this.view === view ) return;
+			this.view = view;
+			this._listSeq++;
+			this.clearConvSelection();
+			this.conversations         = [];
+			this.filteredConversations = [];
+			await this.loadConversations();
+			this.loadingConversations = false;
+		},
+
+		/** Archive one conversation (private to this member). Optimistic, rolls back on failure. */
+		async archiveConversation( conv ) {
+			if ( ! conv || this.archiveBusy ) return;
+			this.archiveBusy = true;
+			this._listSeq++;
+			const snapshot  = [ ...this.conversations ];
+			const wasActive = this.activeCid === conv.id;
+			this.conversations = this.conversations.filter( c => c.id !== conv.id );
+			this.filterConversations();
+			this.selectedConvs = this.selectedConvs.filter( id => id !== conv.id );
+			try {
+				const r    = await fetch( `${this.restUrl}/messages/${conv.id}/archive`, { method: 'PUT', headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json().catch( () => ( {} ) );
+				if ( ! r.ok || ! json.success ) throw new Error( json.message || '' );
+				conv.is_archived   = true;
+				this.archivedCount = json.meta?.archived_count ?? this.archivedCount + 1;
+				if ( wasActive ) this.closeConversation();
+				window.bcToast?.success( '<?php echo esc_js( __( 'Conversation archived', 'buddycommunity' ) ); ?>' );
+			} catch ( e ) {
+				this.conversations = snapshot;
+				this.filterConversations();
+				window.bcToast?.error( e.message || '<?php echo esc_js( __( 'Could not archive the conversation. Please try again.', 'buddycommunity' ) ); ?>' );
+			} finally { this.archiveBusy = false; }
+		},
+
+		/** Move one conversation back to the inbox. */
+		async unarchiveConversation( conv ) {
+			if ( ! conv || this.archiveBusy ) return;
+			this.archiveBusy = true;
+			this._listSeq++;
+			const snapshot = [ ...this.conversations ];
+			if ( this.view === 'archived' ) {
+				this.conversations = this.conversations.filter( c => c.id !== conv.id );
+				this.filterConversations();
+			}
+			this.selectedConvs = this.selectedConvs.filter( id => id !== conv.id );
+			try {
+				const r    = await fetch( `${this.restUrl}/messages/${conv.id}/unarchive`, { method: 'PUT', headers: { 'X-WP-Nonce': this.nonce } } );
+				const json = await r.json().catch( () => ( {} ) );
+				if ( ! r.ok || ! json.success ) throw new Error( json.message || '' );
+				conv.is_archived   = false;
+				this.archivedCount = json.meta?.archived_count ?? Math.max( 0, this.archivedCount - 1 );
+				window.bcToast?.success( '<?php echo esc_js( __( 'Moved to your inbox', 'buddycommunity' ) ); ?>' );
+			} catch ( e ) {
+				this.conversations = snapshot;
+				this.filterConversations();
+				window.bcToast?.error( e.message || '<?php echo esc_js( __( 'Could not move the conversation. Please try again.', 'buddycommunity' ) ); ?>' );
+			} finally { this.archiveBusy = false; }
+		},
+
+		/** Archive (inbox view) or move to inbox (archived view) for all selected conversations. */
+		async bulkArchive() {
+			if ( ! this.selectedConvs.length || this.bulkBusy ) return;
+			this.bulkBusy = true;
+			this._listSeq++;
+			const ids    = [ ...this.selectedConvs ];
+			const action = this.view === 'archived' ? 'unarchive' : 'archive';
+			try {
+				const results = await Promise.all( ids.map( async id => {
+					try {
+						const r    = await fetch( `${this.restUrl}/messages/${id}/${action}`, { method: 'PUT', headers: { 'X-WP-Nonce': this.nonce } } );
+						const json = await r.json().catch( () => ( {} ) );
+						return ( r.ok && json.success ) ? id : null;
+					} catch ( e ) { return null; }
+				} ) );
+				const done   = results.filter( id => id !== null );
+				const failed = ids.length - done.length;
+				this.conversations = this.conversations.filter( c => ! done.includes( c.id ) );
+				this.filterConversations();
+				if ( this.activeConv && done.includes( this.activeConv.id ) ) {
+					this.activeConv.is_archived = ( 'archive' === action );
+					if ( 'archive' === action ) this.closeConversation();
+				}
+				this.selectedConvs = ids.filter( id => ! done.includes( id ) );
+				if ( failed ) {
+					window.bcToast?.error( '<?php echo esc_js( __( 'Some conversations could not be updated.', 'buddycommunity' ) ); ?>' );
+				} else {
+					window.bcToast?.success( 'archive' === action
+						? '<?php echo esc_js( __( 'Conversations archived', 'buddycommunity' ) ); ?>'
+						: '<?php echo esc_js( __( 'Moved to your inbox', 'buddycommunity' ) ); ?>' );
+				}
+				await this.loadConversations( true );   // refresh the Archived count
+			} finally { this.bulkBusy = false; }
+		},
+
 		async deleteConversation( convId ) {
 			if ( this.deleteConvBusy ) return;
 			this.deleteConvBusy = true;
@@ -484,6 +638,8 @@ function bcMessages() {
 				const r    = await fetch( `${this.restUrl}/messages/${convId}`, { method: 'DELETE', headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
+					this._listSeq++;
+					if ( this.view === 'archived' ) this.archivedCount = Math.max( 0, this.archivedCount - 1 );
 					this.conversations = this.conversations.filter( c => c.id !== convId );
 					this.filterConversations();
 					if ( this.activeCid === convId ) {
@@ -502,6 +658,8 @@ function bcMessages() {
 				await Promise.all( ids.map( id =>
 					fetch( `${this.restUrl}/messages/${id}`, { method: 'DELETE', headers: { 'X-WP-Nonce': this.nonce } } )
 				) );
+				this._listSeq++;
+				if ( this.view === 'archived' ) this.archivedCount = Math.max( 0, this.archivedCount - ids.length );
 				this.conversations = this.conversations.filter( c => ! ids.includes( c.id ) );
 				this.filterConversations();
 				if ( ids.includes( this.activeCid ) ) {
@@ -517,7 +675,13 @@ function bcMessages() {
 			// Deep-link: open a specific conversation from ?conversation=ID.
 			const _cid = parseInt( new URLSearchParams( window.location.search ).get( 'conversation' ) || '0', 10 );
 			if ( _cid ) {
-				const _conv = this.conversations.find( c => c.id === _cid );
+				let _conv = this.conversations.find( c => c.id === _cid );
+			// Not in the inbox: it may be archived (e.g. an old link or email).
+			if ( ! _conv && this.archiveEnabled && this.archivedCount > 0 ) {
+				await this.setView( 'archived' );
+				_conv = this.conversations.find( c => c.id === _cid );
+				if ( ! _conv ) await this.setView( 'inbox' );
+			}
 				if ( _conv ) this.openConversation( _conv );
 			}
 			// Poll for new messages every 8s.
@@ -528,13 +692,20 @@ function bcMessages() {
 		},
 
 		async loadConversations( silent = false ) {
+			const seq    = ++this._listSeq;
+			const status = this.view;
 			if ( ! silent ) this.loadingConversations = true;
 			try {
-				const r    = await fetch( `${this.restUrl}/messages`, { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( `${this.restUrl}/messages?per_page=20&status=${status}`, { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
-				if ( json.success ) this.conversations = json.data;
+				if ( seq !== this._listSeq ) return;   // a newer load or a local change made this result stale
+				if ( json.success ) {
+					this.conversations   = json.data;
+					this.archiveEnabled  = !! json.meta?.archive_enabled;
+					this.archivedCount   = json.meta?.archived_count ?? 0;
+				}
 				this.filterConversations();
-			} catch(e) {} finally { this.loadingConversations = false; }
+			} catch(e) {} finally { if ( seq === this._listSeq ) this.loadingConversations = false; }
 		},
 
 		filterConversations() {
@@ -662,6 +833,12 @@ function bcMessages() {
 						json.data.media = await this.uploadMessageMedia( this.newMessageMedia, json.data.id );
 					}
 					this.messages.push( json.data );
+					if ( json.conversation_unarchived && this.activeConv ) {
+						// The server moved it back to the inbox because we replied.
+						this.activeConv.is_archived = false;
+						if ( this.view === 'archived' ) this.setView( 'inbox' );
+						window.bcToast?.info( '<?php echo esc_js( __( 'Moved back to your inbox', 'buddycommunity' ) ); ?>' );
+					}
 					this.newMessage      = '';
 					this.newMessageMedia = [];
 					this.$nextTick( () => { this.scrollToBottom(); } );
@@ -681,6 +858,7 @@ function bcMessages() {
 				const json = await r.json();
 				if ( json.success ) {
 					await this.loadConversations();
+					if ( this.view !== 'inbox' ) { this.view = 'inbox'; await this.loadConversations(); }
 					const conv = this.conversations.find( c => c.id === json.conversation_id );
 					if ( conv ) await this.openConversation( conv );
 					this.newMessageModal  = false;

@@ -18,6 +18,35 @@ class MessageRepository extends Repository {
 	}
 
 	// -------------------------------------------------------------------------
+	// Archive support
+	// -------------------------------------------------------------------------
+
+	/** @var bool|null Cached result of the archived_at column check. */
+	private ?bool $archive_ready = null;
+
+	/**
+	 * Whether the per-member archive column exists (migration 0036 has run).
+	 *
+	 * Every archive-aware query is gated on this, so if new code is ever live
+	 * before the migration has run, the inbox keeps working exactly as before
+	 * instead of failing on an unknown column.
+	 */
+	public function supports_archive(): bool {
+		if ( null !== $this->archive_ready ) {
+			return $this->archive_ready;
+		}
+
+		global $wpdb;
+		$table = $wpdb->prefix . 'bc_conversation_participants';
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$found = $wpdb->get_results( $wpdb->prepare( "SHOW COLUMNS FROM {$table} LIKE %s", 'archived_at' ) );
+
+		$this->archive_ready = ! empty( $found );
+		return $this->archive_ready;
+	}
+
+	// -------------------------------------------------------------------------
 	// Conversations
 	// -------------------------------------------------------------------------
 
@@ -111,7 +140,7 @@ class MessageRepository extends Repository {
 	 *
 	 * @return array{items:object[],next_cursor:int|null}
 	 */
-	public function get_user_conversations( int $user_id, int $per_page = 20, int $cursor = 0 ): array {
+	public function get_user_conversations( int $user_id, int $per_page = 20, int $cursor = 0, string $status = 'all' ): array {
 		global $wpdb;
 
 		$conv_table = $wpdb->prefix . 'bc_conversations';
@@ -121,6 +150,20 @@ class MessageRepository extends Repository {
 		$cursor_clause = $cursor > 0 ? $wpdb->prepare( 'AND c.id < %d', $cursor ) : '';
 		$limit         = $per_page + 1;
 
+		// $status: 'inbox' (not archived), 'archived', or 'all' (old behaviour,
+		// the default so any other caller is unaffected).
+		$archive_ready = $this->supports_archive();
+		if ( 'archived' === $status && ! $archive_ready ) {
+			return [ 'items' => [], 'next_cursor' => null ];
+		}
+		$archive_select = $archive_ready ? ', p.archived_at AS archived_at' : '';
+		$archive_clause = '';
+		if ( $archive_ready && 'inbox' === $status ) {
+			$archive_clause = 'AND p.archived_at IS NULL';
+		} elseif ( $archive_ready && 'archived' === $status ) {
+			$archive_clause = 'AND p.archived_at IS NOT NULL';
+		}
+
 		// Join the conversation's last message so the list can show a preview
 		// without an extra query per conversation.
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -128,11 +171,11 @@ class MessageRepository extends Repository {
 			"SELECT c.*,
 			        m.content   AS last_message_content,
 			        m.sender_id AS last_message_sender_id,
-			        m.type      AS last_message_type
+			        m.type      AS last_message_type{$archive_select}
 			 FROM {$conv_table} c
 			 JOIN {$part_table} p ON p.conversation_id = c.id AND p.user_id = %d
 			 LEFT JOIN {$msg_table} m ON m.id = c.last_message_id AND m.deleted_at IS NULL
-			 WHERE 1=1 {$cursor_clause}
+			 WHERE 1=1 {$cursor_clause} {$archive_clause}
 			 ORDER BY c.last_activity_at DESC
 			 LIMIT %d",
 			$user_id,
@@ -153,6 +196,98 @@ class MessageRepository extends Repository {
 		return (bool) $wpdb->get_var( $wpdb->prepare(
 			"SELECT 1 FROM {$table} WHERE conversation_id = %d AND user_id = %d LIMIT 1",
 			$conversation_id,
+			$user_id
+		) );
+	}
+
+	/**
+	 * Archive a conversation for ONE member (their participants row only).
+	 *
+	 * Idempotent: archiving an already-archived conversation changes nothing.
+	 * Uses the database clock (NOW()) like the rest of this repository so all
+	 * timestamps share one timezone.
+	 *
+	 * @return int|false Rows changed (0 or 1), or false when unsupported / on a DB error.
+	 */
+	public function archive_conversation( int $conversation_id, int $user_id ): int|false {
+		if ( ! $this->supports_archive() ) {
+			return false;
+		}
+
+		global $wpdb;
+		$table = $wpdb->prefix . 'bc_conversation_participants';
+
+		return $wpdb->query( $wpdb->prepare(
+			"UPDATE {$table} SET archived_at = NOW()
+			 WHERE conversation_id = %d AND user_id = %d AND archived_at IS NULL",
+			$conversation_id,
+			$user_id
+		) );
+	}
+
+	/**
+	 * Move a conversation back to ONE member's inbox.
+	 *
+	 * @return int|false Rows changed (0 or 1), or false when unsupported / on a DB error.
+	 */
+	public function unarchive_conversation( int $conversation_id, int $user_id ): int|false {
+		if ( ! $this->supports_archive() ) {
+			return false;
+		}
+
+		global $wpdb;
+		$table = $wpdb->prefix . 'bc_conversation_participants';
+
+		return $wpdb->query( $wpdb->prepare(
+			"UPDATE {$table} SET archived_at = NULL
+			 WHERE conversation_id = %d AND user_id = %d AND archived_at IS NOT NULL",
+			$conversation_id,
+			$user_id
+		) );
+	}
+
+	/**
+	 * Move a conversation back to the inbox of every member who had archived it
+	 * (used when a new message arrives). Works for any number of participants.
+	 *
+	 * @return int[] User IDs whose conversation was restored (empty when none).
+	 */
+	public function unarchive_all_participants( int $conversation_id ): array {
+		if ( ! $this->supports_archive() ) {
+			return [];
+		}
+
+		global $wpdb;
+		$table = $wpdb->prefix . 'bc_conversation_participants';
+
+		$user_ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare(
+			"SELECT user_id FROM {$table} WHERE conversation_id = %d AND archived_at IS NOT NULL",
+			$conversation_id
+		) ) );
+
+		if ( ! $user_ids ) {
+			return [];
+		}
+
+		$wpdb->query( $wpdb->prepare(
+			"UPDATE {$table} SET archived_at = NULL WHERE conversation_id = %d AND archived_at IS NOT NULL",
+			$conversation_id
+		) );
+
+		return $user_ids;
+	}
+
+	/** Number of conversations a member has archived. */
+	public function count_archived( int $user_id ): int {
+		if ( ! $this->supports_archive() ) {
+			return 0;
+		}
+
+		global $wpdb;
+		$table = $wpdb->prefix . 'bc_conversation_participants';
+
+		return (int) $wpdb->get_var( $wpdb->prepare(
+			"SELECT COUNT(*) FROM {$table} WHERE user_id = %d AND archived_at IS NOT NULL",
 			$user_id
 		) );
 	}
@@ -199,16 +334,21 @@ class MessageRepository extends Repository {
 	 * happened because last_activity_at is bumped on every sent message, so a
 	 * conversation stayed "unread" to its own sender forever).
 	 */
-	public function get_unread_count( int $user_id ): int {
+	public function get_unread_count( int $user_id, bool $include_archived = false ): int {
 		global $wpdb;
 		$part_table = $wpdb->prefix . 'bc_conversation_participants';
 		$msg_table  = $wpdb->prefix . 'bc_messages';
 
+		// Archived conversations are hidden by choice, so they do not count
+		// towards the badge (unless a caller asks for them explicitly).
+		$archive_clause = ( ! $include_archived && $this->supports_archive() ) ? 'AND p.archived_at IS NULL' : '';
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return (int) $wpdb->get_var( $wpdb->prepare(
 			"SELECT COUNT(DISTINCT p.conversation_id)
 			 FROM {$part_table} p
 			 JOIN {$msg_table} m ON m.conversation_id = p.conversation_id
-			 WHERE p.user_id = %d
+			 WHERE p.user_id = %d {$archive_clause}
 			   AND m.sender_id != %d
 			   AND m.deleted_at IS NULL
 			   AND ( p.last_read_at IS NULL OR m.created_at > p.last_read_at )",
