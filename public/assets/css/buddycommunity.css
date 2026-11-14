@@ -2252,6 +2252,18 @@
   opacity:    1;
   transform:  translateY(0);
 }
+/* Show the tooltip to the left so the list's overflow never clips it (first/last rows) */
+.bc-conv-actions .bc-conv-delete-btn::after {
+  bottom:    auto;
+  top:       50%;
+  right:     calc(100% + 8px);
+  transform: translate(4px, -50%);
+}
+.bc-conv-actions .bc-conv-delete-btn:hover::after,
+.bc-conv-actions .bc-conv-delete-btn:focus-visible::after {
+  opacity:   1;
+  transform: translate(0, -50%);
+}
 
 /* Archive button shares the trash button look; hover is neutral/primary, not red */
 .bc-conv-archive-btn:hover {
