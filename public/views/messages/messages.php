@@ -151,7 +151,6 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 							<button class="bc-conv-delete-btn bc-conv-archive-btn"
 								x-show="archiveEnabled" x-cloak
 								x-on:click.stop="view === 'archived' ? unarchiveConversation( conv ) : archiveConversation( conv )"
-								:title="view === 'archived' ? '<?php echo esc_js( __( 'Move to inbox', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Archive conversation', 'buddycommunity' ) ); ?>'"
 								:aria-label="view === 'archived' ? '<?php echo esc_js( __( 'Move to inbox', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Archive conversation', 'buddycommunity' ) ); ?>'">
 								<span x-show="view !== 'archived'"><?php bc_icon( 'archive', '', 14 ); ?></span>
 								<span x-show="view === 'archived'" x-cloak><?php bc_icon( 'inbox', '', 14 ); ?></span>
