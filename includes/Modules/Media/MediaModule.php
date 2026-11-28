@@ -26,30 +26,11 @@ class MediaModule implements Module {
 		'video/mp4'   => 'video',
 		'video/webm'  => 'video',
 		'video/ogg'   => 'video',
-		// Documents.
-		'application/pdf'                                                           => 'document',
-		'application/msword'                                                        => 'document',
-		'application/vnd.openxmlformats-officedocument.wordprocessingml.document'   => 'document',
-		'application/vnd.ms-excel'                                                  => 'document',
-		'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'         => 'document',
-		'application/vnd.ms-powerpoint'                                             => 'document',
-		'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'document',
-		'text/plain'                                                                => 'document',
-		'text/csv'                                                                  => 'document',
 	];
 
 	/**
-	 * Document file extensions allowed as a fallback.
-	 *
-	 * Office Open XML files (docx/xlsx/pptx) are ZIP containers, so finfo often
-	 * reports them as application/zip or application/octet-stream. We accept them
-	 * by extension and let WordPress's own wp_check_filetype_and_ext() validate.
-	 */
-	private const DOC_EXTENSIONS = [ 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv' ];
-
-	/**
 	 * Max attachments allowed on a single comment, forum reply/topic, or
-	 * message (Pro feature — these are compact input rows, not the full
+	 * message (when enabled by an add-on — these are compact input rows, not the full
 	 * composer, so the cap is smaller than the feed's admin-configurable limit).
 	 */
 	private const MAX_CONTEXT_MEDIA = 4;
@@ -182,8 +163,9 @@ class MediaModule implements Module {
 
 		// Resolve the media type: prefer the detected MIME, then fall back to the
 		// file extension for Office documents (docx/xlsx/pptx detect as ZIP).
-		$media_type = self::ALLOWED_MIME[ $mime ] ?? null;
-		if ( null === $media_type && in_array( $ext, self::DOC_EXTENSIONS, true ) ) {
+		$doc_types  = bc_media_document_types();
+		$media_type = self::ALLOWED_MIME[ $mime ] ?? ( isset( $doc_types['mimes'][ $mime ] ) ? 'document' : null );
+		if ( null === $media_type && in_array( $ext, $doc_types['extensions'], true ) ) {
 			$media_type = 'document';
 		}
 
@@ -191,22 +173,23 @@ class MediaModule implements Module {
 			return new \WP_Error( 'bc_invalid_type', __( 'File type not allowed.', 'buddycommunity' ), [ 'status' => 415 ] );
 		}
 
-		// Photos and videos are free on the main feed; document/file
-		// attachments require Pro. Attaching *any* media type to a comment,
-		// forum topic/reply, or message is Pro-only — see bc_context_media_enabled().
+		// Photos and videos are always available on the main feed. Document
+		// attachments, and attaching media to a comment, forum topic/reply or
+		// message, are enabled by add-ons — see bc_media_document_types() and
+		// bc_context_media_enabled().
 		$context_param = $this->resolve_context_param( $request );
 		if ( null !== $context_param && ! bc_context_media_enabled() ) {
 			return new \WP_Error(
-				'bc_pro_required',
-				__( 'Attaching media to comments, forum posts, and messages is a Pro feature.', 'buddycommunity' ),
+				'bc_media_unavailable',
+				__( 'Attaching media to comments, forum posts, and messages is not available on this site.', 'buddycommunity' ),
 				[ 'status' => 403 ]
 			);
 		}
 
 		if ( 'document' === $media_type && null === $context_param && ! bc_media_files_enabled() ) {
 			return new \WP_Error(
-				'bc_pro_required',
-				__( 'File attachments are a Pro feature. You can still post photos and videos.', 'buddycommunity' ),
+				'bc_media_unavailable',
+				__( 'File attachments are not available on this site. You can still post photos and videos.', 'buddycommunity' ),
 				[ 'status' => 403 ]
 			);
 		}

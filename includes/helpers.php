@@ -164,45 +164,74 @@ if ( ! function_exists( 'bc_is_pro' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_media_document_types' ) ) {
+	/**
+	 * Document types that members may attach (none by default).
+	 *
+	 * Photos, GIFs and videos are always supported. Add-ons can enable file
+	 * attachments by returning document MIME types and extensions here.
+	 *
+	 * @since 1.0.0
+	 * @return array{mimes: array<string,string>, extensions: string[]}
+	 */
+	function bc_media_document_types(): array {
+		/**
+		 * Filter the document types that can be attached to posts.
+		 *
+		 * @since 1.0.0
+		 * @param array $types {
+		 *     @type array<string,string> $mimes      MIME type => 'document'.
+		 *     @type string[]             $extensions Lower-case extensions without the dot.
+		 * }
+		 */
+		$types = (array) apply_filters( 'bc_media_document_types', [ 'mimes' => [], 'extensions' => [] ] );
+
+		return [
+			'mimes'      => isset( $types['mimes'] ) ? (array) $types['mimes'] : [],
+			'extensions' => isset( $types['extensions'] ) ? array_values( array_map( 'strtolower', (array) $types['extensions'] ) ) : [],
+		];
+	}
+}
+
 if ( ! function_exists( 'bc_media_files_enabled' ) ) {
 	/**
-	 * Whether file / document attachments are available. The Media module is
-	 * free for photos and videos; uploading documents (PDF, Office, etc.) is a
-	 * Pro feature.
+	 * Whether file / document attachments are available on this site.
 	 */
 	function bc_media_files_enabled(): bool {
-		// Authoritative on purpose: no public filter, so document uploads cannot
-		// be unlocked by hooking a filter from a code snippet. Gated directly on
-		// the verified Pro licence.
-		return bc_is_pro();
+		$types = bc_media_document_types();
+		return [] !== $types['mimes'] || [] !== $types['extensions'];
 	}
 }
 
 if ( ! function_exists( 'bc_context_media_enabled' ) ) {
 	/**
-	 * Whether media attachments (photos, videos, documents) are available on
-	 * comments, forum topics/replies, and direct messages — a Pro feature,
-	 * gated the same authoritative way as bc_media_files_enabled(): directly
-	 * on the verified Pro licence, no public filter, so it cannot be unlocked
-	 * by a stray code snippet.
+	 * Whether media can be attached to comments, forum topics/replies and
+	 * direct messages. Off by default; an add-on can turn it on.
 	 *
 	 * @since 1.13.0
 	 */
 	function bc_context_media_enabled(): bool {
-		return bc_is_pro();
+		/**
+		 * Filter whether media attachments are allowed on comments, forum
+		 * posts and messages.
+		 *
+		 * @since 1.0.0
+		 * @param bool $enabled Default false.
+		 */
+		return (bool) apply_filters( 'bc_context_media_enabled', false );
 	}
 }
 
 if ( ! function_exists( 'bc_media_accept_attr' ) ) {
 	/**
 	 * The value for a media upload input's `accept` attribute. Photos and videos
-	 * are always allowed; document types are appended only when files are enabled
-	 * (Pro). Keep in sync with MediaModule::ALLOWED_MIME / DOC_EXTENSIONS.
+	 * are always allowed; document types are appended when an add-on enables them.
 	 */
 	function bc_media_accept_attr(): string {
 		$accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/ogg';
 		if ( bc_media_files_enabled() ) {
-			$accept .= ',application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv';
+			$types   = bc_media_document_types();
+			$accept .= ',' . implode( ',', array_merge( array_keys( $types['mimes'] ), array_map( static fn( $e ) => '.' . $e, $types['extensions'] ) ) );
 		}
 		return $accept;
 	}
@@ -1845,7 +1874,7 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 			'forum'      => [ 'label' => __( 'Forum', 'buddycommunity' ),             'desc' => __( 'Discussion forums, topics and replies.', 'buddycommunity' ),                  'pro' => false, 'icon' => '💬' ],
 			'messaging'  => [ 'label' => __( 'Messages', 'buddycommunity' ),          'desc' => __( 'Private direct messaging between members.', 'buddycommunity' ),               'pro' => false, 'icon' => '✉️' ],
 			'friends'    => [ 'label' => __( 'Friends', 'buddycommunity' ),           'desc' => __( 'Friend requests and connections.', 'buddycommunity' ),                        'pro' => false, 'icon' => '🤝' ],
-			'media'      => [ 'label' => __( 'Media', 'buddycommunity' ),             'desc' => __( 'Photo and video attachments on posts. File attachments require Pro.', 'buddycommunity' ), 'pro' => false, 'icon' => '🖼️' ],
+			'media'      => [ 'label' => __( 'Media', 'buddycommunity' ),             'desc' => __( 'Photo and video attachments on posts. File attachments are available through add-ons.', 'buddycommunity' ), 'pro' => false, 'icon' => '🖼️' ],
 			'polls'      => [ 'label' => __( 'Polls', 'buddycommunity' ),             'desc' => __( 'Attach polls to posts.', 'buddycommunity' ),                                  'pro' => true,  'icon' => '📊' ],
 			'reactions'  => [ 'label' => __( 'Reactions', 'buddycommunity' ),         'desc' => __( 'Custom emoji reactions beyond a simple like.', 'buddycommunity' ),            'pro' => true,  'icon' => '❤️' ],
 			'stories'    => [ 'label' => __( 'Stories', 'buddycommunity' ),           'desc' => __( 'Facebook-style 24h stories.', 'buddycommunity' ),                             'pro' => true,  'icon' => '📸' ],

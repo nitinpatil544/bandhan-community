@@ -1928,7 +1928,7 @@ function bcFeed() {
 		allowedMediaTypes: ['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/ogg'],
 		// Document extensions accepted in addition to the MIME list above (Office
 		// files like .docx are ZIP containers, so their browser MIME is unreliable).
-		allowedDocExts:    <?php echo bc_media_files_enabled() ? "['pdf','doc','docx','xls','xlsx','ppt','pptx','txt','csv']" : '[]'; ?>,
+		allowedDocExts:    <?php echo wp_json_encode( bc_media_document_types()['extensions'] ); ?>,
 		removeLabel:       '<?php echo esc_js( __( 'Remove media', 'buddycommunity' ) ); ?>',
 
 		// Feed media lightbox (Facebook-style gallery viewer).

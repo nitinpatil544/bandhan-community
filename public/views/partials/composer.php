@@ -33,7 +33,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 	data-backgrounds="<?php echo esc_attr( wp_json_encode( bc_post_backgrounds() ) ); ?>"
 	data-feelings="<?php echo esc_attr( wp_json_encode( (object) apply_filters( 'bc_composer_feelings', [] ) ) ); ?>"
 	data-activities="<?php echo esc_attr( wp_json_encode( (object) apply_filters( 'bc_composer_activities', [] ) ) ); ?>"
-	data-allowed-doc-exts="<?php echo bc_media_files_enabled() ? esc_attr( 'pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv' ) : ''; ?>"
+	data-allowed-doc-exts="<?php echo esc_attr( implode( ',', bc_media_document_types()['extensions'] ) ); ?>"
 	data-max-media="<?php echo (int) apply_filters( 'bc_max_media_per_post', 10 ); ?>"
 	<?php
 	// Pro GIF picker: data attributes added by GifModule::add_composer_data().
