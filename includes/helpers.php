@@ -1541,7 +1541,14 @@ if ( ! function_exists( 'bc_verified_badge_alpine' ) ) {
 			return;
 		}
 
-		if ( ! function_exists( 'bc_is_pro' ) || ! bc_is_pro() ) {
+		/**
+		 * Filter whether verified badges are displayed. Off unless an add-on
+		 * that manages member verification enables it.
+		 *
+		 * @since 1.0.0
+		 * @param bool $enabled Default false.
+		 */
+		if ( ! apply_filters( 'bc_verified_badges_enabled', false ) ) {
 			return;
 		}
 
@@ -2484,14 +2491,11 @@ if ( ! function_exists( 'bc_reshare_active' ) ) {
 
 if ( ! function_exists( 'bc_pin_active' ) ) {
 	/**
-	 * Whether the Pin Posts feature is available: a Pro feature that can also
-	 * be switched off from Settings → Modules. PinModule (Pro plugin) registers
-	 * its logic; this stub provides the gating check and the bc_pin_enabled
-	 * filter so the free plugin's feed template can read the feature state
-	 * without knowing anything about the Pro implementation.
+	 * Whether the Pin Posts feature is available. Off by default; an add-on
+	 * that provides pinning turns it on through the `bc_pin_active` filter.
 	 */
 	function bc_pin_active(): bool {
-		return bc_is_pro() && bc_is_module_enabled( 'pin_posts' );
+		return (bool) apply_filters( 'bc_pin_active', false );
 	}
 
 	// Controls the data-can-pin attribute on the feed component. The Pro

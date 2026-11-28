@@ -316,18 +316,6 @@ class Admin {
 			[ $this, 'render_members' ]
 		);
 
-		// Types page — Pro only.
-		if ( bc_is_pro() ) {
-			add_submenu_page(
-				'buddycommunity',
-				__( 'Types', 'buddycommunity' ),
-				__( 'Types', 'buddycommunity' ),
-				'manage_options',
-				'bc-types',
-				[ $this, 'render_types' ]
-			);
-		}
-
 		// Pending-report count badge on the Moderation menu.
 		$pending = ( new \BuddyCommunity\Modules\Moderation\ModerationRepository() )->count_pending_reports();
 		$badge   = $pending > 0 ? sprintf( ' <span class="awaiting-mod">%d</span>', (int) $pending ) : '';
@@ -1602,11 +1590,7 @@ class Admin {
 
 	public function field_search_events_pro(): void {
 		echo '<p class="description" style="margin:6px 0 0">';
-		if ( function_exists( 'bc_is_pro' ) && bc_is_pro() ) {
-			echo esc_html__( 'BuddyCommunity Pro is active — public events are included in global search automatically.', 'buddycommunity' );
-		} else {
-			echo esc_html__( 'Upgrade to BuddyCommunity Pro to include public events in global search results.', 'buddycommunity' );
-		}
+		echo esc_html__( 'Add-ons can include public events in global search results.', 'buddycommunity' );
 		echo '</p>';
 	}
 
@@ -1689,10 +1673,6 @@ class Admin {
 
 	public function render_reports(): void {
 		require_once BC_PLUGIN_DIR . 'admin/views/reports.php';
-	}
-
-	public function render_types(): void {
-		require_once BC_PLUGIN_DIR . 'admin/views/types.php';
 	}
 
 	// -------------------------------------------------------------------------

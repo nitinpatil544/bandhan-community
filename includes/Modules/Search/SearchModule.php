@@ -77,14 +77,6 @@ class SearchModule implements Module {
 		if ( in_array( $type, [ 'all', 'feed' ], true ) && $this->type_enabled( 'feed' ) ) {
 			$results['feed'] = $this->search_activity_posts( $q, $per_page );
 		}
-		// Events live in the Pro plugin. The free plugin still owns the
-		// `bc_events` table (see migration 0011), so it can search it directly
-		// without depending on any Pro class — gated by license so a site that
-		// never had Pro simply never sees an Events section.
-		if ( in_array( $type, [ 'all', 'events' ], true ) && apply_filters( 'bc_search_events_enabled', bc_is_pro() ) ) {
-			$results['events'] = $this->search_events( $q, $per_page );
-		}
-
 		/**
 		 * Filter the aggregated global-search results before they're returned.
 		 * Lets Pro (or any other extension) add its own `$results['<key>']`
@@ -438,55 +430,6 @@ class SearchModule implements Module {
 				'url'         => add_query_arg( 'bc_post', (int) $a->id, $feed_base ),
 			];
 		}, $result['items'] ?? [] );
-	}
-
-	/**
-	 * Search public, published events (Pro; see class-level gate in rest_search()).
-	 *
-	 * Kept intentionally simple — only public/published events are searched.
-	 * Friends-only and private events stay inside the Events module's own
-	 * listing rather than being duplicated here.
-	 *
-	 * @return array<int,array<string,mixed>>
-	 */
-	private function search_events( string $q, int $limit = 10 ): array {
-		global $wpdb;
-		$table  = $wpdb->prefix . 'bc_events';
-		$groups = $wpdb->prefix . 'bc_groups';
-		$like   = '%' . $wpdb->esc_like( $q ) . '%';
-
-		// The bc_events table always exists (migration 0011 ships with the
-		// free plugin) even though the Events *module* is Pro-only, so this
-		// query is safe to run whether or not Pro happens to be active.
-		//
-		// An event can itself be marked privacy='public' while still living
-		// inside a private/hidden group — LEFT JOIN bc_groups so those don't
-		// leak into global search, matching the same rule used for Forum
-		// topics and Feed posts above.
-		$rows = $wpdb->get_results( $wpdb->prepare(
-			"SELECT e.id, e.title, e.description, e.start_at, e.location, e.location_type
-			 FROM {$table} e
-			 LEFT JOIN {$groups} g ON g.id = e.group_id
-			 WHERE (e.title LIKE %s OR e.description LIKE %s)
-			   AND e.privacy = 'public' AND e.status = 'published' AND e.deleted_at IS NULL
-			   AND (e.group_id IS NULL OR g.visibility = 'public')
-			 ORDER BY e.start_at ASC LIMIT %d",
-			$like, $like, $limit
-		) ) ?? [];
-
-		$events_url = add_query_arg( 'section', 'events', $this->dashboard_base_url() );
-
-		return array_map( static function ( object $e ) use ( $events_url ): array {
-			return [
-				'id'            => (int) $e->id,
-				'title'         => $e->title,
-				'snippet'       => wp_trim_words( wp_strip_all_tags( $e->description ), 24 ),
-				'start_at'      => $e->start_at,
-				'location'      => $e->location,
-				'location_type' => $e->location_type,
-				'url'           => add_query_arg( 'bc_event', (int) $e->id, $events_url ),
-			];
-		}, $rows );
 	}
 
 	/**
