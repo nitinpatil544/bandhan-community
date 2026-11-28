@@ -3,7 +3,7 @@
 # build-release.sh  —  BuddyCommunity production release builder
 #
 # Produces:
-#   dist/buddycommunity.zip      – Free plugin (minified, PHP-stripped)
+#   dist/buddycommunity.zip      – Free plugin (minified CSS/JS, readable PHP)
 #   dist/buddycommunity-pro.zip  – Pro plugin  (PHP-stripped)
 #
 # Requirements (must be in PATH):
@@ -147,6 +147,9 @@ RSYNC_EXCLUDES=(
   "--exclude=/.distignore"
   "--exclude=/blocks/package.json"
   "--exclude=/.wordpress-org"
+  "--exclude=/.github"
+  "--exclude=/SECURITY.md"
+  "--exclude=/RELEASING.md"
   "--exclude=/build-release.sh"
   "--exclude=.eslintrc*"
   "--exclude=.stylelintrc*"
@@ -210,19 +213,27 @@ node "$FREE_DIR/scripts/minify-assets.mjs" "$FREE_STAGING"
 # ---------------------------------------------------------------------------
 echo_step "5. Strip PHP source (free plugin)"
 
-FREE_PHP_COUNT=0
-while IFS= read -r -d '' phpfile; do
-  node "$FREE_DIR/scripts/strip-php.mjs" "$phpfile" "${phpfile}.stripped"
-  if [ -s "${phpfile}.stripped" ]; then
-    mv "${phpfile}.stripped" "$phpfile"
-    (( FREE_PHP_COUNT++ )) || true
-  else
-    rm -f "${phpfile}.stripped"
-    echo_warn "strip-php produced empty output for: $phpfile — kept original"
-  fi
-done < <(find "$FREE_STAGING" -name "*.php" -print0)
+# The WordPress.org build keeps PHP human-readable: comments (including
+# translators: comments and phpcs notes) and formatting stay. Set BC_STRIP_PHP=1
+# only for a private build.
+if [ "${BC_STRIP_PHP:-0}" = "1" ]; then
 
-echo_ok "Stripped $FREE_PHP_COUNT PHP files"
+  FREE_PHP_COUNT=0
+  while IFS= read -r -d '' phpfile; do
+    node "$FREE_DIR/scripts/strip-php.mjs" "$phpfile" "${phpfile}.stripped"
+    if [ -s "${phpfile}.stripped" ]; then
+      mv "${phpfile}.stripped" "$phpfile"
+      (( FREE_PHP_COUNT++ )) || true
+    else
+      rm -f "${phpfile}.stripped"
+      echo_warn "strip-php produced empty output for: $phpfile — kept original"
+    fi
+  done < <(find "$FREE_STAGING" -name "*.php" -print0)
+
+  echo_ok "Stripped $FREE_PHP_COUNT PHP files"
+else
+  echo_ok "Free plugin PHP left readable (set BC_STRIP_PHP=1 to strip)"
+fi
 
 # ---------------------------------------------------------------------------
 # 6. Strip PHP comments/whitespace from PRO plugin staging
