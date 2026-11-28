@@ -120,6 +120,29 @@ if ( ! function_exists( 'bc_current_user_id' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_pro_url' ) ) {
+	/**
+	 * URL of the page where the BuddyCommunity Pro add-on is offered.
+	 * Empty by default, so no upgrade link is shown until a real page exists.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_pro_url(): string {
+		return (string) apply_filters( 'bc_pro_url', '' );
+	}
+}
+
+if ( ! function_exists( 'bc_docs_url' ) ) {
+	/**
+	 * URL of the plugin documentation.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_docs_url(): string {
+		return (string) apply_filters( 'bc_docs_url', 'https://github.com/nitinpatil544/buddycommunity' );
+	}
+}
+
 if ( ! function_exists( 'bc_is_pro' ) ) {
 	/**
 	 * Whether Pro features are unlocked.

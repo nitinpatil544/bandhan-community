@@ -303,7 +303,7 @@ foreach ( $page_map as $opt => $p ) {
 							<div class="bc-admin-notice__body">
 								<strong><?php esc_html_e( 'This is a Pro feature.', 'buddycommunity' ); ?></strong>
 								<?php esc_html_e( 'Upgrade to BuddyCommunity Pro to enable and configure it.', 'buddycommunity' ); ?>
-								<a href="https://buddycommunity.io/pro" target="_blank" rel="noopener"><?php esc_html_e( 'Learn more →', 'buddycommunity' ); ?></a>
+								<?php if ( '' !== bc_pro_url() ) : ?><a href="<?php echo esc_url( bc_pro_url() ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Learn more →', 'buddycommunity' ); ?></a><?php endif; ?>
 							</div>
 						</div>
 					</div>
@@ -1102,9 +1102,11 @@ foreach ( $page_map as $opt => $p ) {
 			<div class="bc-upgrade-banner">
 				<h3>&#x26A1; <?php esc_html_e( 'Upgrade to Pro', 'buddycommunity' ); ?></h3>
 				<p><?php esc_html_e( 'Unlock Gamification, Stories, Media uploads, Polls, and WooCommerce integration.', 'buddycommunity' ); ?></p>
-				<a href="https://buddycommunity.io/pro" target="_blank" class="button">
+				<?php if ( '' !== bc_pro_url() ) : ?>
+				<a href="<?php echo esc_url( bc_pro_url() ); ?>" target="_blank" rel="noopener" class="button">
 					<?php esc_html_e( 'Learn more &#x2192;', 'buddycommunity' ); ?>
 				</a>
+				<?php endif; ?>
 			</div>
 			<?php endif; ?>
 

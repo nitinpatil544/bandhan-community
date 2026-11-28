@@ -62,7 +62,7 @@ class Assets {
 		}
 
 		/**
-		 * Filter whether to enqueue the default Inter font from Google Fonts.
+		 * Filter whether to enqueue the bundled Inter font (served locally, no third-party request).
 		 *
 		 * The Pro Typography module sets this to false when the admin has chosen
 		 * a different font source, so only one font request is ever made per page.
@@ -73,9 +73,9 @@ class Assets {
 		if ( (bool) apply_filters( 'bc_font_enqueue', true ) ) {
 			wp_enqueue_style(
 				'buddycommunity-inter',
-				'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+				$this->plugin_url . 'public/assets/css/inter.css',
 				[],
-				null
+				$this->asset_version( 'public/assets/css/inter.css' )
 			);
 		}
 

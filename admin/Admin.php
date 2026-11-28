@@ -414,14 +414,14 @@ class Admin {
 		// ── Module panel: Groups ──────────────────────────────────────────────
 		// Relocated from the Users & Groups tab (option names unchanged, so
 		// stored values carry over) — Settings → Modules → Groups ⚙.
-		register_setting( 'bc_settings_module_groups', 'bc_free_group_limit',     [ 'type' => 'integer', 'default' => 3 ] );
+		register_setting( 'bc_settings_module_groups', 'bc_free_group_limit',     [ 'type' => 'integer', 'default' => 0 ] );
 		register_setting( 'bc_settings_module_groups', 'bc_group_max_members',    [ 'type' => 'integer', 'default' => 0 ] );
 		register_setting( 'bc_settings_module_groups', 'bc_allow_private_groups', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_module_groups', 'bc_show_group_types',     [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bc_settings_module_groups', 'bc_group_type_filter',    [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 
 		add_settings_section( 'bc_section_module_groups', '', '__return_empty_string', 'bc-settings-module-groups' );
-		add_settings_field( 'bc_free_group_limit',     __( 'Free group limit',        'buddycommunity' ), [ $this, 'field_free_group_limit' ],     'bc-settings-module-groups', 'bc_section_module_groups' );
+		add_settings_field( 'bc_free_group_limit',     __( 'Group limit per member (0 = unlimited)',        'buddycommunity' ), [ $this, 'field_free_group_limit' ],     'bc-settings-module-groups', 'bc_section_module_groups' );
 		add_settings_field( 'bc_group_max_members',    __( 'Max members per group',   'buddycommunity' ), [ $this, 'field_group_max_members' ],    'bc-settings-module-groups', 'bc_section_module_groups' );
 		add_settings_field( 'bc_allow_private_groups', __( 'Private & hidden groups', 'buddycommunity' ), [ $this, 'field_allow_private_groups' ], 'bc-settings-module-groups', 'bc_section_module_groups' );
 		add_settings_field( 'bc_show_group_types',     __( 'Show group type badges',  'buddycommunity' ), [ $this, 'field_show_group_types' ],     'bc-settings-module-groups', 'bc_section_module_groups' );
@@ -1340,9 +1340,9 @@ class Admin {
 	// -------------------------------------------------------------------------
 
 	public function field_free_group_limit(): void {
-		$value = $this->options->get_int( 'free_group_limit', 3 );
+		$value = $this->options->get_int( 'free_group_limit', 0 );
 		echo '<input type="number" name="bc_free_group_limit" value="' . esc_attr( $value ) . '" min="0" max="100" class="small-text"> ';
-		echo '<p class="description">' . esc_html__( 'Maximum groups a free-tier user can create (0 = no limit).', 'buddycommunity' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Maximum groups a member can create (0 = no limit).', 'buddycommunity' ) . '</p>';
 	}
 
 	public function field_group_max_members(): void {

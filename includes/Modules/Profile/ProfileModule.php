@@ -467,16 +467,14 @@ class ProfileModule implements Module {
 		do_action( 'bc_before_profile_update', $user_id, $data );
 
 		if ( null !== $bio ) {
-			$bio = mb_substr( $bio, 0, 200 ); // Free tier: 200 char limit.
-
 			/**
 			 * Filter bio character limit.
 			 *
 			 * @since 1.0.0
-			 * @param int $limit   Character limit (default 200 for free, unlimited for pro).
+			 * @param int $limit   Character limit (default 200, configurable in the admin settings).
 			 * @param int $user_id The user ID.
 			 */
-			$limit = apply_filters( 'bc_profile_bio_limit', 200, $user_id );
+			$limit = (int) apply_filters( 'bc_profile_bio_limit', (int) get_option( 'bc_profile_bio_limit', 200 ), $user_id );
 			$bio   = mb_substr( $bio, 0, $limit );
 
 			$this->repository->update_bio( $user_id, $bio );

@@ -139,7 +139,7 @@ $pages = [
 						<span class="bc-pill bc-pill--success bc-ml-auto"><?php esc_html_e( 'Active', 'buddycommunity' ); ?></span>
 					</a>
 					<?php endif; ?>
-					<a href="https://buddycommunity.io/docs" target="_blank" class="bc-quick-link">
+					<a href="<?php echo esc_url( bc_docs_url() ); ?>" target="_blank" rel="noopener" class="bc-quick-link">
 						<span class="dashicons dashicons-book"></span>
 						<?php esc_html_e( 'Documentation', 'buddycommunity' ); ?>
 					</a>
@@ -189,9 +189,11 @@ $pages = [
 			<div class="bc-upgrade-banner">
 				<h3>&#x26A1; <?php esc_html_e( 'Upgrade to Pro', 'buddycommunity' ); ?></h3>
 				<p><?php esc_html_e( 'Unlock Gamification, Stories, Media uploads, Polls, and WooCommerce integration.', 'buddycommunity' ); ?></p>
-				<a href="https://buddycommunity.io/pro" target="_blank" class="button">
+				<?php if ( '' !== bc_pro_url() ) : ?>
+				<a href="<?php echo esc_url( bc_pro_url() ); ?>" target="_blank" rel="noopener" class="button">
 					<?php esc_html_e( 'Learn more &#x2192;', 'buddycommunity' ); ?>
 				</a>
+				<?php endif; ?>
 			</div>
 			<?php endif; ?>
 

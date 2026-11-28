@@ -90,7 +90,7 @@ class Activator {
 			'bc_default_privacy'          => 'public',
 
 			// Groups.
-			'bc_free_group_limit'         => 3,
+			'bc_free_group_limit'         => 0,
 
 			// Moderation.
 			'bc_profanity_filter_enabled' => true,

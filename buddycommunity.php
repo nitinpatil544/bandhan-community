@@ -1,13 +1,12 @@
 <?php
 /**
  * Plugin Name:       BuddyCommunity
- * Plugin URI:        https://buddycommunity.io
  * Description:       A modern social community plugin for WordPress — profiles, feeds, groups, messaging and more. BuddyPress-compatible.
  * Version:           1.0.0
  * Requires at least: 6.3
  * Requires PHP:      8.1
- * Author:            BuddyCommunity Team
- * Author URI:        https://buddycommunity.io
+ * Author:            Nitin Patil
+ * Author URI:        https://profiles.wordpress.org/nitinp544/
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       buddycommunity

@@ -100,7 +100,7 @@ class Options {
 	}
 
 	public function free_group_limit(): int {
-		return $this->get_int( 'free_group_limit', 3 );
+		return $this->get_int( 'free_group_limit', 0 );
 	}
 
 	public function group_max_members(): int {

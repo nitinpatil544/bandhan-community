@@ -1,5 +1,5 @@
 === BuddyCommunity ===
-Contributors: nitinpatil
+Contributors: nitinp544
 Tags: community, social network, activity feed, user profiles, groups
 Requires at least: 6.3
 Tested up to: 7.0

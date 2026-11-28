@@ -244,32 +244,34 @@ class GroupsModule implements Module {
 			return new \WP_Error( 'bc_invalid', __( 'Group name is required.', 'buddycommunity' ), [ 'status' => 400 ] );
 		}
 
-		// Free tier: 10 group limit, overridable per-plan by the Pro Membership
-		// module (bc_free_group_limit @ priority 20 — see docs/membership-plan.md
-		// §5). Previously this whole check was skipped once `bc_is_pro()` was
-		// true, which meant a Membership plan's `max_groups` capability could
-		// never actually apply — the filtered value was computed but never
-		// read. The limit now always applies; sites without Membership (or
-		// without Pro at all) simply keep getting the unfiltered default.
-		$free_limit = (int) apply_filters( 'bc_free_group_limit', 10, $user_id );
-		$user_count = $this->repository->count_user_groups( $user_id );
+		// Optional per-member group limit. The admin setting 0 (the default)
+		// means unlimited. Add-ons (e.g. a membership plan) can override the
+		// value with the filters below; there 0 means "no groups allowed".
+		$setting = (int) get_option( 'bc_free_group_limit', 0 );
+		$limit   = $setting > 0 ? $setting : PHP_INT_MAX;
 
-		if ( $user_count >= $free_limit ) {
-			// bc_is_pro() only tells us the message is about a plan cap, not
-			// a blanket "buy Pro" upsell — a Pro site can still cap groups
-			// per Membership plan (see the comment above).
-			$message = bc_is_pro()
-				? sprintf(
+		/**
+		 * Filter the maximum number of groups a member may create (PHP_INT_MAX = unlimited).
+		 *
+		 * @since 1.0.0
+		 * @param int $limit   Group limit.
+		 * @param int $user_id The member creating the group.
+		 */
+		$limit = (int) apply_filters( 'bc_group_limit', $limit, $user_id );
+
+		// Backwards-compatible alias used by existing add-ons.
+		$limit = (int) apply_filters( 'bc_free_group_limit', $limit, $user_id );
+
+		if ( $limit < PHP_INT_MAX && $this->repository->count_user_groups( $user_id ) >= $limit ) {
+			return new \WP_Error(
+				'bc_group_limit',
+				sprintf(
 					/* translators: %d = group limit */
-					__( 'Your plan allows up to %d groups.', 'buddycommunity' ),
-					$free_limit
-				)
-				: sprintf(
-					/* translators: %d = group limit */
-					__( 'Free accounts can create up to %d groups. Upgrade to Pro for unlimited groups.', 'buddycommunity' ),
-					$free_limit
-				);
-			return new \WP_Error( 'bc_group_limit', $message, [ 'status' => 403 ] );
+					__( 'You can create up to %d groups.', 'buddycommunity' ),
+					$limit
+				),
+				[ 'status' => 403 ]
+			);
 		}
 
 		$slug       = $this->repository->unique_slug( sanitize_title( $name ) );

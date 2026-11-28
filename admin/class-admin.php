@@ -96,7 +96,7 @@ class Admin {
 		register_setting( 'bc_settings_users_groups', 'bc_profile_bio_limit',    [ 'type' => 'integer', 'default' => 200 ] );
 		register_setting( 'bc_settings_users_groups', 'bc_avatar_max_size_kb',   [ 'type' => 'integer', 'default' => 2048 ] );
 		register_setting( 'bc_settings_users_groups', 'bc_default_privacy',      [ 'type' => 'string',  'default' => 'public' ] );
-		register_setting( 'bc_settings_users_groups', 'bc_free_group_limit',     [ 'type' => 'integer', 'default' => 3 ] );
+		register_setting( 'bc_settings_users_groups', 'bc_free_group_limit',     [ 'type' => 'integer', 'default' => 0 ] );
 		register_setting( 'bc_settings_users_groups', 'bc_group_max_members',    [ 'type' => 'integer', 'default' => 0 ] );
 		register_setting( 'bc_settings_users_groups', 'bc_allow_private_groups', [ 'type' => 'boolean', 'default' => true ] );
 
@@ -106,7 +106,7 @@ class Admin {
 		add_settings_field( 'bc_profile_bio_limit',   __( 'Bio character limit', 'buddycommunity' ),       [ $this, 'field_profile_bio_limit' ],   'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_avatar_max_size_kb',  __( 'Avatar max size', 'buddycommunity' ),           [ $this, 'field_avatar_max_size' ],     'bc-settings-users-groups', 'bc_section_users' );
 		add_settings_field( 'bc_default_privacy',     __( 'Default profile visibility', 'buddycommunity' ),[ $this, 'field_default_privacy' ],     'bc-settings-users-groups', 'bc_section_users' );
-		add_settings_field( 'bc_free_group_limit',    __( 'Free group limit', 'buddycommunity' ),          [ $this, 'field_free_group_limit' ],    'bc-settings-users-groups', 'bc_section_groups' );
+		add_settings_field( 'bc_free_group_limit',    __( 'Group limit per member (0 = unlimited)', 'buddycommunity' ),          [ $this, 'field_free_group_limit' ],    'bc-settings-users-groups', 'bc_section_groups' );
 		add_settings_field( 'bc_group_max_members',   __( 'Max members per group', 'buddycommunity' ),     [ $this, 'field_group_max_members' ],   'bc-settings-users-groups', 'bc_section_groups' );
 		add_settings_field( 'bc_allow_private_groups',__( 'Private & hidden groups', 'buddycommunity' ),  [ $this, 'field_allow_private_groups' ],'bc-settings-users-groups', 'bc_section_groups' );
 
@@ -142,9 +142,9 @@ class Admin {
 	}
 
 	public function field_free_group_limit(): void {
-		$value = $this->options->get_int( 'free_group_limit', 3 );
+		$value = $this->options->get_int( 'free_group_limit', 0 );
 		echo '<input type="number" name="bc_free_group_limit" value="' . esc_attr( $value ) . '" min="0" max="100" class="small-text"> ';
-		echo '<p class="description">' . esc_html__( 'Maximum groups a free-tier user can create (0 = no limit).', 'buddycommunity' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Maximum groups a member can create (0 = no limit).', 'buddycommunity' ) . '</p>';
 	}
 
 	public function field_allow_registration(): void {
