@@ -146,6 +146,7 @@ RSYNC_EXCLUDES=(
   "--exclude=/.gitignore"
   "--exclude=/.distignore"
   "--exclude=/blocks/package.json"
+  "--exclude=/.wordpress-org"
   "--exclude=/build-release.sh"
   "--exclude=.eslintrc*"
   "--exclude=.stylelintrc*"
