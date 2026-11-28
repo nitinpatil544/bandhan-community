@@ -145,28 +145,22 @@ if ( ! function_exists( 'bc_docs_url' ) ) {
 
 if ( ! function_exists( 'bc_is_pro' ) ) {
 	/**
-	 * Whether Pro features are unlocked.
+	 * Whether an add-on has unlocked its extra features.
 	 *
-	 * The Pro add-on plugin's licence authority (BuddyCommunityPro\License) is
-	 * the single source of truth: Pro is on only when that plugin is installed
-	 * AND its server-validated, site-bound licence is active. This intentionally
-	 * does NOT trust a public filter or an option value, so Pro cannot be
-	 * unlocked with a one-line code snippet, via the REST API, browser dev-tools,
-	 * or by hand-editing the database.
+	 * The free plugin contains no licence logic. An add-on such as
+	 * BuddyCommunity Pro reports its own status through this filter.
 	 *
-	 * The only escape hatch is the BC_PRO_OVERRIDE constant, which can only be
-	 * defined in wp-config.php (server access) and is meant for CI / staging.
+	 * @since 1.0.0
+	 * @return bool True when an add-on reports itself as active.
 	 */
 	function bc_is_pro(): bool {
-		if ( defined( 'BC_PRO_OVERRIDE' ) ) {
-			return (bool) BC_PRO_OVERRIDE;
-		}
-
-		if ( class_exists( '\BuddyCommunityPro\License' ) ) {
-			return \BuddyCommunityPro\License::is_active();
-		}
-
-		return false;
+		/**
+		 * Filter whether an add-on has unlocked its extra features.
+		 *
+		 * @since 1.0.0
+		 * @param bool $is_pro Default false.
+		 */
+		return (bool) apply_filters( 'bc_is_pro', false );
 	}
 }
 
