@@ -1646,7 +1646,7 @@ function createRoot (shadowRoot, props) {
   }
 }
 
-const DEFAULT_DATA_SOURCE = 'https://cdn.jsdelivr.net/npm/emoji-picker-element-data@^1/en/emojibase/data.json';
+const DEFAULT_DATA_SOURCE = new URL( './data.json', import.meta.url ).href;
 const DEFAULT_LOCALE = 'en';
 
 var enI18n = {

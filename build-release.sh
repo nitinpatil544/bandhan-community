@@ -145,6 +145,7 @@ RSYNC_EXCLUDES=(
   "--exclude=/FEATURE-AUDIT.md"
   "--exclude=/.gitignore"
   "--exclude=/.distignore"
+  "--exclude=/blocks/package.json"
   "--exclude=/build-release.sh"
   "--exclude=.eslintrc*"
   "--exclude=.stylelintrc*"

@@ -16,7 +16,7 @@ BuddyCommunity turns your WordPress site into a modern social community. It ship
 
 **Features**
 
-* **Activity Feed** — text, photo, and video posts with reactions, threaded comments, @mentions, hashtags, polls, and post privacy controls.
+* **Activity Feed** — text, photo, and video posts with reactions, threaded comments, @mentions, hashtags, and post privacy controls.
 * **Member Profiles** — avatars, cover photos, custom profile fields, activity timelines, and per-member privacy settings.
 * **Groups** — public, private, and hidden groups with roles, invites, and group feeds.
 * **Friends & Follow** — friend requests, followers, mutual-friend display, and blocking.
@@ -35,13 +35,17 @@ BuddyCommunity turns your WordPress site into a modern social community. It ship
 
 Built module-by-module with 100+ documented actions and filters, template overrides via your theme (`{theme}/buddycommunity/`), a versioned REST API, and human-readable source throughout.
 
-The complete development source — including the unbuilt JavaScript/CSS (`src/`) and the Vite build tooling excluded from the release package — is publicly available at: https://github.com/YOUR-GITHUB-USERNAME/buddycommunity
+The complete development source — including the unbuilt JavaScript/CSS (`src/`) and the Vite build tooling excluded from the release package — is publicly available at: https://github.com/nitinpatil544/buddycommunity
 
 == External services ==
 
-This plugin loads the Inter font family from Google Fonts (fonts.googleapis.com) on community pages to render the interface. Only a standard font-file request is made — no personal data is sent. This can be disabled with the `bc_font_enqueue` filter, in which case no external request of any kind is made. See Google's privacy policy: https://policies.google.com/privacy
+BuddyCommunity does not call home, does not collect telemetry, and does not send member data to any service run by the plugin author. All scripts, styles, fonts (Inter), icons, the emoji picker and its emoji data are bundled with the plugin.
 
-Everything else — scripts, styles, the emoji picker and its emoji data, icons, and images — is bundled locally with the plugin. The plugin does not call home, does not collect telemetry, and sends no data to any external service.
+The plugin connects to a third-party service only in these cases:
+
+**Gravatar (optional).** If an administrator selects "Gravatar" as the avatar fallback in the settings, a member's avatar may be requested from Gravatar (gravatar.com), run by Automattic. The request contains a hash of the member's email address. The default setting ("Local") makes no request. Terms: https://automattic.com/tos/ — Privacy: https://automattic.com/privacy/
+
+**Links opened by the visitor.** When a post has a location, the plugin shows a link to OpenStreetMap (openstreetmap.org). When an event has an "Add to calendar" button, it links to Google Calendar. No data is sent until the visitor clicks the link. OpenStreetMap privacy: https://osmfoundation.org/wiki/Privacy_Policy — Google privacy: https://policies.google.com/privacy
 
 == Installation ==
 
@@ -62,7 +66,7 @@ Community sections are available as shortcodes (e.g. `[bc_feed]`, `[bc_groups]`,
 
 = Is my members' data sent anywhere? =
 
-No. All community data is stored in your own WordPress database. The plugin makes no external requests apart from the optional Google Fonts stylesheet (see External services).
+No. All community data is stored in your own WordPress database. The plugin makes no external requests on its own. The only optional service is Gravatar, if you choose it as the avatar fallback (see External services).
 
 = Does it support GDPR data requests? =
 

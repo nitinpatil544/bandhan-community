@@ -367,8 +367,14 @@ class MediaModule implements Module {
 	}
 
 	public function rest_get_activity_media( \WP_REST_Request $request ): \WP_REST_Response {
-		$items = $this->repository->get_by_activity( (int) $request->get_param( 'activity_id' ) );
-		return rest_ensure_response( [ 'success' => true, 'data' => $items ] );
+		$activity_id = (int) $request->get_param( 'activity_id' );
+		$items       = $this->repository->get_by_activity( $activity_id );
+
+		// Media inherits the audience of its post.
+		return rest_ensure_response( [
+			'success' => true,
+			'data'    => $this->filter_viewable_items( is_array( $items ) ? $items : [] ),
+		] );
 	}
 
 	public function rest_get_user_media( \WP_REST_Request $request ): \WP_REST_Response {
@@ -378,15 +384,25 @@ class MediaModule implements Module {
 			'type'     => (string) $request->get_param( 'type' ),
 		] );
 
+		// Only media that belongs to a post the viewer may see. Attachments on
+		// comments, forum posts and private messages are never listed here.
 		return rest_ensure_response( [
 			'success' => true,
-			'data'    => $result['items'],
+			'data'    => $this->filter_viewable_items( $result['items'] ),
 			'meta'    => [ 'next_cursor' => $result['next_cursor'] ],
 		] );
 	}
 
 	public function rest_get_group_media( \WP_REST_Request $request ): \WP_REST_Response {
-		$result = $this->repository->get_by_group( (int) $request->get_param( 'group_id' ), [
+		$group_id = (int) $request->get_param( 'group_id' );
+
+		// Same gate as the group itself: private and hidden groups are not
+		// readable by outsiders.
+		if ( ! bc_user_can_view_group( $group_id ) ) {
+			return rest_ensure_response( [ 'success' => true, 'data' => [], 'meta' => [ 'next_cursor' => null ] ] );
+		}
+
+		$result = $this->repository->get_by_group( $group_id, [
 			'per_page' => (int) $request->get_param( 'per_page' ),
 			'cursor'   => (int) $request->get_param( 'cursor' ),
 			'type'     => (string) $request->get_param( 'type' ),
@@ -394,9 +410,40 @@ class MediaModule implements Module {
 
 		return rest_ensure_response( [
 			'success' => true,
-			'data'    => $result['items'],
+			'data'    => $this->filter_viewable_items( $result['items'] ),
 			'meta'    => [ 'next_cursor' => $result['next_cursor'] ],
 		] );
+	}
+
+	/**
+	 * Keep only media attached to an activity the current viewer may see.
+	 *
+	 * Items without an activity (comment, forum and message attachments) are
+	 * dropped, because their audience is not the public feed.
+	 *
+	 * @param array<int,array<string,mixed>> $items Media items from the repository.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function filter_viewable_items( array $items ): array {
+		$feed  = new \BuddyCommunity\Modules\Feed\FeedRepository();
+		$cache = [];
+		$out   = [];
+
+		foreach ( $items as $item ) {
+			$activity_id = (int) ( $item['activity_id'] ?? 0 );
+			if ( $activity_id <= 0 ) {
+				continue;
+			}
+			if ( ! array_key_exists( $activity_id, $cache ) ) {
+				$activity = $feed->get_activity( $activity_id );
+				$cache[ $activity_id ] = $activity && bc_user_can_view_activity( $activity );
+			}
+			if ( $cache[ $activity_id ] ) {
+				$out[] = $item;
+			}
+		}
+
+		return $out;
 	}
 
 	/**
