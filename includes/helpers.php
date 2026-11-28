@@ -2467,23 +2467,18 @@ if ( ! function_exists( 'bc_filter_enabled_modules' ) ) {
 
 if ( ! function_exists( 'bc_reshare_active' ) ) {
 	/**
-	 * Whether resharing is available: a Pro feature that can also be switched
-	 * off from Settings → Modules. Reshare lives inside the (free) Feed module
-	 * rather than as its own Module instance, so it is gated here through its
-	 * filters instead of the module-registration list.
+	 * Whether resharing is available on this site. Off by default: an add-on
+	 * that provides the reshare endpoint turns it on through the
+	 * `bc_reshare_active` filter. Existing reshares are always displayed.
 	 */
 	function bc_reshare_active(): bool {
-		return bc_is_pro() && bc_is_module_enabled( 'reshare' );
+		return (bool) apply_filters( 'bc_reshare_active', false );
 	}
 
-	// Hide the Share button (data-can-reshare) everywhere it is rendered.
+	// Hide the Share button (data-can-reshare) everywhere it is rendered
+	// unless resharing is available.
 	add_filter( 'bc_reshare_enabled', static function ( $enabled ) {
 		return $enabled && bc_reshare_active();
-	}, 5 );
-
-	// Block the reshare REST endpoint when the feature is unavailable.
-	add_filter( 'bc_can_reshare', static function ( $can ) {
-		return $can && bc_reshare_active();
 	}, 5 );
 }
 

@@ -114,15 +114,6 @@ class FeedModule implements Module {
 			],
 		] );
 
-		// Reshare an activity.
-		register_rest_route( BC_REST_NS, '/feed/(?P<id>\d+)/share', [
-			[
-				'methods'             => \WP_REST_Server::CREATABLE,
-				'callback'            => [ $this, 'rest_create_share' ],
-				'permission_callback' => [ $this, 'rest_require_login' ],
-			],
-		] );
-
 		// Comments.
 		register_rest_route( BC_REST_NS, '/feed/(?P<id>\d+)/comments', [
 			[
@@ -423,121 +414,6 @@ class FeedModule implements Module {
 			'success' => true,
 			'data'    => $this->format_activity( $activity ),
 			'message' => $message,
-		] );
-	}
-
-	/**
-	 * REST: reshare an existing activity.
-	 *
-	 * A reshare is a new activity (type=share) whose parent_id points at the
-	 * original post. Nesting is collapsed — resharing a reshare references the
-	 * underlying original — and only public posts may be reshared, so the
-	 * embedded content can never leak a friends-only or private post.
-	 */
-	public function rest_create_share( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
-		// Reshare is a Pro feature. Enforce it authoritatively here (not only via
-		// the bc_can_reshare filter, which a high-priority hook could override):
-		// bc_reshare_active() reads the verified licence directly.
-		if ( function_exists( 'bc_reshare_active' ) && ! bc_reshare_active() ) {
-			return new \WP_Error( 'bc_pro_required', __( 'Resharing is a Pro feature.', 'buddycommunity' ), [ 'status' => 403 ] );
-		}
-
-		$user_id  = get_current_user_id();
-		$original = $this->repository->get_activity( (int) $request->get_param( 'id' ) );
-
-		if ( ! $original ) {
-			return new \WP_Error( 'bc_not_found', __( 'That post is no longer available.', 'buddycommunity' ), [ 'status' => 404 ] );
-		}
-
-		// Collapse nested reshares: always point at the true original.
-		if ( 'share' === $original->type && ! empty( $original->parent_id ) ) {
-			$root = $this->repository->get_activity( (int) $original->parent_id );
-			if ( $root ) {
-				$original = $root;
-			}
-		}
-
-		$data     = (array) $request->get_json_params();
-		$group_id = isset( $data['group_id'] ) ? (int) $data['group_id'] : 0;
-
-		if ( $group_id > 0 ) {
-			// Group reshare: the reshare stays inside the group, so the audience
-			// is unchanged. Require the original to belong to that group and the
-			// resharer to be a member — no privacy downgrade is possible.
-			if ( (int) ( $original->group_id ?? 0 ) !== $group_id ) {
-				return new \WP_Error( 'bc_forbidden', __( 'You can only reshare a post within its own group.', 'buddycommunity' ), [ 'status' => 403 ] );
-			}
-			if ( ! ( new \BuddyCommunity\Modules\Groups\GroupRepository() )->is_member( $group_id, $user_id ) ) {
-				return new \WP_Error( 'bc_forbidden', __( 'Only group members can reshare posts here.', 'buddycommunity' ), [ 'status' => 403 ] );
-			}
-		} else {
-			// Timeline reshare: never pull a group-scoped post out to a public
-			// timeline, and only public posts may be reshared.
-			if ( ! empty( $original->group_id ) ) {
-				return new \WP_Error( 'bc_forbidden', __( 'Group posts can only be reshared within their group.', 'buddycommunity' ), [ 'status' => 403 ] );
-			}
-			if ( 'public' !== $original->privacy ) {
-				return new \WP_Error( 'bc_forbidden', __( 'Only public posts can be reshared.', 'buddycommunity' ), [ 'status' => 403 ] );
-			}
-		}
-
-		/**
-		 * Filter whether a user may reshare a given activity.
-		 *
-		 * @since 1.9.0
-		 * @param bool   $can_share Whether resharing is allowed (default true).
-		 * @param object $original  The original activity row.
-		 * @param int    $user_id   The resharing user.
-		 */
-		if ( ! apply_filters( 'bc_can_reshare', true, $original, $user_id ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot reshare this post.', 'buddycommunity' ), [ 'status' => 403 ] );
-		}
-
-		$content = trim( wp_strip_all_tags( (string) ( $data['content'] ?? '' ) ) );
-
-		$max_length = (int) get_option( 'bc_max_post_length', 5000 );
-		if ( mb_strlen( $content ) > $max_length ) {
-			return new \WP_Error( 'bc_post_too_long', __( 'Your comment is too long.', 'buddycommunity' ), [ 'status' => 400 ] );
-		}
-
-		$share_data = [
-			'user_id'   => $user_id,
-			'type'      => 'share',
-			'content'   => $content,
-			'privacy'   => in_array( $data['privacy'] ?? 'public', [ 'public', 'friends', 'private' ], true )
-				? $data['privacy']
-				: 'public',
-			'parent_id' => (int) $original->id,
-		];
-		// Keep group reshares inside the group feed.
-		if ( $group_id > 0 ) {
-			$share_data['group_id'] = $group_id;
-		}
-
-		$share_id = $this->repository->create_activity( $share_data );
-
-		if ( ! $share_id ) {
-			return new \WP_Error( 'bc_share_failed', __( 'Failed to reshare. Please try again.', 'buddycommunity' ), [ 'status' => 500 ] );
-		}
-
-		$this->repository->increment_share_count( (int) $original->id );
-
-		/**
-		 * Fires after an activity is reshared.
-		 *
-		 * @since 1.9.0
-		 * @param int $share_id    The new reshare activity ID.
-		 * @param int $original_id The reshared (original) activity ID.
-		 * @param int $user_id     The resharing user.
-		 */
-		do_action( 'bc_activity_reshared', (int) $share_id, (int) $original->id, $user_id );
-
-		$share = $this->repository->get_activity( $share_id );
-
-		return rest_ensure_response( [
-			'success' => true,
-			'data'    => $this->format_activity( $share ),
-			'message' => __( 'Post reshared!', 'buddycommunity' ),
 		] );
 	}
 
