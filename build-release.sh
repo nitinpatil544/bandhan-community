@@ -186,9 +186,17 @@ echo_step "3. Copy pro plugin → staging"
 PRO_EXCLUDES=(
   ".DS_Store"
   ".git"
+  "/.github"
+  "/.gitignore"
+  "/.wp-env.json"
+  "/docs"
+  "/build"
+  "/_free"
+  "/.bc-free"
   "node_modules"
   "*.log"
   "*.map"
+  "*.zip"
 )
 
 RSYNC_PRO_EXCLUDES=()
