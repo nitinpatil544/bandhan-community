@@ -182,13 +182,13 @@ class NotificationSender {
 
 	private function build_subject( string $type, string $actor_name ): string {
 		$subjects = [
-			'activity_liked'   => sprintf( __( '%s liked your post', 'buddycommunity' ), $actor_name ),
-			'comment_added'    => sprintf( __( '%s commented on your post', 'buddycommunity' ), $actor_name ),
-			'activity_reshared'=> sprintf( __( '%s reshared your post', 'buddycommunity' ), $actor_name ),
-			'friend_request'   => sprintf( __( '%s sent you a friend request', 'buddycommunity' ), $actor_name ),
-			'friend_accepted'  => sprintf( __( '%s accepted your friend request', 'buddycommunity' ), $actor_name ),
-			'group_new_member' => sprintf( __( '%s joined your group', 'buddycommunity' ), $actor_name ),
-			'new_message'      => sprintf( __( 'New message from %s', 'buddycommunity' ), $actor_name ),
+			'activity_liked'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s liked your post', 'buddycommunity' ), $actor_name ),
+			'comment_added'    => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s commented on your post', 'buddycommunity' ), $actor_name ),
+			'activity_reshared'=> sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s reshared your post', 'buddycommunity' ), $actor_name ),
+			'friend_request'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s sent you a friend request', 'buddycommunity' ), $actor_name ),
+			'friend_accepted'  => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s accepted your friend request', 'buddycommunity' ), $actor_name ),
+			'group_new_member' => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s joined your group', 'buddycommunity' ), $actor_name ),
+			'new_message'      => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( 'New message from %s', 'buddycommunity' ), $actor_name ),
 		];
 
 		return $subjects[ $type ] ?? __( 'New notification', 'buddycommunity' );
@@ -203,13 +203,13 @@ class NotificationSender {
 		// Kept as plain text (not pre-escaped) so it can be reused, unescaped,
 		// as the email preheader/title — email_shell() escapes it exactly once.
 		$messages = [
-			'activity_liked'   => sprintf( __( '%s liked your post.', 'buddycommunity' ), $actor_name ),
-			'comment_added'    => sprintf( __( '%s commented on your post.', 'buddycommunity' ), $actor_name ),
-			'activity_reshared'=> sprintf( __( '%s reshared your post.', 'buddycommunity' ), $actor_name ),
-			'friend_request'   => sprintf( __( '%s sent you a friend request.', 'buddycommunity' ), $actor_name ),
-			'friend_accepted'  => sprintf( __( '%s accepted your friend request.', 'buddycommunity' ), $actor_name ),
-			'group_new_member' => sprintf( __( '%s joined your group.', 'buddycommunity' ), $actor_name ),
-			'new_message'      => sprintf( __( 'You have a new message from %s.', 'buddycommunity' ), $actor_name ),
+			'activity_liked'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s liked your post.', 'buddycommunity' ), $actor_name ),
+			'comment_added'    => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s commented on your post.', 'buddycommunity' ), $actor_name ),
+			'activity_reshared'=> sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s reshared your post.', 'buddycommunity' ), $actor_name ),
+			'friend_request'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s sent you a friend request.', 'buddycommunity' ), $actor_name ),
+			'friend_accepted'  => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s accepted your friend request.', 'buddycommunity' ), $actor_name ),
+			'group_new_member' => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s joined your group.', 'buddycommunity' ), $actor_name ),
+			'new_message'      => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( 'You have a new message from %s.', 'buddycommunity' ), $actor_name ),
 		];
 
 		$message_plain = $messages[ $notif->type ] ?? __( 'You have a new notification.', 'buddycommunity' );

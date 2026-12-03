@@ -1396,7 +1396,7 @@ class Admin {
 		echo '<p style="margin:0 0 6px"><strong>' . esc_html__( 'Terms page', 'buddycommunity' ) . '</strong></p>';
 		wp_dropdown_pages( [
 			'name'              => 'bc_legal_terms_page',
-			'selected'          => $terms,
+			'selected'          => absint( $terms ),
 			'show_option_none'  => esc_html__( '— Select a page —', 'buddycommunity' ),
 			'option_none_value' => 0,
 		] );
@@ -1411,7 +1411,7 @@ class Admin {
 		echo '<p style="margin:14px 0 6px"><strong>' . esc_html__( 'Privacy Policy page', 'buddycommunity' ) . '</strong></p>';
 		wp_dropdown_pages( [
 			'name'              => 'bc_legal_privacy_page',
-			'selected'          => $privacy,
+			'selected'          => absint( $privacy ),
 			'show_option_none'  => esc_html__( '— Use the WordPress privacy page —', 'buddycommunity' ),
 			'option_none_value' => 0,
 		] );

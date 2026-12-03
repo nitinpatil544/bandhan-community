@@ -10,6 +10,8 @@
 
 declare( strict_types=1 );
 
+defined( 'ABSPATH' ) || exit;
+
 if ( ! function_exists( 'bc_member_url' ) ) {
 	/**
 	 * Build a canonical member profile URL from the site root.
@@ -378,10 +380,10 @@ if ( ! function_exists( 'bc_avatar' ) ) {
 
 		printf(
 			'<img src="%s" alt="%s" width="%d" height="%d" class="%s" loading="lazy">',
-			bc_esc_avatar_url( $url ),
+			bc_esc_avatar_url( $url ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by bc_esc_avatar_url().
 			esc_attr( $name ),
-			$size,
-			$size,
+			absint( $size ),
+			absint( $size ),
 			esc_attr( $css )
 		);
 	}
@@ -970,8 +972,8 @@ if ( ! function_exists( 'bc_icon' ) ) {
 		printf(
 			'<svg class="%s" width="%d" height="%d" aria-hidden="true" focusable="false"><use href="#bc-icon-%s"></use></svg>',
 			esc_attr( $classes ),
-			$size,
-			$size,
+			absint( $size ),
+			absint( $size ),
 			esc_attr( $name )
 		);
 	}

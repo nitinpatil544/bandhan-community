@@ -375,13 +375,13 @@ class SearchModule implements Module {
 
 		$rows = $wpdb->get_results( $wpdb->prepare(
 			"SELECT t.id, t.title, t.content, t.user_id, t.reply_count, t.created_at, f.name AS forum_name
-			 FROM {$topics_table} t
-			 INNER JOIN {$forums_table} f ON f.id = t.forum_id
+			 FROM %i t
+			 INNER JOIN %i f ON f.id = t.forum_id
 			 WHERE (t.title LIKE %s OR t.content LIKE %s)
 			   AND t.status IN ('open','closed') AND t.deleted_at IS NULL
 			   AND f.visibility = 'public' AND f.group_id IS NULL AND f.status = 'active'
 			 ORDER BY t.last_activity_at DESC LIMIT %d",
-			$like, $like, $limit
+			$topics_table, $forums_table, $like, $like, $limit
 		) ) ?? [];
 
 		$forum_url = Dashboard::url( 'forum', $this->dashboard_base_url() );

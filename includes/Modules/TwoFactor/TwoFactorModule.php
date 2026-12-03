@@ -233,8 +233,7 @@ class TwoFactorModule implements Module {
 	/** Read the 2FA code from the current login request (modal or wp-login). */
 	private function submitted_code(): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- auth flow; the surrounding login already verifies its own nonce.
-		$raw  = $_POST['bc_2fa_code'] ?? '';
-		$code = trim( sanitize_text_field( wp_unslash( (string) $raw ) ) );
+		$code = isset( $_POST['bc_2fa_code'] ) ? trim( sanitize_text_field( wp_unslash( (string) $_POST['bc_2fa_code'] ) ) ) : '';
 
 		if ( '' !== $code ) {
 			return $code;
@@ -427,7 +426,7 @@ class TwoFactorModule implements Module {
 	public function render_login_field(): void {
 		$val = isset( $_POST['bc_2fa_code'] ) ? esc_attr( sanitize_text_field( wp_unslash( (string) $_POST['bc_2fa_code'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		echo '<p class="bc-2fa-login-field"><label for="bc_2fa_code">' . esc_html__( 'Two-factor code (if enabled)', 'buddycommunity' ) . '<br />';
-		echo '<input type="text" name="bc_2fa_code" id="bc_2fa_code" class="input" value="' . $val . '" autocomplete="one-time-code" inputmode="numeric" /></label></p>';
+		echo '<input type="text" name="bc_2fa_code" id="bc_2fa_code" class="input" value="' . esc_attr( $val ) . '" autocomplete="one-time-code" inputmode="numeric" /></label></p>';
 	}
 
 	// -------------------------------------------------------------------------

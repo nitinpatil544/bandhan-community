@@ -330,7 +330,7 @@ final class Plugin {
 		load_plugin_textdomain(
 			'buddycommunity',
 			false,
-			BC_PLUGIN_DIR . 'languages/'
+			dirname( BC_PLUGIN_BASE ) . '/languages'
 		);
 	}
 

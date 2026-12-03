@@ -305,7 +305,7 @@ class FriendsModule implements Module {
 	public function ajax_send_request(): void {
 		check_ajax_referer( 'bc_friends_nonce', 'nonce' );
 		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
-		$receiver_id = (int) ( $_POST['user_id'] ?? 0 );
+		$receiver_id = absint( wp_unslash( $_POST['user_id'] ?? 0 ) );
 		$this->repository->send_request( get_current_user_id(), $receiver_id );
 		do_action( 'bc_friend_request_sent', get_current_user_id(), $receiver_id );
 		wp_send_json_success( [ 'message' => __( 'Friend request sent!', 'buddycommunity' ) ] );
@@ -314,7 +314,7 @@ class FriendsModule implements Module {
 	public function ajax_accept_request(): void {
 		check_ajax_referer( 'bc_friends_nonce', 'nonce' );
 		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
-		$sender_id = (int) ( $_POST['user_id'] ?? 0 );
+		$sender_id = absint( wp_unslash( $_POST['user_id'] ?? 0 ) );
 		$this->repository->accept_request( get_current_user_id(), $sender_id );
 		do_action( 'bc_friend_request_accepted', get_current_user_id(), $sender_id );
 		wp_send_json_success( [ 'message' => __( 'Friend request accepted!', 'buddycommunity' ) ] );
@@ -323,7 +323,7 @@ class FriendsModule implements Module {
 	public function ajax_reject_request(): void {
 		check_ajax_referer( 'bc_friends_nonce', 'nonce' );
 		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
-		$sender_id = (int) ( $_POST['user_id'] ?? 0 );
+		$sender_id = absint( wp_unslash( $_POST['user_id'] ?? 0 ) );
 		$this->repository->reject_request( get_current_user_id(), $sender_id );
 		do_action( 'bc_friend_request_rejected', get_current_user_id(), $sender_id );
 		wp_send_json_success();
@@ -332,7 +332,7 @@ class FriendsModule implements Module {
 	public function ajax_remove_friend(): void {
 		check_ajax_referer( 'bc_friends_nonce', 'nonce' );
 		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
-		$friend_id = (int) ( $_POST['user_id'] ?? 0 );
+		$friend_id = absint( wp_unslash( $_POST['user_id'] ?? 0 ) );
 		$this->repository->remove_friendship( get_current_user_id(), $friend_id );
 		do_action( 'bc_friendship_removed', get_current_user_id(), $friend_id );
 		wp_send_json_success();
@@ -341,7 +341,7 @@ class FriendsModule implements Module {
 	public function ajax_block_user(): void {
 		check_ajax_referer( 'bc_friends_nonce', 'nonce' );
 		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
-		$blocked_id = (int) ( $_POST['user_id'] ?? 0 );
+		$blocked_id = absint( wp_unslash( $_POST['user_id'] ?? 0 ) );
 		$this->repository->block_user( get_current_user_id(), $blocked_id );
 		do_action( 'bc_user_blocked', get_current_user_id(), $blocked_id );
 		wp_send_json_success();

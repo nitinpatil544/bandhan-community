@@ -20,7 +20,7 @@ if ( ! $bc_group ) {
 	$wp_query->set_404();
 	status_header( 404 );
 	echo '<div class="bc-wrap"><div class="bc-empty-state">';
-	echo '<div class="bc-empty-state__icon">' . bc_icon_html( 'users', '', 48 ) . '</div>';
+	echo '<div class="bc-empty-state__icon">' . bc_icon_html( 'users', '', 48 ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted inline SVG markup.
 	echo '<h3>' . esc_html__( 'Group not found', 'buddycommunity' ) . '</h3>';
 	echo '<p>' . esc_html__( 'This group does not exist or has been removed.', 'buddycommunity' ) . '</p>';
 	echo '<a href="' . esc_url( home_url( '/groups/' ) ) . '" class="bc-btn bc-btn--primary">' . esc_html__( 'Browse Groups', 'buddycommunity' ) . '</a>';
@@ -250,7 +250,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						if ( $bc_gt ) {
 							$bc_gt_color = esc_attr( $bc_gt->color );
 							echo '<div style="margin-top:6px">';
-							echo '<span class="bc-type-badge" style="background:' . $bc_gt_color . '20;color:' . $bc_gt_color . ';border-color:' . $bc_gt_color . '60;border:1px solid">';
+							echo '<span class="bc-type-badge" style="background:' . $bc_gt_color . '20;color:' . $bc_gt_color . ';border-color:' . $bc_gt_color . '60;border:1px solid">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- colour escaped with esc_attr() above.
 							if ( $bc_gt->icon ) echo esc_html( $bc_gt->icon ) . ' ';
 							echo esc_html( $bc_gt->name );
 							echo '</span>';
@@ -926,7 +926,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							<span style="font-size:var(--bc-text-sm);color:var(--bc-text-secondary)">
 								<?php
 								printf(
-									esc_html__( 'Created %s', 'buddycommunity' ),
+									/* translators: %s: placeholder replaced at runtime. */ esc_html__( 'Created %s', 'buddycommunity' ),
 									esc_html( date_i18n( get_option( 'date_format' ), strtotime( (string) $bc_group->created_at ) ) )
 								);
 								?>

@@ -216,7 +216,7 @@ class HashtagsModule implements Module {
 			$url = esc_url( add_query_arg( 'hashtag', $tag->slug, $base ) );
 			printf(
 				'<a class="bc-ht-chip" href="%s"><span class="bc-ht-chip__tag">#%s</span><span class="bc-ht-chip__count">%s</span></a>',
-				$url,
+				esc_url( $url ),
 				esc_html( $tag->name ),
 				esc_html( number_format_i18n( (int) $tag->post_count ) )
 			);

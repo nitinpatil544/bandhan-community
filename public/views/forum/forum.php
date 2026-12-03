@@ -268,7 +268,7 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 							</div>
 						</div>
 						<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="$refs.newReplyFile.click()" :disabled="newReplyMedia.length >= 4" title="<?php esc_attr_e( 'Attach a photo, video, or file', 'buddycommunity' ); ?>">
-							<?php echo bc_icon_html( 'paperclip', '', 16 ); ?>
+							<?php bc_icon( 'paperclip', '', 16 ); ?>
 						</button>
 						<input type="file" class="bc-sr-only" x-ref="newReplyFile" accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>" x-on:change="addReplyMedia($event)">
 						<button type="button" class="bc-btn bc-btn--primary" x-on:click="postReply()" :disabled="posting || (!newReply.trim() && !newReplyMedia.length)"
@@ -342,7 +342,7 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 							</div>
 						</div>
 						<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="$refs.newTopicFile.click()" :disabled="newTopicMedia.length >= 4">
-							<?php echo bc_icon_html( 'paperclip', '', 16 ); ?>
+							<?php bc_icon( 'paperclip', '', 16 ); ?>
 							<?php esc_html_e( 'Attach media', 'buddycommunity' ); ?>
 						</button>
 						<input type="file" class="bc-sr-only" x-ref="newTopicFile" accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>" x-on:change="addTopicMedia($event)">

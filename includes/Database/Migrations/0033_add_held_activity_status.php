@@ -29,6 +29,8 @@ declare( strict_types=1 );
 
 use BuddyCommunity\Database\MigrationContract;
 
+defined( 'ABSPATH' ) || exit;
+
 return new class() implements MigrationContract {
 
 	private const VALUES = "'published','draft','scheduled','deleted','held'";
@@ -48,12 +50,9 @@ return new class() implements MigrationContract {
 			return;
 		}
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$wpdb->query(
-			"ALTER TABLE {$activities}
-			 MODIFY status ENUM(" . self::VALUES . ")
-			 NOT NULL DEFAULT 'published'"
-		);
+		// Table name and ENUM list are plugin constants, never user input.
+		$sql = "ALTER TABLE {$activities} MODIFY status ENUM(" . self::VALUES . ") NOT NULL DEFAULT 'published'";
+		$wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	public function down(): void {

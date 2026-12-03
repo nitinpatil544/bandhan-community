@@ -504,7 +504,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							</div>
 
 							<div class="bc-feeling-search">
-								<?php echo bc_icon_html( 'search', 'bc-feeling-search__icon', 16 ); ?>
+								<?php bc_icon( 'search', 'bc-feeling-search__icon', 16 ); ?>
 								<input type="search" class="bc-feeling-search__input" x-model="feelingSearch"
 									placeholder="<?php esc_attr_e( 'Search', 'buddycommunity' ); ?>">
 							</div>
@@ -1266,7 +1266,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 											<?php bc_avatar( $current_user_id, 24, 'bc-avatar--xs' ); ?>
 											<input type="text" class="bc-input bc-input--sm"
 												x-model="comment.replyText"
-												placeholder="<?php echo esc_attr( sprintf( __( 'Reply to %s…', 'buddycommunity' ), '' ) ); ?>"
+												placeholder="<?php echo esc_attr( sprintf( /* translators: %s: placeholder replaced at runtime. */ __( 'Reply to %s…', 'buddycommunity' ), '' ) ); ?>"
 												:placeholder="'<?php echo esc_js( __( 'Reply to', 'buddycommunity' ) ); ?> ' + comment.author_name + '…'"
 												:disabled="comment._replying"
 												x-on:keydown.enter.prevent="replyToComment(activity, comment)"
@@ -1360,7 +1360,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								:class="{ 'is-disabled': (activity.newCommentMedia || []).length >= 4 }"
 								title="<?php esc_attr_e( 'Attach a photo, video, or file', 'buddycommunity' ); ?>"
 								aria-label="<?php esc_attr_e( 'Attach media', 'buddycommunity' ); ?>">
-								<?php echo bc_icon_html( 'paperclip', '', 18 ); ?>
+								<?php bc_icon( 'paperclip', '', 18 ); ?>
 								<input type="file" class="bc-sr-only"
 									accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>"
 									:disabled="(activity.newCommentMedia || []).length >= 4"
@@ -1914,7 +1914,7 @@ function bcFeed() {
 		restUrl:         '<?php echo esc_url( rest_url( BC_REST_NS ) ); ?>',
 		nonce:           '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
 		currentUserId:   <?php echo (int) $bc_current_uid; ?>,
-		isAdmin:         <?php echo $bc_is_admin; ?>,
+		isAdmin:         <?php echo esc_js( $bc_is_admin ); ?>,
 
 		// Media attachments (handled by the Media module when active).
 		attachedMedia:     [],

@@ -586,6 +586,7 @@ final class AuthModule implements Module {
 		$action = isset( $_GET['action'] ) ? sanitize_key( wp_unslash( (string) $_GET['action'] ) ) : 'login';
 
 		// Escape hatch + interim-login (wp-admin re-auth modal) always pass.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only routing flags.
 		if ( isset( $_GET['bc_default'] ) || isset( $_GET['interim-login'] ) ) {
 			return;
 		}
@@ -836,7 +837,7 @@ final class AuthModule implements Module {
 		}
 
 		$login    = isset( $_POST['log'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['log'] ) ) : '';
-		$password = isset( $_POST['pwd'] ) ? (string) wp_unslash( $_POST['pwd'] ) : '';
+		$password = isset( $_POST['pwd'] ) ? (string) wp_unslash( $_POST['pwd'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- passwords must not be altered by sanitizing.
 		$remember = ! empty( $_POST['rememberme'] );
 
 		if ( '' === $login || '' === $password ) {
@@ -915,7 +916,7 @@ final class AuthModule implements Module {
 
 		$username = isset( $_POST['user_login'] ) ? sanitize_user( wp_unslash( (string) $_POST['user_login'] ), true ) : '';
 		$email    = isset( $_POST['user_email'] ) ? sanitize_email( wp_unslash( (string) $_POST['user_email'] ) ) : '';
-		$password = isset( $_POST['user_pass'] ) ? (string) wp_unslash( $_POST['user_pass'] ) : '';
+		$password = isset( $_POST['user_pass'] ) ? (string) wp_unslash( $_POST['user_pass'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- passwords must not be altered by sanitizing.
 
 		// Basic validation.
 		if ( '' === $username || '' === $email || '' === $password ) {

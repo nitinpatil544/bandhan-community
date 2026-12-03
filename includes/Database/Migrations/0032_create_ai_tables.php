@@ -34,6 +34,8 @@ declare( strict_types=1 );
 
 use BuddyCommunity\Database\MigrationContract;
 
+defined( 'ABSPATH' ) || exit;
+
 return new class() implements MigrationContract {
 
 	/**

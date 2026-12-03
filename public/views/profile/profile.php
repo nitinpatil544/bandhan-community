@@ -24,7 +24,7 @@ if ( $bc_username ) {
 
 if ( ! $bc_profile_user || ! $bc_profile_user->exists() ) {
 	echo '<div class="bc-wrap"><div class="bc-empty-state">';
-	echo '<div class="bc-empty-state__icon">' . bc_icon_html( 'user', '', 48 ) . '</div>';
+	echo '<div class="bc-empty-state__icon">' . bc_icon_html( 'user', '', 48 ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted inline SVG markup.
 	echo '<h3>' . esc_html__( 'User not found', 'buddycommunity' ) . '</h3>';
 	echo '<p>' . esc_html__( 'This profile does not exist or has been removed.', 'buddycommunity' ) . '</p>';
 	echo '</div></div>';

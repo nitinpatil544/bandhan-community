@@ -248,7 +248,7 @@ $total_pages = (int) ceil( $total_users / $per_page );
 	</style>
 	<div class="bc-admin-pagination">
 		<?php
-		echo paginate_links( [
+		echo wp_kses_post( paginate_links( [
 			'base'      => add_query_arg( 'paged', '%#%' ),
 			'format'    => '',
 			'prev_text' => '&laquo; ' . __( 'Prev', 'buddycommunity' ),
@@ -256,7 +256,7 @@ $total_pages = (int) ceil( $total_users / $per_page );
 			'total'     => $total_pages,
 			'current'   => $paged,
 			'type'      => 'plain',
-		] );
+		] ) );
 		?>
 	</div>
 	<?php endif; ?>

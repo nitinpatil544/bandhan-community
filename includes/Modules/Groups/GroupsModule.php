@@ -741,7 +741,7 @@ class GroupsModule implements Module {
 		if ( ! is_user_logged_in() ) {
 			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'buddycommunity' ) ], 401 );
 		}
-		$group_id = (int) ( $_POST['group_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+		$group_id = absint( wp_unslash( $_POST['group_id'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		if ( ! $group_id ) wp_send_json_error( [ 'message' => __( 'Invalid group.', 'buddycommunity' ) ] );
 		$user_id = get_current_user_id();
 		if ( $this->repository->is_member( $group_id, $user_id ) ) {
@@ -757,7 +757,7 @@ class GroupsModule implements Module {
 		if ( ! is_user_logged_in() ) {
 			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'buddycommunity' ) ], 401 );
 		}
-		$group_id = (int) ( $_POST['group_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+		$group_id = absint( wp_unslash( $_POST['group_id'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		if ( ! $group_id ) wp_send_json_error( [ 'message' => __( 'Invalid group.', 'buddycommunity' ) ] );
 		$user_id = get_current_user_id();
 		if ( $this->repository->get_member_role( $group_id, $user_id ) === 'admin' ) {
@@ -792,7 +792,7 @@ class GroupsModule implements Module {
 			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'buddycommunity' ) ], 401 );
 		}
 
-		$group_id = (int) ( $_POST['group_id'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+		$group_id = absint( wp_unslash( $_POST['group_id'] ?? 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		if ( ! $group_id ) {
 			wp_send_json_error( [ 'message' => __( 'Invalid group.', 'buddycommunity' ) ] );
 		}
@@ -825,11 +825,12 @@ class GroupsModule implements Module {
 		int $group_id,
 		int $max_kb = 4096
 	): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified by verify_group_admin() in the calling handler.
 		if ( empty( $_FILES[ $file_key ] ) ) {
 			wp_send_json_error( [ 'message' => __( 'No file received.', 'buddycommunity' ) ] );
 		}
 
-		$file     = $_FILES[ $file_key ]; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$file     = $_FILES[ $file_key ]; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput,WordPress.Security.NonceVerification.Missing -- nonce verified by the caller; the file is validated below.
 		$max_size = $max_kb * 1024;
 
 		if ( $file['size'] > $max_size ) {

@@ -542,21 +542,21 @@ class NotificationsModule implements Module {
 		$name = $actor ? esc_html( $actor->display_name ) : __( 'Someone', 'buddycommunity' );
 
 		$messages = [
-			'activity_liked'   => sprintf( __( '%s liked your post.', 'buddycommunity' ), $name ),
-			'comment_added'    => sprintf( __( '%s commented on your post.', 'buddycommunity' ), $name ),
-			'activity_reshared'=> sprintf( __( '%s reshared your post.', 'buddycommunity' ), $name ),
-			'friend_request'   => sprintf( __( '%s sent you a friend request.', 'buddycommunity' ), $name ),
-			'friend_accepted'  => sprintf( __( '%s accepted your friend request.', 'buddycommunity' ), $name ),
-			'new_follower'     => sprintf( __( '%s started following you.', 'buddycommunity' ), $name ),
-			'group_new_member' => sprintf( __( '%s joined your group.', 'buddycommunity' ), $name ),
-			'group_invite'     => sprintf( __( '%s invited you to a group.', 'buddycommunity' ), $name ),
-			'new_message'      => sprintf( __( '%s sent you a message.', 'buddycommunity' ), $name ),
+			'activity_liked'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s liked your post.', 'buddycommunity' ), $name ),
+			'comment_added'    => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s commented on your post.', 'buddycommunity' ), $name ),
+			'activity_reshared'=> sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s reshared your post.', 'buddycommunity' ), $name ),
+			'friend_request'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s sent you a friend request.', 'buddycommunity' ), $name ),
+			'friend_accepted'  => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s accepted your friend request.', 'buddycommunity' ), $name ),
+			'new_follower'     => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s started following you.', 'buddycommunity' ), $name ),
+			'group_new_member' => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s joined your group.', 'buddycommunity' ), $name ),
+			'group_invite'     => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s invited you to a group.', 'buddycommunity' ), $name ),
+			'new_message'      => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s sent you a message.', 'buddycommunity' ), $name ),
 			'group_deleted'    => sprintf(
 				/* translators: %s = group name */
 				__( 'The group “%s” was deleted.', 'buddycommunity' ),
 				! empty( $data['group_name'] ) ? esc_html( $data['group_name'] ) : __( 'you were a member of', 'buddycommunity' )
 			),
-			'group_removed'    => sprintf( __( '%s removed you from a group.', 'buddycommunity' ), $name ),
+			'group_removed'    => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s removed you from a group.', 'buddycommunity' ), $name ),
 			'post_removed'     => __( 'Your post was removed by a moderator.', 'buddycommunity' ),
 		];
 

@@ -511,7 +511,7 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 				? sprintf( ' style="--bc-member-cover:%s"', esc_attr( bc_member_color( (string) $bc_user->display_name ) ) )
 				: '';
 			?>
-			<div class="bc-dash-card bc-dash-profile"<?php echo $bc_dash_cover; // phpcs:ignore WordPress.Security.EscapingOutput.OutputNotEscaped -- built above from esc_attr(). ?>>
+			<div class="bc-dash-card bc-dash-profile"<?php echo $bc_dash_cover; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above from esc_attr(). ?>>
 				<div class="bc-dash-profile__cover"></div>
 				<div class="bc-dash-profile__avatar">
 					<?php echo $bc_logged ? get_avatar( $bc_user->ID, 72, '', '', [ 'class' => 'bc-avatar' ] ) : get_avatar( 0, 72, '', '', [ 'class' => 'bc-avatar' ] ); ?>

@@ -138,7 +138,6 @@ RSYNC_EXCLUDES=(
   "--exclude=/vite.config.js"
   "--exclude=/package.json"
   "--exclude=/package-lock.json"
-  "--exclude=/composer.json"
   "--exclude=/composer.lock"
   "--exclude=/README.md"
   "--exclude=/AUDIT-REPORT.md"

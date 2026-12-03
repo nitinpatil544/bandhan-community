@@ -78,6 +78,7 @@ class SetupWizard implements Module {
 	}
 
 	public function current_step(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only step routing.
 		$requested = isset( $_GET['step'] ) ? sanitize_key( wp_unslash( $_GET['step'] ) ) : '';
 		$steps     = $this->steps();
 
@@ -256,10 +257,11 @@ class SetupWizard implements Module {
 	private function save_modules(): void {
 		$catalogue = function_exists( 'bc_toggleable_modules' ) ? bc_toggleable_modules() : [];
 
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
+		// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified by check_admin_referer() before this runs; every id is passed through sanitize_key().
 		$enabled = isset( $_POST['bc_modules'] ) && is_array( $_POST['bc_modules'] )
 			? array_map( 'sanitize_key', wp_unslash( $_POST['bc_modules'] ) )
 			: [];
+		// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
 		$disabled = [];
 		foreach ( array_keys( $catalogue ) as $id ) {
@@ -273,12 +275,13 @@ class SetupWizard implements Module {
 
 	private function save_pages(): void {
 		foreach ( array_keys( self::page_slots() ) as $option ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing
+			// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified by check_admin_referer() before this runs; the value is cast to int.
 			if ( ! isset( $_POST[ $option ] ) ) {
 				continue;
 			}
 
-			$page_id = (int) wp_unslash( $_POST[ $option ] );
+			$page_id = absint( wp_unslash( $_POST[ $option ] ) );
+			// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
 			// 0 means "not assigned"; anything else must be a real page, or a
 			// tampered form could point a community page at arbitrary content.

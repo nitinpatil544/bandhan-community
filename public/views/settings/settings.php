@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 if ( ! is_user_logged_in() ) {
 	echo '<div class="bc-notice bc-notice--info">'
-		. '<span class="bc-notice__icon" aria-hidden="true">' . bc_icon_html( 'info', '', 18 ) . '</span>'
+		. '<span class="bc-notice__icon" aria-hidden="true">' . bc_icon_html( 'info', '', 18 ) . '</span>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted inline SVG markup.
 		. '<span class="bc-notice__text">' . esc_html__( 'Please log in to manage your settings.', 'buddycommunity' ) . '</span>'
 		. '</div>';
 	return;

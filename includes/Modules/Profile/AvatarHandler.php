@@ -102,7 +102,7 @@ class AvatarHandler {
 		// is encoded once instead of twice, and so WordPress handles the EXIF
 		// rotation that would otherwise leave phone photos on their side.
 		$this->process_uploaded_image( $attachment_id, [
-			// phpcs:disable WordPress.Security.NonceVerification.Missing -- nonce checked above.
+			// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked above; values are cast to float.
 			'x' => isset( $_POST['crop_x'] ) ? (float) wp_unslash( $_POST['crop_x'] ) : null,
 			'y' => isset( $_POST['crop_y'] ) ? (float) wp_unslash( $_POST['crop_y'] ) : null,
 			'w' => isset( $_POST['crop_w'] ) ? (float) wp_unslash( $_POST['crop_w'] ) : null,
@@ -195,7 +195,7 @@ class AvatarHandler {
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 
 		// Temporarily rename the $_FILES key so media_handle_upload finds it.
-		$_FILES['cover_upload'] = $_FILES['cover'];
+		$_FILES['cover_upload'] = $_FILES['cover']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.NonceVerification.Missing -- nonce checked above; the file is validated by media_handle_upload().
 		$attachment_id          = media_handle_upload( 'cover_upload', 0 );
 
 		if ( is_wp_error( $attachment_id ) ) {

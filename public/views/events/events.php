@@ -43,7 +43,7 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 				x-on:click="switchScope('past')" role="tab"><?php esc_html_e( 'Past', 'buddycommunity' ); ?></button>
 		</div>
 		<button type="button" class="bc-btn bc-btn--primary bc-btn--sm" x-on:click="openCreate()">
-			<?php echo bc_icon_html( 'plus', '', 16 ); ?>
+			<?php bc_icon( 'plus', '', 16 ); ?>
 			<?php esc_html_e( 'Create event', 'buddycommunity' ); ?>
 		</button>
 	</div>
@@ -122,7 +122,7 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 					<div class="bc-event-form__cover" :class="{ 'is-empty': ! form.cover_url }"
 						:style="form.cover_url ? ('background-image:url(' + form.cover_url + ')') : ''">
 						<button type="button" class="bc-event-form__cover-btn" x-on:click="$refs.coverInput.click()">
-							<?php echo bc_icon_html( 'camera', '', 18 ); ?>
+							<?php bc_icon( 'camera', '', 18 ); ?>
 							<span x-text="form.cover_url ? '<?php echo esc_js( __( 'Change cover', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Add cover photo', 'buddycommunity' ) ); ?>'"></span>
 						</button>
 						<span class="bc-event-form__cover-spin" x-show="coverUploading" x-cloak><?php esc_html_e( 'Uploading…', 'buddycommunity' ); ?></span>
@@ -186,11 +186,11 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 					<h2 class="bc-event-detail__title" id="bc-event-detail-title" x-text="detail.title"></h2>
 
 					<div class="bc-event-detail__row">
-						<?php echo bc_icon_html( 'calendar', '', 18 ); ?>
+						<?php bc_icon( 'calendar', '', 18 ); ?>
 						<span x-text="fmtRange(detail.start_at, detail.end_at)"></span>
 					</div>
 					<div class="bc-event-detail__row" x-show="detail.location || detail.location_type === 'online'">
-						<?php echo bc_icon_html( 'globe', '', 18 ); ?>
+						<?php bc_icon( 'globe', '', 18 ); ?>
 						<template x-if="detail.location_type === 'online' && isUrl(detail.location)">
 							<a :href="detail.location" target="_blank" rel="noopener" x-text="detail.location"></a>
 						</template>
@@ -222,10 +222,10 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 					<div class="bc-event-cal" x-show="! detail.is_past">
 						<span class="bc-event-cal__label"><?php esc_html_e( 'Add to calendar:', 'buddycommunity' ); ?></span>
 						<a class="bc-btn bc-btn--ghost bc-btn--sm" :href="googleCalUrl(detail)" target="_blank" rel="noopener">
-							<?php echo bc_icon_html( 'calendar', '', 14 ); ?> <?php esc_html_e( 'Google', 'buddycommunity' ); ?>
+							<?php bc_icon( 'calendar', '', 14 ); ?> <?php esc_html_e( 'Google', 'buddycommunity' ); ?>
 						</a>
 						<button type="button" class="bc-btn bc-btn--ghost bc-btn--sm" x-on:click="downloadIcs(detail)">
-							<?php echo bc_icon_html( 'calendar', '', 14 ); ?> <?php esc_html_e( '.ics file', 'buddycommunity' ); ?>
+							<?php bc_icon( 'calendar', '', 14 ); ?> <?php esc_html_e( '.ics file', 'buddycommunity' ); ?>
 						</button>
 					</div>
 
@@ -247,10 +247,10 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 					<!-- Organizer controls -->
 					<div class="bc-event-detail__admin" x-show="detail.can_edit">
 						<button type="button" class="bc-btn bc-btn--ghost bc-btn--sm" x-on:click="openEdit(detail)">
-							<?php echo bc_icon_html( 'pencil', '', 14 ); ?> <?php esc_html_e( 'Edit', 'buddycommunity' ); ?>
+							<?php bc_icon( 'pencil', '', 14 ); ?> <?php esc_html_e( 'Edit', 'buddycommunity' ); ?>
 						</button>
 						<button type="button" class="bc-btn bc-btn--ghost bc-btn--sm bc-event-detail__delete" x-on:click="deleteEvent(detail)">
-							<?php echo bc_icon_html( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'buddycommunity' ); ?>
+							<?php bc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'buddycommunity' ); ?>
 						</button>
 					</div>
 				</div>

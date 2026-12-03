@@ -168,7 +168,7 @@ class BirthdaysModule implements Module {
 			'<li class="%1$s"><a class="bc-bday__link" href="%2$s"><img class="bc-bday__avatar" src="%3$s" alt="" width="36" height="36" loading="lazy"><span class="bc-bday__body"><span class="bc-bday__name">%4$s</span><span class="bc-bday__when">%5$s</span></span>%6$s</a></li>',
 			esc_attr( $class ),
 			esc_url( $url ),
-			bc_esc_avatar_url( (string) $entry['avatar_url'] ),
+			bc_esc_avatar_url( (string) $entry['avatar_url'] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by bc_esc_avatar_url().
 			esc_html( (string) $entry['name'] ),
 			esc_html( $when ),
 			$is_today ? '<span class="bc-bday__cake" aria-hidden="true">🎂</span>' : ''

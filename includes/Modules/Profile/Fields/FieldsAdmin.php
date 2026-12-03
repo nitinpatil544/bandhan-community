@@ -71,6 +71,7 @@ class FieldsAdmin {
 		exit;
 	}
 
+	// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every handler below starts with guard(): capability check + check_admin_referer(). Options, regex and import JSON are validated by FieldRepository before they are stored.
 	public function handle_save(): void {
 		$this->guard();
 
@@ -228,3 +229,4 @@ class FieldsAdmin {
 		return self::NONCE;
 	}
 }
+// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized

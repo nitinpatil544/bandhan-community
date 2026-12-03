@@ -325,7 +325,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 								:disabled="newMessageMedia.length >= 4"
 								title="<?php esc_attr_e( 'Attach a photo, video, or file', 'buddycommunity' ); ?>"
 								aria-label="<?php esc_attr_e( 'Attach media', 'buddycommunity' ); ?>">
-								<?php echo bc_icon_html( 'paperclip', '', 18 ); ?>
+								<?php bc_icon( 'paperclip', '', 18 ); ?>
 							</button>
 							<input type="file" class="bc-sr-only" x-ref="msgFile"
 								accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>"

@@ -286,7 +286,7 @@ $tab_labels = [
 	<?php if ( $total_pages > 1 ) : ?>
 	<div class="bc-row-end bc-mt-16">
 		<?php
-		echo paginate_links( [
+		echo wp_kses_post( paginate_links( [
 			'base'      => add_query_arg( 'paged', '%#%' ),
 			'format'    => '',
 			'prev_text' => '&laquo; ' . __( 'Prev', 'buddycommunity' ),
@@ -294,7 +294,7 @@ $tab_labels = [
 			'total'     => $total_pages,
 			'current'   => $paged,
 			'type'      => 'plain',
-		] );
+		] ) );
 		?>
 	</div>
 	<?php endif; ?>

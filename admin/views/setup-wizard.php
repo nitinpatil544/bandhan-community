@@ -150,10 +150,10 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 					<td>
 						<?php
 						wp_dropdown_pages( [
-							'name'              => $bc_option,
-							'id'                => $bc_option,
-							'selected'          => $bc_page_id,
-							'show_option_none'  => __( '— Not used —', 'buddycommunity' ),
+							'name'              => esc_attr( $bc_option ),
+							'id'                => esc_attr( $bc_option ),
+							'selected'          => absint( $bc_page_id ),
+							'show_option_none'  => esc_html__( '— Not used —', 'buddycommunity' ),
 							'option_none_value' => 0,
 						] );
 						?>

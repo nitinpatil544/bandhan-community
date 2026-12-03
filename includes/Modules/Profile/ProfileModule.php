@@ -777,13 +777,13 @@ class ProfileModule implements Module {
 			echo '<div class="bc-completion__ring-wrap">';
 			echo '<div class="bc-completion__ring">';
 			echo '<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true">';
-			echo '<circle cx="48" cy="48" r="' . $radius . '" fill="none" stroke="var(--bc-surface-alt,#e5e7eb)" stroke-width="7"/>';
-			echo '<circle cx="48" cy="48" r="' . $radius . '" fill="none" stroke="var(--bc-primary,#2563eb)" stroke-width="7"';
-			echo ' stroke-linecap="round" stroke-dasharray="' . $circumference . '" stroke-dashoffset="' . $offset . '"';
+			echo '<circle cx="48" cy="48" r="' . esc_attr( (string) $radius ) . '" fill="none" stroke="var(--bc-surface-alt,#e5e7eb)" stroke-width="7"/>';
+			echo '<circle cx="48" cy="48" r="' . esc_attr( (string) $radius ) . '" fill="none" stroke="var(--bc-primary,#2563eb)" stroke-width="7"';
+			echo ' stroke-linecap="round" stroke-dasharray="' . esc_attr( (string) $circumference ) . '" stroke-dashoffset="' . esc_attr( (string) $offset ) . '"';
 			echo ' style="transition:stroke-dashoffset .6s ease"/>';
 			echo '</svg>';
 			echo '<div class="bc-completion__ring-text">';
-			echo '<span class="bc-completion__pct">' . $percent . '%</span>';
+			echo '<span class="bc-completion__pct">' . (int) $percent . '%</span>';
 			echo '</div>';
 			echo '</div>';
 			echo '</div>';
@@ -794,8 +794,8 @@ class ProfileModule implements Module {
 			printf(
 				/* translators: 1: completed, 2: total */
 				esc_html__( '%1$d of %2$d fields complete', 'buddycommunity' ),
-				$complete,
-				$total
+				(int) $complete,
+				(int) $total
 			);
 			echo '</p>';
 			echo '</div>';
@@ -808,7 +808,7 @@ class ProfileModule implements Module {
 				if ( $done ) {
 					echo '<span class="bc-completion__item bc-completion__item--done">';
 				} else {
-					echo '<a class="bc-completion__item bc-completion__item--pending" href="' . $item_url . '">';
+					echo '<a class="bc-completion__item bc-completion__item--pending" href="' . esc_url( $item_url ) . '">';
 				}
 				echo '<span class="bc-completion__icon ' . ( $done ? 'bc-completion__icon--done' : 'bc-completion__icon--todo' ) . '">';
 				if ( $done ) {

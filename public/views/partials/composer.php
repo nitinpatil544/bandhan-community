@@ -437,7 +437,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 							</div>
 
 							<div class="bc-feeling-search">
-								<?php echo bc_icon_html( 'search', 'bc-feeling-search__icon', 16 ); ?>
+								<?php bc_icon( 'search', 'bc-feeling-search__icon', 16 ); ?>
 								<input type="search" class="bc-feeling-search__input" x-model="feelingSearch"
 									placeholder="<?php esc_attr_e( 'Search', 'buddycommunity' ); ?>">
 							</div>

@@ -63,12 +63,15 @@ class MessageRepository extends Repository {
 
 		return (int) $wpdb->get_var( $wpdb->prepare(
 			"SELECT p1.conversation_id
-			 FROM {$part_table} p1
-			 JOIN {$part_table} p2 ON p2.conversation_id = p1.conversation_id AND p2.user_id = %d
-			 JOIN {$conv_table} c  ON c.id = p1.conversation_id AND c.type = 'direct'
+			 FROM %i p1
+			 JOIN %i p2 ON p2.conversation_id = p1.conversation_id AND p2.user_id = %d
+			 JOIN %i c  ON c.id = p1.conversation_id AND c.type = 'direct'
 			 WHERE p1.user_id = %d
 			 LIMIT 1",
+			$part_table,
+			$part_table,
 			$user_b,
+			$conv_table,
 			$user_a
 		) );
 	}

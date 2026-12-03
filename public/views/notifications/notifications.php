@@ -200,7 +200,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 					<h3 x-show="! searchQuery"><?php esc_html_e( 'You\'re all caught up!', 'buddycommunity' ); ?></h3>
 					<h3 x-show="searchQuery"><?php esc_html_e( 'No matching notifications', 'buddycommunity' ); ?></h3>
 					<p>
-						<span x-show="searchQuery" x-text="'<?php echo esc_js( __( 'No results for “%s”.', 'buddycommunity' ) ); ?>'.replace('%s', searchQuery)"></span>
+						<span x-show="searchQuery" x-text="'<?php echo esc_js( /* translators: %s: placeholder replaced at runtime. */ __( 'No results for “%s”.', 'buddycommunity' ) ); ?>'.replace('%s', searchQuery)"></span>
 						<span x-show="! searchQuery && filter === 'unread'"><?php esc_html_e( 'No unread notifications.', 'buddycommunity' ); ?></span>
 						<span x-show="! searchQuery && filter === 'all'"><?php esc_html_e( 'No notifications yet. Start interacting with the community!', 'buddycommunity' ); ?></span>
 						<span x-show="! searchQuery && filter !== 'unread' && filter !== 'all'"><?php esc_html_e( 'Nothing here in this category yet.', 'buddycommunity' ); ?></span>

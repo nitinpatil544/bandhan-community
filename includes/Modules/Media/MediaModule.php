@@ -741,7 +741,7 @@ class MediaModule implements Module {
 			:class="{ \'is-active\': (typeof attachedMedia !== \'undefined\' && attachedMedia.length > 0) }"
 			title="' . esc_attr( $label ) . '"
 			aria-label="' . esc_attr( $label ) . '">'
-			. bc_icon_html( 'image', '', 18 )
+			. bc_icon_html( 'image', '', 18 ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted inline SVG markup.
 			. '<span class="bc-composer__tool-label">' . esc_html__( 'Media', 'buddycommunity' ) . '</span>'
 			. '</button>';
 	}
