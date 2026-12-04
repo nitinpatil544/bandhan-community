@@ -6597,6 +6597,21 @@ html[data-theme="dark"] {
    but everything else still works. */
 .bc-modal__body:has(.bc-emoji-wrap) { overflow: visible; }
 
+/* Media lightbox comment panel: the panel is 380px wide with overflow:hidden,
+   and the emoji button sits near its right edge (Send is after it). A popup
+   anchored to the button (right: 0) runs ~340px to the left, past the panel's
+   left edge, so the first columns and the search field were clipped by the
+   panel. Anchor the popup to the whole comment form instead and fit it to the
+   form's width, so it always stays inside the panel. */
+.bc-lb-comment-form { position: relative; }
+.bc-lb-comment-form .bc-emoji-wrap { position: static; }
+.bc-lb-comment-form .bc-emoji-pop {
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+}
+.bc-lb-comment-form .bc-emoji-picker { width: 100%; }
+
 /* Full searchable emoji web component (emoji-picker-element), themed to match. */
 .bc-emoji-picker {
   display: block;
@@ -6634,6 +6649,7 @@ html[data-theme="dark"] {
 @media (max-width: 600px) {
   .bc-emoji-pop,
   .bc-modal .bc-emoji-pop,
+  .bc-lb-comment-form .bc-emoji-pop,
   .bc-story-create__emoji-pop {
     position:  fixed;
     top:       auto;
