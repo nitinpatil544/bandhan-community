@@ -1,6 +1,6 @@
 # Profile Fields system
 
-Design record: `docs/profile-fields-plan.md`. This page documents how the
+This page documents how the
 shipped system works and how to extend it.
 
 ## What admins get
