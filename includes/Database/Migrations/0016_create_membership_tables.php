@@ -4,7 +4,7 @@
  * bc_membership_members, bc_membership_log.
  *
  * Powers the Pro Membership module (site-wide plans/tiers). See
- * docs/membership-plan.md for the full design, including why gating for
+ * the Pro add-on documentation (membership plan) for the full design, including why gating for
  * groups/forum/feed content lives in a separate generic table
  * (bc_membership_restrictions, migration 0017) rather than as columns here.
  *

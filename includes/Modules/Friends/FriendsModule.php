@@ -140,7 +140,7 @@ class FriendsModule implements Module {
 
 		// Reuses the same bc_user_can_follow capability FollowModule checks —
 		// "follow & connect" is one plan capability covering both following
-		// and sending friend requests (see docs/membership-plan.md).
+		// and sending friend requests (see the Pro add-on documentation).
 		if ( ! (bool) apply_filters( 'bc_user_can_follow', true, $sender_id ) ) {
 			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include sending connection requests.', 'buddycommunity' ), [ 'status' => 403 ] );
 		}

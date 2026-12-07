@@ -6,7 +6,7 @@
  * activity today; events/courses/media later) can be gated behind a
  * membership plan level and/or a specific set of plan ids by writing one row
  * here — no further schema changes needed as new gated surfaces are added.
- * See docs/membership-plan.md §3/§16 for the reasoning.
+ * See the Pro add-on documentation (membership plan) for the reasoning.
  *
  * @package BuddyCommunity\Database\Migrations
  */

@@ -8,7 +8,7 @@
  * orthogonal to the site-wide bc_membership_plans/bc_membership_members
  * tables from migration 0016: a group can require a site-wide plan level
  * (via bc_membership_restrictions), have its own paid tiers, both, or
- * neither. See docs/membership-plan.md §7.
+ * neither. See the Pro add-on documentation (membership plan).
  *
  * @package BuddyCommunity\Database\Migrations
  */

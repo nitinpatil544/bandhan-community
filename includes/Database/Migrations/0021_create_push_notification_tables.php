@@ -6,7 +6,7 @@
  * Powers the Pro Push Notifications module (browser Web Push now; the schema
  * already anticipates Android/iOS device rows and additional delivery
  * channels so no ALTER is needed when those ship later — see
- * docs/push-notifications-plan.md).
+ * Pro add-on documentation, push notifications plan).
  *
  * @package BuddyCommunity\Database\Migrations
  */

@@ -24,33 +24,10 @@ One file per feature. Each doc covers usage (members + admins) and a developer r
 | Member Settings | [member-settings.md](member-settings.md) |
 | Admin Settings & Module Toggles | [admin-settings.md](admin-settings.md) |
 
-## Pro features (BuddyCommunity Pro add-on)
+## Pro features
 
-| Feature | Doc |
-|---|---|
-| Custom Reactions | [pro/reactions.md](pro/reactions.md) |
-| Stories | [pro/stories.md](pro/stories.md) |
-| Events (RSVP) | [pro/events.md](pro/events.md) |
-| Polls | [pro/polls.md](pro/polls.md) |
-| Bookmarks / Saved Posts | [pro/bookmarks.md](pro/bookmarks.md) |
-| Reshare | [pro/reshare.md](pro/reshare.md) |
-| Scheduled Posts | [pro/scheduled-posts.md](pro/scheduled-posts.md) |
-| Feelings & Activities | [pro/feelings.md](pro/feelings.md) |
-| Pin Posts | [pro/pin-posts.md](pro/pin-posts.md) |
-| GIF Picker (Giphy) | [pro/gif.md](pro/gif.md) |
-| Location / Check-in | [pro/location.md](pro/location.md) |
-| Tag Friends (@mentions) | [pro/tag-friends.md](pro/tag-friends.md) |
-| Forum Pro (subscriptions, best answer, group forums) | [pro/forum-pro.md](pro/forum-pro.md) |
-| Gamification (points, badges, leaderboard) | [pro/gamification.md](pro/gamification.md) |
-| Member Types | [pro/member-types.md](pro/member-types.md) |
-| Group Types | [pro/group-types.md](pro/group-types.md) |
-| Membership (plans, tiers, restrictions) | [pro/membership.md](pro/membership.md) |
-| Web Push Notifications | [pro/push-notifications.md](pro/push-notifications.md) |
-| Typography / Fonts | [pro/typography.md](pro/typography.md) |
-| WooCommerce Bridge | [pro/woocommerce.md](pro/woocommerce.md) |
-| Pro Licensing | [pro/licensing.md](pro/licensing.md) |
+Documentation for the BuddyCommunity Pro add-on lives in the Pro plugin's own repository.
 
 ## Other docs
 
 - [../hooks.md](../hooks.md) — hooks reference
-- Design plans: `../pro-features-plan.md`, `../membership-plan.md`, `../push-notifications-plan.md`, `../font-management-plan.md`

@@ -91,7 +91,7 @@ Additive render points inside the member Settings page, for modules that need th
 
 ### Pro: Push Notifications
 
-See docs/push-notifications-plan.md for full architecture. `NotificationEvent`/`ChannelInterface` types referenced below live in `BuddyCommunity\Modules\PushNotifications` (Pro plugin).
+See the Pro add-on documentation for the full architecture. `NotificationEvent`/`ChannelInterface` types referenced below live in `BuddyCommunity\Modules\PushNotifications` (Pro plugin).
 
 | Hook | Parameters | Description | Since |
 |------|-----------|-------------|-------|

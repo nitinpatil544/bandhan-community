@@ -4,7 +4,7 @@
  *
  * Schema lives in the free plugin like every other Pro-tier table (see
  * migration 0004): the feature itself stays gated behind the verified Pro
- * licence. docs/ads-plan.md documents the design.
+ * licence. The Pro add-on documentation (ads plan) documents the design.
  *
  * bc_ad_stats keeps one row per ad per day (upserted), so totals and future
  * trend charts are single indexed range queries and the table stays bounded.
