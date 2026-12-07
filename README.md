@@ -13,7 +13,7 @@ A modern, hook-driven WordPress community plugin — profiles, feeds, groups, me
 ```bash
 # 1. Clone the repo into wp-content/plugins/
 cd wp-content/plugins
-git clone https://github.com/your-org/buddycommunity.git
+git clone https://github.com/nitinpatil544/buddycommunity.git
 
 # 2. Install PHP dependencies
 cd buddycommunity
