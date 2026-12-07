@@ -1972,10 +1972,6 @@ if ( ! function_exists( 'bc_module_settings_panels' ) ) {
 				'dashicon' => 'buddicons-community',
 				'intro'    => __( 'The birthdays sidebar widget and [bc_birthdays] shortcode.', 'buddycommunity' ),
 			],
-			'reshare'   => [
-				'dashicon' => 'controls-repeat',
-				'intro'    => __( 'Members resharing posts to their own feed.', 'buddycommunity' ),
-			],
 		];
 
 		/**
@@ -2079,8 +2075,9 @@ if ( ! function_exists( 'bc_demo_data_categories' ) ) {
 	 * the UI, mirroring how core modules are handled elsewhere) because every
 	 * other category needs demo member accounts to attribute content to.
 	 *
-	 * `pro` categories are only ever installed when {@see bc_is_pro()} is true —
-	 * enforced server-side in DemoDataManager, not just hidden client-side.
+	 * Add-ons (such as the Pro plugin) add their own categories through the
+	 * `bc_demo_data_categories` filter and seed them through
+	 * `bc_demo_data_install_state`. Their entries set `pro` to true for the badge.
 	 *
 	 * @return array<string,array{label:string,desc:string,pro:bool,required:bool,icon:string}>
 	 */
@@ -2114,13 +2111,6 @@ if ( ! function_exists( 'bc_demo_data_categories' ) ) {
 				'required' => false,
 				'icon'     => '💬',
 			],
-			'forum_pro'  => [
-				'label'    => __( 'Forum Pro extras', 'buddycommunity' ),
-				'desc'     => __( 'Adds tags, sticky/locked topics, best-answer marking and subscriptions to the seeded forum content.', 'buddycommunity' ),
-				'pro'      => true,
-				'required' => false,
-				'icon'     => '🏷️',
-			],
 			'messages'   => [
 				'label'    => __( 'Messages', 'buddycommunity' ),
 				'desc'     => __( 'Direct message conversations between the demo members.', 'buddycommunity' ),
@@ -2128,75 +2118,12 @@ if ( ! function_exists( 'bc_demo_data_categories' ) ) {
 				'required' => false,
 				'icon'     => '✉️',
 			],
-			'reactions_pro' => [
-				'label'    => __( 'Reactions', 'buddycommunity' ),
-				'desc'     => __( 'Varies reactions on the seeded feed posts across Like, Love, Haha, Wow, Sad and Angry instead of Like only. Requires Feed posts.', 'buddycommunity' ),
-				'pro'      => true,
-				'required' => false,
-				'icon'     => '❤️',
-			],
-			'polls'      => [
-				'label'    => __( 'Polls', 'buddycommunity' ),
-				'desc'     => __( 'A sample post with a poll, options and votes from the demo members.', 'buddycommunity' ),
-				'pro'      => true,
-				'required' => false,
-				'icon'     => '📊',
-			],
-			'stories'    => [
-				'label'    => __( 'Stories', 'buddycommunity' ),
-				'desc'     => __( 'Sample text stories from the demo members, with a few views.', 'buddycommunity' ),
-				'pro'      => true,
-				'required' => false,
-				'icon'     => '📸',
-			],
-			'events'     => [
-				'label'    => __( 'Events', 'buddycommunity' ),
-				'desc'     => __( 'Sample community events with RSVPs and a feed announcement.', 'buddycommunity' ),
-				'pro'      => true,
-				'required' => false,
-				'icon'     => '📅',
-			],
-			'feelings'   => [
-				'label'    => __( 'Feelings & activity', 'buddycommunity' ),
-				'desc'     => __( 'Attaches a feeling or activity to a few seeded feed posts. Requires Feed posts.', 'buddycommunity' ),
-				'pro'      => true,
-				'required' => false,
-				'icon'     => '😊',
-			],
-			'bookmarks'  => [
-				'label'    => __( 'Bookmarks', 'buddycommunity' ),
-				'desc'     => __( 'Demo members save a few seeded posts. Requires Feed posts.', 'buddycommunity' ),
-				'pro'      => true,
-				'required' => false,
-				'icon'     => '🔖',
-			],
 			'reshare'    => [
 				'label'    => __( 'Reshare', 'buddycommunity' ),
 				'desc'     => __( 'A couple of seeded posts reshared by other demo members. Requires Feed posts.', 'buddycommunity' ),
 				'pro'      => true,
 				'required' => false,
 				'icon'     => '🔁',
-			],
-			'pin_post'   => [
-				'label'    => __( 'Pin Post', 'buddycommunity' ),
-				'desc'     => __( 'Pins one seeded post to the top of the global feed. Requires Feed posts.', 'buddycommunity' ),
-				'pro'      => true,
-				'required' => false,
-				'icon'     => '📌',
-			],
-			'scheduled_posts' => [
-				'label'    => __( 'Scheduled posts', 'buddycommunity' ),
-				'desc'     => __( 'A couple of sample posts scheduled to publish in the next few days.', 'buddycommunity' ),
-				'pro'      => true,
-				'required' => false,
-				'icon'     => '⏰',
-			],
-			'gamification' => [
-				'label'    => __( 'Gamification', 'buddycommunity' ),
-				'desc'     => __( 'Awards demo members sample points and badges toward the leaderboard.', 'buddycommunity' ),
-				'pro'      => true,
-				'required' => false,
-				'icon'     => '🏆',
 			],
 			'follows'    => [
 				'label'    => __( 'Follows', 'buddycommunity' ),

@@ -37,6 +37,20 @@ Built module-by-module with 100+ documented actions and filters, template overri
 
 The complete development source — including the unbuilt JavaScript/CSS (`src/`) and the Vite build tooling excluded from the release package — is publicly available at: https://github.com/nitinpatil544/buddycommunity
 
+**Building from source**
+
+The release package ships built JavaScript and CSS. To rebuild them from the source in the GitHub repository:
+
+1. `composer install --no-dev --optimize-autoloader`
+2. `npm ci`
+3. `npm run build` (Vite builds `src/` into `public/assets/js/`)
+
+**Third-party libraries**
+
+* Alpine.js and its Collapse and Intersect plugins (MIT), bundled in `public/assets/js/`.
+* emoji-picker-element (Apache License 2.0) and its emoji data from Emojibase (MIT), in `public/assets/vendor/emoji-picker-element/`.
+* Inter font (SIL Open Font License 1.1), in `public/assets/fonts/inter/`.
+
 == External services ==
 
 BuddyCommunity does not call home, does not collect telemetry, and does not send member data to any service run by the plugin author. All scripts, styles, fonts (Inter), icons, the emoji picker and its emoji data are bundled with the plugin.
