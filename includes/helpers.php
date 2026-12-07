@@ -2067,6 +2067,40 @@ if ( ! function_exists( 'bc_get_page_url' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_modules_disabled_from_request' ) ) {
+	/**
+	 * Build the `bc_disabled_modules` list from the ids a form submitted as on.
+	 *
+	 * Pro modules keep their current state while Pro is not active: their
+	 * switches are locked in the UI, and this makes sure a crafted request
+	 * cannot change them either.
+	 *
+	 * @param string[] $enabled Module ids submitted as enabled (already sanitized).
+	 * @return string[] Module ids to store as disabled.
+	 */
+	function bc_modules_disabled_from_request( array $enabled ): array {
+		$catalogue = function_exists( 'bc_toggleable_modules' ) ? bc_toggleable_modules() : [];
+		$is_pro    = bc_is_pro();
+		$current   = (array) get_option( 'bc_disabled_modules', [] );
+		$disabled  = [];
+
+		foreach ( $catalogue as $id => $meta ) {
+			$id = (string) $id;
+			if ( ! empty( $meta['pro'] ) && ! $is_pro ) {
+				if ( in_array( $id, $current, true ) ) {
+					$disabled[] = $id;
+				}
+				continue;
+			}
+			if ( ! in_array( $id, $enabled, true ) ) {
+				$disabled[] = $id;
+			}
+		}
+
+		return $disabled;
+	}
+}
+
 if ( ! function_exists( 'bc_demo_data_categories' ) ) {
 	/**
 	 * Catalogue of demo-data import categories offered on Settings → Demo Data.

@@ -255,22 +255,13 @@ class SetupWizard implements Module {
 	 * untouched when Pro is not installed.
 	 */
 	private function save_modules(): void {
-		$catalogue = function_exists( 'bc_toggleable_modules' ) ? bc_toggleable_modules() : [];
-
 		// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified by check_admin_referer() before this runs; every id is passed through sanitize_key().
 		$enabled = isset( $_POST['bc_modules'] ) && is_array( $_POST['bc_modules'] )
 			? array_map( 'sanitize_key', wp_unslash( $_POST['bc_modules'] ) )
 			: [];
 		// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
-		$disabled = [];
-		foreach ( array_keys( $catalogue ) as $id ) {
-			if ( ! in_array( $id, $enabled, true ) ) {
-				$disabled[] = $id;
-			}
-		}
-
-		update_option( 'bc_disabled_modules', $disabled );
+		update_option( 'bc_disabled_modules', bc_modules_disabled_from_request( $enabled ) );
 	}
 
 	private function save_pages(): void {

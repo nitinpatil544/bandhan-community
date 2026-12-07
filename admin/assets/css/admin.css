@@ -2238,6 +2238,10 @@
 .bc-setup__feature:has( input:checked ) { border-color: var(--bc-a-primary); background: var(--bc-a-primary-faint); }
 .bc-setup__feature input { margin: 2px 0 0; flex: 0 0 auto; }
 .bc-setup__feature-icon { font-size: 16px; line-height: 1.2; flex: 0 0 auto; }
+.bc-setup__feature.is-locked { opacity: .65; cursor: default; }
+.bc-setup__feature.is-locked,
+.bc-setup__feature.is-locked:hover,
+.bc-setup__feature.is-locked:has( input:checked ) { border-color: var(--bc-a-border); background: transparent; }
 .bc-setup__feature-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .bc-setup__feature-body strong { font-size: 13px; color: var(--bc-a-text); }
 

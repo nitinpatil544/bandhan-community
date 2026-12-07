@@ -101,13 +101,19 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 
 			$bc_render_group = static function ( array $group ): void {
 				foreach ( $group as $bc_id => $bc_mod ) :
-					$bc_on = bc_is_module_enabled( (string) $bc_id );
+					$bc_on     = bc_is_module_enabled( (string) $bc_id );
+					// Pro modules can't be switched without Pro (same as Settings → Modules).
+					$bc_locked = ! empty( $bc_mod['pro'] ) && ! bc_is_pro();
 					?>
-					<label class="bc-setup__feature">
-						<input type="checkbox" name="bc_modules[]" value="<?php echo esc_attr( $bc_id ); ?>" <?php checked( $bc_on ); ?>>
+					<label class="bc-setup__feature<?php echo $bc_locked ? ' is-locked' : ''; ?>"<?php echo $bc_locked ? ' title="' . esc_attr__( 'Requires Pro', 'buddycommunity' ) . '"' : ''; ?>>
+						<?php if ( $bc_locked ) : ?>
+							<input type="checkbox" disabled <?php checked( $bc_on ); ?> aria-describedby="bc-setup-pro-note">
+						<?php else : ?>
+							<input type="checkbox" name="bc_modules[]" value="<?php echo esc_attr( $bc_id ); ?>" <?php checked( $bc_on ); ?>>
+						<?php endif; ?>
 						<span class="bc-setup__feature-icon" aria-hidden="true"><?php echo esc_html( $bc_mod['icon'] ?? '•' ); ?></span>
 						<span class="bc-setup__feature-body">
-							<strong><?php echo esc_html( $bc_mod['label'] ); ?></strong>
+							<strong><?php echo esc_html( $bc_mod['label'] ); ?><?php if ( $bc_locked ) : ?> <span class="bc-module-card__pro">PRO</span><?php endif; ?></strong>
 							<span class="bc-text-faint--sm"><?php echo esc_html( $bc_mod['desc'] ); ?></span>
 						</span>
 					</label>
@@ -121,6 +127,9 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 
 			<?php if ( $bc_pro ) : ?>
 			<p class="bc-eyebrow"><?php esc_html_e( 'Pro features', 'buddycommunity' ); ?></p>
+			<?php if ( ! bc_is_pro() ) : ?>
+			<p class="bc-text-faint--sm" id="bc-setup-pro-note"><?php esc_html_e( 'These features need BuddyCommunity Pro. They can be switched on once Pro is installed and active.', 'buddycommunity' ); ?></p>
+			<?php endif; ?>
 			<div class="bc-setup__features"><?php $bc_render_group( $bc_pro ); ?></div>
 			<?php endif; ?>
 

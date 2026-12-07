@@ -80,10 +80,8 @@ class Admin {
 
 		// Module enable/disable toggles.
 		if ( isset( $_POST['bc_save_modules'] ) && check_admin_referer( 'bc_save_modules' ) ) {
-			$all_ids  = array_keys( bc_toggleable_modules() );
-			$enabled  = array_map( 'sanitize_key', (array) ( $_POST['bc_modules'] ?? [] ) );
-			$disabled = array_values( array_diff( $all_ids, $enabled ) );
-			update_option( 'bc_disabled_modules', $disabled );
+			$enabled = array_map( 'sanitize_key', (array) wp_unslash( $_POST['bc_modules'] ?? [] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each id is passed through sanitize_key().
+			update_option( 'bc_disabled_modules', bc_modules_disabled_from_request( $enabled ) );
 			$this->redirect_settings( 'modules', 'settings-updated' );
 		}
 
