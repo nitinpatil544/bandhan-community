@@ -6612,6 +6612,27 @@ html[data-theme="dark"] {
 }
 .bc-lb-comment-form .bc-emoji-picker { width: 100%; }
 
+/* At 768px and below the lightbox stacks: the photo on top, the comment panel
+   below it at max 55vh. That panel is too short for the 320px picker, so a
+   popup opened upward from the comment form was cut off at the panel's top
+   edge (search field and category tabs hidden behind the photo area). Use the
+   same bottom sheet as phones, pinned to the viewport, from 768px down. */
+@media (max-width: 768px) {
+  .bc-lb-comment-form .bc-emoji-pop {
+    position:  fixed;
+    top:       auto;
+    left:      max(8px, env(safe-area-inset-left));
+    right:     max(8px, env(safe-area-inset-right));
+    bottom:    max(8px, env(safe-area-inset-bottom));
+    width:     auto;
+    max-width: none;
+  }
+  .bc-lb-comment-form .bc-emoji-picker {
+    width:  100%;
+    height: min(320px, 45vh);
+  }
+}
+
 /* Full searchable emoji web component (emoji-picker-element), themed to match. */
 .bc-emoji-picker {
   display: block;
