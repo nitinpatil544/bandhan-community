@@ -31,9 +31,9 @@
     <php>
         <env name="WP_TESTS_DIR"    value="/tmp/wordpress-tests-lib"/>
         <env name="WP_ABSPATH"      value="/tmp/wordpress"/>
-        <env name="BC_TEST_DB_NAME" value="bandhan_community_tests"/>
-        <env name="BC_TEST_DB_USER" value="root"/>
-        <env name="BC_TEST_DB_PASS" value=""/>
-        <env name="BC_TEST_DB_HOST" value="localhost"/>
+        <env name="BNDC_TEST_DB_NAME" value="bandhan_community_tests"/>
+        <env name="BNDC_TEST_DB_USER" value="root"/>
+        <env name="BNDC_TEST_DB_PASS" value=""/>
+        <env name="BNDC_TEST_DB_HOST" value="localhost"/>
     </php>
 </phpunit>

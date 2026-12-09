@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0017 — Create bc_membership_restrictions.
+ * Migration 0017 — Create bndc_membership_restrictions.
  *
  * Generic, polymorphic gating table: any content type (group, forum,
  * activity today; events/courses/media later) can be gated behind a
@@ -23,7 +23,7 @@ return new class() implements MigrationContract {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
 
-		$table = $wpdb->prefix . 'bc_membership_restrictions';
+		$table = $wpdb->prefix . 'bndc_membership_restrictions';
 		$sql   = "CREATE TABLE {$table} (
 			id                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			object_type         VARCHAR(40)     NOT NULL,
@@ -43,6 +43,6 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_membership_restrictions" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_membership_restrictions" );
 	}
 };

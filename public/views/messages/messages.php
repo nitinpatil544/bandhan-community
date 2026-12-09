@@ -20,14 +20,14 @@ if ( ! is_user_logged_in() ) {
 	return;
 }
 
-$bc_uid      = bc_current_user_id();
-$bc_rest_url = rest_url( BC_REST_NS );
-$bc_nonce    = wp_create_nonce( 'wp_rest' );
+$bndc_uid      = bndc_current_user_id();
+$bndc_rest_url = rest_url( BNDC_REST_NS );
+$bndc_nonce    = wp_create_nonce( 'wp_rest' );
 ?>
 <div class="bc-wrap" id="bc-messages-app"
-	data-nonce="<?php echo esc_attr( $bc_nonce ); ?>"
-	data-rest-url="<?php echo esc_attr( esc_url( $bc_rest_url ) ); ?>"
-	data-user-id="<?php echo esc_attr( $bc_uid ); ?>"
+	data-nonce="<?php echo esc_attr( $bndc_nonce ); ?>"
+	data-rest-url="<?php echo esc_attr( esc_url( $bndc_rest_url ) ); ?>"
+	data-user-id="<?php echo esc_attr( $bndc_uid ); ?>"
 	x-data="bcMessages()"
 	x-init="init()">
 
@@ -43,7 +43,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 				<button class="bc-btn bc-btn--icon bc-btn--ghost"
 					title="<?php esc_attr_e( 'New message', 'bandhan-community' ); ?>"
 					aria-label="<?php esc_attr_e( 'Start new conversation', 'bandhan-community' ); ?>"
-					x-on:click="newMessageModal = true"><?php bc_icon( 'pencil', '', 18 ); ?></button>
+					x-on:click="newMessageModal = true"><?php bndc_icon( 'pencil', '', 18 ); ?></button>
 			</div>
 
 			<!-- Inbox / Archived tabs (shown only when archiving is available) -->
@@ -64,7 +64,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 
 			<div class="bc-conversations__search">
 				<div class="bc-search-wrap">
-					<span class="bc-search-icon" aria-hidden="true"><?php bc_icon( 'search', '', 16 ); ?></span>
+					<span class="bc-search-icon" aria-hidden="true"><?php bndc_icon( 'search', '', 16 ); ?></span>
 					<input type="search"
 						class="bc-input bc-search-input bc-input--sm"
 						placeholder="<?php esc_attr_e( 'Search conversations…', 'bandhan-community' ); ?>"
@@ -82,14 +82,14 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 				</label>
 				<div class="bc-bulkbar__actions" x-show="selectedConvs.length > 0">
 					<button class="bc-btn bc-btn--xs bc-btn--secondary" x-on:click="bulkMarkRead()" :disabled="bulkBusy">
-						<?php bc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Mark read', 'bandhan-community' ); ?>
+						<?php bndc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Mark read', 'bandhan-community' ); ?>
 					</button>
 					<button class="bc-btn bc-btn--xs bc-btn--secondary" x-show="archiveEnabled" x-cloak x-on:click="bulkArchive()" :disabled="bulkBusy">
-						<span x-show="view !== 'archived'"><?php bc_icon( 'archive', '', 14 ); ?> <?php esc_html_e( 'Archive', 'bandhan-community' ); ?></span>
-						<span x-show="view === 'archived'" x-cloak><?php bc_icon( 'inbox', '', 14 ); ?> <?php esc_html_e( 'Move to inbox', 'bandhan-community' ); ?></span>
+						<span x-show="view !== 'archived'"><?php bndc_icon( 'archive', '', 14 ); ?> <?php esc_html_e( 'Archive', 'bandhan-community' ); ?></span>
+						<span x-show="view === 'archived'" x-cloak><?php bndc_icon( 'inbox', '', 14 ); ?> <?php esc_html_e( 'Move to inbox', 'bandhan-community' ); ?></span>
 					</button>
 					<button class="bc-btn bc-btn--xs bc-btn--danger" x-on:click="bulkDeleteConvs()" :disabled="bulkBusy">
-						<?php bc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'bandhan-community' ); ?>
+						<?php bndc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'bandhan-community' ); ?>
 					</button>
 					<button class="bc-btn bc-btn--xs bc-btn--ghost" x-on:click="clearConvSelection()"><?php esc_html_e( 'Clear', 'bandhan-community' ); ?></button>
 				</div>
@@ -129,7 +129,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 						</label>
 
 						<div class="bc-avatar-wrap">
-							<img :src="conv.other_avatar || '<?php echo esc_js( get_avatar_url( $bc_uid, ['size' => 40] ) ); ?>'"
+							<img :src="conv.other_avatar || '<?php echo esc_js( get_avatar_url( $bndc_uid, ['size' => 40] ) ); ?>'"
 								:alt="conv.title"
 								class="bc-avatar bc-avatar--md"
 								loading="lazy" width="40" height="40">
@@ -152,14 +152,14 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 								x-show="archiveEnabled" x-cloak
 								x-on:click.stop="view === 'archived' ? unarchiveConversation( conv ) : archiveConversation( conv )"
 								:aria-label="view === 'archived' ? '<?php echo esc_js( __( 'Move to inbox', 'bandhan-community' ) ); ?>' : '<?php echo esc_js( __( 'Archive conversation', 'bandhan-community' ) ); ?>'">
-								<span x-show="view !== 'archived'"><?php bc_icon( 'archive', '', 14 ); ?></span>
-								<span x-show="view === 'archived'" x-cloak><?php bc_icon( 'inbox', '', 14 ); ?></span>
+								<span x-show="view !== 'archived'"><?php bndc_icon( 'archive', '', 14 ); ?></span>
+								<span x-show="view === 'archived'" x-cloak><?php bndc_icon( 'inbox', '', 14 ); ?></span>
 							</button>
 							<button class="bc-conv-delete-btn"
 								x-on:click.stop="deletingCid = conv.id"
 								title="<?php esc_attr_e( 'Delete conversation', 'bandhan-community' ); ?>"
 								aria-label="<?php esc_attr_e( 'Delete conversation', 'bandhan-community' ); ?>">
-								<?php bc_icon( 'trash', '', 14 ); ?>
+								<?php bndc_icon( 'trash', '', 14 ); ?>
 							</button>
 						</div>
 					</div>
@@ -169,7 +169,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 				<!-- Empty state: Archived -->
 				<template x-if="! loadingConversations && conversations.length === 0 && view === 'archived'">
 					<div class="bc-empty-state bc-empty-state--flat" role="listitem">
-						<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'archive', '', 40 ); ?></div>
+						<div class="bc-empty-state__icon" aria-hidden="true"><?php bndc_icon( 'archive', '', 40 ); ?></div>
 						<h3><?php esc_html_e( 'No archived conversations', 'bandhan-community' ); ?></h3>
 						<p><?php esc_html_e( 'Archived conversations are kept here. Use the archive button on a conversation to move it out of your inbox.', 'bandhan-community' ); ?></p>
 					</div>
@@ -177,7 +177,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 
 				<template x-if="! loadingConversations && conversations.length === 0 && view === 'inbox'">
 					<div class="bc-empty-state bc-empty-state--flat" role="listitem">
-						<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'comment', '', 40 ); ?></div>
+						<div class="bc-empty-state__icon" aria-hidden="true"><?php bndc_icon( 'comment', '', 40 ); ?></div>
 						<h3><?php esc_html_e( 'No messages yet', 'bandhan-community' ); ?></h3>
 						<p><?php esc_html_e( 'Start a conversation by clicking the pencil icon above.', 'bandhan-community' ); ?></p>
 					<p x-show="archiveEnabled && archivedCount > 0" x-cloak>
@@ -194,11 +194,11 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			<!-- No conversation selected -->
 			<template x-if="! activeCid">
 				<div class="bc-chat--empty" aria-label="<?php esc_attr_e( 'No conversation selected', 'bandhan-community' ); ?>">
-					<div aria-hidden="true" style="color:var(--bc-text-muted)"><?php bc_icon( 'comment', '', 56 ); ?></div>
+					<div aria-hidden="true" style="color:var(--bc-text-muted)"><?php bndc_icon( 'comment', '', 56 ); ?></div>
 					<h3 style="margin:0;font-size:var(--bc-text-lg);color:var(--bc-text)"><?php esc_html_e( 'Select a conversation', 'bandhan-community' ); ?></h3>
 					<p style="margin:0;font-size:var(--bc-text-sm);color:var(--bc-text-muted)"><?php esc_html_e( 'Choose a conversation from the left or start a new one.', 'bandhan-community' ); ?></p>
 					<button class="bc-btn bc-btn--primary bc-btn--sm" x-on:click="newMessageModal = true">
-						<?php bc_icon( 'pencil', '', 16 ); ?> <?php esc_html_e( 'New message', 'bandhan-community' ); ?>
+						<?php bndc_icon( 'pencil', '', 16 ); ?> <?php esc_html_e( 'New message', 'bandhan-community' ); ?>
 					</button>
 				</div>
 			</template>
@@ -210,7 +210,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 					<header class="bc-chat__header">
 						<button class="bc-btn bc-btn--icon bc-btn--ghost bc-mobile-back"
 							x-on:click="closeConversation()"
-							aria-label="<?php esc_attr_e( 'Back to conversations', 'bandhan-community' ); ?>"><?php bc_icon( 'arrow-right', '', 18 ); ?><span class="bc-sr-only"><?php esc_html_e( 'Back', 'bandhan-community' ); ?></span></button>
+							aria-label="<?php esc_attr_e( 'Back to conversations', 'bandhan-community' ); ?>"><?php bndc_icon( 'arrow-right', '', 18 ); ?><span class="bc-sr-only"><?php esc_html_e( 'Back', 'bandhan-community' ); ?></span></button>
 						<div class="bc-avatar-wrap">
 							<img :src="activeConv?.other_avatar" :alt="activeConv?.title"
 								class="bc-avatar bc-avatar--md" loading="lazy" width="40" height="40">
@@ -221,8 +221,8 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 							x-on:click="activeConv?.is_archived ? unarchiveConversation( activeConv ) : archiveConversation( activeConv )"
 							:title="activeConv?.is_archived ? '<?php echo esc_js( __( 'Move to inbox', 'bandhan-community' ) ); ?>' : '<?php echo esc_js( __( 'Archive conversation', 'bandhan-community' ) ); ?>'"
 							:aria-label="activeConv?.is_archived ? '<?php echo esc_js( __( 'Move to inbox', 'bandhan-community' ) ); ?>' : '<?php echo esc_js( __( 'Archive conversation', 'bandhan-community' ) ); ?>'">
-							<span x-show="! activeConv?.is_archived"><?php bc_icon( 'archive', '', 18 ); ?></span>
-							<span x-show="activeConv?.is_archived" x-cloak><?php bc_icon( 'inbox', '', 18 ); ?></span>
+							<span x-show="! activeConv?.is_archived"><?php bndc_icon( 'archive', '', 18 ); ?></span>
+							<span x-show="activeConv?.is_archived" x-cloak><?php bndc_icon( 'inbox', '', 18 ); ?></span>
 						</button>
 					</header>
 
@@ -325,10 +325,10 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 								:disabled="newMessageMedia.length >= 4"
 								title="<?php esc_attr_e( 'Attach a photo, video, or file', 'bandhan-community' ); ?>"
 								aria-label="<?php esc_attr_e( 'Attach media', 'bandhan-community' ); ?>">
-								<?php bc_icon( 'paperclip', '', 18 ); ?>
+								<?php bndc_icon( 'paperclip', '', 18 ); ?>
 							</button>
 							<input type="file" class="bc-sr-only" x-ref="msgFile"
-								accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>"
+								accept="<?php echo esc_attr( bndc_media_accept_attr() ); ?>"
 								x-on:change="addMessageMedia($event)">
 							<div class="bc-emoji-wrap" x-on:click.outside="showEmoji = false">
 								<button type="button" class="bc-comment-composer__attach"
@@ -339,7 +339,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 									<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
 								</button>
 								<div class="bc-emoji-pop" x-show="showEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'bandhan-community' ); ?>">
-									<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="newMessage += $event.detail.unicode"></emoji-picker>
+									<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BNDC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="newMessage += $event.detail.unicode"></emoji-picker>
 								</div>
 							</div>
 							<textarea
@@ -356,7 +356,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 								x-on:click="sendMessage()"
 								:disabled="(! newMessage.trim() && ! newMessageMedia.length) || sending"
 								aria-label="<?php esc_attr_e( 'Send message', 'bandhan-community' ); ?>">
-								<span x-show="! sending"><?php bc_icon( 'send', '', 18 ); ?></span>
+								<span x-show="! sending"><?php bndc_icon( 'send', '', 18 ); ?></span>
 								<span x-show="sending" class="bc-spinner bc-spinner--sm" role="status">
 									<span class="bc-sr-only"><?php esc_html_e( 'Sending…', 'bandhan-community' ); ?></span>
 								</span>
@@ -374,10 +374,10 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			<div class="bc-modal bc-modal--sm">
 				<div class="bc-modal__header">
 					<h3 class="bc-modal__title" id="bc-delete-conv-title">
-						<?php bc_icon( 'trash', '', 18 ); ?>
+						<?php bndc_icon( 'trash', '', 18 ); ?>
 						<?php esc_html_e( 'Delete conversation', 'bandhan-community' ); ?>
 					</h3>
-					<button class="bc-modal__close" x-on:click="deletingCid = null" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+					<button class="bc-modal__close" x-on:click="deletingCid = null" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 18 ); ?></button>
 				</div>
 				<div class="bc-modal__body">
 					<p class="bc-delete-conv-modal__msg">
@@ -389,7 +389,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 						<?php esc_html_e( 'Cancel', 'bandhan-community' ); ?>
 					</button>
 					<button class="bc-btn bc-btn--danger" x-on:click="deleteConversation(deletingCid)" :disabled="deleteConvBusy">
-						<span x-show="! deleteConvBusy"><?php bc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'bandhan-community' ); ?></span>
+						<span x-show="! deleteConvBusy"><?php bndc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'bandhan-community' ); ?></span>
 						<span x-show="deleteConvBusy" class="bc-spinner bc-spinner--sm" role="status">
 							<span class="bc-sr-only"><?php esc_html_e( 'Deleting…', 'bandhan-community' ); ?></span>
 						</span>
@@ -405,13 +405,13 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			<div class="bc-modal">
 				<div class="bc-modal__header">
 					<h3 class="bc-modal__title" id="bc-new-msg-title"><?php esc_html_e( 'New Message', 'bandhan-community' ); ?></h3>
-					<button class="bc-modal__close" x-on:click="newMessageModal = false" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+					<button class="bc-modal__close" x-on:click="newMessageModal = false" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 18 ); ?></button>
 				</div>
 				<div class="bc-modal__body">
 					<div class="bc-form-group">
 						<label class="bc-label" for="bc-recipient-search"><?php esc_html_e( 'To', 'bandhan-community' ); ?></label>
 						<div class="bc-search-wrap">
-							<span class="bc-search-icon" aria-hidden="true"><?php bc_icon( 'search', '', 16 ); ?></span>
+							<span class="bc-search-icon" aria-hidden="true"><?php bndc_icon( 'search', '', 16 ); ?></span>
 							<input type="search" id="bc-recipient-search"
 								class="bc-input bc-search-input"
 								placeholder="<?php esc_attr_e( 'Search members…', 'bandhan-community' ); ?>"
@@ -437,7 +437,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 						</div>
 						<div x-show="selectedRecipient" style="display:flex;align-items:center;gap:var(--bc-space-2);margin-top:var(--bc-space-2)">
 							<div class="bc-badge bc-badge--primary" x-text="selectedRecipient?.name"></div>
-							<button class="bc-btn bc-btn--ghost bc-btn--xs" x-on:click="selectedRecipient = null" aria-label="<?php esc_attr_e( 'Remove', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 14 ); ?></button>
+							<button class="bc-btn bc-btn--ghost bc-btn--xs" x-on:click="selectedRecipient = null" aria-label="<?php esc_attr_e( 'Remove', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 14 ); ?></button>
 						</div>
 					</div>
 					<div class="bc-form-group">
@@ -456,7 +456,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 								<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
 							</button>
 							<div class="bc-emoji-pop" x-show="showFirstEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'bandhan-community' ); ?>">
-								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="firstMessage += $event.detail.unicode"></emoji-picker>
+								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BNDC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="firstMessage += $event.detail.unicode"></emoji-picker>
 							</div>
 						</div>
 					</div>
@@ -474,7 +474,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	</template>
 </div>
 
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 function bcMessages() {
 	return {
 		conversations:        [],
@@ -506,8 +506,8 @@ function bcMessages() {
 		archivedCount:        0,
 		archiveBusy:          false,
 		_listSeq:             0,        // bumped on every local change so stale in-flight list loads are ignored
-		userId:               <?php echo (int) $bc_uid; ?>,
-		restUrl:              '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
+		userId:               <?php echo (int) $bndc_uid; ?>,
+		restUrl:              '<?php echo esc_js( rest_url( BNDC_REST_NS ) ); ?>',
 		nonce:                '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
 		adminUrl:             '<?php echo esc_js( admin_url( 'admin-ajax.php' ) ); ?>',
 
@@ -927,6 +927,6 @@ function bcMessages() {
 		},
 	};
 }
-<?php bc_inline_end( 'script' ); ?>
+<?php bndc_inline_end( 'script' ); ?>
 <?php // Emoji-picker web component — same locally-bundled copy the feed uses (no CDN, per WP.org guideline 8). ?>
-<?php bc_enqueue_emoji_picker(); ?>
+<?php bndc_enqueue_emoji_picker(); ?>

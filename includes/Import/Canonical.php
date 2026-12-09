@@ -24,7 +24,7 @@ namespace BandhanCommunity\Import;
 
 final class Canonical {
 
-	// Step ids. Also the object_type recorded in bc_import_map, so they are
+	// Step ids. Also the object_type recorded in bndc_import_map, so they are
 	// part of the on-disk format and must not be renamed casually.
 	public const PROFILE_FIELDS = 'profile_fields';
 	public const PROFILE_VALUES = 'profile_values';

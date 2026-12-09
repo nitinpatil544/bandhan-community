@@ -53,7 +53,7 @@ class WorkspacesRestApiTest extends WP_UnitTestCase {
 	}
 
 	private function routes_registered(): bool {
-		return array_key_exists( '/' . BC_REST_NS . '/workspaces', $this->server->get_routes() );
+		return array_key_exists( '/' . BNDC_REST_NS . '/workspaces', $this->server->get_routes() );
 	}
 
 	/**
@@ -62,7 +62,7 @@ class WorkspacesRestApiTest extends WP_UnitTestCase {
 	private function request( string $method, string $path, array $body = [], int $as = 0 ): \WP_REST_Response {
 		wp_set_current_user( $as ?: $this->owner_id );
 
-		$request = new WP_REST_Request( $method, '/' . BC_REST_NS . $path );
+		$request = new WP_REST_Request( $method, '/' . BNDC_REST_NS . $path );
 
 		foreach ( $body as $key => $value ) {
 			$request->set_param( $key, $value );

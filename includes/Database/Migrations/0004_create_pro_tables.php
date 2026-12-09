@@ -17,8 +17,8 @@ return new class() implements MigrationContract {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
 
-		// ---- bc_points (gamification ledger) ----
-		$sql_points = "CREATE TABLE {$wpdb->prefix}bc_points (
+		// ---- bndc_points (gamification ledger) ----
+		$sql_points = "CREATE TABLE {$wpdb->prefix}bndc_points (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id     BIGINT UNSIGNED NOT NULL,
 			action      VARCHAR(100)    NOT NULL,
@@ -33,8 +33,8 @@ return new class() implements MigrationContract {
 			KEY created_at(created_at)
 		) {$charset};";
 
-		// ---- bc_point_totals (denormalised running total) ----
-		$sql_totals = "CREATE TABLE {$wpdb->prefix}bc_point_totals (
+		// ---- bndc_point_totals (denormalised running total) ----
+		$sql_totals = "CREATE TABLE {$wpdb->prefix}bndc_point_totals (
 			user_id     BIGINT UNSIGNED NOT NULL,
 			total       INT UNSIGNED    NOT NULL DEFAULT 0,
 			level       TINYINT         NOT NULL DEFAULT 1,
@@ -42,8 +42,8 @@ return new class() implements MigrationContract {
 			PRIMARY KEY  (user_id)
 		) {$charset};";
 
-		// ---- bc_badges ----
-		$sql_badges = "CREATE TABLE {$wpdb->prefix}bc_badges (
+		// ---- bndc_badges ----
+		$sql_badges = "CREATE TABLE {$wpdb->prefix}bndc_badges (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			name        VARCHAR(255)    NOT NULL,
 			slug        VARCHAR(255)    NOT NULL,
@@ -58,8 +58,8 @@ return new class() implements MigrationContract {
 			UNIQUE KEY slug (slug(191))
 		) {$charset};";
 
-		// ---- bc_badge_awards ----
-		$sql_awards = "CREATE TABLE {$wpdb->prefix}bc_badge_awards (
+		// ---- bndc_badge_awards ----
+		$sql_awards = "CREATE TABLE {$wpdb->prefix}bndc_badge_awards (
 			id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id    BIGINT UNSIGNED NOT NULL,
 			badge_id   BIGINT UNSIGNED NOT NULL,
@@ -69,8 +69,8 @@ return new class() implements MigrationContract {
 			KEY badge_id (badge_id)
 		) {$charset};";
 
-		// ---- bc_media (photo albums, video, attachments) ----
-		$sql_media = "CREATE TABLE {$wpdb->prefix}bc_media (
+		// ---- bndc_media (photo albums, video, attachments) ----
+		$sql_media = "CREATE TABLE {$wpdb->prefix}bndc_media (
 			id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id         BIGINT UNSIGNED NOT NULL,
 			activity_id     BIGINT UNSIGNED NULL,
@@ -92,8 +92,8 @@ return new class() implements MigrationContract {
 			KEY type        (type)
 		) {$charset};";
 
-		// ---- bc_polls ----
-		$sql_polls = "CREATE TABLE {$wpdb->prefix}bc_polls (
+		// ---- bndc_polls ----
+		$sql_polls = "CREATE TABLE {$wpdb->prefix}bndc_polls (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			activity_id BIGINT UNSIGNED NOT NULL,
 			question    VARCHAR(500)    NOT NULL,
@@ -105,8 +105,8 @@ return new class() implements MigrationContract {
 			KEY activity_id (activity_id)
 		) {$charset};";
 
-		// ---- bc_poll_options ----
-		$sql_poll_opts = "CREATE TABLE {$wpdb->prefix}bc_poll_options (
+		// ---- bndc_poll_options ----
+		$sql_poll_opts = "CREATE TABLE {$wpdb->prefix}bndc_poll_options (
 			id       BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			poll_id  BIGINT UNSIGNED NOT NULL,
 			text     VARCHAR(255)    NOT NULL,
@@ -116,8 +116,8 @@ return new class() implements MigrationContract {
 			KEY poll_id (poll_id)
 		) {$charset};";
 
-		// ---- bc_poll_votes ----
-		$sql_poll_votes = "CREATE TABLE {$wpdb->prefix}bc_poll_votes (
+		// ---- bndc_poll_votes ----
+		$sql_poll_votes = "CREATE TABLE {$wpdb->prefix}bndc_poll_votes (
 			id        BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			poll_id   BIGINT UNSIGNED NOT NULL,
 			option_id BIGINT UNSIGNED NOT NULL,
@@ -129,8 +129,8 @@ return new class() implements MigrationContract {
 			KEY user_id  (user_id)
 		) {$charset};";
 
-		// ---- bc_stories (24-hour ephemeral posts) ----
-		$sql_stories = "CREATE TABLE {$wpdb->prefix}bc_stories (
+		// ---- bndc_stories (24-hour ephemeral posts) ----
+		$sql_stories = "CREATE TABLE {$wpdb->prefix}bndc_stories (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id      BIGINT UNSIGNED NOT NULL,
 			media_id     BIGINT UNSIGNED NULL,
@@ -146,16 +146,16 @@ return new class() implements MigrationContract {
 			KEY expires_at(expires_at)
 		) {$charset};";
 
-		// ---- bc_story_views ----
-		$sql_story_views = "CREATE TABLE {$wpdb->prefix}bc_story_views (
+		// ---- bndc_story_views ----
+		$sql_story_views = "CREATE TABLE {$wpdb->prefix}bndc_story_views (
 			story_id   BIGINT UNSIGNED NOT NULL,
 			user_id    BIGINT UNSIGNED NOT NULL,
 			viewed_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (story_id, user_id)
 		) {$charset};";
 
-		// ---- bc_woo_community_products (WooCommerce bridge) ----
-		$sql_woo = "CREATE TABLE {$wpdb->prefix}bc_woo_community_products (
+		// ---- bndc_woo_community_products (WooCommerce bridge) ----
+		$sql_woo = "CREATE TABLE {$wpdb->prefix}bndc_woo_community_products (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			product_id  BIGINT UNSIGNED NOT NULL,
 			group_id    BIGINT UNSIGNED NULL,
@@ -184,7 +184,7 @@ return new class() implements MigrationContract {
 	}
 
 	private function seed_badges( $wpdb ): void {
-		$table   = $wpdb->prefix . 'bc_badges';
+		$table   = $wpdb->prefix . 'bndc_badges';
 		$exists  = $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
 		if ( (int) $exists > 0 ) return;
 
@@ -215,12 +215,12 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 		$tables = [
-			'bc_woo_community_products',
-			'bc_story_views', 'bc_stories',
-			'bc_poll_votes', 'bc_poll_options', 'bc_polls',
-			'bc_media',
-			'bc_badge_awards', 'bc_badges',
-			'bc_point_totals', 'bc_points',
+			'bndc_woo_community_products',
+			'bndc_story_views', 'bndc_stories',
+			'bndc_poll_votes', 'bndc_poll_options', 'bndc_polls',
+			'bndc_media',
+			'bndc_badge_awards', 'bndc_badges',
+			'bndc_point_totals', 'bndc_points',
 		];
 		foreach ( $tables as $t ) {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared

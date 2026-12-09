@@ -14,7 +14,7 @@ $status   = sanitize_key( $_GET['status'] ?? 'pending' );
 $paged    = max( 1, (int) ( $_GET['paged'] ?? 1 ) );
 $per_page = 20;
 $offset   = ( $paged - 1 ) * $per_page;
-$table    = $wpdb->prefix . 'bc_reports';
+$table    = $wpdb->prefix . 'bndc_reports';
 
 $allowed_statuses = [ 'pending', 'resolved', 'dismissed', 'all' ];
 if ( ! in_array( $status, $allowed_statuses, true ) ) $status = 'pending';
@@ -26,13 +26,13 @@ $reports      = $wpdb->get_results( "SELECT r.*, u.display_name AS reporter_name
  *
  * Lets a module annotate rows (e.g. attach an AI severity score) and reorder
  * them. Applied to the page that is already loaded rather than to the SQL, so
- * an annotator can sort on data that does not live in bc_reports.
+ * an annotator can sort on data that does not live in bndc_reports.
  *
  * @since 1.0.0
  * @param object[] $reports Rows for this page.
  * @param string   $status  Current tab.
  */
-$reports      = (array) apply_filters( 'bc_admin_reports', (array) $reports, $status );
+$reports      = (array) apply_filters( 'bndc_admin_reports', (array) $reports, $status );
 $total        = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} r {$where}" );
 $total_pages  = (int) ceil( $total / $per_page );
 $pending_count= (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE status='pending'" );
@@ -99,12 +99,12 @@ $tab_labels = [
 					// Only shown when something actually annotated the rows, so
 					// a site without the AI module sees the table exactly as
 					// before rather than an empty column with no explanation.
-					$bc_has_severity = (bool) array_filter(
+					$bndc_has_severity = (bool) array_filter(
 						$reports,
 						static fn( $r ): bool => isset( $r->ai_score )
 					);
 					?>
-					<?php if ( $bc_has_severity ) : ?>
+					<?php if ( $bndc_has_severity ) : ?>
 						<th title="<?php esc_attr_e( 'How serious the AI judged this report. Advisory only.', 'bandhan-community' ); ?>">
 							<?php esc_html_e( 'Severity', 'bandhan-community' ); ?>
 						</th>
@@ -133,11 +133,11 @@ $tab_labels = [
 				$link     = '';
 				if ( $obj_id > 0 ) {
 					if ( 'activity' === $obj_type ) {
-						$raw     = $wpdb->get_var( $wpdb->prepare( "SELECT content FROM {$wpdb->prefix}bc_activities WHERE id = %d", $obj_id ) );
+						$raw     = $wpdb->get_var( $wpdb->prepare( "SELECT content FROM {$wpdb->prefix}bndc_activities WHERE id = %d", $obj_id ) );
 						$snippet = ( null !== $raw ) ? wp_trim_words( wp_strip_all_tags( (string) $raw ), 16, '…' ) : '';
 						$link    = home_url( '/community/?section=feed' ) . '#bc-activity-' . $obj_id;
 					} elseif ( 'comment' === $obj_type ) {
-						$raw     = $wpdb->get_var( $wpdb->prepare( "SELECT content FROM {$wpdb->prefix}bc_comments WHERE id = %d", $obj_id ) );
+						$raw     = $wpdb->get_var( $wpdb->prepare( "SELECT content FROM {$wpdb->prefix}bndc_comments WHERE id = %d", $obj_id ) );
 						$snippet = ( null !== $raw ) ? wp_trim_words( wp_strip_all_tags( (string) $raw ), 16, '…' ) : '';
 					} elseif ( 'user' === $obj_type ) {
 						// Reported MEMBER (front-end "Report" on member cards /
@@ -146,12 +146,12 @@ $tab_labels = [
 						$reported_user = get_userdata( $obj_id );
 						if ( $reported_user ) {
 							$snippet = $reported_user->display_name . ' (@' . $reported_user->user_login . ')';
-							$link    = function_exists( 'bc_member_url' ) ? bc_member_url( $reported_user->user_login ) : '';
+							$link    = function_exists( 'bndc_member_url' ) ? bndc_member_url( $reported_user->user_login ) : '';
 						}
 					} elseif ( 'group' === $obj_type ) {
 						// Reported GROUP (front-end "Report group" on the group
 						// header menu): show the group's name, linked to it.
-						$reported_group = $wpdb->get_row( $wpdb->prepare( "SELECT name, slug FROM {$wpdb->prefix}bc_groups WHERE id = %d", $obj_id ) );
+						$reported_group = $wpdb->get_row( $wpdb->prepare( "SELECT name, slug FROM {$wpdb->prefix}bndc_groups WHERE id = %d", $obj_id ) );
 						if ( $reported_group ) {
 							$snippet = (string) $reported_group->name;
 							$link    = home_url( '/groups/' . $reported_group->slug . '/' );
@@ -163,27 +163,27 @@ $tab_labels = [
 				<td class="bc-pl-20">
 					<input type="checkbox" name="report[]" value="<?php echo esc_attr( $report->id ); ?>">
 				</td>
-				<?php if ( $bc_has_severity ) : ?>
+				<?php if ( $bndc_has_severity ) : ?>
 					<td class="bc-cell-nowrap">
 						<?php if ( isset( $report->ai_score ) ) : ?>
 							<?php
-							$bc_score = (float) $report->ai_score;
+							$bndc_score = (float) $report->ai_score;
 							// Banded, not just a bare number: a moderator
 							// scanning the list needs to see where to look, not
 							// to compare decimals.
 							// Reuses the pill modifiers this admin CSS already
 							// defines rather than inventing danger/muted, which
 							// would have rendered as unstyled text.
-							$bc_tone = $bc_score >= 0.8 ? 'error' : ( $bc_score >= 0.5 ? 'warning' : 'neutral' );
-							$bc_cats = isset( $report->ai_categories ) ? (array) $report->ai_categories : [];
+							$bndc_tone = $bndc_score >= 0.8 ? 'error' : ( $bndc_score >= 0.5 ? 'warning' : 'neutral' );
+							$bndc_cats = isset( $report->ai_categories ) ? (array) $report->ai_categories : [];
 							?>
-							<span class="bc-pill bc-pill--<?php echo esc_attr( $bc_tone ); ?>"
+							<span class="bc-pill bc-pill--<?php echo esc_attr( $bndc_tone ); ?>"
 								title="<?php echo esc_attr(
-									$bc_cats
-										? implode( ', ', $bc_cats )
+									$bndc_cats
+										? implode( ', ', $bndc_cats )
 										: __( 'Nothing flagged', 'bandhan-community' )
 								); ?>">
-								<?php echo esc_html( number_format_i18n( $bc_score, 2 ) ); ?>
+								<?php echo esc_html( number_format_i18n( $bndc_score, 2 ) ); ?>
 							</span>
 						<?php else : ?>
 							<span class="bc-text-faint" title="<?php esc_attr_e( 'Not scored yet', 'bandhan-community' ); ?>">—</span>

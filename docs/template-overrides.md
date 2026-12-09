@@ -1,6 +1,6 @@
 # Template Overrides
 
-All front-end templates are loaded through `bc_get_template( $template, $args )` (`includes/helpers.php`), which supports theme overrides.
+All front-end templates are loaded through `bndc_get_template( $template, $args )` (`includes/helpers.php`), which supports theme overrides.
 
 ## Override a template in your theme
 
@@ -18,7 +18,7 @@ your-theme/
 ## Programmatic override
 
 ```php
-add_filter( 'bc_template_path', function ( $file, $template, $args ) {
+add_filter( 'bndc_template_path', function ( $file, $template, $args ) {
     if ( 'feed/feed.php' === $template ) {
         return MY_PLUGIN_DIR . 'templates/feed.php';
     }

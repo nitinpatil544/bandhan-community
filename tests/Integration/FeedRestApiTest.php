@@ -149,7 +149,7 @@ class FeedRestApiTest extends WP_UnitTestCase {
 
 	public function test_create_post_rejects_content_exceeding_max_length(): void {
 		wp_set_current_user( $this->user_id );
-		update_option( 'bc_max_post_length', 10 );
+		update_option( 'bndc_max_post_length', 10 );
 
 		$request = new WP_REST_Request( 'POST', '/bandhan-community/v1/feed' );
 		$request->set_header( 'Content-Type', 'application/json' );
@@ -161,7 +161,7 @@ class FeedRestApiTest extends WP_UnitTestCase {
 		$response = $this->server->dispatch( $request );
 
 		$this->assertSame( 400, $response->get_status() );
-		update_option( 'bc_max_post_length', 5000 ); // Restore default.
+		update_option( 'bndc_max_post_length', 5000 ); // Restore default.
 	}
 
 	// -------------------------------------------------------------------------

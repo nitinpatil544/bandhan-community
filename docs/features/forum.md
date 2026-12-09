@@ -14,7 +14,7 @@ Discussion forums with topics and replies, integrated into the dashboard (no sep
 ## Developer reference
 
 - REST: `GET/POST /forums`, `/forums/{id}`, `/forums/{id}/topics`, `/topics/{id}`, `/topics/{id}/replies`, `/replies/{id}`.
-- Filters: `bc_forum_can_view`, `bc_forum_can_post`, `bc_forum_manage_capability`, `bc_forum_format_topic`, `bc_forum_format_reply`.
-- Actions: `bc_forum_created/updated/deleted`, `bc_forum_topic_created/updated/deleted`, `bc_forum_reply_created/updated/deleted`.
-- Tables: `bc_forums`, `bc_topics`, `bc_replies`.
-- Shortcode: `[bc_forum]`.
+- Filters: `bndc_forum_can_view`, `bndc_forum_can_post`, `bndc_forum_manage_capability`, `bndc_forum_format_topic`, `bndc_forum_format_reply`.
+- Actions: `bndc_forum_created/updated/deleted`, `bndc_forum_topic_created/updated/deleted`, `bndc_forum_reply_created/updated/deleted`.
+- Tables: `bndc_forums`, `bndc_topics`, `bndc_replies`.
+- Shortcode: `[bndc_forum]`.

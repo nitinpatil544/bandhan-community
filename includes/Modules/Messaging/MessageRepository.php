@@ -14,7 +14,7 @@ use BandhanCommunity\Database\Repository;
 class MessageRepository extends Repository {
 
 	protected function get_table_name(): string {
-		return 'bc_messages';
+		return 'bndc_messages';
 	}
 
 	// -------------------------------------------------------------------------
@@ -37,7 +37,7 @@ class MessageRepository extends Repository {
 		}
 
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_conversation_participants';
+		$table = $wpdb->prefix . 'bndc_conversation_participants';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$found = $wpdb->get_results( $wpdb->prepare( "SHOW COLUMNS FROM {$table} LIKE %s", 'archived_at' ) );
@@ -58,8 +58,8 @@ class MessageRepository extends Repository {
 	public function find_conversation( int $user_a, int $user_b ): int {
 		global $wpdb;
 
-		$conv_table = $wpdb->prefix . 'bc_conversations';
-		$part_table = $wpdb->prefix . 'bc_conversation_participants';
+		$conv_table = $wpdb->prefix . 'bndc_conversations';
+		$part_table = $wpdb->prefix . 'bndc_conversation_participants';
 
 		return (int) $wpdb->get_var( $wpdb->prepare(
 			"SELECT p1.conversation_id
@@ -82,8 +82,8 @@ class MessageRepository extends Repository {
 	public function find_or_create_conversation( int $user_a, int $user_b ): int|false {
 		global $wpdb;
 
-		$conv_table = $wpdb->prefix . 'bc_conversations';
-		$part_table = $wpdb->prefix . 'bc_conversation_participants';
+		$conv_table = $wpdb->prefix . 'bndc_conversations';
+		$part_table = $wpdb->prefix . 'bndc_conversation_participants';
 
 		// Look for an existing direct conversation with exactly these two users.
 		$existing = $this->find_conversation( $user_a, $user_b );
@@ -118,7 +118,7 @@ class MessageRepository extends Repository {
 		 * @param int   $conv_id      Conversation ID.
 		 * @param int[] $participants Array of participant user IDs.
 		 */
-		do_action( 'bc_conversation_created', $conv_id, [ $user_a, $user_b ] );
+		do_action( 'bndc_conversation_created', $conv_id, [ $user_a, $user_b ] );
 
 		return $conv_id;
 	}
@@ -126,7 +126,7 @@ class MessageRepository extends Repository {
 	/** Update last_activity_at and last_message_id. */
 	public function touch_conversation( int $conversation_id, int $message_id ): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_conversations';
+		$table = $wpdb->prefix . 'bndc_conversations';
 
 		// Use NOW() (DB server clock) to match messages.created_at timezone.
 		// See mark_conversation_read() for a detailed explanation of why
@@ -146,9 +146,9 @@ class MessageRepository extends Repository {
 	public function get_user_conversations( int $user_id, int $per_page = 20, int $cursor = 0, string $status = 'all' ): array {
 		global $wpdb;
 
-		$conv_table = $wpdb->prefix . 'bc_conversations';
-		$part_table = $wpdb->prefix . 'bc_conversation_participants';
-		$msg_table  = $wpdb->prefix . 'bc_messages';
+		$conv_table = $wpdb->prefix . 'bndc_conversations';
+		$part_table = $wpdb->prefix . 'bndc_conversation_participants';
+		$msg_table  = $wpdb->prefix . 'bndc_messages';
 
 		$cursor_clause = $cursor > 0 ? $wpdb->prepare( 'AND c.id < %d', $cursor ) : '';
 		$limit         = $per_page + 1;
@@ -194,7 +194,7 @@ class MessageRepository extends Repository {
 
 	public function is_participant( int $conversation_id, int $user_id ): bool {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_conversation_participants';
+		$table = $wpdb->prefix . 'bndc_conversation_participants';
 
 		return (bool) $wpdb->get_var( $wpdb->prepare(
 			"SELECT 1 FROM {$table} WHERE conversation_id = %d AND user_id = %d LIMIT 1",
@@ -218,7 +218,7 @@ class MessageRepository extends Repository {
 		}
 
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_conversation_participants';
+		$table = $wpdb->prefix . 'bndc_conversation_participants';
 
 		return $wpdb->query( $wpdb->prepare(
 			"UPDATE {$table} SET archived_at = NOW()
@@ -239,7 +239,7 @@ class MessageRepository extends Repository {
 		}
 
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_conversation_participants';
+		$table = $wpdb->prefix . 'bndc_conversation_participants';
 
 		return $wpdb->query( $wpdb->prepare(
 			"UPDATE {$table} SET archived_at = NULL
@@ -261,7 +261,7 @@ class MessageRepository extends Repository {
 		}
 
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_conversation_participants';
+		$table = $wpdb->prefix . 'bndc_conversation_participants';
 
 		$user_ids = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare(
 			"SELECT user_id FROM {$table} WHERE conversation_id = %d AND archived_at IS NOT NULL",
@@ -287,7 +287,7 @@ class MessageRepository extends Repository {
 		}
 
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_conversation_participants';
+		$table = $wpdb->prefix . 'bndc_conversation_participants';
 
 		return (int) $wpdb->get_var( $wpdb->prepare(
 			"SELECT COUNT(*) FROM {$table} WHERE user_id = %d AND archived_at IS NOT NULL",
@@ -298,7 +298,7 @@ class MessageRepository extends Repository {
 	/** Return the other participant's user_id for a direct conversation. */
 	public function get_other_participant( int $conversation_id, int $current_user_id ): ?int {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_conversation_participants';
+		$table = $wpdb->prefix . 'bndc_conversation_participants';
 
 		$uid = $wpdb->get_var( $wpdb->prepare(
 			"SELECT user_id FROM {$table} WHERE conversation_id = %d AND user_id != %d LIMIT 1",
@@ -311,7 +311,7 @@ class MessageRepository extends Repository {
 
 	public function mark_conversation_read( int $conversation_id, int $user_id ): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_conversation_participants';
+		$table = $wpdb->prefix . 'bndc_conversation_participants';
 
 		// Use the database clock (NOW()) so last_read_at is written in the SAME
 		// timezone as messages.created_at, which defaults to CURRENT_TIMESTAMP.
@@ -339,8 +339,8 @@ class MessageRepository extends Repository {
 	 */
 	public function get_unread_count( int $user_id, bool $include_archived = false ): int {
 		global $wpdb;
-		$part_table = $wpdb->prefix . 'bc_conversation_participants';
-		$msg_table  = $wpdb->prefix . 'bc_messages';
+		$part_table = $wpdb->prefix . 'bndc_conversation_participants';
+		$msg_table  = $wpdb->prefix . 'bndc_messages';
 
 		// Archived conversations are hidden by choice, so they do not count
 		// towards the badge (unless a caller asks for them explicitly).
@@ -363,8 +363,8 @@ class MessageRepository extends Repository {
 	/** Unread count for a specific conversation. */
 	public function get_conversation_unread( int $conversation_id, int $user_id ): int {
 		global $wpdb;
-		$part_table = $wpdb->prefix . 'bc_conversation_participants';
-		$msg_table  = $wpdb->prefix . 'bc_messages';
+		$part_table = $wpdb->prefix . 'bndc_conversation_participants';
+		$msg_table  = $wpdb->prefix . 'bndc_messages';
 
 		$last_read = $wpdb->get_var( $wpdb->prepare(
 			"SELECT last_read_at FROM {$part_table} WHERE conversation_id = %d AND user_id = %d",
@@ -477,8 +477,8 @@ class MessageRepository extends Repository {
 	public function delete_conversation_for_user( int $conversation_id, int $user_id ): bool {
 		global $wpdb;
 
-		$part_table = $wpdb->prefix . 'bc_conversation_participants';
-		$conv_table = $wpdb->prefix . 'bc_conversations';
+		$part_table = $wpdb->prefix . 'bndc_conversation_participants';
+		$conv_table = $wpdb->prefix . 'bndc_conversations';
 
 		if ( ! $this->is_participant( $conversation_id, $user_id ) ) {
 			return false;

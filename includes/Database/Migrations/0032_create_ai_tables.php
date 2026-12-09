@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0032 — bc_ai_verdicts and bc_ai_queue, the storage behind AI support.
+ * Migration 0032 — bndc_ai_verdicts and bndc_ai_queue, the storage behind AI support.
  *
  * Two tables rather than one because they have opposite lifecycles. A verdict is
  * a durable record of what the model concluded about a piece of content and is
@@ -8,21 +8,21 @@
  * until it is drained, and is pruned. Mixing them would mean either keeping dead
  * jobs forever or pruning live verdicts.
  *
- * bc_ai_verdicts.content_hash is UNIQUE with object_type, and that uniqueness is
+ * bndc_ai_verdicts.content_hash is UNIQUE with object_type, and that uniqueness is
  * the entire caching strategy: identical text is never sent to a paid API twice.
  * That matters most for spam, which is by definition the same text posted over
  * and over — exactly the case where an uncached design would spend the most.
  * The hash covers normalised content, so trivial whitespace edits still hit.
  *
  * Timestamps are written by PHP with gmdate() (UTC), never by MySQL
- * CURRENT_TIMESTAMP. bc_stories mixes the two — created_at defaults to the
+ * CURRENT_TIMESTAMP. bndc_stories mixes the two — created_at defaults to the
  * server's local time while expires_at is written with gmdate() — and the
  * measured result on this install was an impossible "23.94 hours remaining of an
  * 18.50-hour lifetime", wrong by exactly the site's UTC offset. New schema does
  * not inherit that.
  *
  * Lives in the free plugin's migration directory like every other Pro table
- * (see 0030 and 0031): there is one migration runner and one BC_DB_VERSION
+ * (see 0030 and 0031): there is one migration runner and one BNDC_DB_VERSION
  * shared by both plugins. The schema is created for every install; only the UI,
  * REST routes and processing are licence-gated. A lapsed licence therefore stops
  * AI running without destroying the moderation history it produced.
@@ -41,22 +41,22 @@ return new class() implements MigrationContract {
 	/**
 	 * Table names this migration owns.
 	 *
-	 * Declared as a method so bc_uninstall_table_list()'s guard test can find
+	 * Declared as a method so bndc_uninstall_table_list()'s guard test can find
 	 * them — the test parses migrations for the tables they create, and 0030
 	 * established this shape for migrations that create more than one.
 	 *
 	 * @return string[] Unprefixed table names.
 	 */
 	public function tables(): array {
-		return [ 'bc_ai_verdicts', 'bc_ai_queue' ];
+		return [ 'bndc_ai_verdicts', 'bndc_ai_queue' ];
 	}
 
 	public function up(): void {
 		global $wpdb;
 
 		$charset = $wpdb->get_charset_collate();
-		$verdicts = $wpdb->prefix . 'bc_ai_verdicts';
-		$queue    = $wpdb->prefix . 'bc_ai_queue';
+		$verdicts = $wpdb->prefix . 'bndc_ai_verdicts';
+		$queue    = $wpdb->prefix . 'bndc_ai_queue';
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 

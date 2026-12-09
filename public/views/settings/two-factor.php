@@ -3,7 +3,7 @@
  * Settings → Security → Two-factor authentication enrollment panel.
  *
  * Self-contained Alpine island (own REST calls), rendered inside the Security
- * card via the bc_settings_security_extra hook. No QR image is generated to
+ * card via the bndc_settings_security_extra hook. No QR image is generated to
  * avoid bundling a QR library or (worse) sending the secret to an external
  * chart service — the secret is shown for manual key entry and the
  * otpauth:// link opens directly in authenticator apps on mobile.
@@ -15,12 +15,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$bc_rest  = esc_url( rest_url( BC_REST_NS ) );
-$bc_nonce = wp_create_nonce( 'wp_rest' );
+$bndc_rest  = esc_url( rest_url( BNDC_REST_NS ) );
+$bndc_nonce = wp_create_nonce( 'wp_rest' );
 ?>
 <div class="bc-2fa" x-data="bc2fa()" x-init="init()"
-	data-rest="<?php echo $bc_rest; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
-	data-nonce="<?php echo esc_attr( $bc_nonce ); ?>">
+	data-rest="<?php echo $bndc_rest; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
+	data-nonce="<?php echo esc_attr( $bndc_nonce ); ?>">
 
 	<p class="bc-setting-row__hint" style="margin:0 0 var(--bc-space-3,12px)">
 		<?php esc_html_e( 'Add a second step to your login using an authenticator app (Google Authenticator, Authy, 1Password, and similar).', 'bandhan-community' ); ?>
@@ -34,7 +34,7 @@ $bc_nonce = wp_create_nonce( 'wp_rest' );
 	<!-- ON -->
 	<template x-if="! loading && status.active && step === 'idle'">
 		<div class="bc-2fa__status">
-			<p class="bc-2fa__on"><?php bc_icon( 'check-circle', '', 16 ); ?>
+			<p class="bc-2fa__on"><?php bndc_icon( 'check-circle', '', 16 ); ?>
 				<span x-show="status.method === 'email'"><?php esc_html_e( 'Two-factor authentication is on (email codes).', 'bandhan-community' ); ?></span>
 				<span x-show="status.method !== 'email'"><?php esc_html_e( 'Two-factor authentication is on (authenticator app).', 'bandhan-community' ); ?></span>
 			</p>
@@ -50,7 +50,7 @@ $bc_nonce = wp_create_nonce( 'wp_rest' );
 	<template x-if="! loading && ! status.active && step === 'idle'">
 		<div>
 			<template x-if="status.required">
-				<p class="bc-2fa__required"><?php bc_icon( 'alert-triangle', '', 14 ); ?> <?php esc_html_e( 'Your account is required to use two-factor authentication.', 'bandhan-community' ); ?></p>
+				<p class="bc-2fa__required"><?php bndc_icon( 'alert-triangle', '', 14 ); ?> <?php esc_html_e( 'Your account is required to use two-factor authentication.', 'bandhan-community' ); ?></p>
 			</template>
 			<div class="bc-2fa__actions">
 				<button type="button" class="bc-btn bc-btn--primary bc-btn--sm" x-on:click="setup('totp')"><?php esc_html_e( 'Use an authenticator app', 'bandhan-community' ); ?></button>
@@ -91,7 +91,7 @@ $bc_nonce = wp_create_nonce( 'wp_rest' );
 	<!-- BACKUP CODES (after confirm or regenerate) -->
 	<template x-if="step === 'backup'">
 		<div class="bc-2fa__backup">
-			<p class="bc-2fa__on"><?php bc_icon( 'check-circle', '', 16 ); ?> <?php esc_html_e( 'Save your backup codes', 'bandhan-community' ); ?></p>
+			<p class="bc-2fa__on"><?php bndc_icon( 'check-circle', '', 16 ); ?> <?php esc_html_e( 'Save your backup codes', 'bandhan-community' ); ?></p>
 			<p class="bc-setting-row__hint"><?php esc_html_e( 'Each code works once if you lose your device. Store them somewhere safe — they will not be shown again.', 'bandhan-community' ); ?></p>
 			<ul class="bc-2fa__codes">
 				<template x-for="c in backupCodes" :key="c"><li x-text="c"></li></template>
@@ -114,7 +114,7 @@ $bc_nonce = wp_create_nonce( 'wp_rest' );
 		</div>
 	</template>
 </div>
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 function bc2fa() {
 	return {
 		restUrl: '', nonce: '',
@@ -192,4 +192,4 @@ function bc2fa() {
 		cancel() { this.step = 'idle'; this.code = ''; this.error = ''; },
 	};
 }
-<?php bc_inline_end( 'script' ); ?>
+<?php bndc_inline_end( 'script' ); ?>

@@ -1,14 +1,14 @@
 <?php
 /**
- * Migration 0034 — bc_moderation_terms and bc_moderation_log.
+ * Migration 0034 — bndc_moderation_terms and bndc_moderation_log.
  *
- * The restricted-word list moves out of the bc_profanity_list option and into a
+ * The restricted-word list moves out of the bndc_profanity_list option and into a
  * table. An option was fine while the list was a flat array of strings that
  * only masked display text; it cannot express a severity per term, an
  * allow-list, or who added what and when — and it has no room for the log the
  * requirements ask for.
  *
- * Existing bc_profanity_list terms are migrated in at 'warn', not 'block'.
+ * Existing bndc_profanity_list terms are migrated in at 'warn', not 'block'.
  * Those words previously only masked text after it was published. Silently
  * promoting them to a hard block would start rejecting members' posts on
  * established communities the day they update, which is not a change an
@@ -32,15 +32,15 @@ return new class() implements MigrationContract {
 	 * @return string[] Unprefixed table names, for the uninstall guard test.
 	 */
 	public function tables(): array {
-		return [ 'bc_moderation_terms', 'bc_moderation_log' ];
+		return [ 'bndc_moderation_terms', 'bndc_moderation_log' ];
 	}
 
 	public function up(): void {
 		global $wpdb;
 
 		$charset = $wpdb->get_charset_collate();
-		$terms   = $wpdb->prefix . 'bc_moderation_terms';
-		$log     = $wpdb->prefix . 'bc_moderation_log';
+		$terms   = $wpdb->prefix . 'bndc_moderation_terms';
+		$log     = $wpdb->prefix . 'bndc_moderation_log';
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -139,12 +139,12 @@ return new class() implements MigrationContract {
 	}
 
 	/**
-	 * Adopt whatever the site already had in bc_profanity_list.
+	 * Adopt whatever the site already had in bndc_profanity_list.
 	 */
 	private function migrate_legacy_list( string $table ): void {
 		global $wpdb;
 
-		$legacy = get_option( 'bc_profanity_list', [] );
+		$legacy = get_option( 'bndc_profanity_list', [] );
 
 		if ( ! is_array( $legacy ) || ! $legacy ) {
 			return;

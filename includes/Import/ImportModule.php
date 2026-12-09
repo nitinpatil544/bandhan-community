@@ -30,7 +30,7 @@ class ImportModule implements Module {
 		// Built-in source adapters go through the same public filter a third
 		// party would use, so nothing here gets a private path into the
 		// registry that an external adapter could not also take.
-		$loader->add_filter( 'bc_migration_sources', $this, 'register_sources' );
+		$loader->add_filter( 'bndc_migration_sources', $this, 'register_sources' );
 	}
 
 	/**
@@ -71,7 +71,7 @@ class ImportModule implements Module {
 	}
 
 	public function render(): void {
-		require BC_PLUGIN_DIR . 'admin/views/import.php';
+		require BNDC_PLUGIN_DIR . 'admin/views/import.php';
 	}
 
 	// -------------------------------------------------------------------------
@@ -83,35 +83,35 @@ class ImportModule implements Module {
 			'permission_callback' => [ $this, 'can_import' ],
 		];
 
-		register_rest_route( BC_REST_NS, '/import/status', [
+		register_rest_route( BNDC_REST_NS, '/import/status', [
 			array_merge( $args, [
 				'methods'  => \WP_REST_Server::READABLE,
 				'callback' => [ $this, 'rest_status' ],
 			] ),
 		] );
 
-		register_rest_route( BC_REST_NS, '/import/start', [
+		register_rest_route( BNDC_REST_NS, '/import/start', [
 			array_merge( $args, [
 				'methods'  => \WP_REST_Server::CREATABLE,
 				'callback' => [ $this, 'rest_start' ],
 			] ),
 		] );
 
-		register_rest_route( BC_REST_NS, '/import/batch', [
+		register_rest_route( BNDC_REST_NS, '/import/batch', [
 			array_merge( $args, [
 				'methods'  => \WP_REST_Server::CREATABLE,
 				'callback' => [ $this, 'rest_batch' ],
 			] ),
 		] );
 
-		register_rest_route( BC_REST_NS, '/import/stop', [
+		register_rest_route( BNDC_REST_NS, '/import/stop', [
 			array_merge( $args, [
 				'methods'  => \WP_REST_Server::CREATABLE,
 				'callback' => [ $this, 'rest_stop' ],
 			] ),
 		] );
 
-		register_rest_route( BC_REST_NS, '/import/rollback', [
+		register_rest_route( BNDC_REST_NS, '/import/rollback', [
 			array_merge( $args, [
 				'methods'  => \WP_REST_Server::CREATABLE,
 				'callback' => [ $this, 'rest_rollback' ],
@@ -126,7 +126,7 @@ class ImportModule implements Module {
 	public function can_import(): bool|\WP_Error {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return new \WP_Error(
-				'bc_forbidden',
+				'bndc_forbidden',
 				__( 'You do not have permission to run an import.', 'bandhan-community' ),
 				[ 'status' => 403 ]
 			);

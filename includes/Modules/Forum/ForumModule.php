@@ -31,16 +31,16 @@ class ForumModule implements Module {
 	}
 
 	public function register( Loader $loader ): void {
-		add_shortcode( 'bc_forum', [ $this, 'render_shortcode' ] );
+		add_shortcode( 'bndc_forum', [ $this, 'render_shortcode' ] );
 
 		// Add a "Forum" item to the standalone dashboard sidebar.
-		$loader->add_filter( 'bc_dashboard_sections', $this, 'register_dashboard_section' );
+		$loader->add_filter( 'bndc_dashboard_sections', $this, 'register_dashboard_section' );
 
 		// Dedicated "Forum" page (Settings → Pages), so it can get a clean
 		// canonical URL like /forum/ instead of always falling back to
 		// ?section=forum — same pattern as Members/Groups/Messages and Pro's
 		// Membership page; see Dashboard::section_page_url().
-		$loader->add_filter( 'bc_community_pages', $this, 'register_community_page' );
+		$loader->add_filter( 'bndc_community_pages', $this, 'register_community_page' );
 
 		// Developer helper: `wp bandhan-community seed-forum [--force] [--reset]`.
 		if ( defined( 'WP_CLI' ) && \WP_CLI ) {
@@ -106,7 +106,7 @@ class ForumModule implements Module {
 				$new['forum'] = [
 					'label'     => __( 'Forums', 'bandhan-community' ),
 					'icon'      => 'comment',
-					'shortcode' => 'bc_forum',
+					'shortcode' => 'bndc_forum',
 				];
 			}
 		}
@@ -115,7 +115,7 @@ class ForumModule implements Module {
 			$new['forum'] = [
 				'label'     => __( 'Forums', 'bandhan-community' ),
 				'icon'      => 'comment',
-				'shortcode' => 'bc_forum',
+				'shortcode' => 'bndc_forum',
 			];
 		}
 		return $new;
@@ -123,7 +123,7 @@ class ForumModule implements Module {
 
 	/**
 	 * Register a dedicated "Forum" page in Settings → Pages
-	 * (`bc_community_pages()`), so admins can create/assign one there and get
+	 * (`bndc_community_pages()`), so admins can create/assign one there and get
 	 * a clean canonical URL for the Forum section instead of always falling
 	 * back to ?section=forum. See `Dashboard::section_page_url()`.
 	 *
@@ -131,14 +131,14 @@ class ForumModule implements Module {
 	 * @return array<string,array{title:string,shortcode:string}>
 	 */
 	public function register_community_page( array $pages ): array {
-		$pages['bc_page_forum'] = [
+		$pages['bndc_page_forum'] = [
 			// Plural page title + explicit slug so the page is named "Forums"
 			// and lands on /forums/ — matching the existing plural convention
 			// used by Members/Groups (/members/, /groups/) — while the
 			// sidebar nav item itself stays singular ("Forum"), unaffected by
 			// this (see register_dashboard_section() above).
 			'title'     => __( 'Forums', 'bandhan-community' ),
-			'shortcode' => '[bc_forum]',
+			'shortcode' => '[bndc_forum]',
 			'slug'      => 'forums',
 		];
 		return $pages;
@@ -150,11 +150,11 @@ class ForumModule implements Module {
 
 	public function register_rest_routes(): void {
 		// Forums (categories).
-		register_rest_route( BC_REST_NS, '/forums', [
+		register_rest_route( BNDC_REST_NS, '/forums', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_list_forums' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 			],
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -163,11 +163,11 @@ class ForumModule implements Module {
 			],
 		] );
 
-		register_rest_route( BC_REST_NS, '/forums/(?P<id>\d+)', [
+		register_rest_route( BNDC_REST_NS, '/forums/(?P<id>\d+)', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_get_forum' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 			],
 			[
 				'methods'             => \WP_REST_Server::EDITABLE,
@@ -182,14 +182,14 @@ class ForumModule implements Module {
 		] );
 
 		// Topics within a forum.
-		register_rest_route( BC_REST_NS, '/forums/(?P<id>\d+)/topics', [
+		register_rest_route( BNDC_REST_NS, '/forums/(?P<id>\d+)/topics', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_list_topics' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 				'args'                => [
 					// Default comes from Settings → Modules → Forum ⚙.
-					'per_page' => [ 'default' => (int) get_option( 'bc_forum_topics_per_page', 20 ), 'sanitize_callback' => 'absint' ],
+					'per_page' => [ 'default' => (int) get_option( 'bndc_forum_topics_per_page', 20 ), 'sanitize_callback' => 'absint' ],
 					'cursor'   => [ 'default' => 0, 'sanitize_callback' => 'absint' ],
 					'search'   => [ 'default' => '', 'sanitize_callback' => 'sanitize_text_field' ],
 				],
@@ -202,11 +202,11 @@ class ForumModule implements Module {
 		] );
 
 		// Single topic (with replies) + edit / delete.
-		register_rest_route( BC_REST_NS, '/topics/(?P<id>\d+)', [
+		register_rest_route( BNDC_REST_NS, '/topics/(?P<id>\d+)', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_get_topic' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 			],
 			[
 				'methods'             => \WP_REST_Server::EDITABLE,
@@ -221,7 +221,7 @@ class ForumModule implements Module {
 		] );
 
 		// Replies.
-		register_rest_route( BC_REST_NS, '/topics/(?P<id>\d+)/replies', [
+		register_rest_route( BNDC_REST_NS, '/topics/(?P<id>\d+)/replies', [
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'rest_create_reply' ],
@@ -229,7 +229,7 @@ class ForumModule implements Module {
 			],
 		] );
 
-		register_rest_route( BC_REST_NS, '/replies/(?P<id>\d+)', [
+		register_rest_route( BNDC_REST_NS, '/replies/(?P<id>\d+)', [
 			[
 				'methods'             => \WP_REST_Server::EDITABLE,
 				'callback'            => [ $this, 'rest_update_reply' ],
@@ -260,7 +260,7 @@ class ForumModule implements Module {
 	public function rest_get_forum( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$forum = $this->repository->get_forum( (int) $request->get_param( 'id' ) );
 		if ( ! $forum ) {
-			return new \WP_Error( 'bc_not_found', __( 'Forum not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Forum not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 		if ( $denied = $this->check_view( (int) $forum->id ) ) {
 			return $denied;
@@ -273,7 +273,7 @@ class ForumModule implements Module {
 		$name = sanitize_text_field( $data['name'] ?? '' );
 
 		if ( '' === $name ) {
-			return new \WP_Error( 'bc_invalid', __( 'Forum name is required.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'Forum name is required.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		$visibility = (string) ( $data['visibility'] ?? 'public' );
@@ -292,7 +292,7 @@ class ForumModule implements Module {
 		] );
 
 		if ( ! $forum_id ) {
-			return new \WP_Error( 'bc_failed', __( 'Failed to create forum.', 'bandhan-community' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bndc_failed', __( 'Failed to create forum.', 'bandhan-community' ), [ 'status' => 500 ] );
 		}
 
 		/**
@@ -302,7 +302,7 @@ class ForumModule implements Module {
 		 * @param int $forum_id   New forum ID.
 		 * @param int $creator_id Creator user ID.
 		 */
-		do_action( 'bc_forum_created', $forum_id, get_current_user_id() );
+		do_action( 'bndc_forum_created', $forum_id, get_current_user_id() );
 
 		return rest_ensure_response( [ 'success' => true, 'data' => $this->format_forum( $this->repository->get_forum( $forum_id ) ) ] );
 	}
@@ -323,7 +323,7 @@ class ForumModule implements Module {
 			$this->repository->update_forum( $forum_id, $update );
 		}
 
-		do_action( 'bc_forum_updated', $forum_id, $update );
+		do_action( 'bndc_forum_updated', $forum_id, $update );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -331,7 +331,7 @@ class ForumModule implements Module {
 	public function rest_delete_forum( \WP_REST_Request $request ): \WP_REST_Response {
 		$forum_id = (int) $request->get_param( 'id' );
 		$this->repository->delete_forum( $forum_id );
-		do_action( 'bc_forum_deleted', $forum_id );
+		do_action( 'bndc_forum_deleted', $forum_id );
 		return rest_ensure_response( [ 'success' => true ] );
 	}
 
@@ -342,7 +342,7 @@ class ForumModule implements Module {
 	public function rest_list_topics( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$forum_id = (int) $request->get_param( 'id' );
 		if ( ! $this->repository->get_forum( $forum_id ) ) {
-			return new \WP_Error( 'bc_not_found', __( 'Forum not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Forum not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 		if ( $denied = $this->check_view( $forum_id ) ) {
 			return $denied;
@@ -369,7 +369,7 @@ class ForumModule implements Module {
 
 		$forum = $this->repository->get_forum( $forum_id );
 		if ( ! $forum ) {
-			return new \WP_Error( 'bc_not_found', __( 'Forum not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Forum not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 		if ( $denied = $this->check_post( $forum_id, 'topic' ) ) {
 			return $denied;
@@ -384,7 +384,7 @@ class ForumModule implements Module {
 		$has_media = ! empty( $data['has_media'] );
 
 		if ( '' === $title || ( '' === trim( wp_strip_all_tags( $content ) ) && ! $has_media ) ) {
-			return new \WP_Error( 'bc_invalid', __( 'Title and content are required.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'Title and content are required.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		$topic_id = $this->repository->create_topic( [
@@ -397,7 +397,7 @@ class ForumModule implements Module {
 		] );
 
 		if ( ! $topic_id ) {
-			return new \WP_Error( 'bc_failed', __( 'Failed to create topic.', 'bandhan-community' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bndc_failed', __( 'Failed to create topic.', 'bandhan-community' ), [ 'status' => 500 ] );
 		}
 
 		/**
@@ -409,7 +409,7 @@ class ForumModule implements Module {
 		 * @param int                  $user_id  Author user ID.
 		 * @param array<string,mixed>  $data     Raw request payload (for Pro: tags, etc.).
 		 */
-		do_action( 'bc_forum_topic_created', $topic_id, $forum_id, $user_id, $data );
+		do_action( 'bndc_forum_topic_created', $topic_id, $forum_id, $user_id, $data );
 
 		return rest_ensure_response( [ 'success' => true, 'data' => $this->format_topic( $this->repository->get_topic( $topic_id ) ) ] );
 	}
@@ -417,7 +417,7 @@ class ForumModule implements Module {
 	public function rest_get_topic( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$topic = $this->repository->get_topic( (int) $request->get_param( 'id' ) );
 		if ( ! $topic ) {
-			return new \WP_Error( 'bc_not_found', __( 'Topic not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Topic not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 		if ( $denied = $this->check_view( (int) $topic->forum_id ) ) {
 			return $denied;
@@ -441,13 +441,13 @@ class ForumModule implements Module {
 		$topic    = $this->repository->get_topic( $topic_id );
 
 		if ( ! $topic ) {
-			return new \WP_Error( 'bc_not_found', __( 'Topic not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Topic not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 		if ( ! $this->can_edit( (int) $topic->user_id ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot edit this topic.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'You cannot edit this topic.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 		if ( (int) $topic->is_locked === 1 && ! current_user_can( 'manage_options' ) ) {
-			return new \WP_Error( 'bc_locked', __( 'This topic is locked.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_locked', __( 'This topic is locked.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$data   = $request->get_json_params();
@@ -462,7 +462,7 @@ class ForumModule implements Module {
 			$this->repository->update_topic( $topic_id, $update );
 		}
 
-		do_action( 'bc_forum_topic_updated', $topic_id, $update );
+		do_action( 'bndc_forum_topic_updated', $topic_id, $update );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -472,14 +472,14 @@ class ForumModule implements Module {
 		$topic    = $this->repository->get_topic( $topic_id );
 
 		if ( ! $topic ) {
-			return new \WP_Error( 'bc_not_found', __( 'Topic not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Topic not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 		if ( ! $this->can_edit( (int) $topic->user_id ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot delete this topic.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'You cannot delete this topic.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$this->repository->delete_topic( $topic_id );
-		do_action( 'bc_forum_topic_deleted', $topic_id, (int) $topic->forum_id );
+		do_action( 'bndc_forum_topic_deleted', $topic_id, (int) $topic->forum_id );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -494,10 +494,10 @@ class ForumModule implements Module {
 		$topic    = $this->repository->get_topic( $topic_id );
 
 		if ( ! $topic ) {
-			return new \WP_Error( 'bc_not_found', __( 'Topic not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Topic not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 		if ( (int) $topic->is_locked === 1 && ! current_user_can( 'manage_options' ) ) {
-			return new \WP_Error( 'bc_locked', __( 'This topic is locked. No new replies allowed.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_locked', __( 'This topic is locked. No new replies allowed.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 		if ( $denied = $this->check_post( (int) $topic->forum_id, 'reply' ) ) {
 			return $denied;
@@ -508,7 +508,7 @@ class ForumModule implements Module {
 		$has_media = ! empty( $data['has_media'] );
 
 		if ( '' === trim( wp_strip_all_tags( $content ) ) && ! $has_media ) {
-			return new \WP_Error( 'bc_invalid', __( 'Reply content is required.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'Reply content is required.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		$reply_id = $this->repository->create_reply( [
@@ -520,7 +520,7 @@ class ForumModule implements Module {
 		] );
 
 		if ( ! $reply_id ) {
-			return new \WP_Error( 'bc_failed', __( 'Failed to post reply.', 'bandhan-community' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bndc_failed', __( 'Failed to post reply.', 'bandhan-community' ), [ 'status' => 500 ] );
 		}
 
 		/**
@@ -533,7 +533,7 @@ class ForumModule implements Module {
 		 * @param int $topic_id Parent topic ID.
 		 * @param int $user_id  Author user ID.
 		 */
-		do_action( 'bc_forum_reply_created', $reply_id, $topic_id, $user_id );
+		do_action( 'bndc_forum_reply_created', $reply_id, $topic_id, $user_id );
 
 		return rest_ensure_response( [ 'success' => true, 'data' => $this->format_reply( $this->repository->get_reply( $reply_id ) ) ] );
 	}
@@ -543,15 +543,15 @@ class ForumModule implements Module {
 		$reply    = $this->repository->get_reply( $reply_id );
 
 		if ( ! $reply ) {
-			return new \WP_Error( 'bc_not_found', __( 'Reply not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Reply not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 		if ( ! $this->can_edit( (int) $reply->user_id ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot edit this reply.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'You cannot edit this reply.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$content = (string) ( $request->get_json_params()['content'] ?? '' );
 		if ( '' === trim( wp_strip_all_tags( $content ) ) ) {
-			return new \WP_Error( 'bc_invalid', __( 'Reply content is required.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'Reply content is required.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		$this->repository->update_reply( $reply_id, [
@@ -559,7 +559,7 @@ class ForumModule implements Module {
 			'content_html' => $this->format_content( $content ),
 		] );
 
-		do_action( 'bc_forum_reply_updated', $reply_id );
+		do_action( 'bndc_forum_reply_updated', $reply_id );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -569,14 +569,14 @@ class ForumModule implements Module {
 		$reply    = $this->repository->get_reply( $reply_id );
 
 		if ( ! $reply ) {
-			return new \WP_Error( 'bc_not_found', __( 'Reply not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Reply not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 		if ( ! $this->can_edit( (int) $reply->user_id ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot delete this reply.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'You cannot delete this reply.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$this->repository->delete_reply( $reply_id );
-		do_action( 'bc_forum_reply_deleted', $reply_id, (int) $reply->topic_id );
+		do_action( 'bndc_forum_reply_deleted', $reply_id, (int) $reply->topic_id );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -587,14 +587,14 @@ class ForumModule implements Module {
 
 	public function rest_require_login(): bool|\WP_Error {
 		if ( ! is_user_logged_in() ) {
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		}
 		return true;
 	}
 
 	public function rest_can_manage_forums(): bool|\WP_Error {
 		if ( ! is_user_logged_in() ) {
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		}
 		/**
 		 * Filter the capability required to manage forums (create/edit/delete).
@@ -602,16 +602,16 @@ class ForumModule implements Module {
 		 * @since 1.4.0
 		 * @param string $capability Default 'manage_options'.
 		 */
-		$cap = (string) apply_filters( 'bc_forum_manage_capability', 'manage_options' );
+		$cap = (string) apply_filters( 'bndc_forum_manage_capability', 'manage_options' );
 		if ( ! current_user_can( $cap ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You do not have permission to manage forums.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'You do not have permission to manage forums.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 		return true;
 	}
 
 	/**
 	 * Gate read access to a forum. Returns a WP_Error when access is denied,
-	 * or null when allowed. Pro (group forums) hooks bc_forum_can_view to
+	 * or null when allowed. Pro (group forums) hooks bndc_forum_can_view to
 	 * enforce group privacy; by default everything is viewable.
 	 */
 	private function check_view( int $forum_id ): ?\WP_Error {
@@ -634,20 +634,20 @@ class ForumModule implements Module {
 			}
 		}
 
-		$allowed = apply_filters( 'bc_forum_can_view', $default, $forum_id, get_current_user_id() );
+		$allowed = apply_filters( 'bndc_forum_can_view', $default, $forum_id, get_current_user_id() );
 
 		if ( is_wp_error( $allowed ) ) {
 			return $allowed;
 		}
 		if ( false === $allowed ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You do not have access to this forum.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'You do not have access to this forum.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 		return null;
 	}
 
 	/**
 	 * Gate posting (topics/replies) in a forum. Returns a WP_Error when denied,
-	 * or null when allowed. Pro hooks bc_forum_can_post to require group
+	 * or null when allowed. Pro hooks bndc_forum_can_post to require group
 	 * membership for group forums.
 	 *
 	 * @param string $context 'topic' or 'reply'.
@@ -662,13 +662,13 @@ class ForumModule implements Module {
 		 * @param int            $user_id  Current user ID.
 		 * @param string         $context  'topic' or 'reply'.
 		 */
-		$allowed = apply_filters( 'bc_forum_can_post', true, $forum_id, get_current_user_id(), $context );
+		$allowed = apply_filters( 'bndc_forum_can_post', true, $forum_id, get_current_user_id(), $context );
 
 		if ( is_wp_error( $allowed ) ) {
 			return $allowed;
 		}
 		if ( false === $allowed ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You do not have permission to post in this forum.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'You do not have permission to post in this forum.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 		return null;
 	}
@@ -733,7 +733,7 @@ class ForumModule implements Module {
 		 * @param array<string,mixed> $data  Formatted topic.
 		 * @param object              $topic Raw topic row.
 		 */
-		return (array) apply_filters( 'bc_forum_format_topic', $data, $topic );
+		return (array) apply_filters( 'bndc_forum_format_topic', $data, $topic );
 	}
 
 	private function format_reply( object $reply ): array {
@@ -762,7 +762,7 @@ class ForumModule implements Module {
 		 * @param array<string,mixed> $data  Formatted reply.
 		 * @param object              $reply Raw reply row.
 		 */
-		return (array) apply_filters( 'bc_forum_format_reply', $data, $reply );
+		return (array) apply_filters( 'bndc_forum_format_reply', $data, $reply );
 	}
 
 	/**
@@ -781,7 +781,7 @@ class ForumModule implements Module {
 	 */
 	public function render_shortcode( $atts = [] ): string {
 		ob_start();
-		bc_get_template( 'forum/forum.php', [ 'atts' => is_array( $atts ) ? $atts : [] ] );
+		bndc_get_template( 'forum/forum.php', [ 'atts' => is_array( $atts ) ? $atts : [] ] );
 		return (string) ob_get_clean();
 	}
 }

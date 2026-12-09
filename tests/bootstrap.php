@@ -18,20 +18,20 @@ if ( ! file_exists( $wp_tests_dir . '/includes/functions.php' ) ) {
 }
 
 // Define plugin constants early.
-define( 'BC_VERSION',    '1.0.0' );
-define( 'BC_PLUGIN_FILE', dirname( __DIR__ ) . '/bandhan-community.php' );
-define( 'BC_PLUGIN_DIR',  dirname( __DIR__ ) . '/' );
-define( 'BC_PLUGIN_URL',  'http://example.com/wp-content/plugins/bandhan-community/' );
-define( 'BC_PLUGIN_BASE', 'bandhan-community/bandhan-community.php' );
-define( 'BC_DB_VERSION',  '1.0.0' );
-define( 'BC_REST_NS',     'bandhan-community/v1' );
-define( 'BC_MIN_WP',      '6.3' );
-define( 'BC_MIN_PHP',     '8.1' );
+define( 'BNDC_VERSION',    '1.0.0' );
+define( 'BNDC_PLUGIN_FILE', dirname( __DIR__ ) . '/bandhan-community.php' );
+define( 'BNDC_PLUGIN_DIR',  dirname( __DIR__ ) . '/' );
+define( 'BNDC_PLUGIN_URL',  'http://example.com/wp-content/plugins/bandhan-community/' );
+define( 'BNDC_PLUGIN_BASE', 'bandhan-community/bandhan-community.php' );
+define( 'BNDC_DB_VERSION',  '1.0.0' );
+define( 'BNDC_REST_NS',     'bandhan-community/v1' );
+define( 'BNDC_MIN_WP',      '6.3' );
+define( 'BNDC_MIN_PHP',     '8.1' );
 
 require_once $wp_tests_dir . '/includes/functions.php';
 
 tests_add_filter( 'muplugins_loaded', static function (): void {
-	require BC_PLUGIN_FILE;
+	require BNDC_PLUGIN_FILE;
 } );
 
 require $wp_tests_dir . '/includes/bootstrap.php';

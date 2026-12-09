@@ -22,8 +22,8 @@ use BandhanCommunity\Import\SchemaProbe;
 
 class SetupWizard implements Module {
 
-	public const STATE_OPTION       = 'bc_setup_state';
-	public const REDIRECT_TRANSIENT = 'bc_activation_redirect';
+	public const STATE_OPTION       = 'bndc_setup_state';
+	public const REDIRECT_TRANSIENT = 'bndc_activation_redirect';
 	public const PAGE               = 'bc-setup';
 
 	public function __construct( private readonly Plugin $plugin ) {}
@@ -159,7 +159,7 @@ class SetupWizard implements Module {
 	}
 
 	public function render(): void {
-		require BC_PLUGIN_DIR . 'admin/views/setup-wizard.php';
+		require BNDC_PLUGIN_DIR . 'admin/views/setup-wizard.php';
 	}
 
 	/**
@@ -211,7 +211,7 @@ class SetupWizard implements Module {
 
 	public function handle_submit(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing
-		if ( ! isset( $_POST['bc_setup_step'] ) ) {
+		if ( ! isset( $_POST['bndc_setup_step'] ) ) {
 			return;
 		}
 
@@ -219,8 +219,8 @@ class SetupWizard implements Module {
 			return;
 		}
 
-		$step = sanitize_key( wp_unslash( $_POST['bc_setup_step'] ) );
-		check_admin_referer( 'bc_setup_' . $step );
+		$step = sanitize_key( wp_unslash( $_POST['bndc_setup_step'] ) );
+		check_admin_referer( 'bndc_setup_' . $step );
 
 		switch ( $step ) {
 			case 'modules':
@@ -248,7 +248,7 @@ class SetupWizard implements Module {
 	}
 
 	/**
-	 * Modules are opt-out: bc_disabled_modules lists what is off.
+	 * Modules are opt-out: bndc_disabled_modules lists what is off.
 	 *
 	 * Only ids present in the catalogue are considered, so a stale checkbox
 	 * cannot disable something that no longer exists, and Pro ids are left
@@ -256,12 +256,12 @@ class SetupWizard implements Module {
 	 */
 	private function save_modules(): void {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verified by check_admin_referer() before this runs; every id is passed through sanitize_key().
-		$enabled = isset( $_POST['bc_modules'] ) && is_array( $_POST['bc_modules'] )
-			? array_map( 'sanitize_key', wp_unslash( $_POST['bc_modules'] ) )
+		$enabled = isset( $_POST['bndc_modules'] ) && is_array( $_POST['bndc_modules'] )
+			? array_map( 'sanitize_key', wp_unslash( $_POST['bndc_modules'] ) )
 			: [];
 		// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
-		update_option( 'bc_disabled_modules', bc_modules_disabled_from_request( $enabled ) );
+		update_option( 'bndc_disabled_modules', bndc_modules_disabled_from_request( $enabled ) );
 	}
 
 	private function save_pages(): void {
@@ -285,7 +285,7 @@ class SetupWizard implements Module {
 	}
 
 	private function save_privacy(): void {
-		$bools = [ 'bc_allow_registration', 'bc_auth_require_approval', 'bc_auth_login_wall' ];
+		$bools = [ 'bndc_allow_registration', 'bndc_auth_require_approval', 'bndc_auth_login_wall' ];
 
 		foreach ( $bools as $option ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing
@@ -293,8 +293,8 @@ class SetupWizard implements Module {
 		}
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing
-		$privacy = isset( $_POST['bc_default_privacy'] ) ? sanitize_key( wp_unslash( $_POST['bc_default_privacy'] ) ) : 'public';
-		update_option( 'bc_default_privacy', in_array( $privacy, [ 'public', 'friends', 'private' ], true ) ? $privacy : 'public' );
+		$privacy = isset( $_POST['bndc_default_privacy'] ) ? sanitize_key( wp_unslash( $_POST['bndc_default_privacy'] ) ) : 'public';
+		update_option( 'bndc_default_privacy', in_array( $privacy, [ 'public', 'friends', 'private' ], true ) ? $privacy : 'public' );
 	}
 
 	/**
@@ -304,10 +304,10 @@ class SetupWizard implements Module {
 	 */
 	public static function page_slots(): array {
 		return [
-			'bc_page_feed'     => __( 'Community feed', 'bandhan-community' ),
-			'bc_page_members'  => __( 'Members directory', 'bandhan-community' ),
-			'bc_page_groups'   => __( 'Groups', 'bandhan-community' ),
-			'bc_page_messages' => __( 'Messages', 'bandhan-community' ),
+			'bndc_page_feed'     => __( 'Community feed', 'bandhan-community' ),
+			'bndc_page_members'  => __( 'Members directory', 'bandhan-community' ),
+			'bndc_page_groups'   => __( 'Groups', 'bandhan-community' ),
+			'bndc_page_messages' => __( 'Messages', 'bandhan-community' ),
 		];
 	}
 }

@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0014 — Create bc_bookmarks for the Pro "save post" feature.
+ * Migration 0014 — Create bndc_bookmarks for the Pro "save post" feature.
  *
  * Each row records that a user has bookmarked (saved) an activity. The pair
  * (user_id, activity_id) is unique so a post can be saved at most once per
@@ -21,7 +21,7 @@ return new class() implements MigrationContract {
 	public function up(): void {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
-		$table   = $wpdb->prefix . 'bc_bookmarks';
+		$table   = $wpdb->prefix . 'bndc_bookmarks';
 
 		$sql = "CREATE TABLE {$table} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -40,7 +40,7 @@ return new class() implements MigrationContract {
 
 	public function down(): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_bookmarks';
+		$table = $wpdb->prefix . 'bndc_bookmarks';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$wpdb->query( "DROP TABLE IF EXISTS {$table}" );

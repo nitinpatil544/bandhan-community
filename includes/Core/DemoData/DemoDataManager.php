@@ -30,13 +30,13 @@ class DemoDataManager {
 	 * Option that stores every ID this manager has created, so uninstall()
 	 * can precisely reverse an install() without guessing.
 	 */
-	public const OPTION_STATE = 'bc_demo_data_state';
+	public const OPTION_STATE = 'bndc_demo_data_state';
 
 	/**
 	 * User meta flag set on every demo user, used as a defensive fallback
 	 * when locating demo accounts (in case the state option was lost).
 	 */
-	public const USER_META_FLAG = 'bc_demo_user';
+	public const USER_META_FLAG = 'bndc_demo_user';
 
 	private FeedRepository $feed;
 	private GroupRepository $groups;
@@ -98,10 +98,10 @@ class DemoDataManager {
 	/**
 	 * Install demo data for the given categories. Refuses to run if already
 	 * installed unless $force. Every category is validated server-side against
-	 * {@see bc_demo_data_categories()}, so only categories that are actually
+	 * {@see bndc_demo_data_categories()}, so only categories that are actually
 	 * registered (add-ons register theirs through that filter) can be installed.
 	 *
-	 * @param string[] $categories Category ids to install (see bc_demo_data_categories()).
+	 * @param string[] $categories Category ids to install (see bndc_demo_data_categories()).
 	 * @param bool     $force      Reinstall (removing any previous demo data first).
 	 * @return array{users:int,groups:int,activities:int,comments:int,forum_seeded:bool}|\WP_Error
 	 */
@@ -110,7 +110,7 @@ class DemoDataManager {
 
 		if ( empty( $categories ) ) {
 			return new \WP_Error(
-				'bc_demo_no_categories',
+				'bndc_demo_no_categories',
 				__( 'Select at least one data category to import.', 'bandhan-community' )
 			);
 		}
@@ -118,7 +118,7 @@ class DemoDataManager {
 		if ( $this->is_installed() ) {
 			if ( ! $force ) {
 				return new \WP_Error(
-					'bc_demo_already_installed',
+					'bndc_demo_already_installed',
 					__( 'Demo data is already installed. Remove it first, or reinstall to refresh it.', 'bandhan-community' )
 				);
 			}
@@ -154,7 +154,7 @@ class DemoDataManager {
 
 		if ( count( $state['users'] ) < 2 ) {
 			return new \WP_Error(
-				'bc_demo_users_failed',
+				'bndc_demo_users_failed',
 				__( 'Could not create demo member accounts. Check that user registration is not blocked at the WordPress level.', 'bandhan-community' )
 			);
 		}
@@ -175,7 +175,7 @@ class DemoDataManager {
 		// duplicating its logic. Only run when the Forum module is enabled,
 		// matching the site's own feature configuration.
 		if ( in_array( 'forum', $categories, true )
-			&& function_exists( 'bc_is_module_enabled' ) && bc_is_module_enabled( 'forum' )
+			&& function_exists( 'bndc_is_module_enabled' ) && bndc_is_module_enabled( 'forum' )
 		) {
 			$include_pro_extras = in_array( 'forum_pro', $categories, true );
 			( new ForumSeeder() )->run( true, $include_pro_extras );
@@ -185,7 +185,7 @@ class DemoDataManager {
 
 		// Messages — free module, doesn't depend on any other category.
 		if ( in_array( 'messages', $categories, true )
-			&& function_exists( 'bc_is_module_enabled' ) && bc_is_module_enabled( 'messaging' )
+			&& function_exists( 'bndc_is_module_enabled' ) && bndc_is_module_enabled( 'messaging' )
 		) {
 			$messaging_result       = $this->create_demo_messages( $state['users'] );
 			$state['conversations'] = $messaging_result['conversations'];
@@ -199,7 +199,7 @@ class DemoDataManager {
 		/**
 		 * Filter the demo-data state while it is being installed, so add-ons can
 		 * seed their own categories (they register them through the
-		 * `bc_demo_data_categories` filter). Add any feed posts you create to
+		 * `bndc_demo_data_categories` filter). Add any feed posts you create to
 		 * `$state['activities']` so uninstall() removes them.
 		 *
 		 * @since 1.0.0
@@ -207,7 +207,7 @@ class DemoDataManager {
 		 * @param string[] $categories   Validated category ids to install.
 		 * @param int[]    $activity_ids Seeded feed posts that extras can attach to.
 		 */
-		$state = (array) apply_filters( 'bc_demo_data_install_state', $state, $categories, $activity_ids );
+		$state = (array) apply_filters( 'bndc_demo_data_install_state', $state, $categories, $activity_ids );
 
 		if ( in_array( 'follows', $categories, true ) ) {
 			$state['follows_seeded'] = $this->create_demo_follows( $state['users'] );
@@ -243,7 +243,7 @@ class DemoDataManager {
 		 * @since 1.12.0
 		 * @param array $state The full tracked state (user/group/activity IDs, etc.).
 		 */
-		do_action( 'bc_demo_data_installed', $state );
+		do_action( 'bndc_demo_data_installed', $state );
 
 		return $this->get_summary();
 	}
@@ -257,7 +257,7 @@ class DemoDataManager {
 	 * @return string[] Sanitized, de-duplicated category ids.
 	 */
 	private function sanitize_categories( array $requested ): array {
-		$catalog = function_exists( 'bc_demo_data_categories' ) ? bc_demo_data_categories() : [];
+		$catalog = function_exists( 'bndc_demo_data_categories' ) ? bndc_demo_data_categories() : [];
 
 		$valid = [];
 		foreach ( $requested as $id ) {
@@ -305,7 +305,7 @@ class DemoDataManager {
 		global $wpdb;
 
 		// Comments authored on demo activities (and by demo users on any post).
-		$comments_table = $wpdb->prefix . 'bc_comments';
+		$comments_table = $wpdb->prefix . 'bndc_comments';
 		if ( $activity_ids ) {
 			$in = implode( ',', $activity_ids );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
@@ -318,7 +318,7 @@ class DemoDataManager {
 		}
 
 		// Reactions left by demo users (on activities, forum replies, etc.).
-		$reactions_table = $wpdb->prefix . 'bc_reactions';
+		$reactions_table = $wpdb->prefix . 'bndc_reactions';
 		if ( $user_ids ) {
 			$in = implode( ',', $user_ids );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
@@ -326,8 +326,8 @@ class DemoDataManager {
 		}
 
 		// Activities created for the demo (hard delete — this is sample data).
-		$activities_table = $wpdb->prefix . 'bc_activities';
-		$activity_meta_table = $wpdb->prefix . 'bc_activity_meta';
+		$activities_table = $wpdb->prefix . 'bndc_activities';
+		$activity_meta_table = $wpdb->prefix . 'bndc_activity_meta';
 		if ( $activity_ids ) {
 			$in = implode( ',', $activity_ids );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
@@ -344,12 +344,12 @@ class DemoDataManager {
 		}
 
 		// Groups + memberships.
-		$group_members_table = $wpdb->prefix . 'bc_group_members';
+		$group_members_table = $wpdb->prefix . 'bndc_group_members';
 		if ( $group_ids ) {
 			$in = implode( ',', $group_ids );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
 			$wpdb->query( "DELETE FROM {$group_members_table} WHERE group_id IN ({$in})" );
-			$groups_table = $wpdb->prefix . 'bc_groups';
+			$groups_table = $wpdb->prefix . 'bndc_groups';
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
 			$wpdb->query( "DELETE FROM {$groups_table} WHERE id IN ({$in})" );
 		}
@@ -362,24 +362,24 @@ class DemoDataManager {
 		// Friendships between demo users.
 		if ( $user_ids ) {
 			$in = implode( ',', $user_ids );
-			$friendships_table = $wpdb->prefix . 'bc_friendships';
+			$friendships_table = $wpdb->prefix . 'bndc_friendships';
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
 			$wpdb->query( "DELETE FROM {$friendships_table} WHERE initiator_id IN ({$in}) OR friend_id IN ({$in})" );
 		}
 
 		// Messages: demo conversations, participants and messages. Reshares,
 		// scheduled posts and the event-announcement/poll activities are all
-		// plain bc_activities rows already folded into $activity_ids above and
+		// plain bndc_activities rows already folded into $activity_ids above and
 		// removed by the generic activity cleanup; feelings (activity_meta) and
-		// custom reaction types (bc_reactions.reaction_type) are cleaned up by
+		// custom reaction types (bndc_reactions.reaction_type) are cleaned up by
 		// the activity-meta and reactions blocks above too — only the tables
 		// below need their own explicit cleanup.
 		$conversation_ids = array_map( 'intval', (array) ( $state['conversations'] ?? [] ) );
 		if ( $conversation_ids ) {
 			$in                   = implode( ',', $conversation_ids );
-			$messages_table       = $wpdb->prefix . 'bc_messages';
-			$participants_table   = $wpdb->prefix . 'bc_conversation_participants';
-			$conversations_table  = $wpdb->prefix . 'bc_conversations';
+			$messages_table       = $wpdb->prefix . 'bndc_messages';
+			$participants_table   = $wpdb->prefix . 'bndc_conversation_participants';
+			$conversations_table  = $wpdb->prefix . 'bndc_conversations';
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
 			$wpdb->query( "DELETE FROM {$messages_table} WHERE conversation_id IN ({$in})" );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
@@ -392,9 +392,9 @@ class DemoDataManager {
 		$poll_ids = array_map( 'intval', (array) ( $state['polls'] ?? [] ) );
 		if ( $poll_ids ) {
 			$in            = implode( ',', $poll_ids );
-			$votes_table   = $wpdb->prefix . 'bc_poll_votes';
-			$options_table = $wpdb->prefix . 'bc_poll_options';
-			$polls_table   = $wpdb->prefix . 'bc_polls';
+			$votes_table   = $wpdb->prefix . 'bndc_poll_votes';
+			$options_table = $wpdb->prefix . 'bndc_poll_options';
+			$polls_table   = $wpdb->prefix . 'bndc_polls';
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
 			$wpdb->query( "DELETE FROM {$votes_table} WHERE poll_id IN ({$in})" );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
@@ -407,8 +407,8 @@ class DemoDataManager {
 		$story_ids = array_map( 'intval', (array) ( $state['stories'] ?? [] ) );
 		if ( $story_ids ) {
 			$in           = implode( ',', $story_ids );
-			$views_table  = $wpdb->prefix . 'bc_story_views';
-			$stories_table = $wpdb->prefix . 'bc_stories';
+			$views_table  = $wpdb->prefix . 'bndc_story_views';
+			$stories_table = $wpdb->prefix . 'bndc_stories';
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
 			$wpdb->query( "DELETE FROM {$views_table} WHERE story_id IN ({$in})" );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
@@ -420,8 +420,8 @@ class DemoDataManager {
 		$event_ids = array_map( 'intval', (array) ( $state['events'] ?? [] ) );
 		if ( $event_ids ) {
 			$in          = implode( ',', $event_ids );
-			$rsvps_table = $wpdb->prefix . 'bc_event_rsvps';
-			$events_table = $wpdb->prefix . 'bc_events';
+			$rsvps_table = $wpdb->prefix . 'bndc_event_rsvps';
+			$events_table = $wpdb->prefix . 'bndc_events';
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
 			$wpdb->query( "DELETE FROM {$rsvps_table} WHERE event_id IN ({$in})" );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
@@ -430,7 +430,7 @@ class DemoDataManager {
 
 		// Bookmarks — by tracked ID, plus a user_id fallback for completeness.
 		$bookmark_ids   = array_map( 'intval', (array) ( $state['bookmarks'] ?? [] ) );
-		$bookmarks_table = $wpdb->prefix . 'bc_bookmarks';
+		$bookmarks_table = $wpdb->prefix . 'bndc_bookmarks';
 		if ( $bookmark_ids ) {
 			$in = implode( ',', $bookmark_ids );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
@@ -448,9 +448,9 @@ class DemoDataManager {
 		// member's points or badges.
 		if ( $user_ids ) {
 			$in            = implode( ',', $user_ids );
-			$points_table  = $wpdb->prefix . 'bc_points';
-			$totals_table  = $wpdb->prefix . 'bc_point_totals';
-			$awards_table  = $wpdb->prefix . 'bc_badge_awards';
+			$points_table  = $wpdb->prefix . 'bndc_points';
+			$totals_table  = $wpdb->prefix . 'bndc_point_totals';
+			$awards_table  = $wpdb->prefix . 'bndc_badge_awards';
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
 			$wpdb->query( "DELETE FROM {$points_table} WHERE user_id IN ({$in})" );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
@@ -471,19 +471,19 @@ class DemoDataManager {
 
 			// Follow relationships involving demo members (either direction).
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}bc_follows WHERE follower_id IN ({$in}) OR following_id IN ({$in})" );
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_follows WHERE follower_id IN ({$in}) OR following_id IN ({$in})" );
 
 			// Demo member birthdays.
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}bc_member_birthdays WHERE user_id IN ({$in})" );
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_member_birthdays WHERE user_id IN ({$in})" );
 
 			// Media rows for demo uploads (attachments themselves below).
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}bc_media WHERE user_id IN ({$in})" );
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_media WHERE user_id IN ({$in})" );
 
 			// Profile field values stored for demo members (any field).
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}bc_profile_field_values WHERE user_id IN ({$in})" );
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_profile_field_values WHERE user_id IN ({$in})" );
 		}
 
 		// Hashtag index rows for the deleted demo activities (the hashtags
@@ -491,7 +491,7 @@ class DemoDataManager {
 		if ( $activity_ids ) {
 			$in = implode( ',', $activity_ids );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}bc_hashtag_activity WHERE activity_id IN ({$in})" );
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_hashtag_activity WHERE activity_id IN ({$in})" );
 		}
 
 		// Media-library attachments generated for demo photo posts.
@@ -537,7 +537,7 @@ class DemoDataManager {
 		 * @since 1.12.0
 		 * @param array $result Counts of removed records.
 		 */
-		do_action( 'bc_demo_data_uninstalled', $result );
+		do_action( 'bndc_demo_data_uninstalled', $result );
 
 		return $result;
 	}
@@ -563,11 +563,11 @@ class DemoDataManager {
 			[ 'first' => 'Daniel', 'last' => 'Osei',     'bio' => 'Freelance writer covering tech, culture, and everything between.' ],
 		];
 
-		$default_role = (string) apply_filters( 'bc_auth_default_role', get_option( 'default_role', 'subscriber' ) );
+		$default_role = (string) apply_filters( 'bndc_auth_default_role', get_option( 'default_role', 'subscriber' ) );
 		$user_ids     = [];
 
 		foreach ( $profiles as $i => $profile ) {
-			$base_login = 'bc_demo_' . sanitize_user( strtolower( $profile['first'] . '_' . $profile['last'] ), true );
+			$base_login = 'bndc_demo_' . sanitize_user( strtolower( $profile['first'] . '_' . $profile['last'] ), true );
 			$login      = $base_login;
 			$suffix     = 1;
 			while ( username_exists( $login ) ) {
@@ -594,7 +594,7 @@ class DemoDataManager {
 			}
 
 			update_user_meta( $user_id, self::USER_META_FLAG, '1' );
-			update_user_meta( $user_id, 'bc_bio', $profile['bio'] );
+			update_user_meta( $user_id, 'bndc_bio', $profile['bio'] );
 
 			$user_ids[] = (int) $user_id;
 		}
@@ -796,9 +796,9 @@ class DemoDataManager {
 		}
 
 		global $wpdb;
-		$conversations_table = $wpdb->prefix . 'bc_conversations';
-		$participants_table  = $wpdb->prefix . 'bc_conversation_participants';
-		$messages_table       = $wpdb->prefix . 'bc_messages';
+		$conversations_table = $wpdb->prefix . 'bndc_conversations';
+		$participants_table  = $wpdb->prefix . 'bndc_conversation_participants';
+		$messages_table       = $wpdb->prefix . 'bndc_messages';
 
 		$exchanges = [
 			[ 'Hey! Are you coming to the meetup this week?', 'Wouldn\'t miss it — see you there!' ],
@@ -871,7 +871,7 @@ class DemoDataManager {
 		}
 
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_follows';
+		$table = $wpdb->prefix . 'bndc_follows';
 
 		foreach ( $user_ids as $i => $follower_id ) {
 			foreach ( $user_ids as $j => $following_id ) {
@@ -900,7 +900,7 @@ class DemoDataManager {
 	 */
 	private function create_demo_birthdays( array $user_ids ): array {
 		global $wpdb;
-		$table   = $wpdb->prefix . 'bc_member_birthdays';
+		$table   = $wpdb->prefix . 'bndc_member_birthdays';
 		$seeded  = [];
 		$offsets = [ 0, 0, 2, 4, 7, 10, 13 ];
 
@@ -972,7 +972,7 @@ class DemoDataManager {
 
 	/**
 	 * Photos: GD-generated placeholder images (no network needed) uploaded to
-	 * the media library, attached to a few feed posts through bc_media — the
+	 * the media library, attached to a few feed posts through bndc_media — the
 	 * same rows real uploads produce, so the feed gallery, lightbox and the
 	 * profile/group Media tabs all behave normally.
 	 *
@@ -990,7 +990,7 @@ class DemoDataManager {
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 
 		global $wpdb;
-		$media_table = $wpdb->prefix . 'bc_media';
+		$media_table = $wpdb->prefix . 'bndc_media';
 
 		$posts = [
 			[ 'text' => 'A few shots from this weekend — the light was unreal. 📷', 'colors' => [ [ 99, 102, 241 ], [ 16, 150, 129 ] ] ],

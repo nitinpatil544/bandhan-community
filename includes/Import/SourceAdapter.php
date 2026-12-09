@@ -26,7 +26,7 @@ interface SourceAdapter {
 	/**
 	 * Stable machine id, e.g. 'buddypress'.
 	 *
-	 * Written into bc_import_map.source on every row this adapter imports, so
+	 * Written into bndc_import_map.source on every row this adapter imports, so
 	 * changing it later orphans a site's entire migration ledger — and with it
 	 * the ability to roll that migration back. Choose once.
 	 */

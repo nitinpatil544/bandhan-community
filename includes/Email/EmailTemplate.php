@@ -44,7 +44,7 @@ class EmailTemplate {
 
 	/** Accent colour used for buttons and highlights. */
 	public static function accent(): string {
-		$accent = sanitize_hex_color( (string) get_option( 'bc_email_accent', '' ) ) ?? '';
+		$accent = sanitize_hex_color( (string) get_option( 'bndc_email_accent', '' ) ) ?? '';
 		$accent = '' !== $accent ? $accent : self::DEFAULT_ACCENT;
 
 		/**
@@ -53,12 +53,12 @@ class EmailTemplate {
 		 * @since 1.0.0
 		 * @param string $accent Hex colour.
 		 */
-		return (string) apply_filters( 'bc_email_accent', $accent );
+		return (string) apply_filters( 'bndc_email_accent', $accent );
 	}
 
 	/** Optional logo shown above the card, in place of the site name. */
 	public static function logo_url(): string {
-		return esc_url_raw( (string) get_option( 'bc_email_logo_url', '' ) );
+		return esc_url_raw( (string) get_option( 'bndc_email_logo_url', '' ) );
 	}
 
 	/**
@@ -68,7 +68,7 @@ class EmailTemplate {
 	 * does not claim the recipient can switch it off in notification settings.
 	 */
 	public static function footer_text( string $default = '' ): string {
-		$custom = trim( (string) get_option( 'bc_email_footer_text', '' ) );
+		$custom = trim( (string) get_option( 'bndc_email_footer_text', '' ) );
 		return '' !== $custom ? $custom : $default;
 	}
 
@@ -169,7 +169,7 @@ class EmailTemplate {
 		 * @param string $preheader  Preview line.
 		 * @param string $inner_html Card contents.
 		 */
-		return (string) apply_filters( 'bc_email_shell', $html, $preheader, $inner_html );
+		return (string) apply_filters( 'bndc_email_shell', $html, $preheader, $inner_html );
 	}
 
 	/** Pill-shaped CTA button — matches the app's own .bc-btn styling. */

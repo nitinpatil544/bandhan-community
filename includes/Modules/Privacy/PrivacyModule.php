@@ -135,15 +135,15 @@ class PrivacyModule implements Module {
 		$data = [];
 
 		$fields = [
-			[ 'name' => __( 'Biography', 'bandhan-community' ), 'value' => (string) get_user_meta( $uid, 'bc_bio', true ) ],
-			[ 'name' => __( 'Avatar URL', 'bandhan-community' ), 'value' => (string) get_user_meta( $uid, 'bc_avatar_url', true ) ],
-			[ 'name' => __( 'Cover image URL', 'bandhan-community' ), 'value' => (string) get_user_meta( $uid, 'bc_cover_url', true ) ],
+			[ 'name' => __( 'Biography', 'bandhan-community' ), 'value' => (string) get_user_meta( $uid, 'bndc_bio', true ) ],
+			[ 'name' => __( 'Avatar URL', 'bandhan-community' ), 'value' => (string) get_user_meta( $uid, 'bndc_avatar_url', true ) ],
+			[ 'name' => __( 'Cover image URL', 'bandhan-community' ), 'value' => (string) get_user_meta( $uid, 'bndc_cover_url', true ) ],
 		];
 
 		// Custom profile field values (joined to their labels).
 		$rows = $wpdb->get_results( $wpdb->prepare(
-			"SELECT f.label, v.value FROM {$wpdb->prefix}bc_profile_field_values v
-			 INNER JOIN {$wpdb->prefix}bc_profile_fields f ON f.id = v.field_id
+			"SELECT f.label, v.value FROM {$wpdb->prefix}bndc_profile_field_values v
+			 INNER JOIN {$wpdb->prefix}bndc_profile_fields f ON f.id = v.field_id
 			 WHERE v.user_id = %d",
 			$uid
 		) ) ?: [];
@@ -153,7 +153,7 @@ class PrivacyModule implements Module {
 
 		// Birthday (optional feature).
 		$bday = $wpdb->get_row( $wpdb->prepare(
-			"SELECT * FROM {$wpdb->prefix}bc_member_birthdays WHERE user_id = %d",
+			"SELECT * FROM {$wpdb->prefix}bndc_member_birthdays WHERE user_id = %d",
 			$uid
 		) );
 		if ( $bday ) {
@@ -178,7 +178,7 @@ class PrivacyModule implements Module {
 		return $this->export_content_rows(
 			$email,
 			$page,
-			'bc_activities',
+			'bndc_activities',
 			'user_id',
 			[ 'content' => __( 'Post content', 'bandhan-community' ), 'privacy' => __( 'Privacy', 'bandhan-community' ), 'created_at' => __( 'Date', 'bandhan-community' ) ],
 			'bc-activities',
@@ -190,7 +190,7 @@ class PrivacyModule implements Module {
 		return $this->export_content_rows(
 			$email,
 			$page,
-			'bc_comments',
+			'bndc_comments',
 			'user_id',
 			[ 'content' => __( 'Comment', 'bandhan-community' ), 'created_at' => __( 'Date', 'bandhan-community' ) ],
 			'bc-comments',
@@ -202,7 +202,7 @@ class PrivacyModule implements Module {
 		return $this->export_content_rows(
 			$email,
 			$page,
-			'bc_messages',
+			'bndc_messages',
 			'sender_id',
 			[ 'content' => __( 'Message', 'bandhan-community' ), 'created_at' => __( 'Sent', 'bandhan-community' ) ],
 			'bc-messages',
@@ -221,7 +221,7 @@ class PrivacyModule implements Module {
 		$data   = [];
 
 		$rows = $wpdb->get_results( $wpdb->prepare(
-			"SELECT id, initiator_id, friend_id, status FROM {$wpdb->prefix}bc_friendships
+			"SELECT id, initiator_id, friend_id, status FROM {$wpdb->prefix}bndc_friendships
 			 WHERE initiator_id = %d OR friend_id = %d
 			 ORDER BY id ASC LIMIT %d OFFSET %d",
 			$uid, $uid, self::PER_PAGE, $offset
@@ -253,8 +253,8 @@ class PrivacyModule implements Module {
 		$offset = ( max( 1, $page ) - 1 ) * self::PER_PAGE;
 
 		$rows = $wpdb->get_results( $wpdb->prepare(
-			"SELECT m.group_id, m.role, m.status, g.name FROM {$wpdb->prefix}bc_group_members m
-			 LEFT JOIN {$wpdb->prefix}bc_groups g ON g.id = m.group_id
+			"SELECT m.group_id, m.role, m.status, g.name FROM {$wpdb->prefix}bndc_group_members m
+			 LEFT JOIN {$wpdb->prefix}bndc_groups g ON g.id = m.group_id
 			 WHERE m.user_id = %d ORDER BY m.group_id ASC LIMIT %d OFFSET %d",
 			(int) $user->ID, self::PER_PAGE, $offset
 		) ) ?: [];
@@ -288,7 +288,7 @@ class PrivacyModule implements Module {
 
 		// Topics first, then replies, exported as one continuous paginated set.
 		$topics = $wpdb->get_results( $wpdb->prepare(
-			"SELECT id, title, content, created_at FROM {$wpdb->prefix}bc_topics
+			"SELECT id, title, content, created_at FROM {$wpdb->prefix}bndc_topics
 			 WHERE user_id = %d ORDER BY id ASC LIMIT %d OFFSET %d",
 			$uid, self::PER_PAGE, $offset
 		) ) ?: [];
@@ -307,10 +307,10 @@ class PrivacyModule implements Module {
 
 		if ( count( $topics ) < self::PER_PAGE ) {
 			// Topics exhausted — fill the remainder of this pass with replies.
-			$reply_offset = max( 0, $offset - $this->count_rows( 'bc_topics', 'user_id', $uid ) );
+			$reply_offset = max( 0, $offset - $this->count_rows( 'bndc_topics', 'user_id', $uid ) );
 			$limit        = self::PER_PAGE - count( $topics );
 			$replies      = $wpdb->get_results( $wpdb->prepare(
-				"SELECT id, content, created_at FROM {$wpdb->prefix}bc_replies
+				"SELECT id, content, created_at FROM {$wpdb->prefix}bndc_replies
 				 WHERE user_id = %d ORDER BY id ASC LIMIT %d OFFSET %d",
 				$uid, $limit, $reply_offset
 			) ) ?: [];
@@ -335,7 +335,7 @@ class PrivacyModule implements Module {
 		return $this->export_content_rows(
 			$email,
 			$page,
-			'bc_reports',
+			'bndc_reports',
 			'reporter_id',
 			[ 'object_type' => __( 'Reported content type', 'bandhan-community' ), 'reason' => __( 'Reason', 'bandhan-community' ), 'created_at' => __( 'Date', 'bandhan-community' ) ],
 			'bc-reports',
@@ -415,11 +415,11 @@ class PrivacyModule implements Module {
 		global $wpdb;
 		$uid = (int) $user->ID;
 
-		foreach ( [ 'bc_bio', 'bc_avatar_url', 'bc_cover_url', 'bc_muted_users', 'bc_muted_groups' ] as $meta_key ) {
+		foreach ( [ 'bndc_bio', 'bndc_avatar_url', 'bndc_cover_url', 'bndc_muted_users', 'bndc_muted_groups' ] as $meta_key ) {
 			delete_user_meta( $uid, $meta_key );
 		}
-		$wpdb->delete( $wpdb->prefix . 'bc_profile_field_values', [ 'user_id' => $uid ], [ '%d' ] );
-		$wpdb->delete( $wpdb->prefix . 'bc_member_birthdays', [ 'user_id' => $uid ], [ '%d' ] );
+		$wpdb->delete( $wpdb->prefix . 'bndc_profile_field_values', [ 'user_id' => $uid ], [ '%d' ] );
+		$wpdb->delete( $wpdb->prefix . 'bndc_member_birthdays', [ 'user_id' => $uid ], [ '%d' ] );
 
 		/**
 		 * Fires after a member's community profile data is erased via the
@@ -429,7 +429,7 @@ class PrivacyModule implements Module {
 		 * @since 1.0.0
 		 * @param int $uid The erased user's ID.
 		 */
-		do_action( 'bc_privacy_erase_profile', $uid );
+		do_action( 'bndc_privacy_erase_profile', $uid );
 
 		return $this->eraser_done( true );
 	}
@@ -444,23 +444,23 @@ class PrivacyModule implements Module {
 
 		// Deleting shrinks the set — always read from the start.
 		$ids = $wpdb->get_col( $wpdb->prepare(
-			"SELECT id FROM {$wpdb->prefix}bc_activities WHERE user_id = %d ORDER BY id ASC LIMIT %d",
+			"SELECT id FROM {$wpdb->prefix}bndc_activities WHERE user_id = %d ORDER BY id ASC LIMIT %d",
 			$uid, self::PER_PAGE
 		) ) ?: [];
 
 		if ( $ids ) {
 			$in = implode( ',', array_map( 'intval', $ids ) );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in is ints only.
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}bc_activity_meta WHERE activity_id IN ({$in})" );
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_activity_meta WHERE activity_id IN ({$in})" );
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}bc_activities WHERE id IN ({$in})" );
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_activities WHERE id IN ({$in})" );
 		}
 
 		return $this->eraser_done( (bool) $ids, false, [], count( $ids ) < self::PER_PAGE );
 	}
 
 	public function erase_comments( string $email, int $page = 1 ): array {
-		return $this->erase_rows_owned( $email, 'bc_comments', 'user_id' );
+		return $this->erase_rows_owned( $email, 'bndc_comments', 'user_id' );
 	}
 
 	public function erase_connections( string $email, int $page = 1 ): array {
@@ -471,14 +471,14 @@ class PrivacyModule implements Module {
 		global $wpdb;
 		$uid = (int) $user->ID;
 
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}bc_friendships WHERE initiator_id = %d OR friend_id = %d", $uid, $uid ) );
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}bc_follows WHERE follower_id = %d OR following_id = %d", $uid, $uid ) );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}bndc_friendships WHERE initiator_id = %d OR friend_id = %d", $uid, $uid ) );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}bndc_follows WHERE follower_id = %d OR following_id = %d", $uid, $uid ) );
 
 		return $this->eraser_done( true );
 	}
 
 	public function erase_group_memberships( string $email, int $page = 1 ): array {
-		return $this->erase_rows_owned( $email, 'bc_group_members', 'user_id' );
+		return $this->erase_rows_owned( $email, 'bndc_group_members', 'user_id' );
 	}
 
 	public function erase_messages( string $email, int $page = 1 ): array {
@@ -494,7 +494,7 @@ class PrivacyModule implements Module {
 		// conversation must stay intact (their legitimate interest), while the
 		// erased member's words are removed.
 		$changed = $wpdb->query( $wpdb->prepare(
-			"UPDATE {$wpdb->prefix}bc_messages SET content = %s WHERE sender_id = %d AND content != %s",
+			"UPDATE {$wpdb->prefix}bndc_messages SET content = %s WHERE sender_id = %d AND content != %s",
 			$placeholder, $uid, $placeholder
 		) );
 
@@ -517,11 +517,11 @@ class PrivacyModule implements Module {
 		// Threads other members participate in stay structurally intact; the
 		// erased member's words/titles are removed.
 		$t = $wpdb->query( $wpdb->prepare(
-			"UPDATE {$wpdb->prefix}bc_topics SET title = %s, content = %s WHERE user_id = %d AND content != %s",
+			"UPDATE {$wpdb->prefix}bndc_topics SET title = %s, content = %s WHERE user_id = %d AND content != %s",
 			$placeholder, $placeholder, $uid, $placeholder
 		) );
 		$r = $wpdb->query( $wpdb->prepare(
-			"UPDATE {$wpdb->prefix}bc_replies SET content = %s WHERE user_id = %d AND content != %s",
+			"UPDATE {$wpdb->prefix}bndc_replies SET content = %s WHERE user_id = %d AND content != %s",
 			$placeholder, $uid, $placeholder
 		) );
 
@@ -540,13 +540,13 @@ class PrivacyModule implements Module {
 		global $wpdb;
 		$uid = (int) $user->ID;
 
-		$wpdb->delete( $wpdb->prefix . 'bc_reactions', [ 'user_id' => $uid ], [ '%d' ] );
-		$wpdb->delete( $wpdb->prefix . 'bc_notifications', [ 'user_id' => $uid ], [ '%d' ] );
+		$wpdb->delete( $wpdb->prefix . 'bndc_reactions', [ 'user_id' => $uid ], [ '%d' ] );
+		$wpdb->delete( $wpdb->prefix . 'bndc_notifications', [ 'user_id' => $uid ], [ '%d' ] );
 
 		// Reports the member filed stay for moderation accountability, but the
 		// reporter reference is anonymised.
 		$wpdb->query( $wpdb->prepare(
-			"UPDATE {$wpdb->prefix}bc_reports SET reporter_id = 0 WHERE reporter_id = %d",
+			"UPDATE {$wpdb->prefix}bndc_reports SET reporter_id = 0 WHERE reporter_id = %d",
 			$uid
 		) );
 

@@ -29,7 +29,7 @@
 			if (data[k] === true) {
 				body.append(k, '1');
 			} else if (Array.isArray(data[k])) {
-				// Multi-value fields (e.g. bc_pf[3][]) — one entry per value
+				// Multi-value fields (e.g. bndc_pf[3][]) — one entry per value
 				// so PHP receives a proper array.
 				data[k].forEach(function (v) { body.append(k, v); });
 			} else if (data[k] !== false && data[k] != null) {
@@ -131,11 +131,11 @@
 				self.busy = true;
 				self.notify('', 'info');
 
-				post('bc_login', {
+				post('bndc_login', {
 					log: self.login.log,
 					pwd: self.login.pwd,
 					rememberme: self.login.remember,
-					bc_2fa_code: self.require2fa ? self.twofa : ''
+					bndc_2fa_code: self.require2fa ? self.twofa : ''
 				}).then(function (r) {
 					if (r && r.success) {
 						self.notify((r.data && r.data.message) || '', 'success');
@@ -182,14 +182,14 @@
 				};
 
 				if (self.consent) {
-					payload.bc_legal_consent = '1';
+					payload.bndc_legal_consent = '1';
 				}
 
 				// Custom profile fields rendered into the register form by the
-				// Profile Fields engine (name="bc_pf[{id}]" / "bc_pf[{id}][]").
+				// Profile Fields engine (name="bndc_pf[{id}]" / "bndc_pf[{id}][]").
 				// Serialised into the same admin-ajax payload; the server
 				// validates them before creating the account.
-				var pfInputs = document.querySelectorAll('#bc-auth-register-fields [name^="bc_pf["]');
+				var pfInputs = document.querySelectorAll('#bc-auth-register-fields [name^="bndc_pf["]');
 				Array.prototype.forEach.call(pfInputs, function (el) {
 					if ((el.type === 'checkbox' || el.type === 'radio') && !el.checked) {
 						return;
@@ -208,7 +208,7 @@
 					payload[el.name] = el.value;
 				});
 
-				post('bc_register', payload).then(function (r) {
+				post('bndc_register', payload).then(function (r) {
 					if (r && r.success) {
 						// Account is held for admin approval — show the message,
 						// switch back to the login tab, do NOT redirect.

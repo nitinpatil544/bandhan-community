@@ -36,7 +36,7 @@ class ImportMap {
 	public function __construct( string $source = '' ) {
 		global $wpdb;
 
-		$this->table = $wpdb->prefix . 'bc_import_map';
+		$this->table = $wpdb->prefix . 'bndc_import_map';
 
 		if ( '' === $source ) {
 			$active = SourceRegistry::active();

@@ -24,7 +24,7 @@ jobs:
         run: |
           TAG="${GITHUB_REF_NAME}"
           HEADER=$(grep -m1 -E '^\s*\*\s*Version:' bandhan-community.php | sed -E 's/.*Version:\s*//' | tr -d '[:space:]')
-          CONST=$(grep -m1 "define( 'BC_VERSION'" bandhan-community.php | sed -E "s/.*'BC_VERSION',\s*'([^']+)'.*/\1/")
+          CONST=$(grep -m1 "define( 'BNDC_VERSION'" bandhan-community.php | sed -E "s/.*'BNDC_VERSION',\s*'([^']+)'.*/\1/")
           STABLE=$(grep -m1 -E '^Stable tag:' readme.txt | sed -E 's/Stable tag:\s*//' | tr -d '[:space:]')
           echo "tag=$TAG header=$HEADER const=$CONST stable=$STABLE"
           [ "$TAG" = "$HEADER" ] && [ "$TAG" = "$CONST" ] && [ "$TAG" = "$STABLE" ] || { echo "Version mismatch"; exit 1; }

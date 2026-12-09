@@ -9,9 +9,9 @@
  * composer fully decoupled from the page's own Alpine component.
  *
  * Expected vars (set by the including template):
- *   $bc_ctx      string  Context slug for the toolbar hook + element scope (e.g. 'group', 'profile').
- *   $bc_group_id int     Group id to post into (0 = not a group post).
- *   $bc_uid      int     Current user id.
+ *   $bndc_ctx      string  Context slug for the toolbar hook + element scope (e.g. 'group', 'profile').
+ *   $bndc_group_id int     Group id to post into (0 = not a group post).
+ *   $bndc_uid      int     Current user id.
  *
  * @package Bandhan Community
  */
@@ -19,26 +19,26 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 if ( ! is_user_logged_in() ) { return; }
 
-$bc_ctx      = isset( $bc_ctx ) ? sanitize_key( (string) $bc_ctx ) : 'feed';
-$bc_group_id = isset( $bc_group_id ) ? (int) $bc_group_id : 0;
-$bc_uid      = isset( $bc_uid ) ? (int) $bc_uid : get_current_user_id();
-$bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audience.
+$bndc_ctx      = isset( $bndc_ctx ) ? sanitize_key( (string) $bndc_ctx ) : 'feed';
+$bndc_group_id = isset( $bndc_group_id ) ? (int) $bndc_group_id : 0;
+$bndc_uid      = isset( $bndc_uid ) ? (int) $bndc_uid : get_current_user_id();
+$bndc_show_privacy = ( 0 === $bndc_group_id ); // Group posts inherit the group audience.
 ?>
 <div
 	class="bc-composer-kit"
-	data-rest-url="<?php echo esc_url( rest_url( BC_REST_NS ) ); ?>"
+	data-rest-url="<?php echo esc_url( rest_url( BNDC_REST_NS ) ); ?>"
 	data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>"
-	data-group-id="<?php echo esc_attr( $bc_group_id ); ?>"
-	data-can-feeling="<?php echo apply_filters( 'bc_can_feeling', false ) ? '1' : '0'; ?>"
-	data-backgrounds="<?php echo esc_attr( wp_json_encode( bc_post_backgrounds() ) ); ?>"
-	data-feelings="<?php echo esc_attr( wp_json_encode( (object) apply_filters( 'bc_composer_feelings', [] ) ) ); ?>"
-	data-activities="<?php echo esc_attr( wp_json_encode( (object) apply_filters( 'bc_composer_activities', [] ) ) ); ?>"
-	data-allowed-doc-exts="<?php echo esc_attr( implode( ',', bc_media_document_types()['extensions'] ) ); ?>"
-	data-max-media="<?php echo (int) apply_filters( 'bc_max_media_per_post', 10 ); ?>"
+	data-group-id="<?php echo esc_attr( $bndc_group_id ); ?>"
+	data-can-feeling="<?php echo apply_filters( 'bndc_can_feeling', false ) ? '1' : '0'; ?>"
+	data-backgrounds="<?php echo esc_attr( wp_json_encode( bndc_post_backgrounds() ) ); ?>"
+	data-feelings="<?php echo esc_attr( wp_json_encode( (object) apply_filters( 'bndc_composer_feelings', [] ) ) ); ?>"
+	data-activities="<?php echo esc_attr( wp_json_encode( (object) apply_filters( 'bndc_composer_activities', [] ) ) ); ?>"
+	data-allowed-doc-exts="<?php echo esc_attr( implode( ',', bndc_media_document_types()['extensions'] ) ); ?>"
+	data-max-media="<?php echo (int) apply_filters( 'bndc_max_media_per_post', 10 ); ?>"
 	<?php
 	// Pro GIF picker: data attributes added by GifModule::add_composer_data().
-	$bc_composer_extra = (array) apply_filters( 'bc_composer_data', [] );
-	foreach ( $bc_composer_extra as $key => $value ) {
+	$bndc_composer_extra = (array) apply_filters( 'bndc_composer_data', [] );
+	foreach ( $bndc_composer_extra as $key => $value ) {
 		echo ' data-' . esc_attr( sanitize_key( $key ) ) . '="' . esc_attr( $value ) . '"';
 	}
 	?>
@@ -48,23 +48,23 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 	<!-- Create-post modal -->
 	<template x-if="composerOpen">
 		<div class="bc-overlay" x-on:click.self="closeComposer()" x-on:keydown.escape.window="closeComposer()"
-			role="dialog" aria-modal="true" aria-labelledby="bc-<?php echo esc_attr( $bc_ctx ); ?>-composer-title">
+			role="dialog" aria-modal="true" aria-labelledby="bc-<?php echo esc_attr( $bndc_ctx ); ?>-composer-title">
 			<div class="bc-modal bc-composer-modal">
 				<div class="bc-modal__header">
-					<h3 class="bc-modal__title" id="bc-<?php echo esc_attr( $bc_ctx ); ?>-composer-title"><?php esc_html_e( 'Create post', 'bandhan-community' ); ?></h3>
-					<button class="bc-modal__close" x-on:click="closeComposer()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+					<h3 class="bc-modal__title" id="bc-<?php echo esc_attr( $bndc_ctx ); ?>-composer-title"><?php esc_html_e( 'Create post', 'bandhan-community' ); ?></h3>
+					<button class="bc-modal__close" x-on:click="closeComposer()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 18 ); ?></button>
 				</div>
 
 				<div class="bc-modal__body">
-					<?php do_action( 'bc_composer_before_content', $bc_ctx ); ?>
+					<?php do_action( 'bndc_composer_before_content', $bndc_ctx ); ?>
 
 					<div class="bc-composer__author">
-						<?php bc_avatar( $bc_uid, 44, 'bc-composer__avatar' ); ?>
+						<?php bndc_avatar( $bndc_uid, 44, 'bc-composer__avatar' ); ?>
 						<div class="bc-composer__author-meta">
 							<span class="bc-composer__author-name">
 								<?php echo esc_html( wp_get_current_user()->display_name ); ?><template x-if="selectedFeeling"><span class="bc-feeling-inline"><span x-text="feelingText(selectedFeeling)"></span> <span class="bc-feeling-inline__emoji" x-text="selectedFeeling.emoji"></span> <button type="button" class="bc-feeling-inline__clear" x-on:click="clearFeeling()" aria-label="<?php esc_attr_e( 'Remove feeling', 'bandhan-community' ); ?>">&times;</button></span></template>
 							</span>
-							<?php if ( $bc_show_privacy ) : ?>
+							<?php if ( $bndc_show_privacy ) : ?>
 							<select x-model="newPostPrivacy" class="bc-select bc-select--sm" aria-label="<?php esc_attr_e( 'Post privacy', 'bandhan-community' ); ?>">
 								<option value="public"><?php esc_html_e( 'Public', 'bandhan-community' ); ?></option>
 								<option value="friends"><?php esc_html_e( 'Friends only', 'bandhan-community' ); ?></option>
@@ -76,7 +76,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 						</div>
 					</div>
 
-					<?php if ( bc_rich_text_enabled() ) : ?>
+					<?php if ( bndc_rich_text_enabled() ) : ?>
 					<!-- Rich-text formatting toolbar -->
 					<div class="bc-rt-toolbar" role="toolbar" aria-label="<?php esc_attr_e( 'Text formatting', 'bandhan-community' ); ?>">
 						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Bold (Ctrl+B)', 'bandhan-community' ); ?>" x-on:click="rtWrap('**')"><strong>B</strong></button>
@@ -96,8 +96,8 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 						x-model="newPostContent"
 						placeholder="<?php esc_attr_e( "What's on your mind?", 'bandhan-community' ); ?>"
 						rows="5"
-						maxlength="<?php echo esc_attr( get_option( 'bc_max_post_length', 5000 ) ); ?>"
-						<?php if ( bc_rich_text_enabled() ) : ?>x-on:keydown="rtKeydown($event)"<?php endif; ?>></textarea>
+						maxlength="<?php echo esc_attr( get_option( 'bndc_max_post_length', 5000 ) ); ?>"
+						<?php if ( bndc_rich_text_enabled() ) : ?>x-on:keydown="rtKeydown($event)"<?php endif; ?>></textarea>
 
 					<!-- @Mention autocomplete dropdown (Pro: Tag Friends). -->
 					<div class="bc-mention-dropdown" x-show="mentionOpen" x-cloak
@@ -138,7 +138,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 
 					<!-- Hidden file input (opened by the Media toolbar button). -->
 					<input id="bc-media-input-composer" type="file" x-ref="mediaInput" class="bc-sr-only" multiple
-						accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>"
+						accept="<?php echo esc_attr( bndc_media_accept_attr() ); ?>"
 						x-on:change="handleMediaSelect($event)">
 
 					<!-- Facebook-style photo/video grid preview -->
@@ -192,7 +192,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 								</span>
 								<button type="button" class="bc-composer__media-remove"
 									x-on:click="removeMedia(attachedMedia.indexOf(media))"
-									:aria-label="removeLabel + ' ' + media.name"><?php bc_icon( 'x', '', 14 ); ?></button>
+									:aria-label="removeLabel + ' ' + media.name"><?php bndc_icon( 'x', '', 14 ); ?></button>
 							</div>
 						</template>
 					</div>
@@ -247,7 +247,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 					<!-- Location search panel (Pro: opens when Location toolbar button is clicked). -->
 					<div class="bc-location-panel" x-show="locationOpen" x-cloak x-transition x-on:click.outside="locationOpen = false">
 						<div class="bc-location-panel__search">
-							<?php bc_icon( 'map-pin', 'bc-location-panel__pin', 16 ); ?>
+							<?php bndc_icon( 'map-pin', 'bc-location-panel__pin', 16 ); ?>
 							<input id="bc-location-search" type="search" class="bc-input bc-location-panel__input"
 								x-model="locationQuery"
 								x-on:input="handleLocationSearch()"
@@ -261,7 +261,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 							<div class="bc-notice bc-notice--error bc-notice--sm" x-show="locationError && ! locationLoading" x-text="locationError" role="alert" aria-live="polite" x-cloak></div>
 							<template x-for="place in locationResults" :key="place.osm_id">
 								<button type="button" class="bc-location-panel__item" x-on:click="pickLocation(place)">
-									<?php bc_icon( 'map-pin', 'bc-location-panel__item-pin', 14 ); ?>
+									<?php bndc_icon( 'map-pin', 'bc-location-panel__item-pin', 14 ); ?>
 									<span class="bc-location-panel__item-name" x-text="place.short || place.name"></span>
 									<span class="bc-location-panel__item-full" x-text="place.name"></span>
 								</button>
@@ -271,10 +271,10 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 
 					<!-- Selected location tag (shown below toolbar once a place is picked). -->
 					<div class="bc-location-tag" x-show="attachedLocation" x-cloak>
-						<?php bc_icon( 'map-pin', 'bc-location-tag__pin', 14 ); ?>
+						<?php bndc_icon( 'map-pin', 'bc-location-tag__pin', 14 ); ?>
 						<span class="bc-location-tag__name" x-text="attachedLocation && (attachedLocation.short || attachedLocation.name)"></span>
 						<button type="button" class="bc-location-tag__remove" x-on:click="removeLocation()"
-							aria-label="<?php esc_attr_e( 'Remove location', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 13 ); ?></button>
+							aria-label="<?php esc_attr_e( 'Remove location', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 13 ); ?></button>
 					</div>
 
 					<!-- GIF preview (Pro: shown when a GIF is attached). -->
@@ -282,7 +282,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 						<div class="bc-composer__gif-wrap">
 							<img :src="attachedGif && attachedGif.preview" :alt="attachedGif && attachedGif.title" class="bc-composer__gif-img" loading="lazy">
 							<button type="button" class="bc-composer__gif-remove" x-on:click="removeGif()"
-								aria-label="<?php esc_attr_e( 'Remove GIF', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 14 ); ?></button>
+								aria-label="<?php esc_attr_e( 'Remove GIF', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 14 ); ?></button>
 						</div>
 					</div>
 
@@ -328,7 +328,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 						<template x-for="(opt, i) in pollOptions" :key="i">
 							<div style="display:flex;gap:var(--bc-space-2);margin-bottom:var(--bc-space-2)">
 								<input type="text" class="bc-input" :placeholder="'<?php echo esc_js( __( 'Option', 'bandhan-community' ) ); ?> ' + (i+1)" x-model="pollOptions[i]" maxlength="100">
-								<button type="button" class="bc-btn bc-btn--ghost bc-btn--icon" x-on:click="pollOptions.splice(i,1)" x-show="pollOptions.length > 2" :aria-label="'<?php echo esc_js( __( 'Remove option', 'bandhan-community' ) ); ?>'"><?php bc_icon( 'x', '', 14 ); ?></button>
+								<button type="button" class="bc-btn bc-btn--ghost bc-btn--icon" x-on:click="pollOptions.splice(i,1)" x-show="pollOptions.length > 2" :aria-label="'<?php echo esc_js( __( 'Remove option', 'bandhan-community' ) ); ?>'"><?php bndc_icon( 'x', '', 14 ); ?></button>
 							</div>
 						</template>
 						<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-show="pollOptions.length < 10" x-on:click="pollOptions.push('')" style="margin-bottom:var(--bc-space-3)">
@@ -345,7 +345,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 					</div>
 
 					<!-- Attach toolbar (Photo / Poll / Feeling / GIF, added by modules) -->
-					<div class="bc-composer__toolbar bc-composer__toolbar--modal <?php echo 'icon_text' === get_option( 'bc_composer_toolbar_style', 'icon' ) ? 'bc-composer__toolbar--labels' : ''; ?>"
+					<div class="bc-composer__toolbar bc-composer__toolbar--modal <?php echo 'icon_text' === get_option( 'bndc_composer_toolbar_style', 'icon' ) ? 'bc-composer__toolbar--labels' : ''; ?>"
 						x-on:click.capture="
 							$event.target.closest('#bc-poll-btn')     && (togglePollComposer(), $event.stopPropagation());
 							$event.target.closest('#bc-feeling-btn')  && (openFeelingModal(),   $event.stopPropagation());
@@ -353,7 +353,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 							$event.target.closest('#bc-location-btn') && (toggleLocation(),     $event.stopPropagation());
 							$event.target.closest('#bc-emoji-btn')    && (toggleEmoji(),        $event.stopPropagation())
 						">
-						<?php do_action( 'bc_composer_toolbar_buttons', $bc_ctx ); ?>
+						<?php do_action( 'bndc_composer_toolbar_buttons', $bndc_ctx ); ?>
 
 						<!-- Emoji picker -->
 						<div class="bc-emoji-wrap" x-on:click.outside="showEmoji = false">
@@ -364,12 +364,12 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 								<span class="bc-composer__tool-label"><?php esc_html_e( 'Emoji', 'bandhan-community' ); ?></span>
 							</button>
 							<div class="bc-emoji-pop" x-show="showEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'bandhan-community' ); ?>">
-								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="insertEmoji($event.detail.unicode)"></emoji-picker>
+								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BNDC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="insertEmoji($event.detail.unicode)"></emoji-picker>
 							</div>
 						</div>
 					</div>
 
-					<?php do_action( 'bc_composer_after_content', $bc_ctx ); ?>
+					<?php do_action( 'bndc_composer_after_content', $bndc_ctx ); ?>
 				</div>
 
 				<div class="bc-modal__footer bc-composer-modal__footer">
@@ -401,13 +401,13 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 	<!-- Feeling / activity picker modal -->
 	<template x-if="canFeeling && showFeelingModal">
 		<div class="bc-modal-overlay" x-on:click.self="closeFeelingModal()" x-transition.opacity
-			role="dialog" aria-modal="true" aria-labelledby="bc-<?php echo esc_attr( $bc_ctx ); ?>-feeling-title">
+			role="dialog" aria-modal="true" aria-labelledby="bc-<?php echo esc_attr( $bndc_ctx ); ?>-feeling-title">
 			<div class="bc-modal bc-feeling-modal">
 				<div class="bc-modal__header bc-feeling-modal__header">
 					<button type="button" class="bc-modal__close" x-on:click="feelingBack()" aria-label="<?php esc_attr_e( 'Back', 'bandhan-community' ); ?>">
 						<span x-show="activityDraft">&larr;</span><span x-show="! activityDraft">&times;</span>
 					</button>
-					<h3 class="bc-modal__title" id="bc-<?php echo esc_attr( $bc_ctx ); ?>-feeling-title"
+					<h3 class="bc-modal__title" id="bc-<?php echo esc_attr( $bndc_ctx ); ?>-feeling-title"
 						x-text="activityDraft ? activityDraft.prompt : (feelingTab === 'activities' ? '<?php echo esc_js( __( 'What are you doing?', 'bandhan-community' ) ); ?>' : '<?php echo esc_js( __( 'How are you feeling?', 'bandhan-community' ) ); ?>')"></h3>
 					<span class="bc-feeling-modal__spacer"></span>
 				</div>
@@ -434,7 +434,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 							</div>
 
 							<div class="bc-feeling-search">
-								<?php bc_icon( 'search', 'bc-feeling-search__icon', 16 ); ?>
+								<?php bndc_icon( 'search', 'bc-feeling-search__icon', 16 ); ?>
 								<input type="search" class="bc-feeling-search__input" x-model="feelingSearch"
 									placeholder="<?php esc_attr_e( 'Search', 'bandhan-community' ); ?>">
 							</div>
@@ -454,7 +454,7 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 									<button type="button" class="bc-feeling-row" x-on:click="startActivity(a)">
 										<span class="bc-feeling-row__emoji" x-text="a.emoji"></span>
 										<span class="bc-feeling-row__label" x-text="a.label"></span>
-										<span class="bc-feeling-row__chev"><?php bc_icon( 'chevron-right', '', 14 ); ?></span>
+										<span class="bc-feeling-row__chev"><?php bndc_icon( 'chevron-right', '', 14 ); ?></span>
 									</button>
 								</template>
 								<p class="bc-feeling-empty" x-show="filteredActivities.length === 0"><?php esc_html_e( 'No matches.', 'bandhan-community' ); ?></p>
@@ -470,13 +470,13 @@ $bc_show_privacy = ( 0 === $bc_group_id ); // Group posts inherit the group audi
 <?php
 // Define the shared Alpine factory exactly once per page, even if the partial
 // is included more than once.
-if ( ! defined( 'BC_COMPOSER_KIT_PRINTED' ) ) :
-	define( 'BC_COMPOSER_KIT_PRINTED', true );
+if ( ! defined( 'BNDC_COMPOSER_KIT_PRINTED' ) ) :
+	define( 'BNDC_COMPOSER_KIT_PRINTED', true );
 ?>
 <?php // Emoji-picker web component — same locally-bundled import as in feed.php (WP.org guideline 8: no CDN JS), loaded once per page. ?>
-<?php bc_enqueue_emoji_picker(); ?>
+<?php bndc_enqueue_emoji_picker(); ?>
 
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 window.bcComposerKit = function () {
 	return {
 		// ── Config (from data attributes) ──
@@ -508,7 +508,7 @@ window.bcComposerKit = function () {
 		selectedFeeling: null, activityDraft: null, activityDetail: '',
 
 		// Pro module state (GIF, Location, Tags, etc.) — injected via PHP.
-		...<?php echo wp_json_encode( (object) apply_filters( 'bc_composer_component_state', [] ) ); ?>,
+		...<?php echo wp_json_encode( (object) apply_filters( 'bndc_composer_component_state', [] ) ); ?>,
 
 		init() {
 			const d = this.$el.dataset;
@@ -523,7 +523,7 @@ window.bcComposerKit = function () {
 				try { this.feelingsList   = this._mapEntries( JSON.parse( d.feelings   || '{}' ) ); } catch ( e ) { this.feelingsList = []; }
 				try { this.activitiesList = this._mapEntries( JSON.parse( d.activities || '{}' ) ); } catch ( e ) { this.activitiesList = []; }
 			}
-			<?php do_action( 'bc_composer_init_tail' ); ?>
+			<?php do_action( 'bndc_composer_init_tail' ); ?>
 		},
 
 		openComposer() {
@@ -777,7 +777,7 @@ window.bcComposerKit = function () {
 
 				// Pro modules (Location, etc.) run inline awaited code here.
 				let _proNeedsRefresh = false;
-				<?php do_action( 'bc_composer_after_post_create' ); ?>
+				<?php do_action( 'bndc_composer_after_post_create' ); ?>
 
 				if ( hasMedia || hasPoll || _proNeedsRefresh || this.postBgImage ) {
 					try {
@@ -810,12 +810,12 @@ window.bcComposerKit = function () {
 			this.pollQuestion = ''; this.pollOptions = ['', '']; this.pollMultiple = false;
 			this.selectedFeeling = null; this.showFeelingModal = false;
 			this.activityDraft = null; this.activityDetail = '';
-			<?php do_action( 'bc_composer_reset_tail' ); ?>
+			<?php do_action( 'bndc_composer_reset_tail' ); ?>
 		},
 
 		// Pro module methods (GIF, Location, Tags, etc.) — injected via PHP.
-		<?php do_action( 'bc_composer_component_methods' ); ?>
+		<?php do_action( 'bndc_composer_component_methods' ); ?>
 	};
 };
-<?php bc_inline_end( 'script' ); ?>
+<?php bndc_inline_end( 'script' ); ?>
 <?php endif; ?>

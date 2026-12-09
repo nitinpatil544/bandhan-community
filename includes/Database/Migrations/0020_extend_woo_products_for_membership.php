@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0020 — Extend bc_woo_community_products for Membership billing
+ * Migration 0020 — Extend bndc_woo_community_products for Membership billing
  * (Phase 4): widen the `type` ENUM with 'membership_plan' and
  * 'group_membership_tier', and add plan_id/tier_id columns so a WooCommerce
  * product can link to a specific site-wide plan or group tier, the same way
@@ -24,7 +24,7 @@ return new class() implements MigrationContract {
 
 	public function up(): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_woo_community_products';
+		$table = $wpdb->prefix . 'bndc_woo_community_products';
 
 		// Table only exists on sites where the Pro WooCommerce bridge has run
 		// its own migration (0004_create_pro_tables.php); nothing to extend
@@ -55,7 +55,7 @@ return new class() implements MigrationContract {
 
 	public function down(): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_woo_community_products';
+		$table = $wpdb->prefix . 'bndc_woo_community_products';
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) );
 		if ( ! $exists ) {

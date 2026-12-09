@@ -1,8 +1,8 @@
 <?php
 /**
- * Non-destructive check: does bc_uninstall_table_list() (the list uninstall.php
+ * Non-destructive check: does bndc_uninstall_table_list() (the list uninstall.php
  * drops when "Delete ALL data on uninstall" is checked) actually match every
- * bc_* table that exists in this database?
+ * bndc_* table that exists in this database?
  *
  * This does NOT delete, drop, or modify anything — it only runs SHOW TABLES
  * and compares names. Safe to run on a live/production site.
@@ -44,8 +44,8 @@ if ( '' === $wp_load ) {
 
 require $wp_load;
 
-if ( ! function_exists( 'bc_uninstall_table_list' ) ) {
-	fwrite( STDERR, "bc_uninstall_table_list() not found — is Bandhan Community active?\n" );
+if ( ! function_exists( 'bndc_uninstall_table_list' ) ) {
+	fwrite( STDERR, "bndc_uninstall_table_list() not found — is Bandhan Community active?\n" );
 	exit( 1 );
 }
 
@@ -53,11 +53,11 @@ global $wpdb;
 
 // Every table in this database that starts with the Bandhan Community prefix.
 // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-$existing_raw = $wpdb->get_col( "SHOW TABLES LIKE '{$wpdb->prefix}bc\\_%'" );
+$existing_raw = $wpdb->get_col( "SHOW TABLES LIKE '{$wpdb->prefix}bndc\\_%'" );
 $existing     = array_map( static fn( string $t ): string => preg_replace( '/^' . preg_quote( $wpdb->prefix, '/' ) . '/', '', $t ), $existing_raw );
 sort( $existing );
 
-$listed = bc_uninstall_table_list();
+$listed = bndc_uninstall_table_list();
 sort( $listed );
 
 $missing_from_list  = array_values( array_diff( $existing, $listed ) ); // In DB, NOT in uninstall.php — these would SURVIVE uninstall. Real bug.
@@ -65,13 +65,13 @@ $missing_from_db    = array_values( array_diff( $listed, $existing ) ); // In un
 
 echo "Bandhan Community uninstall table-list check\n";
 echo "==========================================\n";
-printf( "Tables found in database (prefix %s):  %d\n", $wpdb->prefix . 'bc_*', count( $existing ) );
-printf( "Tables in bc_uninstall_table_list():    %d\n\n", count( $listed ) );
+printf( "Tables found in database (prefix %s):  %d\n", $wpdb->prefix . 'bndc_*', count( $existing ) );
+printf( "Tables in bndc_uninstall_table_list():    %d\n\n", count( $listed ) );
 
 if ( empty( $missing_from_list ) ) {
-	echo "PASS — every bc_* table in the database is covered by the uninstall table list.\n";
+	echo "PASS — every bndc_* table in the database is covered by the uninstall table list.\n";
 } else {
-	echo "FAIL — these tables exist in the database but are NOT in bc_uninstall_table_list().\n";
+	echo "FAIL — these tables exist in the database but are NOT in bndc_uninstall_table_list().\n";
 	echo "They would silently survive \"Delete ALL data on uninstall\":\n";
 	foreach ( $missing_from_list as $t ) {
 		echo "  - {$t}\n";

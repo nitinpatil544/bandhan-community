@@ -8,13 +8,13 @@ Search across Members, Groups, Forum, and Feed (Events with Pro), with privacy r
 
 ## Admin settings (Settings → Search)
 
-- `bc_search_enable_members`, `bc_search_enable_groups`, `bc_search_enable_forum`, `bc_search_enable_feed` — toggle each type.
-- `bc_search_results_per_type` — results per type.
-- Events search is Pro (`bc_search_events_pro`, filter `bc_search_events_enabled`).
+- `bndc_search_enable_members`, `bndc_search_enable_groups`, `bndc_search_enable_forum`, `bndc_search_enable_feed` — toggle each type.
+- `bndc_search_results_per_type` — results per type.
+- Events search is Pro (`bndc_search_events_pro`, filter `bndc_search_events_enabled`).
 
 ## Developer reference
 
 - REST: `GET /search`, `GET /search/members`.
-- Filter: `bc_search_results`.
-- Shortcode: `[bc_search]`.
+- Filter: `bndc_search_results`.
+- Shortcode: `[bndc_search]`.
 - Module: `includes/Modules/Search/SearchModule.php`.

@@ -51,10 +51,10 @@ class LoaderTest extends WP_UnitTestCase {
 			public function handle(): void { $this->called = true; }
 		};
 
-		$this->loader->add_action( 'bc_test_action_loader', $stub, 'handle' );
+		$this->loader->add_action( 'bndc_test_action_loader', $stub, 'handle' );
 		$this->loader->run();
 
-		do_action( 'bc_test_action_loader' );
+		do_action( 'bndc_test_action_loader' );
 
 		$this->assertTrue( $stub->called, 'The action callback should have been called.' );
 	}
@@ -64,10 +64,10 @@ class LoaderTest extends WP_UnitTestCase {
 			public function double( int $v ): int { return $v * 2; }
 		};
 
-		$this->loader->add_filter( 'bc_test_filter_loader', $stub, 'double' );
+		$this->loader->add_filter( 'bndc_test_filter_loader', $stub, 'double' );
 		$this->loader->run();
 
-		$result = apply_filters( 'bc_test_filter_loader', 5 );
+		$result = apply_filters( 'bndc_test_filter_loader', 5 );
 
 		$this->assertSame( 10, $result, 'Filter should have doubled the value.' );
 	}

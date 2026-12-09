@@ -347,7 +347,7 @@ final class PositionedElementAudit {
 
 			$text = is_array( $token ) ? $token[1] : $token;
 
-			if ( preg_match_all( '/bc_get_template\(\s*\'([^\']+)\'/', $text, $m ) ) {
+			if ( preg_match_all( '/bndc_get_template\(\s*\'([^\']+)\'/', $text, $m ) ) {
 				foreach ( $m[1] as $included ) {
 					$out .= '<bc-include data-t="' . $included . '">';
 				}

@@ -3,11 +3,11 @@
  * Migration 0027 — Membership coupon codes.
  *
  * Two tables powering the Pro Membership coupon feature (schema ships in the
- * free plugin, consistent with bc_membership_* in 0016, so the Pro module can
+ * free plugin, consistent with bndc_membership_* in 0016, so the Pro module can
  * assume the tables exist):
  *
- *  - bc_membership_coupons     — the coupon definitions.
- *  - bc_coupon_redemptions     — one row per successful redemption, used to
+ *  - bndc_membership_coupons     — the coupon definitions.
+ *  - bndc_coupon_redemptions     — one row per successful redemption, used to
  *                                enforce per-user limits and for audit/GDPR.
  *
  * discount_type:
@@ -35,7 +35,7 @@ return new class() implements MigrationContract {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
 
-		$coupons = $wpdb->prefix . 'bc_membership_coupons';
+		$coupons = $wpdb->prefix . 'bndc_membership_coupons';
 		$sql_coupons = "CREATE TABLE {$coupons} (
 			id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			code            VARCHAR(64)     NOT NULL,
@@ -56,7 +56,7 @@ return new class() implements MigrationContract {
 			KEY status (status)
 		) {$charset};";
 
-		$redemptions = $wpdb->prefix . 'bc_coupon_redemptions';
+		$redemptions = $wpdb->prefix . 'bndc_coupon_redemptions';
 		$sql_redemptions = "CREATE TABLE {$redemptions} (
 			id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			coupon_id        BIGINT UNSIGNED NOT NULL,
@@ -78,8 +78,8 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_coupon_redemptions" );
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_membership_coupons" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_coupon_redemptions" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_membership_coupons" );
 		// phpcs:enable
 	}
 };

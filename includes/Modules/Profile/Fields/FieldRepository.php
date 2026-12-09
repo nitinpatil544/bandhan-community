@@ -1,7 +1,7 @@
 <?php
 /**
  * FieldRepository — CRUD, ordering, caching and import/export for profile
- * field DEFINITIONS (the bc_profile_fields table).
+ * field DEFINITIONS (the bndc_profile_fields table).
  *
  * The whole definition list is loaded with one query and memoised per request
  * plus stored in the object cache; every write bumps a version option so
@@ -17,9 +17,9 @@ namespace BandhanCommunity\Modules\Profile\Fields;
 
 class FieldRepository {
 
-	private const CACHE_GROUP  = 'bc_profile_fields';
+	private const CACHE_GROUP  = 'bndc_profile_fields';
 	private const CACHE_KEY    = 'definitions';
-	private const VERSION_OPT  = 'bc_pf_definitions_version';
+	private const VERSION_OPT  = 'bndc_pf_definitions_version';
 
 	/** Known placement keys (anything else is discarded on save). */
 	public const PLACEMENTS = [ 'register', 'edit', 'public', 'directory' ];
@@ -53,7 +53,7 @@ class FieldRepository {
 		}
 
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_profile_fields';
+		$table = $wpdb->prefix . 'bndc_profile_fields';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$rows = (array) $wpdb->get_results( "SELECT * FROM {$table} ORDER BY sort_order ASC, id ASC" );
@@ -69,7 +69,7 @@ class FieldRepository {
 		 * @since 1.9.0
 		 * @param array<int,object> $fields id => definition.
 		 */
-		$fields = (array) apply_filters( 'bc_profile_fields', $fields );
+		$fields = (array) apply_filters( 'bndc_profile_fields', $fields );
 
 		wp_cache_set( self::CACHE_KEY . '_' . $version, $fields, self::CACHE_GROUP, HOUR_IN_SECONDS );
 		self::$memo = $fields;
@@ -119,7 +119,7 @@ class FieldRepository {
 	 */
 	public function save( array $data, int $id = 0 ): int|\WP_Error {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_profile_fields';
+		$table = $wpdb->prefix . 'bndc_profile_fields';
 
 		$data = $this->normalise( $data );
 		if ( is_wp_error( $data ) ) {
@@ -129,7 +129,7 @@ class FieldRepository {
 		// Slug must be unique (it's the stable external identifier).
 		$existing = $this->find_by_slug( $data['slug'] );
 		if ( $existing && (int) $existing->id !== $id ) {
-			return new \WP_Error( 'bc_pf_slug_taken', __( 'A field with that slug already exists.', 'bandhan-community' ) );
+			return new \WP_Error( 'bndc_pf_slug_taken', __( 'A field with that slug already exists.', 'bandhan-community' ) );
 		}
 
 		$row = [
@@ -152,13 +152,13 @@ class FieldRepository {
 		if ( $id > 0 ) {
 			$updated = $wpdb->update( $table, $row, [ 'id' => $id ], $formats, [ '%d' ] );
 			if ( false === $updated ) {
-				return new \WP_Error( 'bc_pf_save_failed', __( 'Could not save the field.', 'bandhan-community' ) );
+				return new \WP_Error( 'bndc_pf_save_failed', __( 'Could not save the field.', 'bandhan-community' ) );
 			}
 		} else {
 			$row['sort_order'] = $this->next_sort_order( $data['field_group'] );
 			$formats[]         = '%d';
 			if ( ! $wpdb->insert( $table, $row, $formats ) ) {
-				return new \WP_Error( 'bc_pf_save_failed', __( 'Could not create the field.', 'bandhan-community' ) );
+				return new \WP_Error( 'bndc_pf_save_failed', __( 'Could not create the field.', 'bandhan-community' ) );
 			}
 			$id = (int) $wpdb->insert_id;
 		}
@@ -172,7 +172,7 @@ class FieldRepository {
 		 * @param int   $id   Field id.
 		 * @param array $data Normalised definition data.
 		 */
-		do_action( 'bc_profile_field_saved', $id, $data );
+		do_action( 'bndc_profile_field_saved', $id, $data );
 
 		return $id;
 	}
@@ -180,7 +180,7 @@ class FieldRepository {
 	public function set_enabled( int $id, bool $enabled ): void {
 		global $wpdb;
 		$wpdb->update(
-			$wpdb->prefix . 'bc_profile_fields',
+			$wpdb->prefix . 'bndc_profile_fields',
 			[ 'is_enabled' => $enabled ? 1 : 0, 'updated_at' => current_time( 'mysql', true ) ],
 			[ 'id' => $id ],
 			[ '%d', '%s' ],
@@ -194,8 +194,8 @@ class FieldRepository {
 	 */
 	public function delete( int $id ): void {
 		global $wpdb;
-		$wpdb->delete( $wpdb->prefix . 'bc_profile_fields', [ 'id' => $id ], [ '%d' ] );
-		$wpdb->delete( $wpdb->prefix . 'bc_profile_field_values', [ 'field_id' => $id ], [ '%d' ] );
+		$wpdb->delete( $wpdb->prefix . 'bndc_profile_fields', [ 'id' => $id ], [ '%d' ] );
+		$wpdb->delete( $wpdb->prefix . 'bndc_profile_field_values', [ 'field_id' => $id ], [ '%d' ] );
 		$this->bust_cache();
 
 		/**
@@ -204,7 +204,7 @@ class FieldRepository {
 		 * @since 1.9.0
 		 * @param int $id Field id.
 		 */
-		do_action( 'bc_profile_field_deleted', $id );
+		do_action( 'bndc_profile_field_deleted', $id );
 	}
 
 	/**
@@ -216,7 +216,7 @@ class FieldRepository {
 	 */
 	public function reorder( array $ordered_ids ): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_profile_fields';
+		$table = $wpdb->prefix . 'bndc_profile_fields';
 
 		$position = 0;
 		foreach ( $ordered_ids as $field_id ) {
@@ -275,7 +275,7 @@ class FieldRepository {
 		foreach ( $definitions as $i => $def ) {
 			if ( ! is_array( $def ) || empty( $def['slug'] ) || empty( $def['name'] ) ) {
 				return new \WP_Error(
-					'bc_pf_import_invalid',
+					'bndc_pf_import_invalid',
 					sprintf(
 						/* translators: %d = index in the imported list */
 						__( 'Import entry #%d is missing a name or slug.', 'bandhan-community' ),
@@ -353,12 +353,12 @@ class FieldRepository {
 	private function normalise( array $data ): array|\WP_Error {
 		$name = sanitize_text_field( (string) ( $data['name'] ?? '' ) );
 		if ( '' === $name ) {
-			return new \WP_Error( 'bc_pf_name_required', __( 'The field needs a name.', 'bandhan-community' ) );
+			return new \WP_Error( 'bndc_pf_name_required', __( 'The field needs a name.', 'bandhan-community' ) );
 		}
 
 		$type = sanitize_key( (string) ( $data['type'] ?? 'text' ) );
 		if ( ! FieldTypes::get( $type ) ) {
-			return new \WP_Error( 'bc_pf_bad_type', __( 'Unknown field type.', 'bandhan-community' ) );
+			return new \WP_Error( 'bndc_pf_bad_type', __( 'Unknown field type.', 'bandhan-community' ) );
 		}
 
 		$slug = sanitize_key( (string) ( $data['slug'] ?? '' ) );
@@ -366,7 +366,7 @@ class FieldRepository {
 			$slug = sanitize_key( str_replace( '-', '_', sanitize_title( $name ) ) );
 		}
 		if ( '' === $slug ) {
-			return new \WP_Error( 'bc_pf_slug_required', __( 'Could not derive a slug — please provide one.', 'bandhan-community' ) );
+			return new \WP_Error( 'bndc_pf_slug_required', __( 'Could not derive a slug — please provide one.', 'bandhan-community' ) );
 		}
 
 		$options = [];
@@ -378,7 +378,7 @@ class FieldRepository {
 			}
 			$options = array_values( array_filter( array_map( static fn( $o ) => sanitize_text_field( (string) $o ), (array) $raw ), 'strlen' ) );
 			if ( count( $options ) < 1 ) {
-				return new \WP_Error( 'bc_pf_options_required', __( 'This field type needs at least one option.', 'bandhan-community' ) );
+				return new \WP_Error( 'bndc_pf_options_required', __( 'This field type needs at least one option.', 'bandhan-community' ) );
 			}
 		}
 
@@ -398,12 +398,12 @@ class FieldRepository {
 
 		// A broken regex must never fatal the front end — reject it here.
 		if ( '' !== $settings['regex'] && false === @preg_match( '/' . str_replace( '/', '\/', $settings['regex'] ) . '/u', '' ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
-			return new \WP_Error( 'bc_pf_bad_regex', __( 'The validation pattern is not a valid regular expression.', 'bandhan-community' ) );
+			return new \WP_Error( 'bndc_pf_bad_regex', __( 'The validation pattern is not a valid regular expression.', 'bandhan-community' ) );
 		}
 
 		$placements = array_values( array_intersect( array_map( 'strval', (array) ( $data['placements'] ?? [] ) ), self::PLACEMENTS ) );
 
-		$privacy = (string) ( $data['privacy'] ?? get_option( 'bc_pf_default_privacy', 'public' ) );
+		$privacy = (string) ( $data['privacy'] ?? get_option( 'bndc_pf_default_privacy', 'public' ) );
 		if ( ! in_array( $privacy, self::PRIVACY_LEVELS, true ) ) {
 			$privacy = 'public';
 		}

@@ -9,18 +9,18 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-$bc_query    = sanitize_text_field( $_GET['q'] ?? '' );
-$bc_rest_url = rest_url( BC_REST_NS );
-$bc_nonce    = wp_create_nonce( 'wp_rest' );
+$bndc_query    = sanitize_text_field( $_GET['q'] ?? '' );
+$bndc_rest_url = rest_url( BNDC_REST_NS );
+$bndc_nonce    = wp_create_nonce( 'wp_rest' );
 ?>
 <div class="bc-wrap" id="bc-search-app"
-	x-data="bcSearch('<?php echo esc_js( $bc_query ); ?>')"
+	x-data="bcSearch('<?php echo esc_js( $bndc_query ); ?>')"
 	x-init="init()">
 
 	<!-- Search bar -->
 	<div style="margin-bottom:var(--bc-space-5)">
 		<div class="bc-search-wrap">
-			<span class="bc-search-icon" aria-hidden="true"><?php bc_icon( 'search', '', 16 ); ?></span>
+			<span class="bc-search-icon" aria-hidden="true"><?php bndc_icon( 'search', '', 16 ); ?></span>
 			<input type="search"
 				class="bc-input bc-search-input"
 				placeholder="<?php esc_attr_e( 'Search members, groups, forum, posts…', 'bandhan-community' ); ?>"
@@ -33,7 +33,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 		<!-- Filter tabs -->
 		<div style="display:flex;gap:var(--bc-space-2);margin-top:var(--bc-space-3);flex-wrap:wrap">
 			<?php
-			$bc_search_tabs = [
+			$bndc_search_tabs = [
 				'all'     => __( 'All', 'bandhan-community' ),
 				'members' => __( 'Members', 'bandhan-community' ),
 				'groups'  => __( 'Groups', 'bandhan-community' ),
@@ -41,12 +41,12 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 				'feed'    => __( 'Posts', 'bandhan-community' ),
 				'events'  => __( 'Events', 'bandhan-community' ),
 			];
-			foreach ( $bc_search_tabs as $bc_type => $bc_label ) :
+			foreach ( $bndc_search_tabs as $bndc_type => $bndc_label ) :
 			?>
 			<button class="bc-btn bc-btn--sm bc-btn--pill"
-				:class="type === '<?php echo esc_attr( $bc_type ); ?>' ? 'bc-btn--primary' : 'bc-btn--secondary'"
-				x-on:click="type = '<?php echo esc_attr( $bc_type ); ?>'; search()">
-				<?php echo esc_html( $bc_label ); ?>
+				:class="type === '<?php echo esc_attr( $bndc_type ); ?>' ? 'bc-btn--primary' : 'bc-btn--secondary'"
+				x-on:click="type = '<?php echo esc_attr( $bndc_type ); ?>'; search()">
+				<?php echo esc_html( $bndc_label ); ?>
 			</button>
 			<?php endforeach; ?>
 		</div>
@@ -92,7 +92,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 								<div style="font-weight:600;font-size:var(--bc-text-base);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" x-text="member.name"></div>
 								<div style="font-size:var(--bc-text-sm);color:var(--bc-text-muted)" x-text="'@' + member.username"></div>
 							</div>
-							<span style="color:var(--bc-primary)" aria-hidden="true"><?php bc_icon( 'arrow-right', '', 16 ); ?></span>
+							<span style="color:var(--bc-primary)" aria-hidden="true"><?php bndc_icon( 'arrow-right', '', 16 ); ?></span>
 						</a>
 					</template>
 				</div>
@@ -117,10 +117,10 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 							<div style="flex:1;min-width:0">
 								<div style="font-weight:600;font-size:var(--bc-text-base);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" x-text="group.name"></div>
 								<div style="font-size:var(--bc-text-sm);color:var(--bc-text-muted)">
-									<?php bc_icon( 'users', '', 14 ); ?> <span x-text="group.member_count"></span> <?php esc_html_e( 'members', 'bandhan-community' ); ?>
+									<?php bndc_icon( 'users', '', 14 ); ?> <span x-text="group.member_count"></span> <?php esc_html_e( 'members', 'bandhan-community' ); ?>
 								</div>
 							</div>
-							<span style="color:var(--bc-primary)" aria-hidden="true"><?php bc_icon( 'arrow-right', '', 16 ); ?></span>
+							<span style="color:var(--bc-primary)" aria-hidden="true"><?php bndc_icon( 'arrow-right', '', 16 ); ?></span>
 						</a>
 					</template>
 				</div>
@@ -140,13 +140,13 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 							class="bc-card bc-card--compact"
 							style="display:flex;align-items:center;gap:var(--bc-space-3);text-decoration:none;color:inherit"
 							:aria-label="topic.title">
-							<span aria-hidden="true" style="width:48px;height:48px;border-radius:var(--bc-radius-md);background:var(--bc-primary-faint);color:var(--bc-primary);display:flex;align-items:center;justify-content:center;flex-shrink:0"><?php bc_icon( 'comment', '', 20 ); ?></span>
+							<span aria-hidden="true" style="width:48px;height:48px;border-radius:var(--bc-radius-md);background:var(--bc-primary-faint);color:var(--bc-primary);display:flex;align-items:center;justify-content:center;flex-shrink:0"><?php bndc_icon( 'comment', '', 20 ); ?></span>
 							<div style="flex:1;min-width:0">
 								<div style="font-weight:600;font-size:var(--bc-text-base);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" x-text="topic.title"></div>
 								<div style="font-size:var(--bc-text-sm);color:var(--bc-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" x-text="topic.snippet"></div>
 								<div style="font-size:var(--bc-text-xs);color:var(--bc-text-muted);margin-top:2px" x-text="topic.forum_name + ' · ' + topic.reply_count + ' <?php echo esc_js( __( 'replies', 'bandhan-community' ) ); ?>'"></div>
 							</div>
-							<span style="color:var(--bc-primary)" aria-hidden="true"><?php bc_icon( 'arrow-right', '', 16 ); ?></span>
+							<span style="color:var(--bc-primary)" aria-hidden="true"><?php bndc_icon( 'arrow-right', '', 16 ); ?></span>
 						</a>
 					</template>
 				</div>
@@ -173,7 +173,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 								<div style="font-weight:600;font-size:var(--bc-text-base)" x-text="post.author_name"></div>
 								<div style="font-size:var(--bc-text-sm);color:var(--bc-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" x-text="post.snippet"></div>
 							</div>
-							<span style="color:var(--bc-primary)" aria-hidden="true"><?php bc_icon( 'arrow-right', '', 16 ); ?></span>
+							<span style="color:var(--bc-primary)" aria-hidden="true"><?php bndc_icon( 'arrow-right', '', 16 ); ?></span>
 						</a>
 					</template>
 				</div>
@@ -193,12 +193,12 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 							class="bc-card bc-card--compact"
 							style="display:flex;align-items:center;gap:var(--bc-space-3);text-decoration:none;color:inherit"
 							:aria-label="event.title">
-							<span aria-hidden="true" style="width:48px;height:48px;border-radius:var(--bc-radius-md);background:var(--bc-primary-faint);color:var(--bc-primary);display:flex;align-items:center;justify-content:center;flex-shrink:0"><?php bc_icon( 'calendar', '', 20 ); ?></span>
+							<span aria-hidden="true" style="width:48px;height:48px;border-radius:var(--bc-radius-md);background:var(--bc-primary-faint);color:var(--bc-primary);display:flex;align-items:center;justify-content:center;flex-shrink:0"><?php bndc_icon( 'calendar', '', 20 ); ?></span>
 							<div style="flex:1;min-width:0">
 								<div style="font-weight:600;font-size:var(--bc-text-base);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" x-text="event.title"></div>
 								<div style="font-size:var(--bc-text-sm);color:var(--bc-text-muted)" x-text="$timeAgo ? $timeAgo(event.start_at) : event.start_at"></div>
 							</div>
-							<span style="color:var(--bc-primary)" aria-hidden="true"><?php bc_icon( 'arrow-right', '', 16 ); ?></span>
+							<span style="color:var(--bc-primary)" aria-hidden="true"><?php bndc_icon( 'arrow-right', '', 16 ); ?></span>
 						</a>
 					</template>
 				</div>
@@ -208,10 +208,10 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 		<!-- No results -->
 		<template x-if="! loading && noResults">
 			<div class="bc-empty-state">
-				<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'search', '', 40 ); ?></div>
+				<div class="bc-empty-state__icon" aria-hidden="true"><?php bndc_icon( 'search', '', 40 ); ?></div>
 				<h3><?php esc_html_e( 'No results found', 'bandhan-community' ); ?></h3>
 				<p><?php esc_html_e( 'Try a different search term or browse all members.', 'bandhan-community' ); ?></p>
-				<a href="<?php echo esc_url( get_option( 'bc_page_members' ) ? get_permalink( (int) get_option( 'bc_page_members' ) ) : home_url( '/members/' ) ); ?>" class="bc-btn bc-btn--secondary bc-btn--sm">
+				<a href="<?php echo esc_url( get_option( 'bndc_page_members' ) ? get_permalink( (int) get_option( 'bndc_page_members' ) ) : home_url( '/members/' ) ); ?>" class="bc-btn bc-btn--secondary bc-btn--sm">
 					<?php esc_html_e( 'Browse all members', 'bandhan-community' ); ?>
 				</a>
 			</div>
@@ -222,7 +222,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	<!-- Initial state (no search yet) -->
 	<template x-if="! hasSearched && ! loading">
 		<div class="bc-empty-state">
-			<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'search', '', 40 ); ?></div>
+			<div class="bc-empty-state__icon" aria-hidden="true"><?php bndc_icon( 'search', '', 40 ); ?></div>
 			<h3><?php esc_html_e( 'Search the community', 'bandhan-community' ); ?></h3>
 			<p><?php esc_html_e( 'Find members, groups, forum topics, and posts.', 'bandhan-community' ); ?></p>
 		</div>
@@ -230,7 +230,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 
 </div>
 
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 function bcSearch( initialQuery ) {
 	return {
 		query:      initialQuery || '',
@@ -239,7 +239,7 @@ function bcSearch( initialQuery ) {
 		loading:    false,
 		hasSearched: false,
 		noResults:  false,
-		restUrl:    '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
+		restUrl:    '<?php echo esc_js( rest_url( BNDC_REST_NS ) ); ?>',
 		nonce:      '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
 
 		async init() {
@@ -274,4 +274,4 @@ function bcSearch( initialQuery ) {
 		},
 	};
 }
-<?php bc_inline_end( 'script' ); ?>
+<?php bndc_inline_end( 'script' ); ?>

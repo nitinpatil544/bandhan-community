@@ -42,7 +42,7 @@ class ModerationTest extends TestCase {
 
 	public function test_filter_returns_content_unchanged_when_filter_disabled(): void {
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_filter_enabled', true )
+			->with( 'bndc_profanity_filter_enabled', true )
 			->andReturn( false );
 
 		$result = $this->module->filter_profanity( 'This has a badword', 1, 1 );
@@ -52,10 +52,10 @@ class ModerationTest extends TestCase {
 
 	public function test_filter_returns_content_unchanged_when_list_is_empty(): void {
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_filter_enabled', true )
+			->with( 'bndc_profanity_filter_enabled', true )
 			->andReturn( true );
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_list', [] )
+			->with( 'bndc_profanity_list', [] )
 			->andReturn( [] );
 
 		$result = $this->module->filter_profanity( 'Clean content here', 1, 1 );
@@ -65,10 +65,10 @@ class ModerationTest extends TestCase {
 
 	public function test_filter_replaces_matching_word_with_asterisks(): void {
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_filter_enabled', true )
+			->with( 'bndc_profanity_filter_enabled', true )
 			->andReturn( true );
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_list', [] )
+			->with( 'bndc_profanity_list', [] )
 			->andReturn( [ 'spam' ] );
 
 		$result = $this->module->filter_profanity( 'This is spam content', 1, 1 );
@@ -78,10 +78,10 @@ class ModerationTest extends TestCase {
 
 	public function test_filter_is_case_insensitive(): void {
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_filter_enabled', true )
+			->with( 'bndc_profanity_filter_enabled', true )
 			->andReturn( true );
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_list', [] )
+			->with( 'bndc_profanity_list', [] )
 			->andReturn( [ 'spam' ] );
 
 		$result = $this->module->filter_profanity( 'SPAM and Spam and spam', 1, 1 );
@@ -91,10 +91,10 @@ class ModerationTest extends TestCase {
 
 	public function test_filter_replaces_multiple_words(): void {
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_filter_enabled', true )
+			->with( 'bndc_profanity_filter_enabled', true )
 			->andReturn( true );
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_list', [] )
+			->with( 'bndc_profanity_list', [] )
 			->andReturn( [ 'foo', 'bar' ] );
 
 		$result = $this->module->filter_profanity( 'foo and bar are replaced', 1, 1 );
@@ -104,10 +104,10 @@ class ModerationTest extends TestCase {
 
 	public function test_filter_does_not_replace_word_as_substring(): void {
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_filter_enabled', true )
+			->with( 'bndc_profanity_filter_enabled', true )
 			->andReturn( true );
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_list', [] )
+			->with( 'bndc_profanity_list', [] )
 			->andReturn( [ 'ass' ] );
 
 		// "class" and "mass" should NOT be replaced — only whole-word match.
@@ -118,10 +118,10 @@ class ModerationTest extends TestCase {
 
 	public function test_filter_preserves_surrounding_content(): void {
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_filter_enabled', true )
+			->with( 'bndc_profanity_filter_enabled', true )
 			->andReturn( true );
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_list', [] )
+			->with( 'bndc_profanity_list', [] )
 			->andReturn( [ 'bad' ] );
 
 		$result = $this->module->filter_profanity(
@@ -135,10 +135,10 @@ class ModerationTest extends TestCase {
 
 	public function test_filter_handles_empty_content(): void {
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_filter_enabled', true )
+			->with( 'bndc_profanity_filter_enabled', true )
 			->andReturn( true );
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_list', [] )
+			->with( 'bndc_profanity_list', [] )
 			->andReturn( [ 'word' ] );
 
 		$result = $this->module->filter_profanity( '', 1, 1 );
@@ -148,10 +148,10 @@ class ModerationTest extends TestCase {
 
 	public function test_filter_handles_word_with_whitespace_in_list(): void {
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_filter_enabled', true )
+			->with( 'bndc_profanity_filter_enabled', true )
 			->andReturn( true );
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_list', [] )
+			->with( 'bndc_profanity_list', [] )
 			->andReturn( [ '  spam  ' ] ); // Whitespace around word.
 
 		$result = $this->module->filter_profanity( 'No spam allowed', 1, 1 );
@@ -161,10 +161,10 @@ class ModerationTest extends TestCase {
 
 	public function test_filter_skips_empty_strings_in_list(): void {
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_filter_enabled', true )
+			->with( 'bndc_profanity_filter_enabled', true )
 			->andReturn( true );
 		Functions\expect( 'get_option' )
-			->with( 'bc_profanity_list', [] )
+			->with( 'bndc_profanity_list', [] )
 			->andReturn( [ '', '   ', 'ok' ] ); // Empty entries ignored.
 
 		$result = $this->module->filter_profanity( 'is ok fine', 1, 1 );

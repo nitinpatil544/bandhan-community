@@ -1,6 +1,6 @@
 <?php
 /**
- * GroupMembersImporter — bp_groups_members into bc_group_members.
+ * GroupMembersImporter — bp_groups_members into bndc_group_members.
  *
  * @package BandhanCommunity\Import\Importers
  */
@@ -61,7 +61,7 @@ class GroupMembersImporter extends AbstractImporter {
 		$groups = $this->map->targets( 'groups', array_map( static fn( $r ) => (int) $r->group_id, $rows ) );
 		$users  = $this->existing_users( array_map( static fn( $r ) => (int) $r->user_id, $rows ) );
 
-		$dest = $this->dest( 'bc_group_members' );
+		$dest = $this->dest( 'bndc_group_members' );
 
 		$imported = 0;
 

@@ -48,7 +48,7 @@ class ForumSeeder {
 		$this->user_ids = $this->resolve_users();
 
 		// Idempotency guard: bail if our marker option is set (unless forced).
-		if ( ! $force && get_option( 'bc_forum_seeded' ) ) {
+		if ( ! $force && get_option( 'bndc_forum_seeded' ) ) {
 			return [ 'forums' => 0, 'topics' => 0, 'replies' => 0, 'skipped' => true ];
 		}
 
@@ -76,7 +76,7 @@ class ForumSeeder {
 			}
 		}
 
-		update_option( 'bc_forum_seeded', time(), false );
+		update_option( 'bndc_forum_seeded', time(), false );
 
 		return $counts;
 	}
@@ -89,12 +89,12 @@ class ForumSeeder {
 	 */
 	public function reset(): void {
 		global $wpdb;
-		foreach ( [ 'bc_topic_tags', 'bc_topic_subscriptions', 'bc_replies', 'bc_topics', 'bc_forums' ] as $t ) {
+		foreach ( [ 'bndc_topic_tags', 'bndc_topic_subscriptions', 'bndc_replies', 'bndc_topics', 'bndc_forums' ] as $t ) {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$wpdb->query( "DELETE FROM {$wpdb->prefix}{$t}" );
 		}
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}bc_reactions WHERE object_type = %s", 'forum_reply' ) );
-		delete_option( 'bc_forum_seeded' );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}bndc_reactions WHERE object_type = %s", 'forum_reply' ) );
+		delete_option( 'bndc_forum_seeded' );
 	}
 
 	/**

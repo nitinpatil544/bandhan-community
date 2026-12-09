@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0033 — add 'held' to bc_activities.status.
+ * Migration 0033 — add 'held' to bndc_activities.status.
  *
  * AI moderation needs a way to hide a post pending human review. The first
  * attempt used an activity meta flag, which would have been an orphan: meta is
@@ -38,7 +38,7 @@ return new class() implements MigrationContract {
 	public function up(): void {
 		global $wpdb;
 
-		$activities = $wpdb->prefix . 'bc_activities';
+		$activities = $wpdb->prefix . 'bndc_activities';
 
 		// dbDelta cannot alter an ENUM, so this is an explicit ALTER. Guarded on
 		// the current definition so it is safe to run repeatedly and cheap when
@@ -58,7 +58,7 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 
-		$activities = $wpdb->prefix . 'bc_activities';
+		$activities = $wpdb->prefix . 'bndc_activities';
 
 		// Release anything currently held before narrowing the column back.
 		// Without this, MySQL would coerce those rows to an empty string and the

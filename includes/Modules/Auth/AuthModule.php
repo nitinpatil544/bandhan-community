@@ -7,7 +7,7 @@
  *
  *  - A login / register popup (Alpine.js modal) injected on the community pages.
  *  - An optional "login wall": logged-out visitors are shown the auth screen
- *    instead of the community content (controlled by the `bc_auth_login_wall`
+ *    instead of the community content (controlled by the `bndc_auth_login_wall`
  *    option / filter).
  *  - AJAX handlers for login (wp_signon) and self-registration (wp_create_user)
  *    that work over admin-ajax with nonce protection.
@@ -33,12 +33,12 @@ final class AuthModule implements Module {
 	/**
 	 * Nonce action / AJAX namespace.
 	 */
-	private const NONCE = 'bc_auth';
+	private const NONCE = 'bndc_auth';
 
 	/**
 	 * User meta key that stores the approval status.
 	 */
-	public const STATUS_META = 'bc_auth_status';
+	public const STATUS_META = 'bndc_auth_status';
 
 	/**
 	 * Status values.
@@ -58,7 +58,7 @@ final class AuthModule implements Module {
 	 * Guards render_modal() against printing the popup markup more than once
 	 * per request. Needed now that the modal can reach the page three
 	 * different ways on the same request — the automatic wp_footer inject
-	 * (render_modal_in_footer()), the [bc_login]/[bc_register] shortcodes,
+	 * (render_modal_in_footer()), the [bndc_login]/[bndc_register] shortcodes,
 	 * and the bandhan-community/login + bandhan-community/register blocks — any
 	 * combination of which could otherwise fire on one page (e.g. a Login
 	 * block dropped onto a community page that already auto-injects the
@@ -92,10 +92,10 @@ final class AuthModule implements Module {
 	 */
 	public function register( Loader $loader ): void {
 		// AJAX endpoints (logged-out visitors → the *_nopriv_* variants).
-		$loader->add_action( 'wp_ajax_nopriv_bc_login',    $this, 'ajax_login' );
-		$loader->add_action( 'wp_ajax_bc_login',           $this, 'ajax_login' );
-		$loader->add_action( 'wp_ajax_nopriv_bc_register', $this, 'ajax_register' );
-		$loader->add_action( 'wp_ajax_bc_register',        $this, 'ajax_register' );
+		$loader->add_action( 'wp_ajax_nopriv_bndc_login',    $this, 'ajax_login' );
+		$loader->add_action( 'wp_ajax_bndc_login',           $this, 'ajax_login' );
+		$loader->add_action( 'wp_ajax_nopriv_bndc_register', $this, 'ajax_register' );
+		$loader->add_action( 'wp_ajax_bndc_register',        $this, 'ajax_register' );
 
 		// Front-end assets for the popup (only on community pages, logged out).
 		$loader->add_action( 'wp_enqueue_scripts', $this, 'enqueue', 20 );
@@ -109,16 +109,16 @@ final class AuthModule implements Module {
 		$loader->add_filter( 'template_include', $this, 'maybe_login_wall', 100 );
 
 		// Register shortcodes for embedding the forms on a normal page too.
-		add_shortcode( 'bc_login', [ $this, 'render_login_shortcode' ] );
-		add_shortcode( 'bc_register', [ $this, 'render_register_shortcode' ] );
+		add_shortcode( 'bndc_login', [ $this, 'render_login_shortcode' ] );
+		add_shortcode( 'bndc_register', [ $this, 'render_register_shortcode' ] );
 
 		// Block login for users who are still awaiting approval (or rejected).
 		// Runs for both the popup (wp_signon) and the default wp-login.php form.
 		$loader->add_filter( 'wp_authenticate_user', $this, 'block_unapproved_login' );
 
 		// Admin actions: approve / reject a pending member.
-		$loader->add_action( 'admin_post_bc_approve_user', $this, 'handle_approve_user' );
-		$loader->add_action( 'admin_post_bc_reject_user', $this, 'handle_reject_user' );
+		$loader->add_action( 'admin_post_bndc_approve_user', $this, 'handle_approve_user' );
+		$loader->add_action( 'admin_post_bndc_reject_user', $this, 'handle_reject_user' );
 
 		// Globally exclude pending/rejected users from every WP_User_Query on
 		// the frontend — covers get_users(), member lists, search, suggestions,
@@ -149,15 +149,15 @@ final class AuthModule implements Module {
 	 * Whether the login wall is enabled (guests are blocked from the community).
 	 */
 	public static function login_wall_enabled(): bool {
-		$enabled = (bool) get_option( 'bc_auth_login_wall', true );
+		$enabled = (bool) get_option( 'bndc_auth_login_wall', true );
 
 		/**
 		 * Filter whether the login wall blocks logged-out visitors.
 		 *
 		 * @since 1.2.0
-		 * @param bool $enabled Default from the bc_auth_login_wall option.
+		 * @param bool $enabled Default from the bndc_auth_login_wall option.
 		 */
-		return (bool) apply_filters( 'bc_auth_login_wall', $enabled );
+		return (bool) apply_filters( 'bndc_auth_login_wall', $enabled );
 	}
 
 	/**
@@ -165,15 +165,15 @@ final class AuthModule implements Module {
 	 */
 	public static function registration_enabled(): bool {
 		// Reuse the plugin's existing "Allow registration" setting.
-		$enabled = (bool) get_option( 'bc_allow_registration', true );
+		$enabled = (bool) get_option( 'bndc_allow_registration', true );
 
 		/**
 		 * Filter whether the register form / endpoint is available.
 		 *
 		 * @since 1.2.0
-		 * @param bool $enabled Default from the bc_allow_registration option.
+		 * @param bool $enabled Default from the bndc_allow_registration option.
 		 */
-		return (bool) apply_filters( 'bc_auth_allow_register', $enabled );
+		return (bool) apply_filters( 'bndc_auth_allow_register', $enabled );
 	}
 
 	/**
@@ -181,15 +181,15 @@ final class AuthModule implements Module {
 	 * log in.
 	 */
 	public static function approval_required(): bool {
-		$required = (bool) get_option( 'bc_auth_require_approval', true );
+		$required = (bool) get_option( 'bndc_auth_require_approval', true );
 
 		/**
 		 * Filter whether admin approval is required for new registrations.
 		 *
 		 * @since 1.2.0
-		 * @param bool $required Default from the bc_auth_require_approval option.
+		 * @param bool $required Default from the bndc_auth_require_approval option.
 		 */
-		return (bool) apply_filters( 'bc_auth_require_approval', $required );
+		return (bool) apply_filters( 'bndc_auth_require_approval', $required );
 	}
 
 	/**
@@ -250,7 +250,7 @@ final class AuthModule implements Module {
 		 * @since 1.2.0
 		 * @param int $user_id The approved user ID.
 		 */
-		do_action( 'bc_auth_user_approved', $user_id );
+		do_action( 'bndc_auth_user_approved', $user_id );
 
 		$user = get_userdata( $user_id );
 		if ( ! $user instanceof \WP_User ) {
@@ -264,7 +264,7 @@ final class AuthModule implements Module {
 		 * @param bool $send    Default true.
 		 * @param int  $user_id The user ID.
 		 */
-		if ( ! apply_filters( 'bc_auth_send_approval_email', true, $user_id ) ) {
+		if ( ! apply_filters( 'bndc_auth_send_approval_email', true, $user_id ) ) {
 			return;
 		}
 
@@ -334,7 +334,7 @@ final class AuthModule implements Module {
 		 * @since 1.2.0
 		 * @param int $user_id The rejected user ID.
 		 */
-		do_action( 'bc_auth_user_rejected', $user_id );
+		do_action( 'bndc_auth_user_rejected', $user_id );
 	}
 
 	/**
@@ -353,14 +353,14 @@ final class AuthModule implements Module {
 
 		if ( self::is_pending( $user->ID ) ) {
 			return new \WP_Error(
-				'bc_pending_approval',
+				'bndc_pending_approval',
 				__( 'Your account is awaiting administrator approval. You will be able to log in once it is approved.', 'bandhan-community' )
 			);
 		}
 
 		if ( self::is_rejected( $user->ID ) ) {
 			return new \WP_Error(
-				'bc_rejected',
+				'bndc_rejected',
 				__( 'Your account registration was not approved. Please contact the site administrator.', 'bandhan-community' )
 			);
 		}
@@ -372,7 +372,7 @@ final class AuthModule implements Module {
 	 * Exclude pending and rejected users from every frontend WP_User_Query.
 	 *
 	 * Hooked on `pre_get_users` (fires before the query runs). Injects a
-	 * meta_query clause so that users whose bc_auth_status is 'pending' or
+	 * meta_query clause so that users whose bndc_auth_status is 'pending' or
 	 * 'rejected' are invisible everywhere on the frontend — member lists,
 	 * search results, "People You May Know", group invite search, @mention
 	 * autocomplete, and any other query that calls get_users() or WP_User_Query.
@@ -436,12 +436,12 @@ final class AuthModule implements Module {
 			return wp_validate_redirect( $requested, home_url( '/' ) );
 		}
 
-		$option = (string) get_option( 'bc_auth_redirect', '' );
+		$option = (string) get_option( 'bndc_auth_redirect', '' );
 		if ( '' !== $option ) {
 			return $option;
 		}
 
-		$feed = (int) get_option( 'bc_page_feed' );
+		$feed = (int) get_option( 'bndc_page_feed' );
 		if ( $feed ) {
 			$link = get_permalink( $feed );
 			if ( $link ) {
@@ -458,21 +458,21 @@ final class AuthModule implements Module {
 	 * screen instead of wp-login.php.
 	 */
 	public static function override_wp_login_enabled(): bool {
-		$enabled = (bool) get_option( 'bc_auth_override_wp_login', false );
+		$enabled = (bool) get_option( 'bndc_auth_override_wp_login', false );
 
 		/**
 		 * Filter whether WordPress login/register links are redirected to the
 		 * community auth screen.
 		 *
 		 * @since 1.0.0
-		 * @param bool $enabled Default from the bc_auth_override_wp_login option.
+		 * @param bool $enabled Default from the bndc_auth_override_wp_login option.
 		 */
-		return (bool) apply_filters( 'bc_auth_override_wp_login', $enabled );
+		return (bool) apply_filters( 'bndc_auth_override_wp_login', $enabled );
 	}
 
 	/**
 	 * URL of the community auth screen (a community page that renders the auth
-	 * modal / login wall), with a `bc_auth` query arg so the correct tab opens
+	 * modal / login wall), with a `bndc_auth` query arg so the correct tab opens
 	 * and the modal auto-opens even when the login wall is off.
 	 *
 	 * Returns '' when no suitable community page exists yet — callers must then
@@ -488,9 +488,9 @@ final class AuthModule implements Module {
 		// Prefer the feed page; fall back to any assigned community page. These
 		// pages render the auth modal in their footer, so the screen works on
 		// them regardless of the login-wall setting.
-		$page_id = (int) get_option( 'bc_page_feed' );
+		$page_id = (int) get_option( 'bndc_page_feed' );
 		if ( ! $page_id ) {
-			foreach ( array_keys( bc_community_pages() ) as $opt ) {
+			foreach ( array_keys( bndc_community_pages() ) as $opt ) {
 				$candidate = (int) get_option( $opt );
 				if ( $candidate ) {
 					$page_id = $candidate;
@@ -504,7 +504,7 @@ final class AuthModule implements Module {
 			return ''; // No community page — signal callers to use the native URL.
 		}
 
-		$args = [ 'bc_auth' => $tab ];
+		$args = [ 'bndc_auth' => $tab ];
 		if ( '' !== $redirect_to ) {
 			// add_query_arg() URL-encodes values itself — do not pre-encode.
 			$args['redirect_to'] = $redirect_to;
@@ -514,12 +514,12 @@ final class AuthModule implements Module {
 	}
 
 	/**
-	 * The tab requested via ?bc_auth=… on the current request, or '' if none.
+	 * The tab requested via ?bndc_auth=… on the current request, or '' if none.
 	 * Used to auto-open the footer modal on the right tab after a redirect.
 	 */
 	public static function requested_auth_tab(): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display hint, no state change.
-		$tab = isset( $_GET['bc_auth'] ) ? sanitize_key( wp_unslash( (string) $_GET['bc_auth'] ) ) : '';
+		$tab = isset( $_GET['bndc_auth'] ) ? sanitize_key( wp_unslash( (string) $_GET['bndc_auth'] ) ) : '';
 		return in_array( $tab, [ 'login', 'register' ], true ) ? $tab : '';
 	}
 
@@ -565,7 +565,7 @@ final class AuthModule implements Module {
 	 * lost-password and reset flows, password-protected-post prompts, the
 	 * admin-email confirmation, interim-login (the wp-admin session-expired
 	 * modal), and ALL POST submissions — passes through untouched so no core
-	 * auth flow breaks. `?bc_default=1` is an always-open escape hatch to the
+	 * auth flow breaks. `?bndc_default=1` is an always-open escape hatch to the
 	 * native form, so enabling this can never lock an admin out.
 	 */
 	public function maybe_redirect_wp_login(): void {
@@ -587,7 +587,7 @@ final class AuthModule implements Module {
 
 		// Escape hatch + interim-login (wp-admin re-auth modal) always pass.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only routing flags.
-		if ( isset( $_GET['bc_default'] ) || isset( $_GET['interim-login'] ) ) {
+		if ( isset( $_GET['bndc_default'] ) || isset( $_GET['interim-login'] ) ) {
 			return;
 		}
 
@@ -598,7 +598,7 @@ final class AuthModule implements Module {
 		 * @param bool   $intercept Whether to redirect this action.
 		 * @param string $action    The wp-login.php action (default 'login').
 		 */
-		if ( ! (bool) apply_filters( 'bc_auth_intercept_wp_login', true, $action ) ) {
+		if ( ! (bool) apply_filters( 'bndc_auth_intercept_wp_login', true, $action ) ) {
 			return;
 		}
 
@@ -644,12 +644,12 @@ final class AuthModule implements Module {
 			return true;
 		}
 
-		// Embedded [bc_login] / [bc_register] shortcode on a normal page.
+		// Embedded [bndc_login] / [bndc_register] shortcode on a normal page.
 		$post = get_post();
 		if ( $post instanceof \WP_Post ) {
 			$content = (string) $post->post_content;
 
-			if ( has_shortcode( $content, 'bc_login' ) || has_shortcode( $content, 'bc_register' ) ) {
+			if ( has_shortcode( $content, 'bndc_login' ) || has_shortcode( $content, 'bndc_register' ) ) {
 				return true;
 			}
 
@@ -678,20 +678,20 @@ final class AuthModule implements Module {
 
 		wp_enqueue_style(
 			'bandhan-community-auth',
-			BC_PLUGIN_URL . 'public/assets/css/auth.css',
+			BNDC_PLUGIN_URL . 'public/assets/css/auth.css',
 			[ 'bandhan-community' ],
 			// filemtime so every edit busts the browser cache (plugin-wide
 			// convention, see Assets::asset_version()).
-			is_readable( BC_PLUGIN_DIR . 'public/assets/css/auth.css' )
-				? (string) filemtime( BC_PLUGIN_DIR . 'public/assets/css/auth.css' )
-				: BC_VERSION
+			is_readable( BNDC_PLUGIN_DIR . 'public/assets/css/auth.css' )
+				? (string) filemtime( BNDC_PLUGIN_DIR . 'public/assets/css/auth.css' )
+				: BNDC_VERSION
 		);
 
 		wp_enqueue_script(
 			'bandhan-community-auth',
-			BC_PLUGIN_URL . 'public/assets/js/bc-auth.js',
+			BNDC_PLUGIN_URL . 'public/assets/js/bc-auth.js',
 			[],
-			BC_VERSION,
+			BNDC_VERSION,
 			[ 'in_footer' => true ]
 		);
 
@@ -735,7 +735,7 @@ final class AuthModule implements Module {
 			return;
 		}
 		// Auto-open on the requested tab when arriving via the login-page
-		// override (?bc_auth=login|register); otherwise the popup stays closed
+		// override (?bndc_auth=login|register); otherwise the popup stays closed
 		// until a trigger is clicked, exactly as before.
 		$this->render_modal( false, self::requested_auth_tab() );
 	}
@@ -759,13 +759,13 @@ final class AuthModule implements Module {
 		}
 		$this->modal_rendered[ $key ] = true;
 
-		bc_get_template(
+		bndc_get_template(
 			'auth/auth-modal.php',
 			[
-				'bc_auth_wall'        => $wall,
-				'bc_auth_can_register'=> self::registration_enabled(),
-				'bc_auth_redirect'    => self::redirect_url(),
-				'bc_auth_open_tab'    => $open_tab,
+				'bndc_auth_wall'        => $wall,
+				'bndc_auth_can_register'=> self::registration_enabled(),
+				'bndc_auth_redirect'    => self::redirect_url(),
+				'bndc_auth_open_tab'    => $open_tab,
 			]
 		);
 	}
@@ -793,12 +793,12 @@ final class AuthModule implements Module {
 			return $override;
 		}
 
-		$wall = BC_PLUGIN_DIR . 'public/views/auth/auth-wall.php';
+		$wall = BNDC_PLUGIN_DIR . 'public/views/auth/auth-wall.php';
 		return file_exists( $wall ) ? $wall : $template;
 	}
 
 	/**
-	 * [bc_login] — render just the login card (for embedding on a normal page).
+	 * [bndc_login] — render just the login card (for embedding on a normal page).
 	 */
 	public function render_login_shortcode(): string {
 		if ( is_user_logged_in() ) {
@@ -810,7 +810,7 @@ final class AuthModule implements Module {
 	}
 
 	/**
-	 * [bc_register] — alias of the login card opened on the register tab.
+	 * [bndc_register] — alias of the login card opened on the register tab.
 	 */
 	public function render_register_shortcode(): string {
 		return $this->render_login_shortcode();
@@ -821,7 +821,7 @@ final class AuthModule implements Module {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * Handle a login request (admin-ajax action: bc_login).
+	 * Handle a login request (admin-ajax action: bndc_login).
 	 */
 	public function ajax_login(): void {
 		check_ajax_referer( self::NONCE, 'nonce' );
@@ -831,7 +831,7 @@ final class AuthModule implements Module {
 		}
 
 		// Brute-force protection: 10 attempts / 10 minutes per IP.
-		$limited = bc_rate_limit( 'login', 10, 10 * MINUTE_IN_SECONDS );
+		$limited = bndc_rate_limit( 'login', 10, 10 * MINUTE_IN_SECONDS );
 		if ( is_wp_error( $limited ) ) {
 			wp_send_json_error( [ 'message' => $limited->get_error_message() ], 429 );
 		}
@@ -857,19 +857,19 @@ final class AuthModule implements Module {
 			$code = $user->get_error_code();
 
 			// Surface the real reason when the account is held for approval.
-			if ( in_array( $code, [ 'bc_pending_approval', 'bc_rejected' ], true ) ) {
+			if ( in_array( $code, [ 'bndc_pending_approval', 'bndc_rejected' ], true ) ) {
 				wp_send_json_error( [ 'message' => $user->get_error_message() ], 403 );
 			}
 
 			// Two-factor: the password was correct but a second factor is
 			// needed (or was wrong). Signal the modal to show the code field
 			// instead of masking it as a bad password.
-			if ( 'bc_2fa_required' === $code ) {
+			if ( 'bndc_2fa_required' === $code ) {
 				$data = $user->get_error_data();
 				$via  = is_array( $data ) && isset( $data['via'] ) ? (string) $data['via'] : 'app';
 				wp_send_json_error( [ 'require_2fa' => true, 'via' => $via, 'message' => $user->get_error_message() ], 401 );
 			}
-			if ( in_array( $code, [ 'bc_2fa_invalid', 'bc_2fa_rate_limited' ], true ) ) {
+			if ( in_array( $code, [ 'bndc_2fa_invalid', 'bndc_2fa_rate_limited' ], true ) ) {
 				wp_send_json_error( [ 'require_2fa' => true, 'invalid_2fa' => true, 'message' => $user->get_error_message() ], 401 );
 			}
 
@@ -882,7 +882,7 @@ final class AuthModule implements Module {
 		// Successful login: clear this IP's attempt counter so only FAILED
 		// attempts accumulate — a shared IP (office, school, household) must
 		// never be locked out by normal successful logins.
-		bc_rate_limit_reset( 'login' );
+		bndc_rate_limit_reset( 'login' );
 
 		wp_set_current_user( $user->ID );
 
@@ -895,7 +895,7 @@ final class AuthModule implements Module {
 	}
 
 	/**
-	 * Handle a registration request (admin-ajax action: bc_register).
+	 * Handle a registration request (admin-ajax action: bndc_register).
 	 */
 	public function ajax_register(): void {
 		check_ajax_referer( self::NONCE, 'nonce' );
@@ -905,7 +905,7 @@ final class AuthModule implements Module {
 		}
 
 		// Anti-spam: 5 account registrations / hour per IP.
-		$limited = bc_rate_limit( 'register', 5, HOUR_IN_SECONDS );
+		$limited = bndc_rate_limit( 'register', 5, HOUR_IN_SECONDS );
 		if ( is_wp_error( $limited ) ) {
 			wp_send_json_error( [ 'message' => $limited->get_error_message() ], 429 );
 		}
@@ -927,8 +927,8 @@ final class AuthModule implements Module {
 		// checkbox is a courtesy to the member, but this endpoint accepts a
 		// plain POST, so a required agreement that lived only in the browser
 		// would be satisfied by simply not sending the field.
-		$consented = ! empty( $_POST['bc_legal_consent'] );
-		if ( bc_legal_consent_required() && ! $consented ) {
+		$consented = ! empty( $_POST['bndc_legal_consent'] );
+		if ( bndc_legal_consent_required() && ! $consented ) {
 			wp_send_json_error(
 				[ 'message' => __( 'Please agree to the terms before creating your account.', 'bandhan-community' ) ],
 				400
@@ -959,7 +959,7 @@ final class AuthModule implements Module {
 		 * @since 1.9.0
 		 * @param \WP_Error|null $error null to proceed.
 		 */
-		$pre_error = apply_filters( 'bc_register_pre_insert_error', null );
+		$pre_error = apply_filters( 'bndc_register_pre_insert_error', null );
 		if ( is_wp_error( $pre_error ) ) {
 			$pre_data = (array) $pre_error->get_error_data();
 			wp_send_json_error(
@@ -983,18 +983,18 @@ final class AuthModule implements Module {
 		// value is in being able to say *when* they agreed and *to what*, since
 		// the pages behind those links change over time.
 		if ( $consented ) {
-			$links = bc_legal_links();
-			update_user_meta( $user_id, 'bc_legal_consent', [
+			$links = bndc_legal_links();
+			update_user_meta( $user_id, 'bndc_legal_consent', [
 				'at'           => gmdate( 'Y-m-d H:i:s' ),
-				'required'     => bc_legal_consent_required(),
-				'terms_page'   => (int) get_option( 'bc_legal_terms_page', 0 ),
+				'required'     => bndc_legal_consent_required(),
+				'terms_page'   => (int) get_option( 'bndc_legal_terms_page', 0 ),
 				'terms_url'    => $links['terms'],
 				'privacy_url'  => $links['privacy'],
 			] );
 		}
 
 		// Default role.
-		$role = (string) apply_filters( 'bc_auth_default_role', get_option( 'default_role', 'subscriber' ) );
+		$role = (string) apply_filters( 'bndc_auth_default_role', get_option( 'default_role', 'subscriber' ) );
 		$user = new \WP_User( $user_id );
 		$user->set_role( $role );
 
@@ -1004,7 +1004,7 @@ final class AuthModule implements Module {
 		 * @since 1.2.0
 		 * @param int $user_id The new user ID.
 		 */
-		do_action( 'bc_auth_user_registered', $user_id );
+		do_action( 'bndc_auth_user_registered', $user_id );
 
 		// Always notify the admin a new account was created.
 		wp_new_user_notification( $user_id, null, 'admin' );
@@ -1020,7 +1020,7 @@ final class AuthModule implements Module {
 			 * @since 1.2.0
 			 * @param int $user_id The pending user ID.
 			 */
-			do_action( 'bc_auth_user_pending', $user_id );
+			do_action( 'bndc_auth_user_pending', $user_id );
 
 			wp_send_json_success(
 				[
@@ -1048,19 +1048,19 @@ final class AuthModule implements Module {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * Approve a pending member (admin-post action: bc_approve_user).
+	 * Approve a pending member (admin-post action: bndc_approve_user).
 	 */
 	public function handle_approve_user(): void {
-		$user_id = $this->verify_member_action( 'bc_approve_user' );
+		$user_id = $this->verify_member_action( 'bndc_approve_user' );
 		self::approve_user( $user_id );
 		$this->redirect_after_member_action( 'approved' );
 	}
 
 	/**
-	 * Reject a pending member (admin-post action: bc_reject_user).
+	 * Reject a pending member (admin-post action: bndc_reject_user).
 	 */
 	public function handle_reject_user(): void {
-		$user_id = $this->verify_member_action( 'bc_reject_user' );
+		$user_id = $this->verify_member_action( 'bndc_reject_user' );
 		self::reject_user( $user_id );
 		$this->redirect_after_member_action( 'rejected' );
 	}
@@ -1097,7 +1097,7 @@ final class AuthModule implements Module {
 		if ( ! $back ) {
 			$back = admin_url( 'admin.php?page=bc-members' );
 		}
-		wp_safe_redirect( add_query_arg( 'bc_member_action', $result, $back ) );
+		wp_safe_redirect( add_query_arg( 'bndc_member_action', $result, $back ) );
 		exit;
 	}
 
@@ -1108,7 +1108,7 @@ final class AuthModule implements Module {
 	 * @param int    $user_id Target user ID.
 	 */
 	public static function action_url( string $action, int $user_id ): string {
-		$slug = 'reject' === $action ? 'bc_reject_user' : 'bc_approve_user';
+		$slug = 'reject' === $action ? 'bndc_reject_user' : 'bndc_approve_user';
 		$url  = add_query_arg(
 			[
 				'action' => $slug,

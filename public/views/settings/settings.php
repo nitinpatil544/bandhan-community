@@ -16,20 +16,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 if ( ! is_user_logged_in() ) {
 	echo '<div class="bc-notice bc-notice--info">'
-		. '<span class="bc-notice__icon" aria-hidden="true">' . bc_icon_html( 'info', '', 18 ) . '</span>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted inline SVG markup.
+		. '<span class="bc-notice__icon" aria-hidden="true">' . bndc_icon_html( 'info', '', 18 ) . '</span>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted inline SVG markup.
 		. '<span class="bc-notice__text">' . esc_html__( 'Please log in to manage your settings.', 'bandhan-community' ) . '</span>'
 		. '</div>';
 	return;
 }
 
-$bc_rest_url = esc_url( rest_url( BC_REST_NS ) );
-$bc_nonce    = wp_create_nonce( 'wp_rest' );
+$bndc_rest_url = esc_url( rest_url( BNDC_REST_NS ) );
+$bndc_nonce    = wp_create_nonce( 'wp_rest' );
 ?>
 <div class="bc-wrap bc-settings-app"
 	x-data="bcMemberSettings()"
 	x-init="init()"
-	data-rest="<?php echo $bc_rest_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
-	data-nonce="<?php echo esc_attr( $bc_nonce ); ?>">
+	data-rest="<?php echo $bndc_rest_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
+	data-nonce="<?php echo esc_attr( $bndc_nonce ); ?>">
 
 	<div class="bc-settings-app__header">
 		<h2 class="bc-settings-app__title"><?php esc_html_e( 'Settings', 'bandhan-community' ); ?></h2>
@@ -38,7 +38,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 
 	<template x-if="loading">
 		<div class="bc-empty-state">
-			<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'settings', '', 32 ); ?></div>
+			<div class="bc-empty-state__icon" aria-hidden="true"><?php bndc_icon( 'settings', '', 32 ); ?></div>
 			<h3><?php esc_html_e( 'Loading…', 'bandhan-community' ); ?></h3>
 		</div>
 	</template>
@@ -46,7 +46,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	<div x-show="! loading" x-cloak>
 		<!-- Notifications -->
 		<div class="bc-card bc-settings-card">
-			<h3 class="bc-settings-card__title"><?php bc_icon( 'bell', '', 16 ); ?> <?php esc_html_e( 'Notifications', 'bandhan-community' ); ?></h3>
+			<h3 class="bc-settings-card__title"><?php bndc_icon( 'bell', '', 16 ); ?> <?php esc_html_e( 'Notifications', 'bandhan-community' ); ?></h3>
 
 			<label class="bc-setting-row">
 				<span class="bc-setting-row__main">
@@ -82,9 +82,9 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			<?php
 			// Sound toggle — only shown when the admin enabled sounds site-wide AND
 			// allows members to control it themselves.
-			$bc_sound_on      = (bool) get_option( 'bc_notification_sound', true );
-			$bc_sound_control = (bool) get_option( 'bc_sound_member_control', true );
-			if ( $bc_sound_on && $bc_sound_control ) :
+			$bndc_sound_on      = (bool) get_option( 'bndc_notification_sound', true );
+			$bndc_sound_control = (bool) get_option( 'bndc_sound_member_control', true );
+			if ( $bndc_sound_on && $bndc_sound_control ) :
 			?>
 			<label class="bc-setting-row" style="margin-top:8px">
 				<span class="bc-setting-row__main">
@@ -104,13 +104,13 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			 *
 			 * @since 1.11.0
 			 */
-			do_action( 'bc_settings_notifications_extra' );
+			do_action( 'bndc_settings_notifications_extra' );
 			?>
 		</div>
 
 		<!-- Privacy -->
 		<div class="bc-card bc-settings-card">
-			<h3 class="bc-settings-card__title"><?php bc_icon( 'lock', '', 16 ); ?> <?php esc_html_e( 'Privacy', 'bandhan-community' ); ?></h3>
+			<h3 class="bc-settings-card__title"><?php bndc_icon( 'lock', '', 16 ); ?> <?php esc_html_e( 'Privacy', 'bandhan-community' ); ?></h3>
 
 			<div class="bc-setting-row">
 				<span class="bc-setting-row__main">
@@ -157,19 +157,19 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			<?php
 			/**
 			 * Fires inside the Privacy card, after the built-in toggles. Mirrors
-			 * bc_settings_notifications_extra — used by Pro modules (e.g. Profile
+			 * bndc_settings_notifications_extra — used by Pro modules (e.g. Profile
 			 * Views) to render their own self-contained privacy panel (own markup,
 			 * own REST calls) — a no-op when the owning module is inactive.
 			 *
 			 * @since 1.7.9
 			 */
-			do_action( 'bc_settings_privacy_extra' );
+			do_action( 'bndc_settings_privacy_extra' );
 			?>
 		</div>
 
 		<!-- Blocked members -->
 		<div class="bc-card bc-settings-card">
-			<h3 class="bc-settings-card__title"><?php bc_icon( 'shield', '', 16 ); ?> <?php esc_html_e( 'Blocked members', 'bandhan-community' ); ?></h3>
+			<h3 class="bc-settings-card__title"><?php bndc_icon( 'shield', '', 16 ); ?> <?php esc_html_e( 'Blocked members', 'bandhan-community' ); ?></h3>
 			<p class="bc-setting-row__hint" style="margin:0 0 var(--bc-space-3,12px)">
 				<?php esc_html_e( 'Blocked members cannot see your posts or message you, and you will not see theirs. Unblock someone to restore visibility for both of you.', 'bandhan-community' ); ?>
 			</p>
@@ -200,7 +200,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 
 		<!-- Security (two-factor authentication, etc.) -->
 		<div class="bc-card bc-settings-card">
-			<h3 class="bc-settings-card__title"><?php bc_icon( 'shield', '', 16 ); ?> <?php esc_html_e( 'Security', 'bandhan-community' ); ?></h3>
+			<h3 class="bc-settings-card__title"><?php bndc_icon( 'shield', '', 16 ); ?> <?php esc_html_e( 'Security', 'bandhan-community' ); ?></h3>
 			<?php
 			/**
 			 * Fires inside the Security card. The Two-Factor module renders its
@@ -208,7 +208,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			 *
 			 * @since 1.0.0
 			 */
-			do_action( 'bc_settings_security_extra' );
+			do_action( 'bndc_settings_security_extra' );
 			?>
 		</div>
 
@@ -221,7 +221,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	</div>
 </div>
 
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 	[x-cloak] { display:none !important; }
 	.bc-settings-app__header { margin-bottom:var(--bc-space-5,20px); }
 	.bc-settings-app__title { margin:0; font-size:var(--bc-text-xl,1.25rem); font-weight:700; color:var(--bc-text); }
@@ -248,8 +248,8 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	.bc-switch::after { content:''; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .15s ease; box-shadow:0 1px 2px rgba(0,0,0,.2); }
 	.bc-switch:checked { background:var(--bc-primary); }
 	.bc-switch:checked::after { transform:translateX(18px); }
-<?php bc_inline_end( 'style' ); ?>
-<?php bc_inline_start(); ?>
+<?php bndc_inline_end( 'style' ); ?>
+<?php bndc_inline_start(); ?>
 function bcMemberSettings() {
 	return {
 		restUrl: '',
@@ -349,4 +349,4 @@ function bcMemberSettings() {
 	};
 }
 window.bcMemberSettings = bcMemberSettings;
-<?php bc_inline_end( 'script' ); ?>
+<?php bndc_inline_end( 'script' ); ?>

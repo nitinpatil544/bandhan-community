@@ -14,7 +14,7 @@ use BandhanCommunity\Database\Repository;
 class FriendRepository extends Repository {
 
 	protected function get_table_name(): string {
-		return 'bc_friendships';
+		return 'bndc_friendships';
 	}
 
 	// -------------------------------------------------------------------------
@@ -102,7 +102,7 @@ class FriendRepository extends Repository {
 			if ( ! $user ) {
 				continue; // Deleted account — skip, never fatal.
 			}
-			$custom_av = (string) get_user_meta( $uid, 'bc_avatar_url', true );
+			$custom_av = (string) get_user_meta( $uid, 'bndc_avatar_url', true );
 			$out[]     = [
 				'user_id'    => $uid,
 				'name'       => $user->display_name,

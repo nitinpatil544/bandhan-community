@@ -4,6 +4,6 @@ Automatic activity records for member actions (joins, friendships, etc.) shown i
 
 ## Developer reference
 
-- Filters: `bc_activity_stream_enabled`, `bc_activity_stream_throttle`.
-- Action: `bc_activity_stream_recorded`.
+- Filters: `bndc_activity_stream_enabled`, `bndc_activity_stream_throttle`.
+- Action: `bndc_activity_stream_recorded`.
 - Module: `includes/Modules/ActivityStream/ActivityStreamModule.php`.

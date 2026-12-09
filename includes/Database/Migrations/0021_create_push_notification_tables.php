@@ -1,7 +1,7 @@
 <?php
 /**
- * Migration 0021 — Create push notification tables: bc_push_subscriptions,
- * bc_push_campaigns, bc_push_notification_log.
+ * Migration 0021 — Create push notification tables: bndc_push_subscriptions,
+ * bndc_push_campaigns, bndc_push_notification_log.
  *
  * Powers the Pro Push Notifications module (browser Web Push now; the schema
  * already anticipates Android/iOS device rows and additional delivery
@@ -23,10 +23,10 @@ return new class() implements MigrationContract {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
 
-		// ---- bc_push_subscriptions ----
+		// ---- bndc_push_subscriptions ----
 		// One row per browser/device push endpoint. device_type already covers
 		// 'android'/'ios' so future mobile channels reuse this same table.
-		$subs = $wpdb->prefix . 'bc_push_subscriptions';
+		$subs = $wpdb->prefix . 'bndc_push_subscriptions';
 		$sql_subs = "CREATE TABLE {$subs} (
 			id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id        BIGINT UNSIGNED NOT NULL,
@@ -45,10 +45,10 @@ return new class() implements MigrationContract {
 			KEY is_active (is_active)
 		) {$charset};";
 
-		// ---- bc_push_campaigns ----
+		// ---- bndc_push_campaigns ----
 		// Every send — an event-triggered type definition or an admin
 		// custom/scheduled broadcast. audience_json holds targeting params.
-		$campaigns = $wpdb->prefix . 'bc_push_campaigns';
+		$campaigns = $wpdb->prefix . 'bndc_push_campaigns';
 		$sql_campaigns = "CREATE TABLE {$campaigns} (
 			id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			source            ENUM('event','admin') NOT NULL DEFAULT 'admin',
@@ -74,10 +74,10 @@ return new class() implements MigrationContract {
 			KEY scheduled_at (scheduled_at)
 		) {$charset};";
 
-		// ---- bc_push_notification_log ----
+		// ---- bndc_push_notification_log ----
 		// One row per recipient per attempt — the shared delivery ledger every
 		// channel writes to (web push today; android/ios/sms/webhook later).
-		$log = $wpdb->prefix . 'bc_push_notification_log';
+		$log = $wpdb->prefix . 'bndc_push_notification_log';
 		$sql_log = "CREATE TABLE {$log} (
 			id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			campaign_id      BIGINT UNSIGNED NULL DEFAULT NULL,
@@ -106,9 +106,9 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_push_notification_log" );
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_push_campaigns" );
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_push_subscriptions" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_push_notification_log" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_push_campaigns" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_push_subscriptions" );
 		// phpcs:enable
 	}
 };

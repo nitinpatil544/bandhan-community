@@ -13,6 +13,6 @@ Photo and video attachments on posts, plus a **Media tab** on member profiles an
 ## Developer reference
 
 - REST: `GET/POST /media`, `GET/DELETE /media/{id}`, `GET /media/user/{user_id}`, `GET /media/group/{group_id}`, `GET /media/activity/{activity_id}`.
-- Actions: `bc_media_uploaded`, `bc_media_deleted`.
-- Table: `bc_media`.
+- Actions: `bndc_media_uploaded`, `bndc_media_deleted`.
+- Table: `bndc_media`.
 - Module: `includes/Modules/Media/MediaModule.php`.

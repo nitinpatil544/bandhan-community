@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0024 — Extend bc_profile_fields / bc_profile_field_values for the
+ * Migration 0024 — Extend bndc_profile_fields / bndc_profile_field_values for the
  * full Profile Fields system (docs/profile-fields-plan.md).
  *
  * Additive-only ALTERs: no existing column is renamed, retyped or dropped, so
@@ -22,8 +22,8 @@ return new class() implements MigrationContract {
 	public function up(): void {
 		global $wpdb;
 
-		$fields = $wpdb->prefix . 'bc_profile_fields';
-		$values = $wpdb->prefix . 'bc_profile_field_values';
+		$fields = $wpdb->prefix . 'bndc_profile_fields';
+		$values = $wpdb->prefix . 'bndc_profile_field_values';
 
 		// Column list per table so each ALTER runs only when needed —
 		// dbDelta can't add columns to tables created with CREATE TABLE IF
@@ -73,8 +73,8 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 
-		$fields = $wpdb->prefix . 'bc_profile_fields';
-		$values = $wpdb->prefix . 'bc_profile_field_values';
+		$fields = $wpdb->prefix . 'bndc_profile_fields';
+		$values = $wpdb->prefix . 'bndc_profile_field_values';
 
 		foreach ( [ 'description', 'settings', 'placements', 'privacy', 'member_privacy', 'is_enabled', 'is_system', 'updated_at' ] as $column ) {
 			if ( $this->column_exists( $fields, $column ) ) {

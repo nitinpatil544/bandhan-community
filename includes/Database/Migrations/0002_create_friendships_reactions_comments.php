@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0002 — Create bc_friendships, bc_reactions, bc_comments tables.
+ * Migration 0002 — Create bndc_friendships, bndc_reactions, bndc_comments tables.
  *
  * @package BandhanCommunity\Database\Migrations
  */
@@ -17,8 +17,8 @@ return new class() implements MigrationContract {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
 
-		// ---- bc_friendships ----
-		$friendships = $wpdb->prefix . 'bc_friendships';
+		// ---- bndc_friendships ----
+		$friendships = $wpdb->prefix . 'bndc_friendships';
 		$sql_friendships = "CREATE TABLE {$friendships} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			initiator_id BIGINT UNSIGNED NOT NULL,
@@ -32,8 +32,8 @@ return new class() implements MigrationContract {
 			KEY status      (status)
 		) {$charset};";
 
-		// ---- bc_reactions ----
-		$reactions = $wpdb->prefix . 'bc_reactions';
+		// ---- bndc_reactions ----
+		$reactions = $wpdb->prefix . 'bndc_reactions';
 		$sql_reactions = "CREATE TABLE {$reactions} (
 			id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id       BIGINT UNSIGNED NOT NULL,
@@ -47,8 +47,8 @@ return new class() implements MigrationContract {
 			KEY reaction_type (reaction_type)
 		) {$charset};";
 
-		// ---- bc_comments ----
-		$comments = $wpdb->prefix . 'bc_comments';
+		// ---- bndc_comments ----
+		$comments = $wpdb->prefix . 'bndc_comments';
 		$sql_comments = "CREATE TABLE {$comments} (
 			id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			activity_id   BIGINT UNSIGNED NOT NULL,
@@ -78,9 +78,9 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_comments" );
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_reactions" );
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_friendships" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_comments" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_reactions" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_friendships" );
 		// phpcs:enable
 	}
 };

@@ -9,7 +9,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-$bc_current_user_id = bc_current_user_id();
+$bndc_current_user_id = bndc_current_user_id();
 ?>
 <div class="bc-wrap bc-dir" id="bc-members-app"
 	x-data="bcMembers()"
@@ -58,7 +58,7 @@ $bc_current_user_id = bc_current_user_id();
 	<!-- ── Member Type Filter ───────────────────────────────────────────────
 	     Same three gates as the groups directory: the admin toggle, then Pro,
 	     then (client-side) whether any type actually exists. -->
-	<?php if ( get_option( 'bc_member_type_filter', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) : ?>
+	<?php if ( get_option( 'bndc_member_type_filter', true ) && function_exists( 'bndc_is_pro' ) && bndc_is_pro() ) : ?>
 	<div class="bc-dir__tabs bc-dir__tabs--types" x-show="memberTypes.length > 0" x-cloak
 		role="group" aria-label="<?php esc_attr_e( 'Filter members by type', 'bandhan-community' ); ?>">
 		<button
@@ -121,7 +121,7 @@ $bc_current_user_id = bc_current_user_id();
 						:aria-expanded="member._showMenu ? 'true' : 'false'"
 						aria-label="<?php esc_attr_e( 'Member options', 'bandhan-community' ); ?>"
 						x-on:click.prevent="member._showMenu = ! member._showMenu">
-						<?php bc_icon( 'dots', '', 16 ); ?>
+						<?php bndc_icon( 'dots', '', 16 ); ?>
 					</button>
 					<div class="bc-dropdown__menu" x-show="member._showMenu" x-transition x-cloak
 						x-on:click.outside="member._showMenu = false">
@@ -165,8 +165,8 @@ $bc_current_user_id = bc_current_user_id();
 						<h3 class="bc-member-card__name" x-text="member.name"></h3>
 						<?php
 						// is_verified is injected per row by Pro's VerificationModule via
-						// bc_format_member, so the directory costs no extra query.
-						bc_verified_badge_alpine( 'member.is_verified', 15 );
+						// bndc_format_member, so the directory costs no extra query.
+						bndc_verified_badge_alpine( 'member.is_verified', 15 );
 						?>
 					</a>
 
@@ -174,7 +174,7 @@ $bc_current_user_id = bc_current_user_id();
 					<div class="bc-member-card__username" x-text="'@' + member.username"></div>
 
 					<!-- Member type badges (Pro, shown when enabled in Settings) -->
-					<?php if ( get_option( 'bc_show_member_types', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) : ?>
+					<?php if ( get_option( 'bndc_show_member_types', true ) && function_exists( 'bndc_is_pro' ) && bndc_is_pro() ) : ?>
 					<div class="bc-member-card__types" x-show="member.member_types && member.member_types.length > 0" x-cloak>
 						<template x-for="mt in (member.member_types || [])" :key="mt.id">
 							<span class="bc-type-badge"
@@ -228,7 +228,7 @@ $bc_current_user_id = bc_current_user_id();
 					<!-- Action buttons -->
 					<div class="bc-member-card__actions"
 						<?php if ( ! is_user_logged_in() ) : ?>style="justify-content:center"<?php endif; ?>
-						:class="{ 'bc-member-card__actions--solo': member.user_id === <?php echo (int) $bc_current_user_id; ?> }">
+						:class="{ 'bc-member-card__actions--solo': member.user_id === <?php echo (int) $bndc_current_user_id; ?> }">
 						<?php if ( is_user_logged_in() ) : ?>
 						<button
 							class="bc-btn bc-member-card__connect-btn"
@@ -240,7 +240,7 @@ $bc_current_user_id = bc_current_user_id();
 							:disabled="member.friendship_status === 'friends' || member._loading"
 							:title="member.friendship_status === 'pending' ? '<?php echo esc_js( __( 'Click to cancel this friend request', 'bandhan-community' ) ); ?>' : null"
 							x-on:click.prevent="toggleFriend(member)"
-							x-show="member.user_id !== <?php echo (int) $bc_current_user_id; ?>">
+							x-show="member.user_id !== <?php echo (int) $bndc_current_user_id; ?>">
 							<span x-show="! member._loading">
 								<template x-if="member.friendship_status === 'friends'">
 									<span>
@@ -279,7 +279,7 @@ $bc_current_user_id = bc_current_user_id();
 	</div><!-- /.bc-member-grid -->
 
 	<!-- Load more (admin setting: infinite scroll or button; Settings → Feed → Feed pagination) -->
-	<?php if ( 'button' === get_option( 'bc_feed_pagination', 'infinite' ) ) : ?>
+	<?php if ( 'button' === get_option( 'bndc_feed_pagination', 'infinite' ) ) : ?>
 	<div class="bc-load-more bc-load-more--button bc-load-more--dir" x-show="nextPage && ! loading">
 		<button type="button" class="bc-btn bc-btn--secondary" x-on:click="loadMore()"><?php esc_html_e( 'Load more members', 'bandhan-community' ); ?></button>
 	</div>
@@ -301,7 +301,7 @@ $bc_current_user_id = bc_current_user_id();
 					<h3 class="bc-modal__title" id="bc-report-member-title">
 						<?php esc_html_e( 'Report', 'bandhan-community' ); ?> <span x-text="reportTarget?.name"></span>
 					</h3>
-					<button class="bc-modal__close" x-on:click="reportOpen = false" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+					<button class="bc-modal__close" x-on:click="reportOpen = false" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 18 ); ?></button>
 				</div>
 				<div class="bc-modal__body">
 					<div class="bc-form-group">
@@ -333,7 +333,7 @@ $bc_current_user_id = bc_current_user_id();
 
 </div><!-- /#bc-members-app -->
 
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 .bc-member-card{position:relative}
 .bc-member-card__menu{position:absolute;top:10px;right:10px;z-index:5}
 .bc-member-card__menu-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;border:none;cursor:pointer;background:var(--bc-surface);color:var(--bc-text);box-shadow:0 1px 4px rgba(0,0,0,.18)}
@@ -342,8 +342,8 @@ $bc_current_user_id = bc_current_user_id();
 .bc-member-card__actions--solo{justify-content:center}
 .bc-member-card__types{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:4px 0 6px}
 .bc-type-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid transparent;line-height:1.6;white-space:nowrap}
-<?php bc_inline_end( 'style' ); ?>
-<?php bc_inline_start(); ?>
+<?php bndc_inline_end( 'style' ); ?>
+<?php bndc_inline_start(); ?>
 function bcMembers() {
 	return {
 		members:   [],
@@ -366,9 +366,9 @@ function bcMembers() {
 		activeType:  0,
 		// Mirrors the "Member type filter" admin toggle. When off, the markup
 		// above is never printed, so skip fetching the types altogether.
-		typeFilterEnabled: <?php echo ( get_option( 'bc_member_type_filter', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) ? 'true' : 'false'; ?>,
+		typeFilterEnabled: <?php echo ( get_option( 'bndc_member_type_filter', true ) && function_exists( 'bndc_is_pro' ) && bndc_is_pro() ) ? 'true' : 'false'; ?>,
 
-		restUrl:       '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
+		restUrl:       '<?php echo esc_js( rest_url( BNDC_REST_NS ) ); ?>',
 		nonce:         '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
 		currentUserId: <?php echo (int) get_current_user_id(); ?>,
 
@@ -479,7 +479,7 @@ function bcMembers() {
 					if ( json.success ) {
 						member.friendship_status = 'pending';
 						if ( window.bcToast ) bcToast.success( '<?php esc_html_e( 'Friend request sent!', 'bandhan-community' ); ?>' );
-					} else if ( json.code === 'bc_conflict' ) {
+					} else if ( json.code === 'bndc_conflict' ) {
 						member.friendship_status = 'friends';
 					}
 				}
@@ -490,11 +490,11 @@ function bcMembers() {
 			}
 		},
 
-		// Palette printed by bc_generated_palette() rather than written here, so
+		// Palette printed by bndc_generated_palette() rather than written here, so
 		// this list and the one the member's own profile page uses cannot drift
-		// apart. The hash below is mirrored by bc_generated_color().
+		// apart. The hash below is mirrored by bndc_generated_color().
 		memberColor( name ) {
-			const palette = <?php echo wp_json_encode( array_values( bc_generated_palette() ) ); ?>;
+			const palette = <?php echo wp_json_encode( array_values( bndc_generated_palette() ) ); ?>;
 			const s = name || '';
 			let h = 0;
 			for ( let i = 0; i < s.length; i++ ) h = ( h * 31 + s.charCodeAt(i) ) >>> 0;
@@ -588,4 +588,4 @@ function bcMembers() {
 		reportBusy:    false,
 	};
 }
-<?php bc_inline_end( 'script' ); ?>
+<?php bndc_inline_end( 'script' ); ?>

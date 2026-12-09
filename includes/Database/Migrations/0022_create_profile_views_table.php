@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0022 — Create bc_profile_views for the Pro "Profile Views" feature.
+ * Migration 0022 — Create bndc_profile_views for the Pro "Profile Views" feature.
  *
  * One row per (viewed_user_id, viewer_id, view_date). Repeated visits from the
  * same viewer on the same calendar day increment view_count and bump
@@ -22,7 +22,7 @@ return new class() implements MigrationContract {
 	public function up(): void {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
-		$table   = $wpdb->prefix . 'bc_profile_views';
+		$table   = $wpdb->prefix . 'bndc_profile_views';
 
 		$sql = "CREATE TABLE {$table} (
 			id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -45,7 +45,7 @@ return new class() implements MigrationContract {
 
 	public function down(): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_profile_views';
+		$table = $wpdb->prefix . 'bndc_profile_views';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$wpdb->query( "DROP TABLE IF EXISTS {$table}" );

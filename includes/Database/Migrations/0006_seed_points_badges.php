@@ -19,7 +19,7 @@ return new class() implements MigrationContract {
 
 	public function up(): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_badges';
+		$table = $wpdb->prefix . 'bndc_badges';
 
 		// name, slug, description, icon, color, condition_type, condition_value
 		$badges = [
@@ -54,7 +54,7 @@ return new class() implements MigrationContract {
 
 	public function down(): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_badges';
+		$table = $wpdb->prefix . 'bndc_badges';
 		$wpdb->query( "DELETE FROM {$table} WHERE slug IN ('rising-star','champion','legend')" );
 	}
 };

@@ -22,7 +22,7 @@ class FieldPrivacy {
 	 * Effective privacy level for a value.
 	 */
 	public function effective_level( object $field, ?string $value_privacy ): string {
-		$member_override_ok = $field->member_privacy && (bool) get_option( 'bc_pf_member_privacy_enabled', true );
+		$member_override_ok = $field->member_privacy && (bool) get_option( 'bndc_pf_member_privacy_enabled', true );
 
 		$level = ( $member_override_ok && $value_privacy && in_array( $value_privacy, FieldRepository::PRIVACY_LEVELS, true ) )
 			? $value_privacy
@@ -58,12 +58,12 @@ class FieldPrivacy {
 		 * @param int     $owner_id      Profile owner.
 		 * @param int     $viewer_id     Viewer (0 = guest).
 		 */
-		return (bool) apply_filters( 'bc_profile_field_can_view', $can, $field, $value_privacy, $owner_id, $viewer_id );
+		return (bool) apply_filters( 'bndc_profile_field_can_view', $can, $field, $value_privacy, $owner_id, $viewer_id );
 	}
 
 	private function is_friend_or_member_fallback( int $owner_id, int $viewer_id ): bool {
-		if ( function_exists( 'bc_is_module_enabled' )
-			&& bc_is_module_enabled( 'friends' )
+		if ( function_exists( 'bndc_is_module_enabled' )
+			&& bndc_is_module_enabled( 'friends' )
 			&& class_exists( \BandhanCommunity\Modules\Friends\FriendRepository::class )
 		) {
 			return ( new \BandhanCommunity\Modules\Friends\FriendRepository() )->are_friends( $owner_id, $viewer_id );

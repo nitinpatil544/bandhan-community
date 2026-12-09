@@ -24,54 +24,54 @@ class NotificationsModule implements Module {
 
 	public function register( Loader $loader ): void {
 		// Listen to events from other modules and create notifications.
-		$loader->add_action( 'bc_after_activity_posted',   $this, 'on_post_created',      10, 2 );
-		$loader->add_action( 'bc_activity_liked',          $this, 'on_activity_liked',     10, 3 );
-		$loader->add_action( 'bc_comment_added',           $this, 'on_comment_added',      10, 3 );
-		$loader->add_action( 'bc_activity_reshared',       $this, 'on_activity_reshared',  10, 3 );
-		$loader->add_action( 'bc_friend_request_sent',     $this, 'on_friend_request',     10, 2 );
-		$loader->add_action( 'bc_friend_request_accepted', $this, 'on_friend_accepted',    10, 2 );
+		$loader->add_action( 'bndc_after_activity_posted',   $this, 'on_post_created',      10, 2 );
+		$loader->add_action( 'bndc_activity_liked',          $this, 'on_activity_liked',     10, 3 );
+		$loader->add_action( 'bndc_comment_added',           $this, 'on_comment_added',      10, 3 );
+		$loader->add_action( 'bndc_activity_reshared',       $this, 'on_activity_reshared',  10, 3 );
+		$loader->add_action( 'bndc_friend_request_sent',     $this, 'on_friend_request',     10, 2 );
+		$loader->add_action( 'bndc_friend_request_accepted', $this, 'on_friend_accepted',    10, 2 );
 		// Following someone produced no notification at all: FollowModule fired
-		// bc_user_followed but nothing listened, so gaining a follower was
+		// bndc_user_followed but nothing listened, so gaining a follower was
 		// silent everywhere — bell, email and now pop-ups.
-		$loader->add_action( 'bc_user_followed',           $this, 'on_user_followed',      10, 2 );
-		$loader->add_action( 'bc_member_joined_group',     $this, 'on_group_join',         10, 3 );
-		$loader->add_action( 'bc_message_sent',            $this, 'on_message_sent',       10, 3 );
+		$loader->add_action( 'bndc_user_followed',           $this, 'on_user_followed',      10, 2 );
+		$loader->add_action( 'bndc_member_joined_group',     $this, 'on_group_join',         10, 3 );
+		$loader->add_action( 'bndc_message_sent',            $this, 'on_message_sent',       10, 3 );
 
 		// Moderation events: notify affected members.
-		$loader->add_action( 'bc_group_deleted',           $this, 'on_group_deleted',      10, 1 );
-		$loader->add_action( 'bc_activity_deleted',        $this, 'on_post_deleted',       10, 2 );
-		$loader->add_action( 'bc_member_removed_from_group', $this, 'on_member_removed',    10, 3 );
+		$loader->add_action( 'bndc_group_deleted',           $this, 'on_group_deleted',      10, 1 );
+		$loader->add_action( 'bndc_activity_deleted',        $this, 'on_post_deleted',       10, 2 );
+		$loader->add_action( 'bndc_member_removed_from_group', $this, 'on_member_removed',    10, 3 );
 
 		// Digest email via cron.
-		$loader->add_action( 'bc_send_notification_digest', $this, 'send_daily_digests' );
+		$loader->add_action( 'bndc_send_notification_digest', $this, 'send_daily_digests' );
 
-		add_shortcode( 'bc_notifications',     [ $this, 'render_shortcode' ] );
-		add_shortcode( 'bc_notification_bell', [ $this, 'render_bell_shortcode' ] );
+		add_shortcode( 'bndc_notifications',     [ $this, 'render_shortcode' ] );
+		add_shortcode( 'bndc_notification_bell', [ $this, 'render_bell_shortcode' ] );
 	}
 
 	public function register_rest_routes(): void {
-		register_rest_route( BC_REST_NS, '/notifications', [
+		register_rest_route( BNDC_REST_NS, '/notifications', [
 			[ 'methods' => \WP_REST_Server::READABLE, 'callback' => [ $this, 'rest_list' ], 'permission_callback' => [ $this, 'rest_require_login' ], 'args' => [ 'per_page' => [ 'default' => 20, 'sanitize_callback' => 'absint' ], 'cursor' => [ 'default' => 0, 'sanitize_callback' => 'absint' ], 'unread_only' => [ 'default' => false, 'sanitize_callback' => 'rest_sanitize_boolean' ], 'category' => [ 'default' => 'all', 'sanitize_callback' => 'sanitize_key' ], 'search' => [ 'default' => '', 'sanitize_callback' => 'sanitize_text_field' ] ] ],
 		] );
-		register_rest_route( BC_REST_NS, '/notifications/filter-counts', [
+		register_rest_route( BNDC_REST_NS, '/notifications/filter-counts', [
 			[ 'methods' => \WP_REST_Server::READABLE, 'callback' => [ $this, 'rest_filter_counts' ], 'permission_callback' => [ $this, 'rest_require_login' ] ],
 		] );
-		register_rest_route( BC_REST_NS, '/notifications/(?P<id>\d+)/read', [
+		register_rest_route( BNDC_REST_NS, '/notifications/(?P<id>\d+)/read', [
 			[ 'methods' => \WP_REST_Server::EDITABLE, 'callback' => [ $this, 'rest_mark_read' ], 'permission_callback' => [ $this, 'rest_require_login' ] ],
 		] );
-		register_rest_route( BC_REST_NS, '/notifications/read-all', [
+		register_rest_route( BNDC_REST_NS, '/notifications/read-all', [
 			[ 'methods' => \WP_REST_Server::EDITABLE, 'callback' => [ $this, 'rest_mark_all_read' ], 'permission_callback' => [ $this, 'rest_require_login' ] ],
 		] );
-		register_rest_route( BC_REST_NS, '/notifications/unread-count', [
+		register_rest_route( BNDC_REST_NS, '/notifications/unread-count', [
 			[ 'methods' => \WP_REST_Server::READABLE, 'callback' => [ $this, 'rest_unread_count' ], 'permission_callback' => [ $this, 'rest_require_login' ] ],
 		] );
 		// Deliberately the cheapest endpoint in the plugin: one user meta read,
 		// no table access. The bell polls this frequently and only calls
 		// unread-count when the number has moved.
-		register_rest_route( BC_REST_NS, '/notifications/version', [
+		register_rest_route( BNDC_REST_NS, '/notifications/version', [
 			[ 'methods' => \WP_REST_Server::READABLE, 'callback' => [ $this, 'rest_version' ], 'permission_callback' => [ $this, 'rest_require_login' ] ],
 		] );
-		register_rest_route( BC_REST_NS, '/notifications/bulk', [
+		register_rest_route( BNDC_REST_NS, '/notifications/bulk', [
 			[ 'methods' => \WP_REST_Server::CREATABLE, 'callback' => [ $this, 'rest_bulk' ], 'permission_callback' => [ $this, 'rest_require_login' ] ],
 		] );
 	}
@@ -85,7 +85,7 @@ class NotificationsModule implements Module {
 		$ids     = array_values( array_filter( array_map( 'absint', (array) $request->get_param( 'ids' ) ) ) );
 
 		if ( empty( $ids ) ) {
-			return new \WP_Error( 'bc_invalid', __( 'No notifications selected.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'No notifications selected.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		if ( 'delete' === $action ) {
@@ -93,7 +93,7 @@ class NotificationsModule implements Module {
 		} elseif ( 'read' === $action ) {
 			$affected = $this->repository->mark_read_for_user( $ids, $user_id );
 		} else {
-			return new \WP_Error( 'bc_invalid', __( 'Invalid bulk action.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'Invalid bulk action.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		/**
@@ -104,7 +104,7 @@ class NotificationsModule implements Module {
 		 * @param int[]  $ids      Affected notification IDs.
 		 * @param int    $user_id  Owner user ID.
 		 */
-		do_action( 'bc_notifications_bulk', $action, $ids, $user_id );
+		do_action( 'bndc_notifications_bulk', $action, $ids, $user_id );
 
 		return rest_ensure_response( [ 'success' => true, 'data' => [ 'affected' => $affected ] ] );
 	}
@@ -132,7 +132,7 @@ class NotificationsModule implements Module {
 		 * @since 1.1.0
 		 * @param array<string,string[]> $map Category slug => list of notification types.
 		 */
-		return (array) apply_filters( 'bc_notification_filter_categories', [
+		return (array) apply_filters( 'bndc_notification_filter_categories', [
 			'comments'  => [ 'comment_added', 'forum_reply' ],
 			'reactions' => [ 'activity_liked', 'activity_reshared' ],
 			'social'    => [ 'friend_request', 'friend_accepted', 'new_follower', 'profile_view', 'group_new_member', 'group_invite', 'group_deleted', 'group_removed' ],
@@ -200,13 +200,13 @@ class NotificationsModule implements Module {
 
 		$notification = $this->repository->get_notification( $id );
 		if ( ! $notification || (int) $notification->user_id !== $user_id ) {
-			return new \WP_Error( 'bc_not_found', __( 'Notification not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Notification not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		$this->repository->mark_read( $id );
 
 		/** @since 1.0.0 */
-		do_action( 'bc_notification_read', $id, $user_id );
+		do_action( 'bndc_notification_read', $id, $user_id );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -216,7 +216,7 @@ class NotificationsModule implements Module {
 		$this->repository->mark_all_read( $user_id );
 
 		/** @since 1.0.0 */
-		do_action( 'bc_all_notifications_read', $user_id );
+		do_action( 'bndc_all_notifications_read', $user_id );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -255,7 +255,7 @@ class NotificationsModule implements Module {
 
 	public function on_activity_liked( int $activity_id, int $liker_id, string $reaction_type ): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_activities';
+		$table = $wpdb->prefix . 'bndc_activities';
 		$post  = $wpdb->get_row( $wpdb->prepare( "SELECT user_id FROM {$table} WHERE id = %d LIMIT 1", $activity_id ) );
 		if ( ! $post || (int) $post->user_id === $liker_id ) return;
 
@@ -270,7 +270,7 @@ class NotificationsModule implements Module {
 
 		if ( $notif_id ) {
 			$this->sender->maybe_send_email( $notif_id );
-			do_action( 'bc_notification_sent', $notif_id, (int) $post->user_id, 'activity_liked' );
+			do_action( 'bndc_notification_sent', $notif_id, (int) $post->user_id, 'activity_liked' );
 		}
 	}
 
@@ -295,13 +295,13 @@ class NotificationsModule implements Module {
 
 		if ( $notif_id ) {
 			$this->sender->maybe_send_email( $notif_id );
-			do_action( 'bc_notification_sent', $notif_id, $following_id, 'new_follower' );
+			do_action( 'bndc_notification_sent', $notif_id, $following_id, 'new_follower' );
 		}
 	}
 
 	public function on_comment_added( int $comment_id, int $activity_id, int $commenter_id ): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_activities';
+		$table = $wpdb->prefix . 'bndc_activities';
 		$post  = $wpdb->get_row( $wpdb->prepare( "SELECT user_id FROM {$table} WHERE id = %d LIMIT 1", $activity_id ) );
 		if ( ! $post || (int) $post->user_id === $commenter_id ) return;
 
@@ -316,18 +316,18 @@ class NotificationsModule implements Module {
 
 		if ( $notif_id ) {
 			$this->sender->maybe_send_email( $notif_id );
-			do_action( 'bc_notification_sent', $notif_id, (int) $post->user_id, 'comment_added' );
+			do_action( 'bndc_notification_sent', $notif_id, (int) $post->user_id, 'comment_added' );
 		}
 	}
 
 	public function on_activity_reshared( int $share_id, int $original_id, int $sharer_id ): void {
 		// Admin toggle — Settings → Modules → Reshare ⚙ → "Author notification".
-		if ( ! (bool) get_option( 'bc_reshare_notify_author', true ) ) {
+		if ( ! (bool) get_option( 'bndc_reshare_notify_author', true ) ) {
 			return;
 		}
 
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_activities';
+		$table = $wpdb->prefix . 'bndc_activities';
 		$post  = $wpdb->get_row( $wpdb->prepare( "SELECT user_id FROM {$table} WHERE id = %d LIMIT 1", $original_id ) );
 		if ( ! $post || (int) $post->user_id === $sharer_id ) return;
 
@@ -342,7 +342,7 @@ class NotificationsModule implements Module {
 
 		if ( $notif_id ) {
 			$this->sender->maybe_send_email( $notif_id );
-			do_action( 'bc_notification_sent', $notif_id, (int) $post->user_id, 'activity_reshared' );
+			do_action( 'bndc_notification_sent', $notif_id, (int) $post->user_id, 'activity_reshared' );
 		}
 	}
 
@@ -356,7 +356,7 @@ class NotificationsModule implements Module {
 		] );
 		if ( $notif_id ) {
 			$this->sender->maybe_send_email( $notif_id );
-			do_action( 'bc_notification_sent', $notif_id, $receiver_id, 'friend_request' );
+			do_action( 'bndc_notification_sent', $notif_id, $receiver_id, 'friend_request' );
 		}
 	}
 
@@ -370,14 +370,14 @@ class NotificationsModule implements Module {
 		] );
 		if ( $notif_id ) {
 			$this->sender->maybe_send_email( $notif_id );
-			do_action( 'bc_notification_sent', $notif_id, $friend_id, 'friend_accepted' );
+			do_action( 'bndc_notification_sent', $notif_id, $friend_id, 'friend_accepted' );
 		}
 	}
 
 	public function on_group_join( int $user_id, int $group_id, string $role ): void {
 		// Notify group admin when a new member joins.
 		global $wpdb;
-		$table  = $wpdb->prefix . 'bc_group_members';
+		$table  = $wpdb->prefix . 'bndc_group_members';
 		$admin  = $wpdb->get_var( $wpdb->prepare(
 			"SELECT user_id FROM {$table} WHERE group_id = %d AND role = 'admin' AND status = 'active' LIMIT 1",
 			$group_id
@@ -391,7 +391,7 @@ class NotificationsModule implements Module {
 			'object_type' => 'group',
 			'object_id'   => $group_id,
 		] );
-		if ( $notif_id ) do_action( 'bc_notification_sent', $notif_id, (int) $admin, 'group_new_member' );
+		if ( $notif_id ) do_action( 'bndc_notification_sent', $notif_id, (int) $admin, 'group_new_member' );
 	}
 
 	/**
@@ -400,8 +400,8 @@ class NotificationsModule implements Module {
 	public function on_group_deleted( int $group_id ): void {
 		global $wpdb;
 		$deleter   = get_current_user_id();
-		$groups_t  = $wpdb->prefix . 'bc_groups';
-		$members_t = $wpdb->prefix . 'bc_group_members';
+		$groups_t  = $wpdb->prefix . 'bndc_groups';
+		$members_t = $wpdb->prefix . 'bndc_group_members';
 
 		$group_name = (string) $wpdb->get_var( $wpdb->prepare( "SELECT name FROM {$groups_t} WHERE id = %d", $group_id ) );
 		$members    = $wpdb->get_col( $wpdb->prepare(
@@ -423,7 +423,7 @@ class NotificationsModule implements Module {
 				'data'        => [ 'group_name' => $group_name ],
 			] );
 			if ( $notif_id ) {
-				do_action( 'bc_notification_sent', $notif_id, $member_id, 'group_deleted' );
+				do_action( 'bndc_notification_sent', $notif_id, $member_id, 'group_deleted' );
 			}
 		}
 	}
@@ -443,7 +443,7 @@ class NotificationsModule implements Module {
 			'object_id'   => $group_id,
 		] );
 		if ( $notif_id ) {
-			do_action( 'bc_notification_sent', $notif_id, $user_id, 'group_removed' );
+			do_action( 'bndc_notification_sent', $notif_id, $user_id, 'group_removed' );
 		}
 	}
 
@@ -452,7 +452,7 @@ class NotificationsModule implements Module {
 	 */
 	public function on_post_deleted( int $activity_id, int $deleter_id ): void {
 		global $wpdb;
-		$table  = $wpdb->prefix . 'bc_activities';
+		$table  = $wpdb->prefix . 'bndc_activities';
 		$author = (int) $wpdb->get_var( $wpdb->prepare( "SELECT user_id FROM {$table} WHERE id = %d", $activity_id ) );
 
 		// Only notify when removed by someone other than the author.
@@ -468,13 +468,13 @@ class NotificationsModule implements Module {
 			'object_id'   => $activity_id,
 		] );
 		if ( $notif_id ) {
-			do_action( 'bc_notification_sent', $notif_id, $author, 'post_removed' );
+			do_action( 'bndc_notification_sent', $notif_id, $author, 'post_removed' );
 		}
 	}
 
 	public function on_message_sent( int $message_id, int $sender_id, int $conversation_id ): void {
 		global $wpdb;
-		$table     = $wpdb->prefix . 'bc_conversation_participants';
+		$table     = $wpdb->prefix . 'bndc_conversation_participants';
 		$recipients = $wpdb->get_col( $wpdb->prepare(
 			"SELECT user_id FROM {$table} WHERE conversation_id = %d AND user_id != %d",
 			$conversation_id,
@@ -489,7 +489,7 @@ class NotificationsModule implements Module {
 				'object_type' => 'conversation',
 				'object_id'   => $conversation_id,
 			] );
-			if ( $notif_id ) do_action( 'bc_notification_sent', $notif_id, (int) $recipient_id, 'new_message' );
+			if ( $notif_id ) do_action( 'bndc_notification_sent', $notif_id, (int) $recipient_id, 'new_message' );
 		}
 	}
 
@@ -506,12 +506,12 @@ class NotificationsModule implements Module {
 	// -------------------------------------------------------------------------
 
 	private function format_notification( object $n ): array {
-		$actor = bc_get_user( (int) ( $n->actor_id ?? 0 ) );
+		$actor = bndc_get_user( (int) ( $n->actor_id ?? 0 ) );
 		$data  = $n->data ? json_decode( $n->data, true ) : [];
 
 		/** @since 1.0.0 */
 		$message = (string) apply_filters(
-			'bc_notification_message',
+			'bndc_notification_message',
 			$this->build_message( $n->type, $actor, $data ),
 			$n->type,
 			$data
@@ -566,13 +566,13 @@ class NotificationsModule implements Module {
 	private function build_link( object $n ): string {
 		$type  = (string) $n->type;
 		$oid   = (int) ( $n->object_id ?? 0 );
-		$actor = bc_get_user( (int) ( $n->actor_id ?? 0 ) );
+		$actor = bndc_get_user( (int) ( $n->actor_id ?? 0 ) );
 
 		switch ( $type ) {
 			case 'friend_request':
 			case 'friend_accepted':
 				if ( $actor ) {
-					return bc_member_url( $actor->user_login );
+					return bndc_member_url( $actor->user_login );
 				}
 				break;
 
@@ -581,11 +581,11 @@ class NotificationsModule implements Module {
 				if ( $oid ) {
 					global $wpdb;
 					$slug = $wpdb->get_var( $wpdb->prepare(
-						"SELECT slug FROM {$wpdb->prefix}bc_groups WHERE id = %d",
+						"SELECT slug FROM {$wpdb->prefix}bndc_groups WHERE id = %d",
 						$oid
 					) );
 					if ( $slug ) {
-						return bc_group_url( $slug );
+						return bndc_group_url( $slug );
 					}
 				}
 				break;
@@ -606,24 +606,24 @@ class NotificationsModule implements Module {
 		 * @param string $url  Default URL.
 		 * @param object $n    The notification row.
 		 */
-		return (string) apply_filters( 'bc_notification_link', home_url( '/community/' ), $n );
+		return (string) apply_filters( 'bndc_notification_link', home_url( '/community/' ), $n );
 	}
 
 	public function rest_require_login(): bool|\WP_Error {
-		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+		if ( ! is_user_logged_in() ) return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		return true;
 	}
 
 	public function render_shortcode( array $atts ): string {
 		ob_start();
-		bc_get_template( 'notifications/notifications.php', [ 'atts' => $atts ] );
+		bndc_get_template( 'notifications/notifications.php', [ 'atts' => $atts ] );
 		return (string) ob_get_clean();
 	}
 
 	public function render_bell_shortcode( array $atts ): string {
 		if ( ! is_user_logged_in() ) return '';
 		$nonce    = wp_create_nonce( 'wp_rest' );
-		$rest_url = esc_url( rest_url( BC_REST_NS ) );
+		$rest_url = esc_url( rest_url( BNDC_REST_NS ) );
 		ob_start();
 		?>
 		<div class="bc-notif-bell"
@@ -689,27 +689,27 @@ class NotificationsModule implements Module {
 				</div>
 
 				<div style="padding:var(--bc-space-2) var(--bc-space-4);border-top:1px solid var(--bc-border);text-align:center">
-					<a href="<?php echo esc_url( get_option( 'bc_page_notifications' ) ? get_permalink( (int) get_option( 'bc_page_notifications' ) ) : home_url( '/notifications/' ) ); ?>"
+					<a href="<?php echo esc_url( get_option( 'bndc_page_notifications' ) ? get_permalink( (int) get_option( 'bndc_page_notifications' ) ) : home_url( '/notifications/' ) ); ?>"
 						style="font-size:var(--bc-text-xs);color:var(--bc-primary)">
 						<?php esc_html_e( 'View all notifications', 'bandhan-community' ); ?>
 					</a>
 				</div>
 			</div>
 		</div>
-		<?php bc_inline_start(); ?>
+		<?php bndc_inline_start(); ?>
 		// bcNotificationBell is registered by the main bundle.
 		// Extend timeAgo here as a local fallback if bundle hasn't loaded.
 		if (typeof window.bcNotificationBell === 'undefined') {
 			window.bcNotificationBell = function() {
 				return {
 					count: 0, open: false, items: [], loading: false,
-					restUrl: '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
+					restUrl: '<?php echo esc_js( rest_url( BNDC_REST_NS ) ); ?>',
 					nonce:   '<?php echo esc_js( $nonce ); ?>',
 					// Live-update state. `live` mirrors the admin setting; with it
 					// off everything below collapses to the original single
 					// 60s interval, which is the documented escape hatch.
-					live: <?php echo bc_notif_live_enabled() ? 'true' : 'false'; ?>,
-					fastMs: <?php echo (int) bc_notif_live_interval() * 1000; ?>,
+					live: <?php echo bndc_notif_live_enabled() ? 'true' : 'false'; ?>,
+					fastMs: <?php echo (int) bndc_notif_live_interval() * 1000; ?>,
 					slowMs: 60000,
 					_timer: null,
 					_inFlight: false,
@@ -837,7 +837,7 @@ class NotificationsModule implements Module {
 				};
 			};
 		}
-		<?php bc_inline_end( 'script' ); ?>
+		<?php bndc_inline_end( 'script' ); ?>
 		<?php
 		return (string) ob_get_clean();
 	}

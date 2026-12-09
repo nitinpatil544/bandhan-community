@@ -5,8 +5,8 @@
  * and shows a floating dropdown of matching members. Selecting a member
  * inserts "@username" at the cursor position.
  *
- * The actual tag storage (bc_activity_tags table + notification) happens
- * server-side in TagsModule::process_tags(), which runs on bc_after_activity_posted.
+ * The actual tag storage (bndc_activity_tags table + notification) happens
+ * server-side in TagsModule::process_tags(), which runs on bndc_after_activity_posted.
  * The JS only handles the UX autocomplete — no extra REST call at post time.
  *
  * Config is loaded from window.bcTagsConfig (set by wp_localize_script):

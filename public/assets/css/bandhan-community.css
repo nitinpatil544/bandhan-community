@@ -3049,7 +3049,7 @@
   box-shadow: var(--bc-shadow-sm);
 }
 
-/* Icon slot — <span class="bc-notice__icon"><?php bc_icon(...) ?></span> as the
+/* Icon slot — <span class="bc-notice__icon"><?php bndc_icon(...) ?></span> as the
    first child, colour inherited (currentColor) from the type modifier below. */
 .bc-notice__icon {
   flex:       0 0 auto;
@@ -7747,7 +7747,7 @@ ol.bc-rt-list { list-style: decimal; }
 
 /* ==========================================================================
    Community footer (FooterModule — Settings → Footer)
-   Rendered on bc_dashboard_after, inside the dashboard shell, so it inherits
+   Rendered on bndc_dashboard_after, inside the dashboard shell, so it inherits
    the design tokens (light/dark mode + brand colour) automatically.
    ========================================================================== */
 
@@ -8663,7 +8663,7 @@ a.bc-footer__contact-item:hover { color: var(--bc-primary); }
 .bc-ws-event__text { flex: 1; min-width: 0; }
 
 /* Verified badge -----------------------------------------------------------
-   Rendered by bc_verified_badge() and by the directory's Alpine binding, so
+   Rendered by bndc_verified_badge() and by the directory's Alpine binding, so
    the two paths must look identical — hence one rule rather than styling at
    each call site. Colour comes from --bc-info rather than --bc-primary: on
    this palette primary is red, which reads as a warning next to a member's

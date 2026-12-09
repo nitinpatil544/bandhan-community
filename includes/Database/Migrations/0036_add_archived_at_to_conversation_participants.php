@@ -30,7 +30,7 @@ return new class() implements MigrationContract {
 	public function up(): void {
 		global $wpdb;
 
-		$table = $wpdb->prefix . 'bc_conversation_participants';
+		$table = $wpdb->prefix . 'bndc_conversation_participants';
 
 		if ( ! $this->table_exists( $table ) ) {
 			return;
@@ -50,7 +50,7 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 
-		$table = $wpdb->prefix . 'bc_conversation_participants';
+		$table = $wpdb->prefix . 'bndc_conversation_participants';
 
 		if ( ! $this->table_exists( $table ) ) {
 			return;

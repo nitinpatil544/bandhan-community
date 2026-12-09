@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0005 — Create bc_follows table (one-directional follow graph).
+ * Migration 0005 — Create bndc_follows table (one-directional follow graph).
  *
  * @package BandhanCommunity\Database\Migrations
  */
@@ -17,7 +17,7 @@ return new class() implements MigrationContract {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
 
-		$table = $wpdb->prefix . 'bc_follows';
+		$table = $wpdb->prefix . 'bndc_follows';
 		$sql   = "CREATE TABLE {$table} (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			follower_id  BIGINT UNSIGNED NOT NULL,
@@ -34,6 +34,6 @@ return new class() implements MigrationContract {
 
 	public function down(): void {
 		global $wpdb;
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_follows" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_follows" );
 	}
 };

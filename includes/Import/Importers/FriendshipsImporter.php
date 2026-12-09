@@ -1,6 +1,6 @@
 <?php
 /**
- * FriendshipsImporter — bp_friends into bc_friendships.
+ * FriendshipsImporter — bp_friends into bndc_friendships.
  *
  * @package BandhanCommunity\Import\Importers
  */
@@ -59,7 +59,7 @@ class FriendshipsImporter extends AbstractImporter {
 		}
 		$users = $this->existing_users( $ids );
 
-		$dest     = $this->dest( 'bc_friendships' );
+		$dest     = $this->dest( 'bndc_friendships' );
 		$imported = 0;
 
 		foreach ( $rows as $row ) {

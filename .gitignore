@@ -23,5 +23,5 @@ dist/
 # cannot write files to directly.
 #
 # It is also excluded from release builds — see build-release.sh, which refuses
-# to include it unless BC_TEST_BUILD=1 is set explicitly.
+# to include it unless BNDC_TEST_BUILD=1 is set explicitly.
 /bc-temp-migration-lab.php

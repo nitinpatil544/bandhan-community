@@ -112,7 +112,7 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 		wp_set_current_user( $this->user_id );
 
 		// Override option to set limit to 2 for this test.
-		update_option( 'bc_free_group_limit', 2 );
+		update_option( 'bndc_free_group_limit', 2 );
 
 		// Create 2 groups (should succeed).
 		for ( $i = 0; $i < 2; $i++ ) {
@@ -124,7 +124,7 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 
 		// Third group should be rejected (if Pro is not active).
 		// We skip this assertion when Pro is active, since limit doesn't apply.
-		if ( ! bc_is_pro() ) {
+		if ( ! bndc_is_pro() ) {
 			$req = new WP_REST_Request( 'POST', '/bandhan-community/v1/groups' );
 			$req->set_header( 'Content-Type', 'application/json' );
 			$req->set_body( wp_json_encode( [ 'name' => 'Group Over Limit' ] ) );
@@ -136,7 +136,7 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 			$this->markTestSkipped( 'Pro is active — free group limit is lifted.' );
 		}
 
-		update_option( 'bc_free_group_limit', 3 ); // Restore.
+		update_option( 'bndc_free_group_limit', 3 ); // Restore.
 	}
 
 	// -------------------------------------------------------------------------

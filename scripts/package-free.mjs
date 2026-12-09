@@ -8,8 +8,8 @@
  * Output: dist/<slug>.zip  (the ZIP root folder is <slug>/)
  *
  * Env switches:
- *   BC_SKIP_BUILD=1   do not run `npm run build` / `composer install`
- *   BC_KEEP_STAGING=1 keep the temp folder (for debugging)
+ *   BNDC_SKIP_BUILD=1   do not run `npm run build` / `composer install`
+ *   BNDC_KEEP_STAGING=1 keep the temp folder (for debugging)
  *
  * The script never edits or deletes source files. It builds into a temp folder
  * and only writes dist/<slug>.zip.
@@ -57,8 +57,8 @@ const header = (src, key) => {
 // 1. Build runtime artefacts (JS/CSS bundles, autoloader)
 // --------------------------------------------------------------------------
 step('1. Build assets and dependencies');
-if (process.env.BC_SKIP_BUILD === '1') {
-  warn('BC_SKIP_BUILD=1 — using the assets already built');
+if (process.env.BNDC_SKIP_BUILD === '1') {
+  warn('BNDC_SKIP_BUILD=1 — using the assets already built');
 } else {
   if (fs.existsSync(path.join(ROOT, 'package.json'))) {
     if (!fs.existsSync(path.join(ROOT, 'node_modules'))) {
@@ -193,11 +193,11 @@ const validate = (dir, label) => {
   step(`${label}: missing dependencies (include/require targets)`);
   let missing = 0;
   const phpFiles = files.filter((f) => f.endsWith('.php'));
-  const reqRe = /\b(?:require|include)(?:_once)?\s*\(?\s*(BC_PLUGIN_DIR|__DIR__|dirname\(\s*__FILE__\s*\)|plugin_dir_path\(\s*__FILE__\s*\))\s*\.\s*(['"])([^'"$]+)\2/g;
+  const reqRe = /\b(?:require|include)(?:_once)?\s*\(?\s*(BNDC_PLUGIN_DIR|__DIR__|dirname\(\s*__FILE__\s*\)|plugin_dir_path\(\s*__FILE__\s*\))\s*\.\s*(['"])([^'"$]+)\2/g;
   for (const f of phpFiles) {
     const src = fs.readFileSync(path.join(dir, f), 'utf8');
     for (const m of src.matchAll(reqRe)) {
-      const base = m[1] === 'BC_PLUGIN_DIR' ? dir : path.join(dir, path.dirname(f));
+      const base = m[1] === 'BNDC_PLUGIN_DIR' ? dir : path.join(dir, path.dirname(f));
       const target = path.join(base, m[3]);
       if (!fs.existsSync(target)) { err(`${f}: includes a file that is not in the package: ${m[3]}`); missing++; }
     }
@@ -284,7 +284,7 @@ if (errors.length) {
 // --------------------------------------------------------------------------
 // Summary
 // --------------------------------------------------------------------------
-if (process.env.BC_KEEP_STAGING !== '1') fs.rmSync(TMP, { recursive: true, force: true });
+if (process.env.BNDC_KEEP_STAGING !== '1') fs.rmSync(TMP, { recursive: true, force: true });
 console.log('\n══════════════════════════════════════════════');
 if (errors.length) {
   console.log(`  NOT READY — ${errors.length} error(s):`);

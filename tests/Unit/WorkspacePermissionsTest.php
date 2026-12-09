@@ -237,7 +237,7 @@ class WorkspacePermissionsTest extends TestCase {
 
 	public function test_ad_hoc_creation_can_be_switched_off(): void {
 		Monkey\Functions\when( 'get_option' )->alias(
-			static fn( $name, $default = false ) => 'bc_workspaces_allow_adhoc' === $name ? false : $default
+			static fn( $name, $default = false ) => 'bndc_workspaces_allow_adhoc' === $name ? false : $default
 		);
 
 		$this->assertFalse( WorkspacePermissions::can_create( 1, 0 ), 'ad-hoc disabled' );

@@ -14,7 +14,7 @@ use BandhanCommunity\Database\Repository;
 class GroupRepository extends Repository {
 
 	protected function get_table_name(): string {
-		return 'bc_groups';
+		return 'bndc_groups';
 	}
 
 	// -------------------------------------------------------------------------
@@ -73,7 +73,7 @@ class GroupRepository extends Repository {
 		$filter     = $args['filter'] ?? 'all';
 		$user_id    = (int) ( $args['user_id'] ?? 0 );
 		$type_id    = isset( $args['type_id'] ) ? (int) $args['type_id'] : 0;
-		$members_t  = $wpdb->prefix . 'bc_group_members';
+		$members_t  = $wpdb->prefix . 'bndc_group_members';
 
 		$join   = '';
 		$where  = [ "g.status = 'active'", "g.deleted_at IS NULL" ];
@@ -132,7 +132,7 @@ class GroupRepository extends Repository {
 
 	public function add_member( int $group_id, int $user_id, string $role = 'member' ): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_group_members';
+		$table = $wpdb->prefix . 'bndc_group_members';
 
 		$wpdb->replace( $table, [
 			'group_id'  => $group_id,
@@ -155,7 +155,7 @@ class GroupRepository extends Repository {
 
 	public function remove_member( int $group_id, int $user_id ): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_group_members';
+		$table = $wpdb->prefix . 'bndc_group_members';
 
 		$wpdb->delete( $table, [
 			'group_id' => $group_id,
@@ -171,7 +171,7 @@ class GroupRepository extends Repository {
 
 	public function is_member( int $group_id, int $user_id ): bool {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_group_members';
+		$table = $wpdb->prefix . 'bndc_group_members';
 
 		return (bool) $wpdb->get_var( $wpdb->prepare(
 			"SELECT 1 FROM {$table} WHERE group_id = %d AND user_id = %d AND status = 'active' LIMIT 1",
@@ -182,7 +182,7 @@ class GroupRepository extends Repository {
 
 	public function get_member_role( int $group_id, int $user_id ): string {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_group_members';
+		$table = $wpdb->prefix . 'bndc_group_members';
 
 		$role = $wpdb->get_var( $wpdb->prepare(
 			"SELECT role FROM {$table} WHERE group_id = %d AND user_id = %d AND status = 'active' LIMIT 1",
@@ -199,7 +199,7 @@ class GroupRepository extends Repository {
 	 */
 	public function invite_member( int $group_id, int $user_id ): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_group_members';
+		$table = $wpdb->prefix . 'bndc_group_members';
 
 		$wpdb->replace( $table, [
 			'group_id'  => $group_id,
@@ -213,7 +213,7 @@ class GroupRepository extends Repository {
 	/** Whether the user has a pending invite to the group. */
 	public function is_invited( int $group_id, int $user_id ): bool {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_group_members';
+		$table = $wpdb->prefix . 'bndc_group_members';
 		return (bool) $wpdb->get_var( $wpdb->prepare(
 			"SELECT 1 FROM {$table} WHERE group_id = %d AND user_id = %d AND status = 'invited' LIMIT 1",
 			$group_id,
@@ -224,7 +224,7 @@ class GroupRepository extends Repository {
 	/** Update a member's role (admin / moderator / member). */
 	public function update_member_role( int $group_id, int $user_id, string $role ): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_group_members';
+		$table = $wpdb->prefix . 'bndc_group_members';
 		$wpdb->update(
 			$table,
 			[ 'role' => $role ],
@@ -241,7 +241,7 @@ class GroupRepository extends Repository {
 	 */
 	public function get_invites( int $group_id, int $limit = 50 ): array {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_group_members';
+		$table = $wpdb->prefix . 'bndc_group_members';
 
 		$rows = $wpdb->get_results( $wpdb->prepare(
 			"SELECT user_id FROM {$table} WHERE group_id = %d AND status = 'invited' ORDER BY joined_at DESC LIMIT %d",
@@ -267,7 +267,7 @@ class GroupRepository extends Repository {
 	/** @return array<int,array{user_id:int,name:string,role:string,avatar_url:string,joined_at:string}> */
 	public function get_members( int $group_id, int $limit = 50 ): array {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_group_members';
+		$table = $wpdb->prefix . 'bndc_group_members';
 
 		$rows = $wpdb->get_results( $wpdb->prepare(
 			"SELECT user_id, role, joined_at FROM {$table}
@@ -295,8 +295,8 @@ class GroupRepository extends Repository {
 
 	public function count_user_groups( int $user_id ): int {
 		global $wpdb;
-		$members = $wpdb->prefix . 'bc_group_members';
-		$groups  = $wpdb->prefix . 'bc_groups';
+		$members = $wpdb->prefix . 'bndc_group_members';
+		$groups  = $wpdb->prefix . 'bndc_groups';
 
 		return (int) $wpdb->get_var( $wpdb->prepare(
 			"SELECT COUNT(*) FROM {$members} m

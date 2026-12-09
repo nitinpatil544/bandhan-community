@@ -1,12 +1,12 @@
 <?php
 /**
- * Migration 0025 — Create bc_ads + bc_ad_stats for the Pro Advertising system.
+ * Migration 0025 — Create bndc_ads + bndc_ad_stats for the Pro Advertising system.
  *
  * Schema lives in the free plugin like every other Pro-tier table (see
  * migration 0004): the feature itself stays gated behind the verified Pro
  * licence. The Pro add-on documentation (ads plan) documents the design.
  *
- * bc_ad_stats keeps one row per ad per day (upserted), so totals and future
+ * bndc_ad_stats keeps one row per ad per day (upserted), so totals and future
  * trend charts are single indexed range queries and the table stays bounded.
  *
  * @package BandhanCommunity\Database\Migrations
@@ -24,7 +24,7 @@ return new class() implements MigrationContract {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
 
-		$ads = $wpdb->prefix . 'bc_ads';
+		$ads = $wpdb->prefix . 'bndc_ads';
 		$sql_ads = "CREATE TABLE {$ads} (
 			id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			name            VARCHAR(200)    NOT NULL,
@@ -44,7 +44,7 @@ return new class() implements MigrationContract {
 			KEY status (status)
 		) {$charset};";
 
-		$stats = $wpdb->prefix . 'bc_ad_stats';
+		$stats = $wpdb->prefix . 'bndc_ad_stats';
 		$sql_stats = "CREATE TABLE {$stats} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			ad_id       BIGINT UNSIGNED NOT NULL,
@@ -64,8 +64,8 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_ad_stats" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_ad_stats" );
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_ads" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_ads" );
 	}
 };

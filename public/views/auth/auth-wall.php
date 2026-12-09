@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use BandhanCommunity\Modules\Auth\AuthModule;
 
-$bc_title = trim( __( 'Log in', 'bandhan-community' ) . ' · ' . get_bloginfo( 'name' ) );
+$bndc_title = trim( __( 'Log in', 'bandhan-community' ) . ' · ' . get_bloginfo( 'name' ) );
 
 nocache_headers();
 ?>
@@ -26,15 +26,15 @@ nocache_headers();
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-	<title><?php echo esc_html( $bc_title ); ?></title>
+	<title><?php echo esc_html( $bndc_title ); ?></title>
 	<?php wp_head(); ?>
 </head>
 <body <?php body_class( 'bc-standalone bc-auth-wall-body' ); ?>>
 <?php
-$bc_auth = new AuthModule( \BandhanCommunity\Core\Plugin::get_instance() );
-// Honour ?bc_auth=register so a "Register" link that hit the wall opens on
+$bndc_auth = new AuthModule( \BandhanCommunity\Core\Plugin::get_instance() );
+// Honour ?bndc_auth=register so a "Register" link that hit the wall opens on
 // the register tab instead of login.
-$bc_auth->render_modal( true, AuthModule::requested_auth_tab() );
+$bndc_auth->render_modal( true, AuthModule::requested_auth_tab() );
 
 wp_footer();
 ?>

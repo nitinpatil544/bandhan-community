@@ -1,15 +1,15 @@
 <?php
 /**
  * Migration 0026 — Add comment_id / reply_id / message_id context columns to
- * bc_media, so a single upload can attach to a comment, a forum reply/topic,
+ * bndc_media, so a single upload can attach to a comment, a forum reply/topic,
  * or a direct message — not just an activity.
  *
- * Additive-only ALTERs: activity_id and every existing bc_media query is left
+ * Additive-only ALTERs: activity_id and every existing bndc_media query is left
  * untouched. Each new column is nullable and only one of activity_id /
  * comment_id / topic_id / reply_id / message_id is ever set per row.
  *
- * NOTE: topic_id and reply_id are separate columns on purpose — bc_topics
- * and bc_replies are different tables, each with its own AUTO_INCREMENT
+ * NOTE: topic_id and reply_id are separate columns on purpose — bndc_topics
+ * and bndc_replies are different tables, each with its own AUTO_INCREMENT
  * sequence, so a shared column would let a topic and a reply with the same
  * numeric id collide (deleting one would wipe the other's media too).
  *
@@ -27,7 +27,7 @@ return new class() implements MigrationContract {
 	public function up(): void {
 		global $wpdb;
 
-		$media = $wpdb->prefix . 'bc_media';
+		$media = $wpdb->prefix . 'bndc_media';
 
 		$columns = [
 			'comment_id' => "ALTER TABLE {$media} ADD COLUMN comment_id BIGINT UNSIGNED NULL DEFAULT NULL AFTER activity_id",
@@ -54,7 +54,7 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 
-		$media = $wpdb->prefix . 'bc_media';
+		$media = $wpdb->prefix . 'bndc_media';
 
 		foreach ( [ 'comment_id', 'topic_id', 'reply_id', 'message_id' ] as $column ) {
 			if ( $this->index_exists( $media, $column ) ) {

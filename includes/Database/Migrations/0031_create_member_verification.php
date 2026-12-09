@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0031 — bc_member_verification, the record behind verified badges.
+ * Migration 0031 — bndc_member_verification, the record behind verified badges.
  *
  * One row per member rather than a boolean in user meta, because verification
  * is a trust decision and the interesting part is the audit trail: who granted
@@ -17,13 +17,13 @@
  * that by then holds live trust decisions.
  *
  * Timestamps are written by PHP with gmdate() (UTC), never by MySQL
- * CURRENT_TIMESTAMP. bc_stories mixes the two — created_at defaults to the
+ * CURRENT_TIMESTAMP. bndc_stories mixes the two — created_at defaults to the
  * server's local time while expires_at is written with gmdate() — which makes
  * any arithmetic across the pair wrong by the site's UTC offset. This table
  * does not repeat that.
  *
  * Lives in the free plugin's migration directory like every other Pro table:
- * there is one migration runner and one BC_DB_VERSION shared by both plugins.
+ * there is one migration runner and one BNDC_DB_VERSION shared by both plugins.
  * The schema is created for every install; only the UI and REST routes are
  * licence-gated, so a lapsed licence hides badges without destroying the
  * record of who was verified.
@@ -43,7 +43,7 @@ return new class() implements MigrationContract {
 		global $wpdb;
 
 		$charset = $wpdb->get_charset_collate();
-		$table   = $wpdb->prefix . 'bc_member_verification';
+		$table   = $wpdb->prefix . 'bndc_member_verification';
 
 		$sql = "CREATE TABLE {$table} (
 			user_id      BIGINT UNSIGNED NOT NULL,
@@ -65,7 +65,7 @@ return new class() implements MigrationContract {
 	}
 
 	/**
-	 * Adopt anyone already flagged by the legacy bc_verified user meta.
+	 * Adopt anyone already flagged by the legacy bndc_verified user meta.
 	 *
 	 * That meta was read by the profile template but never written by any code
 	 * path, so on most installs this finds nothing. It is here for sites where
@@ -80,7 +80,7 @@ return new class() implements MigrationContract {
 
 		$user_ids = $wpdb->get_col(
 			"SELECT user_id FROM {$wpdb->usermeta}
-			 WHERE meta_key = 'bc_verified'
+			 WHERE meta_key = 'bndc_verified'
 			   AND meta_value NOT IN ('', '0')"
 		);
 
@@ -97,7 +97,7 @@ return new class() implements MigrationContract {
 					 (user_id, status, reason, reviewed_at, requested_at)
 					 VALUES (%d, 'approved', %s, %s, %s)",
 					(int) $user_id,
-					'Imported from the legacy bc_verified flag.',
+					'Imported from the legacy bndc_verified flag.',
 					$now,
 					$now
 				)
@@ -107,7 +107,7 @@ return new class() implements MigrationContract {
 
 	public function down(): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_member_verification';
+		$table = $wpdb->prefix . 'bndc_member_verification';
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$wpdb->query( "DROP TABLE IF EXISTS {$table}" );
 	}

@@ -14,7 +14,7 @@ use BandhanCommunity\Database\Repository;
 class ModerationRepository extends Repository {
 
 	protected function get_table_name(): string {
-		return 'bc_reports';
+		return 'bndc_reports';
 	}
 
 	/**

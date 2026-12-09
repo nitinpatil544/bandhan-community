@@ -18,24 +18,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use BandhanCommunity\Core\Dashboard;
 
-$bc_sections = Dashboard::sections();
-$bc_base     = Dashboard::app_base_url();
+$bndc_sections = Dashboard::sections();
+$bndc_base     = Dashboard::app_base_url();
 
 // Determine the section and, for the dynamic rewrite URLs, the inner template
 // that should fill the centre column.
-$bc_center_template = '';
-if ( get_query_var( 'bc_member' ) ) {
-	$bc_current         = 'members';
-	$bc_center_template = 'profile/profile.php';
-} elseif ( get_query_var( 'bc_group' ) ) {
-	$bc_current         = 'groups';
-	$bc_center_template = 'groups/single.php';
+$bndc_center_template = '';
+if ( get_query_var( 'bndc_member' ) ) {
+	$bndc_current         = 'members';
+	$bndc_center_template = 'profile/profile.php';
+} elseif ( get_query_var( 'bndc_group' ) ) {
+	$bndc_current         = 'groups';
+	$bndc_center_template = 'groups/single.php';
 } else {
-	$bc_current = Dashboard::resolve_section();
+	$bndc_current = Dashboard::resolve_section();
 }
 
-$bc_active = $bc_sections[ $bc_current ] ?? reset( $bc_sections );
-$bc_title  = trim( ( $bc_active['label'] ?? '' ) . ' · ' . get_bloginfo( 'name' ) );
+$bndc_active = $bndc_sections[ $bndc_current ] ?? reset( $bndc_sections );
+$bndc_title  = trim( ( $bndc_active['label'] ?? '' ) . ' · ' . get_bloginfo( 'name' ) );
 
 nocache_headers();
 ?>
@@ -44,27 +44,27 @@ nocache_headers();
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-	<title><?php echo esc_html( $bc_title ); ?></title>
+	<title><?php echo esc_html( $bndc_title ); ?></title>
 	<link rel="profile" href="https://gmpg.org/xfn/11">
 	<?php wp_head(); ?>
 </head>
 <?php
 // Flag the admin bar so the sticky dashboard chrome can offset itself below it.
-$bc_body_classes = [ 'bc-standalone' ];
+$bndc_body_classes = [ 'bc-standalone' ];
 if ( is_admin_bar_showing() ) {
-	$bc_body_classes[] = 'bc-admin-bar';
+	$bndc_body_classes[] = 'bc-admin-bar';
 }
 ?>
-<body <?php body_class( $bc_body_classes ); ?>>
+<body <?php body_class( $bndc_body_classes ); ?>>
 <?php
 // The 3-column dashboard shell (shared with the embedded shortcode).
-bc_get_template(
+bndc_get_template(
 	'dashboard/dashboard.php',
 	[
-		'bc_sections'        => $bc_sections,
-		'bc_current'         => $bc_current,
-		'bc_base'            => $bc_base,
-		'bc_center_template' => $bc_center_template,
+		'bndc_sections'        => $bndc_sections,
+		'bndc_current'         => $bndc_current,
+		'bndc_base'            => $bndc_base,
+		'bndc_center_template' => $bndc_center_template,
 	]
 );
 

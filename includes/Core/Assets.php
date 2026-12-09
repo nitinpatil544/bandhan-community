@@ -27,8 +27,8 @@ class Assets {
 	 * @return string|int
 	 */
 	private function asset_version( string $relative_path ) {
-		if ( defined( 'BC_PLUGIN_DIR' ) ) {
-			$file = BC_PLUGIN_DIR . ltrim( $relative_path, '/' );
+		if ( defined( 'BNDC_PLUGIN_DIR' ) ) {
+			$file = BNDC_PLUGIN_DIR . ltrim( $relative_path, '/' );
 			if ( is_readable( $file ) ) {
 				return (string) filemtime( $file );
 			}
@@ -44,8 +44,8 @@ class Assets {
 			return;
 		}
 
-		// Inline SVG sprite (output once in wp_footer so all bc_icon() calls resolve).
-		add_action( 'wp_footer', 'bc_output_icon_sprite', 1 );
+		// Inline SVG sprite (output once in wp_footer so all bndc_icon() calls resolve).
+		add_action( 'wp_footer', 'bndc_output_icon_sprite', 1 );
 
 		// Main stylesheet.
 		wp_enqueue_style(
@@ -70,7 +70,7 @@ class Assets {
 		 * @since 1.5.0
 		 * @param bool $enqueue Whether to enqueue the Inter stylesheet. Default true.
 		 */
-		if ( (bool) apply_filters( 'bc_font_enqueue', true ) ) {
+		if ( (bool) apply_filters( 'bndc_font_enqueue', true ) ) {
 			wp_enqueue_style(
 				'bandhan-community-inter',
 				$this->plugin_url . 'public/assets/css/inter.css',
@@ -79,7 +79,7 @@ class Assets {
 			);
 		}
 
-		// Standalone dashboard shell styles (only when [bc_dashboard] is present).
+		// Standalone dashboard shell styles (only when [bndc_dashboard] is present).
 		if ( $this->is_dashboard_page() ) {
 			wp_enqueue_style(
 				'bandhan-community-dashboard',
@@ -114,7 +114,7 @@ class Assets {
 		// Gated by Settings → Appearance → "Theme switcher" — when off, the
 		// button is never built (desktop icon or mobile menu row), but
 		// print_theme_init() below still applies the configured default mode.
-		if ( (bool) get_option( 'bc_show_theme_toggle', true ) ) {
+		if ( (bool) get_option( 'bndc_show_theme_toggle', true ) ) {
 			wp_enqueue_script(
 				'bandhan-community-theme',
 				$this->plugin_url . 'public/assets/js/theme-toggle.js',
@@ -246,7 +246,7 @@ JS;
 	 * The configured default colour mode (light | dark | device).
 	 */
 	private function theme_mode(): string {
-		$mode = (string) get_option( 'bc_theme_mode', 'device' );
+		$mode = (string) get_option( 'bndc_theme_mode', 'device' );
 		return in_array( $mode, [ 'light', 'dark', 'device' ], true ) ? $mode : 'device';
 	}
 
@@ -255,7 +255,7 @@ JS;
 	 * admin-configured brand colour, deriving light/dark shades automatically.
 	 */
 	private function brand_inline_css(): string {
-		$hex = sanitize_hex_color( (string) get_option( 'bc_brand_color', '#4F46E5' ) );
+		$hex = sanitize_hex_color( (string) get_option( 'bndc_brand_color', '#4F46E5' ) );
 		if ( ! $hex ) {
 			return '';
 		}
@@ -360,8 +360,8 @@ JS;
 			return;
 		}
 
-		// Inject the SVG sprite so bc_icon() <use> references resolve in admin views.
-		add_action( 'admin_footer', 'bc_output_icon_sprite', 1 );
+		// Inject the SVG sprite so bndc_icon() <use> references resolve in admin views.
+		add_action( 'admin_footer', 'bndc_output_icon_sprite', 1 );
 
 		wp_enqueue_style(
 			'bandhan-community-admin',
@@ -385,7 +385,7 @@ JS;
 				// REST cookie auth requires the 'wp_rest' nonce in the X-WP-Nonce
 				// header — the admin JS sends bcAdminData.nonce there.
 				'nonce'   => wp_create_nonce( 'wp_rest' ),
-				'restUrl' => esc_url_raw( rest_url( BC_REST_NS ) ),
+				'restUrl' => esc_url_raw( rest_url( BNDC_REST_NS ) ),
 				'i18n'    => $this->get_admin_i18n(),
 			]
 		);
@@ -403,15 +403,15 @@ JS;
 	 */
 	private function get_js_data(): array {
 		return [
-			'restUrl'   => esc_url_raw( rest_url( BC_REST_NS ) ),
+			'restUrl'   => esc_url_raw( rest_url( BNDC_REST_NS ) ),
 			'nonce'     => wp_create_nonce( 'wp_rest' ),
 			'userId'    => get_current_user_id(),
 			'isLoggedIn'=> is_user_logged_in(),
-			'version'   => BC_VERSION,
+			'version'   => BNDC_VERSION,
 			// Live-notification cadence. Passed as data rather than compiled in,
 			// so changing the setting takes effect without rebuilding the bundle.
-			'notifLive'         => bc_notif_live_enabled(),
-			'notifLiveInterval' => bc_notif_live_interval(),
+			'notifLive'         => bndc_notif_live_enabled(),
+			'notifLiveInterval' => bndc_notif_live_interval(),
 			'i18n'      => $this->get_public_i18n(),
 		];
 	}
@@ -422,12 +422,12 @@ JS;
 	 * @return array<string, mixed>
 	 */
 	private function get_header_data(): array {
-		$feed_base = (int) get_option( 'bc_page_feed' )
-			? (string) get_permalink( (int) get_option( 'bc_page_feed' ) )
+		$feed_base = (int) get_option( 'bndc_page_feed' )
+			? (string) get_permalink( (int) get_option( 'bndc_page_feed' ) )
 			: home_url( '/' );
 
-		$messages_page      = (int) get_option( 'bc_page_messages' );
-		$notifications_page = (int) get_option( 'bc_page_notifications' );
+		$messages_page      = (int) get_option( 'bndc_page_messages' );
+		$notifications_page = (int) get_option( 'bndc_page_notifications' );
 
 		$messages_url      = $messages_page ? (string) get_permalink( $messages_page ) : add_query_arg( 'section', 'messages', $feed_base );
 		$notifications_url = $notifications_page ? (string) get_permalink( $notifications_page ) : add_query_arg( 'section', 'notifications', $feed_base );
@@ -442,17 +442,17 @@ JS;
 		// With live updates off it falls back to the previous 30s, so a site
 		// that turns the feature off keeps exactly its old cadence. The filter
 		// still wins, so any existing override is untouched.
-		$default_interval = bc_notif_live_enabled() ? bc_notif_live_interval() * 1000 : 30000;
-		$interval         = (int) apply_filters( 'bc_header_poll_interval', $default_interval );
+		$default_interval = bndc_notif_live_enabled() ? bndc_notif_live_interval() * 1000 : 30000;
+		$interval         = (int) apply_filters( 'bndc_header_poll_interval', $default_interval );
 
 		return [
-			'restUrl'          => esc_url_raw( rest_url( BC_REST_NS ) ),
+			'restUrl'          => esc_url_raw( rest_url( BNDC_REST_NS ) ),
 			'nonce'            => wp_create_nonce( 'wp_rest' ),
 			'pollInterval'     => $interval,
 			// Flattened to a type list rather than category names: the client
 			// receives a notification's type, and resolving the category in JS
 			// would mean shipping a second copy of the map that could drift.
-			'toastTypes'       => bc_notif_toast_types(),
+			'toastTypes'       => bndc_notif_toast_types(),
 			'messagesUrl'      => esc_url_raw( $messages_url ),
 			'notificationsUrl' => esc_url_raw( $notifications_url ),
 			// Whether to play a sound when a new notification/message arrives.
@@ -469,12 +469,12 @@ JS;
 	 * own preference. Defaults to on.
 	 */
 	private function notification_sound_enabled(): bool {
-		if ( ! (bool) get_option( 'bc_notification_sound', true ) ) {
+		if ( ! (bool) get_option( 'bndc_notification_sound', true ) ) {
 			return false; // Site-wide off.
 		}
 
 		// If admins let members control it, honour the member's preference.
-		if ( (bool) get_option( 'bc_sound_member_control', true ) && is_user_logged_in() ) {
+		if ( (bool) get_option( 'bndc_sound_member_control', true ) && is_user_logged_in() ) {
 			$prefs = \BandhanCommunity\Modules\MemberSettings\MemberSettingsModule::get( get_current_user_id() );
 			return ! empty( $prefs['notification_sound'] );
 		}
@@ -519,16 +519,16 @@ JS;
 	 * Returns true when:
 	 * - The page is wrapped in the standalone app shell (Dashboard::is_standalone_request()
 	 *   — already dynamic: it recognises every shortcode registered via
-	 *   bc_dashboard_sections, core or Pro, e.g. Membership/Events).
-	 * - Any of the registered community page IDs (bc_community_pages()) is the current page.
-	 * - The bc_member/bc_group rewrite vars are present (profile/group pages).
+	 *   bndc_dashboard_sections, core or Pro, e.g. Membership/Events).
+	 * - Any of the registered community page IDs (bndc_community_pages()) is the current page.
+	 * - The bndc_member/bndc_group rewrite vars are present (profile/group pages).
 	 * - The current post content contains a Bandhan Community shortcode.
 	 *
 	 * The page-ID and shortcode checks below are a legacy fallback for pages
 	 * that Dashboard::is_standalone_request() wouldn't already catch (e.g. a
 	 * page whose content was hand-edited to remove the shortcode, or a
 	 * login/register shortcode dropped on an arbitrary page) — kept dynamic
-	 * (sourced from bc_community_pages() / Dashboard::sections()) rather than
+	 * (sourced from bndc_community_pages() / Dashboard::sections()) rather than
 	 * a hardcoded list, specifically so a module's new page/shortcode (like
 	 * Membership's) doesn't silently fail to load assets the way it used to.
 	 */
@@ -538,19 +538,19 @@ JS;
 		}
 
 		// Registered page IDs — same catalogue Settings → Pages uses.
-		$page_ids = array_filter( array_map( 'intval', array_map( 'get_option', array_keys( bc_community_pages() ) ) ) );
+		$page_ids = array_filter( array_map( 'intval', array_map( 'get_option', array_keys( bndc_community_pages() ) ) ) );
 
 		if ( $page_ids && is_page( $page_ids ) ) {
 			return true;
 		}
 
 		// Profile rewrite URL (/members/{username}/).
-		if ( get_query_var( 'bc_member' ) ) {
+		if ( get_query_var( 'bndc_member' ) ) {
 			return true;
 		}
 
 		// Single group rewrite URL (/groups/{slug}/).
-		if ( get_query_var( 'bc_group' ) ) {
+		if ( get_query_var( 'bndc_group' ) ) {
 			return true;
 		}
 
@@ -559,11 +559,11 @@ JS;
 		// that aren't dashboard sections.
 		global $post;
 		if ( $post && is_a( $post, 'WP_Post' ) ) {
-			$bc_shortcodes = array_merge(
-				[ 'bc_dashboard', 'bc_profile', 'bc_notification_bell', 'bc_login', 'bc_register' ],
+			$bndc_shortcodes = array_merge(
+				[ 'bndc_dashboard', 'bndc_profile', 'bndc_notification_bell', 'bndc_login', 'bndc_register' ],
 				wp_list_pluck( Dashboard::sections(), 'shortcode' )
 			);
-			foreach ( $bc_shortcodes as $sc ) {
+			foreach ( $bndc_shortcodes as $sc ) {
 				if ( $sc && has_shortcode( $post->post_content, $sc ) ) {
 					return true;
 				}
@@ -588,7 +588,7 @@ JS;
 		 * @since 1.0.0
 		 * @param bool $load Whether to load assets on the current page.
 		 */
-		return (bool) apply_filters( 'bc_load_assets', false );
+		return (bool) apply_filters( 'bndc_load_assets', false );
 	}
 
 	/**
@@ -600,10 +600,10 @@ JS;
 			return true;
 		}
 		global $post;
-		if ( $post instanceof \WP_Post && has_shortcode( $post->post_content, 'bc_dashboard' ) ) {
+		if ( $post instanceof \WP_Post && has_shortcode( $post->post_content, 'bndc_dashboard' ) ) {
 			return true;
 		}
-		return (bool) apply_filters( 'bc_is_dashboard_page', false );
+		return (bool) apply_filters( 'bndc_is_dashboard_page', false );
 	}
 
 	/**
@@ -618,7 +618,7 @@ JS;
 		// Hidden pages do not. A page registered with add_submenu_page( '', … )
 		// — the setup wizard — gets "admin_page_bc-setup", which matches
 		// neither the slug nor its parent, so it was loading with no styles at
-		// all. Match the bc- page prefix too, mirroring Admin::is_bc_screen().
+		// all. Match the bc- page prefix too, mirroring Admin::is_bndc_screen().
 		return str_contains( $hook_suffix, 'bandhan-community' )
 			|| str_contains( $hook_suffix, '_page_bc-' );
 	}

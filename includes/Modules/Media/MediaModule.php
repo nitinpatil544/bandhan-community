@@ -54,10 +54,10 @@ class MediaModule implements Module {
 		$mb = 1024 * 1024;
 
 		$limit = match ( $media_type ) {
-			'photo'    => (int) get_option( 'bc_media_max_image_mb', 8 ) * $mb,
-			'gif'      => min( (int) get_option( 'bc_media_max_image_mb', 8 ) * $mb, self::MAX_SIZES['gif'] ),
-			'video'    => (int) get_option( 'bc_media_max_video_mb', 100 ) * $mb,
-			'document' => (int) get_option( 'bc_media_max_document_mb', 10 ) * $mb,
+			'photo'    => (int) get_option( 'bndc_media_max_image_mb', 8 ) * $mb,
+			'gif'      => min( (int) get_option( 'bndc_media_max_image_mb', 8 ) * $mb, self::MAX_SIZES['gif'] ),
+			'video'    => (int) get_option( 'bndc_media_max_video_mb', 100 ) * $mb,
+			'document' => (int) get_option( 'bndc_media_max_document_mb', 10 ) * $mb,
 			default    => self::MAX_SIZES[ $media_type ] ?? $mb,
 		};
 
@@ -74,33 +74,33 @@ class MediaModule implements Module {
 
 	public function register( Loader $loader ): void {
 		// AJAX upload handler.
-		$loader->add_action( 'wp_ajax_bc_upload_media', $this, 'handle_upload' );
+		$loader->add_action( 'wp_ajax_bndc_upload_media', $this, 'handle_upload' );
 
 		// Filter activity content to render media galleries.
-		$loader->add_filter( 'bc_activity_content',  $this, 'inject_media_html', 20, 3 );
+		$loader->add_filter( 'bndc_activity_content',  $this, 'inject_media_html', 20, 3 );
 
 		// Clean up media when an activity is deleted.
-		$loader->add_action( 'bc_activity_deleted', $this, 'on_activity_deleted', 10, 2 );
+		$loader->add_action( 'bndc_activity_deleted', $this, 'on_activity_deleted', 10, 2 );
 
 		// Clean up media when a comment, forum topic/reply, or conversation is deleted.
-		$loader->add_action( 'bc_comment_deleted',       $this, 'on_comment_deleted', 10, 1 );
-		$loader->add_action( 'bc_forum_topic_deleted',   $this, 'on_topic_deleted', 10, 1 );
-		$loader->add_action( 'bc_forum_reply_deleted',   $this, 'on_reply_deleted', 10, 1 );
-		$loader->add_action( 'bc_conversation_deleted',  $this, 'on_conversation_deleted', 10, 1 );
+		$loader->add_action( 'bndc_comment_deleted',       $this, 'on_comment_deleted', 10, 1 );
+		$loader->add_action( 'bndc_forum_topic_deleted',   $this, 'on_topic_deleted', 10, 1 );
+		$loader->add_action( 'bndc_forum_reply_deleted',   $this, 'on_reply_deleted', 10, 1 );
+		$loader->add_action( 'bndc_conversation_deleted',  $this, 'on_conversation_deleted', 10, 1 );
 
 		// Render media galleries inside comments, forum posts, and messages.
-		$loader->add_filter( 'bc_comment_formatted',     $this, 'inject_comment_media', 20, 2 );
-		$loader->add_filter( 'bc_forum_format_topic',    $this, 'inject_topic_media', 20, 2 );
-		$loader->add_filter( 'bc_forum_format_reply',    $this, 'inject_reply_media', 20, 2 );
-		$loader->add_filter( 'bc_message_formatted',     $this, 'inject_message_media', 20, 2 );
+		$loader->add_filter( 'bndc_comment_formatted',     $this, 'inject_comment_media', 20, 2 );
+		$loader->add_filter( 'bndc_forum_format_topic',    $this, 'inject_topic_media', 20, 2 );
+		$loader->add_filter( 'bndc_forum_format_reply',    $this, 'inject_reply_media', 20, 2 );
+		$loader->add_filter( 'bndc_message_formatted',     $this, 'inject_message_media', 20, 2 );
 
 		// Add media type to composer toolbar (JS picks this up via inline data).
-		$loader->add_action( 'bc_composer_toolbar_buttons', $this, 'render_media_button' );
+		$loader->add_action( 'bndc_composer_toolbar_buttons', $this, 'render_media_button' );
 	}
 
 	public function register_rest_routes(): void {
 		// Upload media (multipart).
-		register_rest_route( BC_REST_NS, '/media', [
+		register_rest_route( BNDC_REST_NS, '/media', [
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'rest_upload' ],
@@ -109,36 +109,36 @@ class MediaModule implements Module {
 		] );
 
 		// List media for an activity.
-		register_rest_route( BC_REST_NS, '/media/activity/(?P<activity_id>\d+)', [
+		register_rest_route( BNDC_REST_NS, '/media/activity/(?P<activity_id>\d+)', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_get_activity_media' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 			],
 		] );
 
 		// List all media uploaded by a member.
-		register_rest_route( BC_REST_NS, '/media/user/(?P<user_id>\d+)', [
+		register_rest_route( BNDC_REST_NS, '/media/user/(?P<user_id>\d+)', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_get_user_media' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 				'args'                => $this->collection_args(),
 			],
 		] );
 
 		// List all media posted within a group.
-		register_rest_route( BC_REST_NS, '/media/group/(?P<group_id>\d+)', [
+		register_rest_route( BNDC_REST_NS, '/media/group/(?P<group_id>\d+)', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_get_group_media' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 				'args'                => $this->collection_args(),
 			],
 		] );
 
 		// Delete a media item.
-		register_rest_route( BC_REST_NS, '/media/(?P<id>\d+)', [
+		register_rest_route( BNDC_REST_NS, '/media/(?P<id>\d+)', [
 			[
 				'methods'             => \WP_REST_Server::DELETABLE,
 				'callback'            => [ $this, 'rest_delete' ],
@@ -153,7 +153,7 @@ class MediaModule implements Module {
 
 	public function rest_upload( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		if ( empty( $_FILES['file'] ) ) {
-			return new \WP_Error( 'bc_no_file', __( 'No file received.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_no_file', __( 'No file received.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		$file = $_FILES['file'];
@@ -163,32 +163,32 @@ class MediaModule implements Module {
 
 		// Resolve the media type: prefer the detected MIME, then fall back to the
 		// file extension for Office documents (docx/xlsx/pptx detect as ZIP).
-		$doc_types  = bc_media_document_types();
+		$doc_types  = bndc_media_document_types();
 		$media_type = self::ALLOWED_MIME[ $mime ] ?? ( isset( $doc_types['mimes'][ $mime ] ) ? 'document' : null );
 		if ( null === $media_type && in_array( $ext, $doc_types['extensions'], true ) ) {
 			$media_type = 'document';
 		}
 
 		if ( null === $media_type ) {
-			return new \WP_Error( 'bc_invalid_type', __( 'File type not allowed.', 'bandhan-community' ), [ 'status' => 415 ] );
+			return new \WP_Error( 'bndc_invalid_type', __( 'File type not allowed.', 'bandhan-community' ), [ 'status' => 415 ] );
 		}
 
 		// Photos and videos are always available on the main feed. Document
 		// attachments, and attaching media to a comment, forum topic/reply or
-		// message, are enabled by add-ons — see bc_media_document_types() and
-		// bc_context_media_enabled().
+		// message, are enabled by add-ons — see bndc_media_document_types() and
+		// bndc_context_media_enabled().
 		$context_param = $this->resolve_context_param( $request );
-		if ( null !== $context_param && ! bc_context_media_enabled() ) {
+		if ( null !== $context_param && ! bndc_context_media_enabled() ) {
 			return new \WP_Error(
-				'bc_media_unavailable',
+				'bndc_media_unavailable',
 				__( 'Attaching media to comments, forum posts, and messages is not available on this site.', 'bandhan-community' ),
 				[ 'status' => 403 ]
 			);
 		}
 
-		if ( 'document' === $media_type && null === $context_param && ! bc_media_files_enabled() ) {
+		if ( 'document' === $media_type && null === $context_param && ! bndc_media_files_enabled() ) {
 			return new \WP_Error(
-				'bc_media_unavailable',
+				'bndc_media_unavailable',
 				__( 'File attachments are not available on this site. You can still post photos and videos.', 'bandhan-community' ),
 				[ 'status' => 403 ]
 			);
@@ -208,7 +208,7 @@ class MediaModule implements Module {
 				};
 				if ( count( $existing ) >= self::MAX_CONTEXT_MEDIA ) {
 					return new \WP_Error(
-						'bc_too_many_files',
+						'bndc_too_many_files',
 						sprintf(
 							/* translators: %d = max attachment count */
 							__( 'You can attach up to %d files here.', 'bandhan-community' ),
@@ -223,7 +223,7 @@ class MediaModule implements Module {
 		$max_size = $this->max_size_for( $media_type );
 
 		if ( $file['size'] > $max_size ) {
-			return new \WP_Error( 'bc_file_too_large', sprintf(
+			return new \WP_Error( 'bndc_file_too_large', sprintf(
 				/* translators: %s = file size limit */
 				__( 'File too large. Maximum size: %s.', 'bandhan-community' ),
 				size_format( $max_size )
@@ -250,7 +250,7 @@ class MediaModule implements Module {
 
 		if ( is_wp_error( $attachment_id ) ) {
 			return new \WP_Error(
-				'bc_upload_failed',
+				'bndc_upload_failed',
 				$attachment_id->get_error_message(),
 				[ 'status' => 400 ]
 			);
@@ -267,10 +267,10 @@ class MediaModule implements Module {
 		$is_document = 'document' === $media_type;
 		$alt_text    = sanitize_text_field( (string) ( $request->get_param( 'alt_text' ) ?? '' ) );
 
-		// Background image — store as activity meta, skip bc_media table entry so
+		// Background image — store as activity meta, skip bndc_media table entry so
 		// it does not appear in the member's Media tab or feed gallery.
 		if ( $is_bg_image && $activity_id ) {
-			bc_set_activity_meta( $activity_id, 'bc_post_bg_image', esc_url_raw( (string) $url ) );
+			bndc_set_activity_meta( $activity_id, 'bndc_post_bg_image', esc_url_raw( (string) $url ) );
 			return rest_ensure_response( [ 'success' => true, 'url' => $url ] );
 		}
 
@@ -312,13 +312,13 @@ class MediaModule implements Module {
 		] );
 
 		if ( false === $media_id ) {
-			// The WP attachment was created above, but the bc_media row failed
-			// (e.g. a pending DB migration hasn't run yet — see BC_DB_VERSION).
+			// The WP attachment was created above, but the bndc_media row failed
+			// (e.g. a pending DB migration hasn't run yet — see BNDC_DB_VERSION).
 			// Clean up the orphaned attachment and report a real error instead
 			// of returning a fake "success" with a broken record.
 			wp_delete_attachment( (int) $attachment_id, true );
 			return new \WP_Error(
-				'bc_media_save_failed',
+				'bndc_media_save_failed',
 				__( 'The file uploaded but could not be saved. Please try again or contact the site admin.', 'bandhan-community' ),
 				[ 'status' => 500 ]
 			);
@@ -333,7 +333,7 @@ class MediaModule implements Module {
 		 * @param int    $user_id       Uploader user ID.
 		 * @param string $media_type    photo|video|gif.
 		 */
-		do_action( 'bc_media_uploaded', $media_id, $attachment_id, $user_id, $media_type );
+		do_action( 'bndc_media_uploaded', $media_id, $attachment_id, $user_id, $media_type );
 
 		/**
 		 * Fires after media is attached to a message — lets MessagingModule
@@ -345,7 +345,7 @@ class MediaModule implements Module {
 		 * @param string $media_type photo|gif|video|document.
 		 */
 		if ( $message_id ) {
-			do_action( 'bc_media_attached_to_message', $message_id, $media_type );
+			do_action( 'bndc_media_attached_to_message', $message_id, $media_type );
 		}
 
 		return rest_ensure_response( [
@@ -398,7 +398,7 @@ class MediaModule implements Module {
 
 		// Same gate as the group itself: private and hidden groups are not
 		// readable by outsiders.
-		if ( ! bc_user_can_view_group( $group_id ) ) {
+		if ( ! bndc_user_can_view_group( $group_id ) ) {
 			return rest_ensure_response( [ 'success' => true, 'data' => [], 'meta' => [ 'next_cursor' => null ] ] );
 		}
 
@@ -436,7 +436,7 @@ class MediaModule implements Module {
 			}
 			if ( ! array_key_exists( $activity_id, $cache ) ) {
 				$activity = $feed->get_activity( $activity_id );
-				$cache[ $activity_id ] = $activity && bc_user_can_view_activity( $activity );
+				$cache[ $activity_id ] = $activity && bndc_user_can_view_activity( $activity );
 			}
 			if ( $cache[ $activity_id ] ) {
 				$out[] = $item;
@@ -479,14 +479,14 @@ class MediaModule implements Module {
 	public function rest_delete( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$media = $this->repository->find( (int) $request->get_param( 'id' ) );
 		if ( ! $media ) {
-			return new \WP_Error( 'bc_not_found', __( 'Media not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Media not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		// Remove WP attachment.
 		wp_delete_attachment( (int) $media->attachment_id, true );
 		$this->repository->delete( [ 'id' => (int) $media->id ] );
 
-		do_action( 'bc_media_deleted', (int) $media->id, (int) $media->user_id );
+		do_action( 'bndc_media_deleted', (int) $media->id, (int) $media->user_id );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -497,17 +497,17 @@ class MediaModule implements Module {
 
 	public function rest_require_login(): bool|\WP_Error {
 		if ( ! is_user_logged_in() )
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		return true;
 	}
 
 	public function rest_can_delete( \WP_REST_Request $request ): bool|\WP_Error {
 		if ( ! is_user_logged_in() )
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		$media = $this->repository->find( (int) $request->get_param( 'id' ) );
 		if ( ! $media ) return true; // handled in callback
 		if ( (int) $media->user_id !== get_current_user_id() && ! current_user_can( 'manage_options' ) )
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot delete this media.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'You cannot delete this media.', 'bandhan-community' ), [ 'status' => 403 ] );
 		return true;
 	}
 
@@ -644,7 +644,7 @@ class MediaModule implements Module {
 			wp_delete_attachment( (int) $item['attachment_id'], true );
 		}
 		global $wpdb;
-		$wpdb->delete( $wpdb->prefix . 'bc_media', [ 'activity_id' => $activity_id ], [ '%d' ] );
+		$wpdb->delete( $wpdb->prefix . 'bndc_media', [ 'activity_id' => $activity_id ], [ '%d' ] );
 	}
 
 	/** Clean up media attached to a deleted comment. */
@@ -677,7 +677,7 @@ class MediaModule implements Module {
 
 	/**
 	 * Add a `media` array to the formatted comment payload, matching the
-	 * `bc_comment_formatted` filter FeedModule::format_comment() already
+	 * `bndc_comment_formatted` filter FeedModule::format_comment() already
 	 * exposes.
 	 *
 	 * @param array<string,mixed> $payload
@@ -732,7 +732,7 @@ class MediaModule implements Module {
 	}
 
 	public function render_media_button( string $context ): void {
-		$label = bc_media_files_enabled()
+		$label = bndc_media_files_enabled()
 			? __( 'Add a photo, video or document', 'bandhan-community' )
 			: __( 'Add a photo or video', 'bandhan-community' );
 
@@ -741,14 +741,14 @@ class MediaModule implements Module {
 			:class="{ \'is-active\': (typeof attachedMedia !== \'undefined\' && attachedMedia.length > 0) }"
 			title="' . esc_attr( $label ) . '"
 			aria-label="' . esc_attr( $label ) . '">'
-			. bc_icon_html( 'image', '', 18 ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted inline SVG markup.
+			. bndc_icon_html( 'image', '', 18 ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted inline SVG markup.
 			. '<span class="bc-composer__tool-label">' . esc_html__( 'Media', 'bandhan-community' ) . '</span>'
 			. '</button>';
 	}
 
 	/** AJAX fallback upload (non-REST). */
 	public function handle_upload(): void {
-		check_ajax_referer( 'bc_media_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_media_nonce', 'nonce' );
 		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
 		wp_send_json_success( [ 'message' => __( 'Use REST API /media endpoint.', 'bandhan-community' ) ] );
 	}

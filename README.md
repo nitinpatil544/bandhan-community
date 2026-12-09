@@ -58,12 +58,12 @@ bandhan-community/
 
 ```php
 // Override avatar URL
-add_filter( 'bc_user_avatar_url', function( $url, $user_id, $size ) {
+add_filter( 'bndc_user_avatar_url', function( $url, $user_id, $size ) {
     return my_custom_avatar( $user_id, $size );
 }, 10, 3 );
 
 // Fire custom logic after a post is published
-add_action( 'bc_after_activity_posted', function( $activity_id, $data ) {
+add_action( 'bndc_after_activity_posted', function( $activity_id, $data ) {
     my_notify_followers( $data['user_id'] );
 }, 10, 2 );
 ```

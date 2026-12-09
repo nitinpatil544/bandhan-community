@@ -18,10 +18,10 @@ class NotificationRepository extends Repository {
 	 * Meta rather than a table: this is a throwaway signal, not a record, and
 	 * it inherits object-cache invalidation from update_user_meta() for free.
 	 */
-	public const VERSION_META = 'bc_notif_version';
+	public const VERSION_META = 'bndc_notif_version';
 
 	protected function get_table_name(): string {
-		return 'bc_notifications';
+		return 'bndc_notifications';
 	}
 
 	/**
@@ -75,11 +75,11 @@ class NotificationRepository extends Repository {
 			 * @param int   $notification_id Existing row that was refreshed.
 			 * @param array $args            Incoming notification arguments.
 			 */
-			do_action( 'bc_notification_refreshed', (int) $exists, $args );
+			do_action( 'bndc_notification_refreshed', (int) $exists, $args );
 
 			// Deliberately still falsy. Callers treat a truthy return as "a new
 			// notification was created" and go on to send an email and fire
-			// bc_notification_sent — and maybe_send_email() has no re-send
+			// bndc_notification_sent — and maybe_send_email() has no re-send
 			// guard, so returning the id here would email the member again for
 			// every repeat comment. The row has been refreshed and the version
 			// bumped, which is all the bell and the pop-up need.
@@ -96,7 +96,7 @@ class NotificationRepository extends Repository {
 			'is_read'     => 0,
 		], [ '%d', '%s', '%d', '%s', '%d', '%s', '%d' ] );
 
-		// Bump here rather than on the bc_notification_sent action: not every
+		// Bump here rather than on the bndc_notification_sent action: not every
 		// creation path fires that action, and a missed bump would leave the
 		// recipient's bell stale until its slow fallback poll. One choke point
 		// cannot be forgotten by a future module.

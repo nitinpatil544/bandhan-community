@@ -41,7 +41,7 @@ class NotificationFormatter {
 		 * @param string $priority Default priority tier.
 		 * @param string $type     Notification type.
 		 */
-		return (string) apply_filters( 'bc_notification_priority', $priority, $type );
+		return (string) apply_filters( 'bndc_notification_priority', $priority, $type );
 	}
 
 	/**
@@ -61,7 +61,7 @@ class NotificationFormatter {
 				$comment_id = (int) ( $data['comment_id'] ?? 0 );
 				if ( $comment_id ) {
 					$content = (string) $wpdb->get_var( $wpdb->prepare(
-						"SELECT content FROM {$wpdb->prefix}bc_comments WHERE id = %d",
+						"SELECT content FROM {$wpdb->prefix}bndc_comments WHERE id = %d",
 						$comment_id
 					) );
 				}
@@ -72,7 +72,7 @@ class NotificationFormatter {
 			case 'post_removed':
 				if ( $object_id ) {
 					$content = (string) $wpdb->get_var( $wpdb->prepare(
-						"SELECT content FROM {$wpdb->prefix}bc_activities WHERE id = %d",
+						"SELECT content FROM {$wpdb->prefix}bndc_activities WHERE id = %d",
 						$object_id
 					) );
 				}
@@ -81,7 +81,7 @@ class NotificationFormatter {
 			case 'new_message':
 				if ( $object_id ) {
 					$content = (string) $wpdb->get_var( $wpdb->prepare(
-						"SELECT content FROM {$wpdb->prefix}bc_messages WHERE conversation_id = %d ORDER BY id DESC LIMIT 1",
+						"SELECT content FROM {$wpdb->prefix}bndc_messages WHERE conversation_id = %d ORDER BY id DESC LIMIT 1",
 						$object_id
 					) );
 				}
@@ -101,6 +101,6 @@ class NotificationFormatter {
 		 * @param string $preview Trimmed preview text (not yet escaped for output).
 		 * @param string $type    Notification type.
 		 */
-		return (string) apply_filters( 'bc_notification_preview', $preview, $type );
+		return (string) apply_filters( 'bndc_notification_preview', $preview, $type );
 	}
 }

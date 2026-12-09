@@ -23,7 +23,7 @@
 		return 'header' === location ? cfg.maxHeader : cfg.maxSidebar;
 	}
 
-	/** Rewrite name="bc_nav[loc][N][field]" so N follows on-screen order. */
+	/** Rewrite name="bndc_nav[loc][N][field]" so N follows on-screen order. */
 	function renumber( section ) {
 		var location = section.getAttribute( 'data-list' );
 		var list     = section.querySelector( '[data-rows]' );
@@ -31,8 +31,8 @@
 		Array.prototype.forEach.call( rows( list ), function ( row, i ) {
 			Array.prototype.forEach.call( row.querySelectorAll( '[name]' ), function ( el ) {
 				el.name = el.name.replace(
-					/^bc_nav\[[^\]]+\]\[[^\]]+\]/,
-					'bc_nav[' + location + '][' + i + ']'
+					/^bndc_nav\[[^\]]+\]\[[^\]]+\]/,
+					'bndc_nav[' + location + '][' + i + ']'
 				);
 			} );
 		} );

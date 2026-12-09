@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0011 — Create event tables: bc_events and bc_event_rsvps.
+ * Migration 0011 — Create event tables: bndc_events and bndc_event_rsvps.
  *
  * Powers the Pro Events module (single, non-recurring events with RSVP).
  * Datetimes (start_at / end_at) are stored in UTC, matching the scheduled-posts
@@ -21,8 +21,8 @@ return new class() implements MigrationContract {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
 
-		// ---- bc_events ----
-		$events = $wpdb->prefix . 'bc_events';
+		// ---- bndc_events ----
+		$events = $wpdb->prefix . 'bndc_events';
 		$sql_events = "CREATE TABLE {$events} (
 			id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			organizer_id    BIGINT UNSIGNED NOT NULL,
@@ -49,8 +49,8 @@ return new class() implements MigrationContract {
 			KEY start_at     (start_at)
 		) {$charset};";
 
-		// ---- bc_event_rsvps ----
-		$rsvps = $wpdb->prefix . 'bc_event_rsvps';
+		// ---- bndc_event_rsvps ----
+		$rsvps = $wpdb->prefix . 'bndc_event_rsvps';
 		$sql_rsvps = "CREATE TABLE {$rsvps} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			event_id    BIGINT UNSIGNED NOT NULL,
@@ -72,8 +72,8 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_event_rsvps" );
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_events" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_event_rsvps" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_events" );
 		// phpcs:enable
 	}
 };

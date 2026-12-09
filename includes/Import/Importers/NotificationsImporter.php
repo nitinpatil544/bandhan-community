@@ -1,6 +1,6 @@
 <?php
 /**
- * NotificationsImporter — bp_notifications → bc_notifications.
+ * NotificationsImporter — bp_notifications → bndc_notifications.
  *
  * Schema confirmed against live installs of BuddyPress 14.5.2 and BuddyBoss
  * Platform 3.4.4: id, user_id, item_id, secondary_item_id, component_name,
@@ -125,7 +125,7 @@ class NotificationsImporter extends AbstractImporter {
 			return $this->nothing( $after );
 		}
 
-		$dest = $this->dest( 'bc_notifications' );
+		$dest = $this->dest( 'bndc_notifications' );
 
 		// Recipients *and* actors. A notification whose recipient is gone has
 		// nobody to show it to and is skipped; one whose actor is gone is still
@@ -276,7 +276,7 @@ class NotificationsImporter extends AbstractImporter {
 	 */
 	public function __destruct() {
 		if ( $this->unknown ) {
-			bc_log( 'import: notification types not dispatched by this install, skipped: ' . implode( ', ', array_keys( $this->unknown ) ) );
+			bndc_log( 'import: notification types not dispatched by this install, skipped: ' . implode( ', ', array_keys( $this->unknown ) ) );
 		}
 	}
 }

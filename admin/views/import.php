@@ -18,11 +18,11 @@ if ( ! current_user_can( 'manage_options' ) ) {
 	wp_die( esc_html__( 'You do not have permission to view this page.', 'bandhan-community' ) );
 }
 
-$bc_runner  = new \BandhanCommunity\Import\ImportRunner();
-$bc_dry     = $bc_runner->dry_run();
-$bc_state   = $bc_runner->state();
-$bc_source  = $bc_dry['source'] ?: __( 'BuddyPress', 'bandhan-community' );
-$bc_started = $bc_runner->map()->has_any();
+$bndc_runner  = new \BandhanCommunity\Import\ImportRunner();
+$bndc_dry     = $bndc_runner->dry_run();
+$bndc_state   = $bndc_runner->state();
+$bndc_source  = $bndc_dry['source'] ?: __( 'BuddyPress', 'bandhan-community' );
+$bndc_started = $bndc_runner->map()->has_any();
 ?>
 <div class="wrap bc-admin-wrap">
 	<hr class="wp-header-end bc-header-end">
@@ -37,7 +37,7 @@ $bc_started = $bc_runner->map()->has_any();
 					printf(
 						/* translators: %s: BuddyPress or BuddyBoss */
 						esc_html__( 'Bring your %s community across to Bandhan Community', 'bandhan-community' ),
-						esc_html( $bc_source )
+						esc_html( $bndc_source )
 					);
 					?>
 				</p>
@@ -45,7 +45,7 @@ $bc_started = $bc_runner->map()->has_any();
 		</div>
 	</div>
 
-	<?php if ( ! $bc_dry['available'] ) : ?>
+	<?php if ( ! $bndc_dry['available'] ) : ?>
 
 		<div class="bc-card">
 			<p class="bc-m-0"><?php esc_html_e( 'No BuddyPress or BuddyBoss tables were found on this site, so there is nothing to import.', 'bandhan-community' ); ?></p>
@@ -62,7 +62,7 @@ $bc_started = $bc_runner->map()->has_any();
 							<span class="dashicons dashicons-list-view bc-section-icon"></span>
 							<?php esc_html_e( 'What will be imported', 'bandhan-community' ); ?>
 						</h2>
-						<span class="bc-pill bc-pill--neutral" id="bc-import-source"><?php echo esc_html( $bc_source ); ?></span>
+						<span class="bc-pill bc-pill--neutral" id="bc-import-source"><?php echo esc_html( $bndc_source ); ?></span>
 					</div>
 
 					<table class="widefat bc-card--bare">
@@ -75,18 +75,18 @@ $bc_started = $bc_runner->map()->has_any();
 							</tr>
 						</thead>
 						<tbody id="bc-import-rows">
-							<?php foreach ( $bc_dry['steps'] as $bc_step ) : ?>
-							<tr data-step="<?php echo esc_attr( $bc_step['id'] ); ?>">
-								<td class="bc-cell-roomy"><strong><?php echo esc_html( $bc_step['label'] ); ?></strong></td>
-								<td class="bc-cell-roomy bc-th-center" data-cell="total"><?php echo esc_html( number_format_i18n( $bc_step['total'] ) ); ?></td>
-								<td class="bc-cell-roomy bc-th-center" data-cell="imported"><?php echo esc_html( number_format_i18n( $bc_step['imported'] ) ); ?></td>
+							<?php foreach ( $bndc_dry['steps'] as $bndc_step ) : ?>
+							<tr data-step="<?php echo esc_attr( $bndc_step['id'] ); ?>">
+								<td class="bc-cell-roomy"><strong><?php echo esc_html( $bndc_step['label'] ); ?></strong></td>
+								<td class="bc-cell-roomy bc-th-center" data-cell="total"><?php echo esc_html( number_format_i18n( $bndc_step['total'] ) ); ?></td>
+								<td class="bc-cell-roomy bc-th-center" data-cell="imported"><?php echo esc_html( number_format_i18n( $bndc_step['imported'] ) ); ?></td>
 								<td class="bc-cell-roomy" data-cell="status">
 									<?php
-									switch ( $bc_step['status'] ) {
+									switch ( $bndc_step['status'] ) {
 										case 'blocked':
 											?>
 											<span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Skipped', 'bandhan-community' ); ?></span>
-											<p class="bc-text-faint--sm bc-mt-4"><?php echo esc_html( $bc_step['reason'] ); ?></p>
+											<p class="bc-text-faint--sm bc-mt-4"><?php echo esc_html( $bndc_step['reason'] ); ?></p>
 											<?php
 											break;
 
@@ -110,14 +110,14 @@ $bc_started = $bc_runner->map()->has_any();
 											// content whose author no longer exists, most often. Saying so
 											// is the difference between a number that does not add up and
 											// a number that is explained.
-											if ( $bc_step['skipped'] > 0 ) :
+											if ( $bndc_step['skipped'] > 0 ) :
 												?>
 												<p class="bc-text-faint--sm bc-mt-4">
 													<?php
 													printf(
 														/* translators: %s: number of rows skipped */
-														esc_html( _n( '%s row skipped — its author or recipient no longer exists.', '%s rows skipped — their authors or recipients no longer exist.', (int) $bc_step['skipped'], 'bandhan-community' ) ),
-														esc_html( number_format_i18n( $bc_step['skipped'] ) )
+														esc_html( _n( '%s row skipped — its author or recipient no longer exists.', '%s rows skipped — their authors or recipients no longer exist.', (int) $bndc_step['skipped'], 'bandhan-community' ) ),
+														esc_html( number_format_i18n( $bndc_step['skipped'] ) )
 													);
 													?>
 												</p>
@@ -173,7 +173,7 @@ $bc_started = $bc_runner->map()->has_any();
 
 					<p class="bc-mb-12">
 						<button type="button" class="button button-primary bc-btn--md" id="bc-import-start">
-							<?php echo $bc_started
+							<?php echo $bndc_started
 								? esc_html__( 'Continue import', 'bandhan-community' )
 								: esc_html__( 'Start import', 'bandhan-community' ); ?>
 						</button>
@@ -187,7 +187,7 @@ $bc_started = $bc_runner->map()->has_any();
 					</p>
 				</div>
 
-				<?php if ( $bc_started ) : ?>
+				<?php if ( $bndc_started ) : ?>
 				<div class="bc-card">
 					<div class="bc-card__header">
 						<h2 class="bc-card__title bc-text-error"><?php esc_html_e( 'Undo', 'bandhan-community' ); ?></h2>
@@ -206,9 +206,9 @@ $bc_started = $bc_runner->map()->has_any();
 	<?php endif; ?>
 </div>
 
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 ( function () {
-	var root  = '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>';
+	var root  = '<?php echo esc_js( rest_url( BNDC_REST_NS ) ); ?>';
 	var nonce = '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>';
 
 	var startBtn = document.getElementById( 'bc-import-start' );
@@ -353,4 +353,4 @@ $bc_started = $bc_runner->map()->has_any();
 		} );
 	}
 } )();
-<?php bc_inline_end( 'script' ); ?>
+<?php bndc_inline_end( 'script' ); ?>

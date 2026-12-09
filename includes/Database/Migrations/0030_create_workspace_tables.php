@@ -7,8 +7,8 @@
  * plus its own membership, activity log and templates.
  *
  * These live in the free plugin's migration directory on purpose. There is one
- * migration system, one BC_DB_VERSION and one bc_migrations table shared by
- * both plugins — existing Pro tables (bc_points, bc_polls, bc_stories) are all
+ * migration system, one BNDC_DB_VERSION and one bndc_migrations table shared by
+ * both plugins — existing Pro tables (bndc_points, bndc_polls, bndc_stories) are all
  * defined here too. The schema is created for every install; only the module's
  * UI and REST routes are licence-gated, so a lapsed licence hides the feature
  * without destroying the data behind it.
@@ -31,16 +31,16 @@ return new class() implements MigrationContract {
 	 */
 	private function tables(): array {
 		return [
-			'bc_workspaces',
-			'bc_workspace_members',
-			'bc_workspace_documents',
-			'bc_workspace_document_versions',
-			'bc_workspace_boards',
-			'bc_workspace_board_columns',
-			'bc_workspace_tasks',
-			'bc_workspace_task_comments',
-			'bc_workspace_activity',
-			'bc_workspace_templates',
+			'bndc_workspaces',
+			'bndc_workspace_members',
+			'bndc_workspace_documents',
+			'bndc_workspace_document_versions',
+			'bndc_workspace_boards',
+			'bndc_workspace_board_columns',
+			'bndc_workspace_tasks',
+			'bndc_workspace_task_comments',
+			'bndc_workspace_activity',
+			'bndc_workspace_templates',
 		];
 	}
 
@@ -57,9 +57,9 @@ return new class() implements MigrationContract {
 		// ---------------------------------------------------------------------
 		// group_id NULL = ad-hoc workspace (invite only). Set = attached to a
 		// group, where visibility decides whether group members get implicit
-		// viewer access. That access is computed live against bc_group_members
+		// viewer access. That access is computed live against bndc_group_members
 		// rather than materialised here, so leaving a group revokes it at once.
-		dbDelta( "CREATE TABLE {$p}bc_workspaces (
+		dbDelta( "CREATE TABLE {$p}bndc_workspaces (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			name        VARCHAR(190) NOT NULL,
 			slug        VARCHAR(190) NOT NULL,
@@ -88,7 +88,7 @@ return new class() implements MigrationContract {
 		// (admin/moderator/member): group roles govern community moderation and
 		// do not map onto "may edit this document". Multiple owners are allowed
 		// so a two-person workspace is not stranded when one owner leaves.
-		dbDelta( "CREATE TABLE {$p}bc_workspace_members (
+		dbDelta( "CREATE TABLE {$p}bndc_workspace_members (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			workspace_id BIGINT UNSIGNED NOT NULL,
 			user_id      BIGINT UNSIGNED NOT NULL,
@@ -109,12 +109,12 @@ return new class() implements MigrationContract {
 		// ---------------------------------------------------------------------
 		// content is plain text with the same markdown-style markers the post
 		// composer uses; content_html is the rendered cache, regenerated on
-		// save — the same pairing bc_activities uses.
+		// save — the same pairing bndc_activities uses.
 		//
 		// The lock columns implement turn-based editing: one holder, refreshed
 		// by a heartbeat, expiring on its own so a closed laptop cannot block
 		// the document forever.
-		dbDelta( "CREATE TABLE {$p}bc_workspace_documents (
+		dbDelta( "CREATE TABLE {$p}bndc_workspace_documents (
 			id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			workspace_id    BIGINT UNSIGNED NOT NULL,
 			title           VARCHAR(255) NOT NULL,
@@ -144,7 +144,7 @@ return new class() implements MigrationContract {
 		// this codebase, and restore-by-replaying-patches is real complexity for
 		// a turn-based editor whose saves are already throttled by the autosave
 		// debounce. Diffs for display are computed on read instead.
-		dbDelta( "CREATE TABLE {$p}bc_workspace_document_versions (
+		dbDelta( "CREATE TABLE {$p}bndc_workspace_document_versions (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			document_id  BIGINT UNSIGNED NOT NULL,
 			version      INT UNSIGNED NOT NULL,
@@ -165,7 +165,7 @@ return new class() implements MigrationContract {
 		// The schema allows several boards per workspace; the v1 UI creates and
 		// shows exactly one, which keeps the interface small without closing
 		// the door on more later.
-		dbDelta( "CREATE TABLE {$p}bc_workspace_boards (
+		dbDelta( "CREATE TABLE {$p}bndc_workspace_boards (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			workspace_id BIGINT UNSIGNED NOT NULL,
 			name         VARCHAR(190) NOT NULL,
@@ -179,9 +179,9 @@ return new class() implements MigrationContract {
 			KEY status (status)
 		) {$charset};" );
 
-		// is_done_column drives bc_workspace_tasks.completed_at, so "completed"
+		// is_done_column drives bndc_workspace_tasks.completed_at, so "completed"
 		// is one timestamp rather than something inferred from a column name.
-		dbDelta( "CREATE TABLE {$p}bc_workspace_board_columns (
+		dbDelta( "CREATE TABLE {$p}bndc_workspace_board_columns (
 			id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			board_id       BIGINT UNSIGNED NOT NULL,
 			name           VARCHAR(100) NOT NULL,
@@ -197,7 +197,7 @@ return new class() implements MigrationContract {
 		// ---------------------------------------------------------------------
 		// Tasks and task comments
 		// ---------------------------------------------------------------------
-		dbDelta( "CREATE TABLE {$p}bc_workspace_tasks (
+		dbDelta( "CREATE TABLE {$p}bndc_workspace_tasks (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			board_id     BIGINT UNSIGNED NOT NULL,
 			column_id    BIGINT UNSIGNED NOT NULL,
@@ -222,7 +222,7 @@ return new class() implements MigrationContract {
 			KEY completed_at (completed_at)
 		) {$charset};" );
 
-		dbDelta( "CREATE TABLE {$p}bc_workspace_task_comments (
+		dbDelta( "CREATE TABLE {$p}bndc_workspace_task_comments (
 			id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			task_id    BIGINT UNSIGNED NOT NULL,
 			user_id    BIGINT UNSIGNED NOT NULL,
@@ -238,9 +238,9 @@ return new class() implements MigrationContract {
 		// Workspace activity
 		// ---------------------------------------------------------------------
 		// The in-workspace audit trail ("who changed what"), deliberately
-		// separate from the global bc_activities feed — nobody wants a kanban
+		// separate from the global bndc_activities feed — nobody wants a kanban
 		// play-by-play in their timeline. Doubles as the analytics source.
-		dbDelta( "CREATE TABLE {$p}bc_workspace_activity (
+		dbDelta( "CREATE TABLE {$p}bndc_workspace_activity (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			workspace_id BIGINT UNSIGNED NOT NULL,
 			user_id      BIGINT UNSIGNED NOT NULL,
@@ -262,7 +262,7 @@ return new class() implements MigrationContract {
 		// definition is a JSON blueprint copied into real rows at creation
 		// time; a workspace never reads its template again afterwards, so
 		// editing a template cannot retroactively change existing workspaces.
-		dbDelta( "CREATE TABLE {$p}bc_workspace_templates (
+		dbDelta( "CREATE TABLE {$p}bndc_workspace_templates (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			name        VARCHAR(190) NOT NULL,
 			description TEXT NULL,

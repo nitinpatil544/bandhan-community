@@ -1,6 +1,6 @@
 # REST API Reference
 
-Base URL: `/wp-json/bandhan-community/v1/` (namespace constant `BC_REST_NS`). Write endpoints require a `wp_rest` nonce (`X-WP-Nonce` header) or an Application Password.
+Base URL: `/wp-json/bandhan-community/v1/` (namespace constant `BNDC_REST_NS`). Write endpoints require a `wp_rest` nonce (`X-WP-Nonce` header) or an Application Password.
 
 ## Free endpoints
 

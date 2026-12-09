@@ -28,7 +28,7 @@ abstract class Repository {
 	}
 
 	/**
-	 * Return the table name without WordPress prefix (e.g. 'bc_activities').
+	 * Return the table name without WordPress prefix (e.g. 'bndc_activities').
 	 */
 	abstract protected function get_table_name(): string;
 

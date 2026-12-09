@@ -23,7 +23,7 @@ namespace BandhanCommunity\Modules\Profile\Fields;
 class FieldsAdmin {
 
 	public const MENU_SLUG = 'bc-profile-fields';
-	private const NONCE    = 'bc_pf_admin';
+	private const NONCE    = 'bndc_pf_admin';
 
 	public function __construct(
 		private readonly FieldRepository $fields = new FieldRepository(),
@@ -32,13 +32,13 @@ class FieldsAdmin {
 
 	public function register(): void {
 		add_action( 'admin_menu',                 [ $this, 'register_menu' ], 25 );
-		add_action( 'admin_post_bc_pf_save',      [ $this, 'handle_save' ] );
-		add_action( 'admin_post_bc_pf_delete',    [ $this, 'handle_delete' ] );
-		add_action( 'admin_post_bc_pf_toggle',    [ $this, 'handle_toggle' ] );
-		add_action( 'admin_post_bc_pf_import',    [ $this, 'handle_import' ] );
-		add_action( 'admin_post_bc_pf_export',    [ $this, 'handle_export' ] );
-		add_action( 'admin_post_bc_pf_settings',  [ $this, 'handle_settings' ] );
-		add_action( 'wp_ajax_bc_pf_reorder',      [ $this, 'ajax_reorder' ] );
+		add_action( 'admin_post_bndc_pf_save',      [ $this, 'handle_save' ] );
+		add_action( 'admin_post_bndc_pf_delete',    [ $this, 'handle_delete' ] );
+		add_action( 'admin_post_bndc_pf_toggle',    [ $this, 'handle_toggle' ] );
+		add_action( 'admin_post_bndc_pf_import',    [ $this, 'handle_import' ] );
+		add_action( 'admin_post_bndc_pf_export',    [ $this, 'handle_export' ] );
+		add_action( 'admin_post_bndc_pf_settings',  [ $this, 'handle_settings' ] );
+		add_action( 'wp_ajax_bndc_pf_reorder',      [ $this, 'ajax_reorder' ] );
 	}
 
 	public function register_menu(): void {
@@ -103,10 +103,10 @@ class FieldsAdmin {
 
 		$result = $this->fields->save( $data, $id );
 		if ( is_wp_error( $result ) ) {
-			set_transient( 'bc_pf_admin_error', $result->get_error_message(), MINUTE_IN_SECONDS );
-			$this->back( [ 'bc_notice' => 'error' ] + ( $id ? [ 'edit' => $id ] : [ 'new' => 1 ] ) );
+			set_transient( 'bndc_pf_admin_error', $result->get_error_message(), MINUTE_IN_SECONDS );
+			$this->back( [ 'bndc_notice' => 'error' ] + ( $id ? [ 'edit' => $id ] : [ 'new' => 1 ] ) );
 		}
-		$this->back( [ 'bc_notice' => 'saved' ] );
+		$this->back( [ 'bndc_notice' => 'saved' ] );
 	}
 
 	public function handle_delete(): void {
@@ -115,7 +115,7 @@ class FieldsAdmin {
 		if ( $id ) {
 			$this->fields->delete( $id );
 		}
-		$this->back( [ 'bc_notice' => 'deleted' ] );
+		$this->back( [ 'bndc_notice' => 'deleted' ] );
 	}
 
 	public function handle_toggle(): void {
@@ -125,7 +125,7 @@ class FieldsAdmin {
 		if ( $field ) {
 			$this->fields->set_enabled( $id, ! $field->is_enabled );
 		}
-		$this->back( [ 'bc_notice' => 'saved' ] );
+		$this->back( [ 'bndc_notice' => 'saved' ] );
 	}
 
 	public function handle_import(): void {
@@ -133,14 +133,14 @@ class FieldsAdmin {
 		$json = trim( (string) wp_unslash( (string) ( $_POST['pf_import_json'] ?? '' ) ) );
 
 		if ( '' === $json ) {
-			set_transient( 'bc_pf_admin_error', __( 'Paste the JSON export into the box before clicking Import.', 'bandhan-community' ), MINUTE_IN_SECONDS );
-			$this->back( [ 'bc_notice' => 'error' ] );
+			set_transient( 'bndc_pf_admin_error', __( 'Paste the JSON export into the box before clicking Import.', 'bandhan-community' ), MINUTE_IN_SECONDS );
+			$this->back( [ 'bndc_notice' => 'error' ] );
 		}
 
 		$decoded = json_decode( $json, true );
 		if ( ! is_array( $decoded ) ) {
 			set_transient(
-				'bc_pf_admin_error',
+				'bndc_pf_admin_error',
 				sprintf(
 					/* translators: %s = technical JSON parser error, e.g. "Syntax error" */
 					__( 'That is not valid JSON (%s). Use "Download definitions" on another site to get a valid file, or check for missing quotes/brackets.', 'bandhan-community' ),
@@ -148,7 +148,7 @@ class FieldsAdmin {
 				),
 				MINUTE_IN_SECONDS
 			);
-			$this->back( [ 'bc_notice' => 'error' ] );
+			$this->back( [ 'bndc_notice' => 'error' ] );
 		}
 
 		// Accept a single field object as well as a list of them.
@@ -158,10 +158,10 @@ class FieldsAdmin {
 
 		$result = $this->fields->import( $decoded );
 		if ( is_wp_error( $result ) ) {
-			set_transient( 'bc_pf_admin_error', $result->get_error_message(), MINUTE_IN_SECONDS );
-			$this->back( [ 'bc_notice' => 'error' ] );
+			set_transient( 'bndc_pf_admin_error', $result->get_error_message(), MINUTE_IN_SECONDS );
+			$this->back( [ 'bndc_notice' => 'error' ] );
 		}
-		$this->back( [ 'bc_notice' => 'imported', 'created' => $result[0], 'updated' => $result[1] ] );
+		$this->back( [ 'bndc_notice' => 'imported', 'created' => $result[0], 'updated' => $result[1] ] );
 	}
 
 	public function handle_export(): void {
@@ -176,9 +176,9 @@ class FieldsAdmin {
 	public function handle_settings(): void {
 		$this->guard();
 		$privacy = sanitize_key( wp_unslash( (string) ( $_POST['pf_default_privacy'] ?? 'public' ) ) );
-		update_option( 'bc_pf_default_privacy', in_array( $privacy, FieldRepository::PRIVACY_LEVELS, true ) ? $privacy : 'public' );
-		update_option( 'bc_pf_member_privacy_enabled', ! empty( $_POST['pf_member_privacy_enabled'] ) );
-		$this->back( [ 'bc_notice' => 'saved' ] );
+		update_option( 'bndc_pf_default_privacy', in_array( $privacy, FieldRepository::PRIVACY_LEVELS, true ) ? $privacy : 'public' );
+		update_option( 'bndc_pf_member_privacy_enabled', ! empty( $_POST['pf_member_privacy_enabled'] ) );
+		$this->back( [ 'bndc_notice' => 'saved' ] );
 	}
 
 	public function ajax_reorder(): void {
@@ -203,19 +203,19 @@ class FieldsAdmin {
 		$engine  = ProfileFieldsEngine::instance();
 		$fields  = $this->fields->all();
 		$types   = FieldTypes::all();
-		$error   = get_transient( 'bc_pf_admin_error' );
+		$error   = get_transient( 'bndc_pf_admin_error' );
 		if ( $error ) {
-			delete_transient( 'bc_pf_admin_error' );
+			delete_transient( 'bndc_pf_admin_error' );
 		}
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view state.
-		$notice   = isset( $_GET['bc_notice'] ) ? sanitize_key( $_GET['bc_notice'] ) : '';
+		$notice   = isset( $_GET['bndc_notice'] ) ? sanitize_key( $_GET['bndc_notice'] ) : '';
 		$edit_id  = isset( $_GET['edit'] ) ? absint( $_GET['edit'] ) : 0;
 		$show_new = isset( $_GET['new'] );
 		// phpcs:enable
 		$editing  = $edit_id ? ( $fields[ $edit_id ] ?? null ) : null;
 
-		require BC_PLUGIN_DIR . 'admin/views/profile-fields.php';
+		require BNDC_PLUGIN_DIR . 'admin/views/profile-fields.php';
 	}
 
 	/**

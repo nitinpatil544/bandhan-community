@@ -2,7 +2,7 @@
 /**
  * Server-side render for bandhan-community/groups.
  *
- * Thin wrapper — reuses the existing [bc_groups] shortcode (GroupsModule::render_shortcode())
+ * Thin wrapper — reuses the existing [bndc_groups] shortcode (GroupsModule::render_shortcode())
  * verbatim, so markup and behaviour are identical to placing the shortcode
  * directly. No block-specific logic lives here.
  *
@@ -16,5 +16,5 @@ if ( ! defined( 'ABSPATH' ) ) {
 $wrapper_attributes = get_block_wrapper_attributes( [ 'class' => 'bc-block bc-block-groups' ] );
 ?>
 <div <?php echo $wrapper_attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
-	<?php echo do_shortcode( '[bc_groups]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+	<?php echo do_shortcode( '[bndc_groups]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 </div>

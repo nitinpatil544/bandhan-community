@@ -7,11 +7,11 @@
 
 A release changes **four** places and they must agree:
 1. `Version:` in `bandhan-community.php`
-2. `BC_VERSION` in `bandhan-community.php`
+2. `BNDC_VERSION` in `bandhan-community.php`
 3. `Stable tag:` in `readme.txt`
 4. The Git tag (same number, no "v")
 
-If the release adds a database migration, also raise `BC_DB_VERSION`.
+If the release adds a database migration, also raise `BNDC_DB_VERSION`.
 
 ## Release checklist
 - [ ] `readme.txt`: changelog entry, upgrade notice if needed, `Tested up to` set to the latest WordPress

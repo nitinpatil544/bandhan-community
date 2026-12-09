@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0029 — bc_import_map, the ledger behind the BuddyPress importer.
+ * Migration 0029 — bndc_import_map, the ledger behind the BuddyPress importer.
  *
  * Every imported row records which source row produced it. That single fact is
  * what makes the importer safe:
@@ -34,7 +34,7 @@ return new class() implements MigrationContract {
 		global $wpdb;
 
 		$charset = $wpdb->get_charset_collate();
-		$table   = $wpdb->prefix . 'bc_import_map';
+		$table   = $wpdb->prefix . 'bndc_import_map';
 
 		$sql = "CREATE TABLE {$table} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -54,7 +54,7 @@ return new class() implements MigrationContract {
 
 	public function down(): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_import_map';
+		$table = $wpdb->prefix . 'bndc_import_map';
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$wpdb->query( "DROP TABLE IF EXISTS {$table}" );
 	}

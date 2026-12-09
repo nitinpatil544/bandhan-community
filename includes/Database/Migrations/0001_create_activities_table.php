@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0001 — Create bc_activities and bc_activity_meta tables.
+ * Migration 0001 — Create bndc_activities and bndc_activity_meta tables.
  *
  * @package BandhanCommunity\Database\Migrations
  */
@@ -18,8 +18,8 @@ return new class() implements MigrationContract {
 
 		$charset = $wpdb->get_charset_collate();
 
-		// ---- bc_activities ----
-		$activities = $wpdb->prefix . 'bc_activities';
+		// ---- bndc_activities ----
+		$activities = $wpdb->prefix . 'bndc_activities';
 		$sql_activities = "CREATE TABLE {$activities} (
 			id            BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
 			user_id       BIGINT UNSIGNED  NOT NULL,
@@ -47,8 +47,8 @@ return new class() implements MigrationContract {
 			KEY publish_at(publish_at)
 		) {$charset};";
 
-		// ---- bc_activity_meta ----
-		$activity_meta = $wpdb->prefix . 'bc_activity_meta';
+		// ---- bndc_activity_meta ----
+		$activity_meta = $wpdb->prefix . 'bndc_activity_meta';
 		$sql_meta = "CREATE TABLE {$activity_meta} (
 			meta_id      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			activity_id  BIGINT UNSIGNED NOT NULL,
@@ -67,8 +67,8 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_activity_meta" );
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_activities" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_activity_meta" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_activities" );
 		// phpcs:enable
 	}
 };

@@ -10,12 +10,12 @@ if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied
 
 global $wpdb;
 
-$total_posts     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bc_activities WHERE status='published' AND deleted_at IS NULL" );
-$total_groups    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bc_groups WHERE status='active' AND deleted_at IS NULL" );
-$pending_reports = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bc_reports WHERE status='pending'" );
+$total_posts     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bndc_activities WHERE status='published' AND deleted_at IS NULL" );
+$total_groups    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bndc_groups WHERE status='active' AND deleted_at IS NULL" );
+$pending_reports = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bndc_reports WHERE status='pending'" );
 $total_users     = (int) count( get_users( [ 'fields' => 'ids' ] ) );
 
-$is_pro = bc_is_pro();
+$is_pro = bndc_is_pro();
 
 $stats = [
 	[
@@ -49,10 +49,10 @@ $stats = [
 ];
 
 $pages = [
-	'bc_page_feed'          => [ 'label' => __( 'Feed',          'bandhan-community' ), 'code' => '[bc_feed]' ],
-	'bc_page_members'       => [ 'label' => __( 'Members',       'bandhan-community' ), 'code' => '[bc_members]' ],
-	'bc_page_groups'        => [ 'label' => __( 'Groups',        'bandhan-community' ), 'code' => '[bc_groups]' ],
-	'bc_page_messages'      => [ 'label' => __( 'Messages',      'bandhan-community' ), 'code' => '[bc_messages]' ],
+	'bndc_page_feed'          => [ 'label' => __( 'Feed',          'bandhan-community' ), 'code' => '[bndc_feed]' ],
+	'bndc_page_members'       => [ 'label' => __( 'Members',       'bandhan-community' ), 'code' => '[bndc_members]' ],
+	'bndc_page_groups'        => [ 'label' => __( 'Groups',        'bandhan-community' ), 'code' => '[bndc_groups]' ],
+	'bndc_page_messages'      => [ 'label' => __( 'Messages',      'bandhan-community' ), 'code' => '[bndc_messages]' ],
 ];
 ?>
 <div class="wrap bc-admin-wrap" id="bc-dashboard">
@@ -61,7 +61,7 @@ $pages = [
 	<div class="bc-page-header">
 		<div class="bc-page-header__left">
 			<div class="bc-page-header__icon bc-page-header__icon--brand">
-				<img src="<?php echo esc_url( bc_brand_mark_url() ); ?>" alt="" width="24" height="24">
+				<img src="<?php echo esc_url( bndc_brand_mark_url() ); ?>" alt="" width="24" height="24">
 			</div>
 			<div>
 				<h1 class="bc-page-header__title">Bandhan Community</h1>
@@ -69,7 +69,7 @@ $pages = [
 					<?php printf(
 						/* translators: version */
 						esc_html__( 'Version %s — your community is live', 'bandhan-community' ),
-						esc_html( BC_VERSION )
+						esc_html( BNDC_VERSION )
 					); ?>
 					<?php if ( $is_pro ) : ?>
 						<span class="bc-pill bc-pill--success bc-ml-6">Pro</span>
@@ -139,7 +139,7 @@ $pages = [
 						<span class="bc-pill bc-pill--success bc-ml-auto"><?php esc_html_e( 'Active', 'bandhan-community' ); ?></span>
 					</a>
 					<?php endif; ?>
-					<a href="<?php echo esc_url( bc_docs_url() ); ?>" target="_blank" rel="noopener" class="bc-quick-link">
+					<a href="<?php echo esc_url( bndc_docs_url() ); ?>" target="_blank" rel="noopener" class="bc-quick-link">
 						<span class="dashicons dashicons-book"></span>
 						<?php esc_html_e( 'Documentation', 'bandhan-community' ); ?>
 					</a>
@@ -189,8 +189,8 @@ $pages = [
 			<div class="bc-upgrade-banner">
 				<h3>&#x26A1; <?php esc_html_e( 'Upgrade to Pro', 'bandhan-community' ); ?></h3>
 				<p><?php esc_html_e( 'Unlock Gamification, Stories, Media uploads, Polls, and WooCommerce integration.', 'bandhan-community' ); ?></p>
-				<?php if ( '' !== bc_pro_url() ) : ?>
-				<a href="<?php echo esc_url( bc_pro_url() ); ?>" target="_blank" rel="noopener" class="button">
+				<?php if ( '' !== bndc_pro_url() ) : ?>
+				<a href="<?php echo esc_url( bndc_pro_url() ); ?>" target="_blank" rel="noopener" class="button">
 					<?php esc_html_e( 'Learn more &#x2192;', 'bandhan-community' ); ?>
 				</a>
 				<?php endif; ?>
@@ -207,13 +207,13 @@ $pages = [
 				</div>
 				<div class="bc-shortcode-list">
 					<?php foreach ( [
-						'[bc_feed]'              => __( 'Community feed', 'bandhan-community' ),
-						'[bc_members]'           => __( 'Members directory', 'bandhan-community' ),
-						'[bc_groups]'            => __( 'Groups directory', 'bandhan-community' ),
-						'[bc_messages]'          => __( 'Direct messages', 'bandhan-community' ),
-						'[bc_profile]'           => __( 'User profile', 'bandhan-community' ),
-						'[bc_notifications]'     => __( 'Notifications list', 'bandhan-community' ),
-						'[bc_notification_bell]' => __( 'Notification bell', 'bandhan-community' ),
+						'[bndc_feed]'              => __( 'Community feed', 'bandhan-community' ),
+						'[bndc_members]'           => __( 'Members directory', 'bandhan-community' ),
+						'[bndc_groups]'            => __( 'Groups directory', 'bandhan-community' ),
+						'[bndc_messages]'          => __( 'Direct messages', 'bandhan-community' ),
+						'[bndc_profile]'           => __( 'User profile', 'bandhan-community' ),
+						'[bndc_notifications]'     => __( 'Notifications list', 'bandhan-community' ),
+						'[bndc_notification_bell]' => __( 'Notification bell', 'bandhan-community' ),
 					] as $sc => $desc ) : ?>
 					<div class="bc-shortcode-item">
 						<code><?php echo esc_html( $sc ); ?></code>

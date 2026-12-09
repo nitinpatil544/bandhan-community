@@ -23,7 +23,7 @@ class MigrationRunnerTest extends WP_UnitTestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->tmp_dir = sys_get_temp_dir() . '/bc_test_migrations_' . uniqid();
+		$this->tmp_dir = sys_get_temp_dir() . '/bndc_test_migrations_' . uniqid();
 		mkdir( $this->tmp_dir, 0755, true );
 	}
 
@@ -68,10 +68,10 @@ class MigrationRunnerTest extends WP_UnitTestCase {
 		$ensure->setAccessible( true );
 		$ensure->invoke( $runner );
 
-		$table_name = $wpdb->prefix . 'bc_migrations';
+		$table_name = $wpdb->prefix . 'bndc_migrations';
 		$result     = $wpdb->get_var( "SHOW TABLES LIKE '{$table_name}'" ); // phpcs:ignore
 
-		$this->assertSame( $table_name, $result, 'bc_migrations table should exist after ensure_migrations_table()' );
+		$this->assertSame( $table_name, $result, 'bndc_migrations table should exist after ensure_migrations_table()' );
 	}
 
 	// -------------------------------------------------------------------------
@@ -114,7 +114,7 @@ class MigrationRunnerTest extends WP_UnitTestCase {
 	}
 
 	public function test_migration_file_returns_contract_instance(): void {
-		$migration_file = BC_PLUGIN_DIR . 'includes/Database/Migrations/0001_create_activities_table.php';
+		$migration_file = BNDC_PLUGIN_DIR . 'includes/Database/Migrations/0001_create_activities_table.php';
 
 		if ( ! file_exists( $migration_file ) ) {
 			$this->markTestSkipped( 'Migration file not found in test environment.' );

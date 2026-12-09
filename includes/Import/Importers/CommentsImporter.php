@@ -1,6 +1,6 @@
 <?php
 /**
- * CommentsImporter — bp_activity rows of type 'activity_comment' into bc_comments.
+ * CommentsImporter — bp_activity rows of type 'activity_comment' into bndc_comments.
  *
  * BuddyPress stores replies in the activity table alongside posts. The linkage
  * is:
@@ -9,7 +9,7 @@
  *   secondary_item_id the immediate parent — either that same root activity
  *                     (a first-level reply) or another comment (a nested one)
  *
- * bc_comments caps nesting at two levels, matching the free plugin's threading,
+ * bndc_comments caps nesting at two levels, matching the free plugin's threading,
  * so anything deeper is flattened onto its nearest imported ancestor rather
  * than dropped. Losing a reply would be worse than moving it up a level.
  *
@@ -78,7 +78,7 @@ class CommentsImporter extends AbstractImporter {
 		$activities = $this->map->targets( 'activities', array_map( static fn( $r ) => (int) $r->item_id, $rows ) );
 		$parents    = $this->map->targets( 'comments', array_map( static fn( $r ) => (int) $r->secondary_item_id, $rows ) );
 
-		$dest     = $this->dest( 'bc_comments' );
+		$dest     = $this->dest( 'bndc_comments' );
 		$imported = 0;
 
 		foreach ( $rows as $row ) {
@@ -153,7 +153,7 @@ class CommentsImporter extends AbstractImporter {
 				$imported++;
 
 				// Keep the denormalised counter on the activity honest.
-				$activities_table = $this->dest( 'bc_activities' );
+				$activities_table = $this->dest( 'bndc_activities' );
 				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 				$wpdb->query( $wpdb->prepare(
 					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared

@@ -9,7 +9,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-$bc_current_user_id = bc_current_user_id();
+$bndc_current_user_id = bndc_current_user_id();
 ?>
 <div id="bc-groups-app"
 	class="bc-wrap bc-dir"
@@ -82,7 +82,7 @@ $bc_current_user_id = bc_current_user_id();
 	     then (client-side) whether any type actually exists — so a site with
 	     the module enabled but no types defined still sees no empty row.
 	     The type badges already shown on each card are what this filters by. -->
-	<?php if ( get_option( 'bc_group_type_filter', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) : ?>
+	<?php if ( get_option( 'bndc_group_type_filter', true ) && function_exists( 'bndc_is_pro' ) && bndc_is_pro() ) : ?>
 	<div class="bc-dir__tabs bc-dir__tabs--types" x-show="groupTypes.length > 0" x-cloak
 		role="group" aria-label="<?php esc_attr_e( 'Filter groups by type', 'bandhan-community' ); ?>">
 		<button
@@ -180,7 +180,7 @@ $bc_current_user_id = bc_current_user_id();
 					</h3>
 
 					<!-- Group type badge (Pro, shown when enabled in Settings) -->
-					<?php if ( get_option( 'bc_show_group_types', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) : ?>
+					<?php if ( get_option( 'bndc_show_group_types', true ) && function_exists( 'bndc_is_pro' ) && bndc_is_pro() ) : ?>
 					<div x-show="group.type" x-cloak style="margin:4px 0 2px">
 						<span class="bc-type-badge"
 							:style="'background:' + group.type?.color + '20;color:' + group.type?.color + ';border-color:' + group.type?.color + '60'">
@@ -231,7 +231,7 @@ $bc_current_user_id = bc_current_user_id();
 							}"
 							:disabled="group._loading"
 							x-on:click="toggleMember(group)"
-							x-show="group.creator_id !== <?php echo (int) $bc_current_user_id; ?>">
+							x-show="group.creator_id !== <?php echo (int) $bndc_current_user_id; ?>">
 							<span x-show="! group._loading">
 								<template x-if="group.is_member">
 									<span>
@@ -280,7 +280,7 @@ $bc_current_user_id = bc_current_user_id();
 	</template>
 
 	<!-- Load more (admin setting: infinite scroll or button; Settings → Feed → Feed pagination) -->
-	<?php if ( 'button' === get_option( 'bc_feed_pagination', 'infinite' ) ) : ?>
+	<?php if ( 'button' === get_option( 'bndc_feed_pagination', 'infinite' ) ) : ?>
 	<div class="bc-load-more bc-load-more--button bc-load-more--dir" x-show="nextCursor && ! loading">
 		<button type="button" class="bc-btn bc-btn--secondary" x-on:click="loadMore()"><?php esc_html_e( 'Load more groups', 'bandhan-community' ); ?></button>
 	</div>
@@ -315,7 +315,7 @@ $bc_current_user_id = bc_current_user_id();
 						class="bc-modal__close"
 						x-on:click="showCreate = false"
 						aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>">
-						<?php bc_icon( 'x', '', 18 ); ?>
+						<?php bndc_icon( 'x', '', 18 ); ?>
 					</button>
 				</div>
 
@@ -358,7 +358,7 @@ $bc_current_user_id = bc_current_user_id();
 					<label class="bc-label"><?php esc_html_e( 'Visibility', 'bandhan-community' ); ?></label>
 					<div class="bc-radio-group">
 						<label class="bc-radio-option" :class="{ 'bc-radio-option--active': newGroup.visibility === 'public' }">
-							<input type="radio" name="bc_group_visibility" value="public" x-model="newGroup.visibility" class="bc-sr-only">
+							<input type="radio" name="bndc_group_visibility" value="public" x-model="newGroup.visibility" class="bc-sr-only">
 							<div class="bc-radio-option__icon">
 								<svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
 									<circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/>
@@ -371,7 +371,7 @@ $bc_current_user_id = bc_current_user_id();
 							</div>
 						</label>
 						<label class="bc-radio-option" :class="{ 'bc-radio-option--active': newGroup.visibility === 'private' }">
-							<input type="radio" name="bc_group_visibility" value="private" x-model="newGroup.visibility" class="bc-sr-only">
+							<input type="radio" name="bndc_group_visibility" value="private" x-model="newGroup.visibility" class="bc-sr-only">
 							<div class="bc-radio-option__icon">
 								<svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
 									<rect x="4" y="9" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
@@ -420,22 +420,22 @@ $bc_current_user_id = bc_current_user_id();
 
 </div><!-- /#bc-groups-app -->
 
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 .bc-type-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid transparent;line-height:1.6;white-space:nowrap}
-<?php bc_inline_end( 'style' ); ?>
-<?php bc_inline_start(); ?>
+<?php bndc_inline_end( 'style' ); ?>
+<?php bndc_inline_start(); ?>
 function bcGroups() {
 	return {
 		// Deterministic cover colour. Accepts a numeric id (distinct per group,
 		// even for identical names) or falls back to hashing a string.
 		//
-		// The palette is printed by bc_group_palette() rather than written here,
+		// The palette is printed by bndc_group_palette() rather than written here,
 		// because the single group page has to generate the same colour in PHP.
 		// Two hand-kept copies had already drifted — a group showed gold in this
 		// list and purple on its own page — so there is now one list, and the
-		// hash below is mirrored by bc_group_color().
+		// hash below is mirrored by bndc_group_color().
 		groupColor( seed ) {
-			const palette = <?php echo wp_json_encode( array_values( bc_group_palette() ) ); ?>;
+			const palette = <?php echo wp_json_encode( array_values( bndc_group_palette() ) ); ?>;
 			let n;
 			if ( typeof seed === 'number' ) {
 				n = seed;
@@ -463,7 +463,7 @@ function bcGroups() {
 		activeType:  0,
 		// Mirrors the "Group type filter" admin toggle. When off, the markup
 		// above is never printed, so skip fetching the types altogether.
-		typeFilterEnabled: <?php echo ( get_option( 'bc_group_type_filter', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) ? 'true' : 'false'; ?>,
+		typeFilterEnabled: <?php echo ( get_option( 'bndc_group_type_filter', true ) && function_exists( 'bndc_is_pro' ) && bndc_is_pro() ) ? 'true' : 'false'; ?>,
 
 		tabs: [
 			{ key: 'all',     label: '<?php esc_html_e( 'All Groups', 'bandhan-community' ); ?>' },
@@ -474,7 +474,7 @@ function bcGroups() {
 			<?php endif; ?>
 		],
 
-		restUrl: '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
+		restUrl: '<?php echo esc_js( rest_url( BNDC_REST_NS ) ); ?>',
 		nonce:   '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
 
 		async init() {
@@ -558,7 +558,7 @@ function bcGroups() {
 			group._loading = true;
 			try {
 				if ( group.is_member ) {
-					const res  = await fetch( `${this.restUrl}/groups/${group.id}/members/<?php echo (int) $bc_current_user_id; ?>`, {
+					const res  = await fetch( `${this.restUrl}/groups/${group.id}/members/<?php echo (int) $bndc_current_user_id; ?>`, {
 						method:  'DELETE',
 						headers: { 'X-WP-Nonce': this.nonce },
 					} );
@@ -615,4 +615,4 @@ function bcGroups() {
 		},
 	};
 }
-<?php bc_inline_end( 'script' ); ?>
+<?php bndc_inline_end( 'script' ); ?>

@@ -3,7 +3,7 @@
  * BirthdayRepository — persist and query member birthdays.
  *
  * Table (created in migration 0023, this plugin):
- *  - bc_member_birthdays : user_id (PK), birth_month, birth_day, birth_year,
+ *  - bndc_member_birthdays : user_id (PK), birth_month, birth_day, birth_year,
  *                          show_year, privacy, updated_at
  *
  * One row per user. "Today" and "upcoming" lists are computed from a single
@@ -28,10 +28,10 @@ use BandhanCommunity\Modules\Friends\FriendRepository;
  */
 class BirthdayRepository extends Repository {
 
-	private const CACHE_KEY = 'bc_birthdays_candidates';
+	private const CACHE_KEY = 'bndc_birthdays_candidates';
 
 	protected function get_table_name(): string {
-		return 'bc_member_birthdays';
+		return 'bndc_member_birthdays';
 	}
 
 	// -------------------------------------------------------------------------
@@ -71,7 +71,7 @@ class BirthdayRepository extends Repository {
 	 * month and day are empty/zero.
 	 *
 	 * Intentionally tolerant rather than returning WP_Error: this is called
-	 * from the `bc_after_profile_update` action (after the main profile save
+	 * from the `bndc_after_profile_update` action (after the main profile save
 	 * has already succeeded and responded), so there is no request left to
 	 * attach an error to — invalid input is simply ignored, and the client
 	 * already constrains month/day to valid ranges via the <select> inputs.
@@ -129,14 +129,14 @@ class BirthdayRepository extends Repository {
 		/**
 		 * Filter whether tracking (i.e. persisting) a birthday should proceed
 		 * for this user. Lets other code veto storage without touching this
-		 * repository, mirroring the bc_profile_view_should_track pattern.
+		 * repository, mirroring the bndc_profile_view_should_track pattern.
 		 *
 		 * @since 1.8.0
 		 * @param bool  $should_save
 		 * @param int   $user_id
 		 * @param array $data Raw payload (birthday_* keys).
 		 */
-		if ( ! apply_filters( 'bc_birthday_should_save', true, $user_id, $data ) ) {
+		if ( ! apply_filters( 'bndc_birthday_should_save', true, $user_id, $data ) ) {
 			return;
 		}
 
@@ -167,7 +167,7 @@ class BirthdayRepository extends Repository {
 		 * @since 1.8.0
 		 * @param int $user_id
 		 */
-		do_action( 'bc_birthday_saved', $user_id );
+		do_action( 'bndc_birthday_saved', $user_id );
 	}
 
 	// -------------------------------------------------------------------------

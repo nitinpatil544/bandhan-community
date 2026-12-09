@@ -16,24 +16,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$bc_rest_url   = esc_url( rest_url( BC_REST_NS ) );
-$bc_nonce      = wp_create_nonce( 'wp_rest' );
-$bc_logged_in  = is_user_logged_in() ? '1' : '0';
-$bc_can_manage = current_user_can( apply_filters( 'bc_forum_manage_capability', 'manage_options' ) ) ? '1' : '0';
+$bndc_rest_url   = esc_url( rest_url( BNDC_REST_NS ) );
+$bndc_nonce      = wp_create_nonce( 'wp_rest' );
+$bndc_logged_in  = is_user_logged_in() ? '1' : '0';
+$bndc_can_manage = current_user_can( apply_filters( 'bndc_forum_manage_capability', 'manage_options' ) ) ? '1' : '0';
 
 // When embedded for a single (e.g. group) forum, boot straight into it and hide
 // the site-wide forum directory.
-$bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
+$bndc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 ?>
 <div id="bc-forum-app"
 	class="bc-wrap bc-forum"
 	x-data="bcForum()"
 	x-init="init()"
-	data-rest="<?php echo $bc_rest_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
-	data-nonce="<?php echo esc_attr( $bc_nonce ); ?>"
-	data-logged-in="<?php echo esc_attr( $bc_logged_in ); ?>"
-	data-can-manage="<?php echo esc_attr( $bc_can_manage ); ?>"
-	data-forum-id="<?php echo esc_attr( (string) $bc_scoped_forum ); ?>">
+	data-rest="<?php echo $bndc_rest_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
+	data-nonce="<?php echo esc_attr( $bndc_nonce ); ?>"
+	data-logged-in="<?php echo esc_attr( $bndc_logged_in ); ?>"
+	data-can-manage="<?php echo esc_attr( $bndc_can_manage ); ?>"
+	data-forum-id="<?php echo esc_attr( (string) $bndc_scoped_forum ); ?>">
 
 	<!-- ── Breadcrumb ──────────────────────────────────────────────────── -->
 	<nav class="bc-forum__crumbs" aria-label="<?php esc_attr_e( 'Breadcrumb', 'bandhan-community' ); ?>">
@@ -65,14 +65,14 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 
 		<template x-if="loading && forums.length === 0">
 			<div class="bc-empty-state">
-				<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'comment', '', 32 ); ?></div>
+				<div class="bc-empty-state__icon" aria-hidden="true"><?php bndc_icon( 'comment', '', 32 ); ?></div>
 				<h3><?php esc_html_e( 'Loading forums…', 'bandhan-community' ); ?></h3>
 			</div>
 		</template>
 
 		<template x-if="!loading && forums.length === 0">
 			<div class="bc-empty-state">
-				<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'comment', '', 32 ); ?></div>
+				<div class="bc-empty-state__icon" aria-hidden="true"><?php bndc_icon( 'comment', '', 32 ); ?></div>
 				<h3><?php esc_html_e( 'No forums yet.', 'bandhan-community' ); ?></h3>
 				<p><?php esc_html_e( 'No discussion forums have been created yet.', 'bandhan-community' ); ?></p>
 			</div>
@@ -83,7 +83,7 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 				<li class="bc-forum__row bc-card" x-on:click="openForum(forum)" tabindex="0"
 					x-on:keydown.enter="openForum(forum)" role="button">
 					<div class="bc-forum__row-icon" aria-hidden="true">
-						<?php echo bc_icon_html( 'comment', '', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						<?php echo bndc_icon_html( 'comment', '', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					</div>
 					<div class="bc-forum__row-main">
 						<h3 class="bc-forum__row-name" x-text="forum.name"></h3>
@@ -116,7 +116,7 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 
 		<template x-if="!loading && topics.length === 0">
 			<div class="bc-empty-state">
-				<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'comment', '', 32 ); ?></div>
+				<div class="bc-empty-state__icon" aria-hidden="true"><?php bndc_icon( 'comment', '', 32 ); ?></div>
 				<h3><?php esc_html_e( 'No topics yet', 'bandhan-community' ); ?></h3>
 				<p><?php esc_html_e( 'Be the first to start a discussion!', 'bandhan-community' ); ?></p>
 			</div>
@@ -174,7 +174,7 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 							</div>
 						</div>
 						<div class="bc-forum__post-actions" x-show="currentTopic.can_edit">
-							<button type="button" class="bc-forum__icon-btn" x-on:click="deleteTopic()" title="<?php esc_attr_e( 'Delete topic', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Delete topic', 'bandhan-community' ); ?>"><?php echo bc_icon_html( 'trash', '', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+							<button type="button" class="bc-forum__icon-btn" x-on:click="deleteTopic()" title="<?php esc_attr_e( 'Delete topic', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Delete topic', 'bandhan-community' ); ?>"><?php echo bndc_icon_html( 'trash', '', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
 						</div>
 					</div>
 					<div class="bc-forum__post-body" x-html="currentTopic.content_html"></div>
@@ -204,7 +204,7 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 
 				<template x-if="!loading && replies.length === 0">
 					<div class="bc-empty-state">
-						<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'comment', '', 40 ); ?></div>
+						<div class="bc-empty-state__icon" aria-hidden="true"><?php bndc_icon( 'comment', '', 40 ); ?></div>
 						<h3><?php esc_html_e( 'No replies yet', 'bandhan-community' ); ?></h3>
 						<p><?php esc_html_e( 'Be the first to share your thoughts on this topic.', 'bandhan-community' ); ?></p>
 					</div>
@@ -264,23 +264,23 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 								<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
 							</button>
 							<div class="bc-emoji-pop" x-show="showReplyEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'bandhan-community' ); ?>">
-								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="newReply += $event.detail.unicode"></emoji-picker>
+								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BNDC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="newReply += $event.detail.unicode"></emoji-picker>
 							</div>
 						</div>
 						<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="$refs.newReplyFile.click()" :disabled="newReplyMedia.length >= 4" title="<?php esc_attr_e( 'Attach a photo, video, or file', 'bandhan-community' ); ?>">
-							<?php bc_icon( 'paperclip', '', 16 ); ?>
+							<?php bndc_icon( 'paperclip', '', 16 ); ?>
 						</button>
-						<input type="file" class="bc-sr-only" x-ref="newReplyFile" accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>" x-on:change="addReplyMedia($event)">
+						<input type="file" class="bc-sr-only" x-ref="newReplyFile" accept="<?php echo esc_attr( bndc_media_accept_attr() ); ?>" x-on:change="addReplyMedia($event)">
 						<button type="button" class="bc-btn bc-btn--primary" x-on:click="postReply()" :disabled="posting || (!newReply.trim() && !newReplyMedia.length)"
 							x-text="posting ? '<?php esc_html_e( 'Posting…', 'bandhan-community' ); ?>' : '<?php esc_html_e( 'Reply', 'bandhan-community' ); ?>'"></button>
 					</div>
 				</div>
 				<div class="bc-notice bc-notice--warning" x-show="currentTopic.is_locked" role="status">
-					<span class="bc-notice__icon" aria-hidden="true"><?php bc_icon( 'lock', '', 18 ); ?></span>
+					<span class="bc-notice__icon" aria-hidden="true"><?php bndc_icon( 'lock', '', 18 ); ?></span>
 					<span class="bc-notice__text"><?php esc_html_e( 'This topic is locked. No new replies can be posted.', 'bandhan-community' ); ?></span>
 				</div>
 				<div class="bc-notice bc-notice--info" x-show="!loggedIn" role="status">
-					<span class="bc-notice__icon" aria-hidden="true"><?php bc_icon( 'info', '', 18 ); ?></span>
+					<span class="bc-notice__icon" aria-hidden="true"><?php bndc_icon( 'info', '', 18 ); ?></span>
 					<span class="bc-notice__text"><?php esc_html_e( 'Please log in to reply.', 'bandhan-community' ); ?></span>
 				</div>
 			</article>
@@ -293,7 +293,7 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 			<div class="bc-modal">
 				<div class="bc-modal__header">
 					<h3 class="bc-modal__title" id="bc-new-forum-title"><?php esc_html_e( 'Create a Forum', 'bandhan-community' ); ?></h3>
-					<button class="bc-modal__close" x-on:click="showCreateForum = false" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+					<button class="bc-modal__close" x-on:click="showCreateForum = false" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 18 ); ?></button>
 				</div>
 				<div class="bc-modal__body">
 					<div class="bc-form-row">
@@ -320,7 +320,7 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 			<div class="bc-modal">
 				<div class="bc-modal__header">
 					<h3 class="bc-modal__title" id="bc-new-topic-title"><?php esc_html_e( 'Start a New Topic', 'bandhan-community' ); ?></h3>
-					<button class="bc-modal__close" x-on:click="showCreateTopic = false" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+					<button class="bc-modal__close" x-on:click="showCreateTopic = false" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 18 ); ?></button>
 				</div>
 				<div class="bc-modal__body">
 					<div class="bc-form-row">
@@ -338,14 +338,14 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 								<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
 							</button>
 							<div class="bc-emoji-pop" x-show="showTopicEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'bandhan-community' ); ?>">
-								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="newTopic.content += $event.detail.unicode"></emoji-picker>
+								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BNDC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="newTopic.content += $event.detail.unicode"></emoji-picker>
 							</div>
 						</div>
 						<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="$refs.newTopicFile.click()" :disabled="newTopicMedia.length >= 4">
-							<?php bc_icon( 'paperclip', '', 16 ); ?>
+							<?php bndc_icon( 'paperclip', '', 16 ); ?>
 							<?php esc_html_e( 'Attach media', 'bandhan-community' ); ?>
 						</button>
-						<input type="file" class="bc-sr-only" x-ref="newTopicFile" accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>" x-on:change="addTopicMedia($event)">
+						<input type="file" class="bc-sr-only" x-ref="newTopicFile" accept="<?php echo esc_attr( bndc_media_accept_attr() ); ?>" x-on:change="addTopicMedia($event)">
 						<div class="bc-comment-media-preview" x-show="newTopicMedia.length > 0" style="padding-left:0;margin-top:var(--bc-space-2)">
 							<template x-for="(f, idx) in newTopicMedia" :key="idx">
 								<div class="bc-comment-media-preview__chip">
@@ -369,7 +369,7 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 	</template>
 </div>
 
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 	/*
 	 * All colours come from the shared Bandhan Community design tokens so the forum
 	 * automatically follows light / dark mode. Only spacing and font-size tokens
@@ -452,8 +452,8 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 			margin-top: .3rem;
 		}
 	}
-<?php bc_inline_end( 'style' ); ?>
-<?php bc_inline_start(); ?>
+<?php bndc_inline_end( 'style' ); ?>
+<?php bndc_inline_start(); ?>
 /**
  * bcForum() — Alpine component for the forum. Self-contained (no bundle
  * dependency); uses window.bcToast when present. Pro features attach via the
@@ -513,14 +513,14 @@ function bcForum() {
 			// its UI and behaviour.
 			document.dispatchEvent(new CustomEvent('bc:forum:ready', { detail: { forum: this } }));
 
-			// Deep link / refresh restore: ?bc_topic=123 opens that topic
-			// directly (also used by global Search results), ?bc_forum=45
+			// Deep link / refresh restore: ?bndc_topic=123 opens that topic
+			// directly (also used by global Search results), ?bndc_forum=45
 			// opens that forum's topic list. Written back to the URL by
 			// setForumUrl() so refreshing the page stays where you were,
 			// instead of always bouncing back to the forum list.
 			const params      = new URLSearchParams(window.location.search);
-			const topicParam  = parseInt(params.get('bc_topic') || '0', 10);
-			const forumParam  = parseInt(params.get('bc_forum') || '0', 10);
+			const topicParam  = parseInt(params.get('bndc_topic') || '0', 10);
+			const forumParam  = parseInt(params.get('bndc_forum') || '0', 10);
 
 			if (topicParam > 0) {
 				this.openTopicById(topicParam);
@@ -543,17 +543,17 @@ function bcForum() {
 		setForumUrl({ forum = null, topic = null } = {}) {
 			if (this.scoped) return;
 			const url = new URL(window.location.href);
-			url.searchParams.delete('bc_forum');
-			url.searchParams.delete('bc_topic');
+			url.searchParams.delete('bndc_forum');
+			url.searchParams.delete('bndc_topic');
 			if (topic) {
-				url.searchParams.set('bc_topic', topic);
+				url.searchParams.set('bndc_topic', topic);
 			} else if (forum) {
-				url.searchParams.set('bc_forum', forum);
+				url.searchParams.set('bndc_forum', forum);
 			}
 			window.history.replaceState({}, '', url);
 		},
 
-		// Open a forum directly by id (used by the ?bc_forum= deep link / refresh restore).
+		// Open a forum directly by id (used by the ?bndc_forum= deep link / refresh restore).
 		async openForumById(id) {
 			try {
 				const json = await this.req('GET', `/forums/${id}`);
@@ -566,7 +566,7 @@ function bcForum() {
 			}
 		},
 
-		// Open a topic directly by id (used by the ?bc_topic= deep link).
+		// Open a topic directly by id (used by the ?bndc_topic= deep link).
 		async openTopicById(id) {
 			this.view = 'topic';
 			this.currentTopic = null;
@@ -774,6 +774,6 @@ function bcForum() {
 	};
 }
 window.bcForum = bcForum;
-<?php bc_inline_end( 'script' ); ?>
+<?php bndc_inline_end( 'script' ); ?>
 <?php // Emoji-picker web component — same locally-bundled copy the feed uses (no CDN, per WP.org guideline 8). ?>
-<?php bc_enqueue_emoji_picker(); ?>
+<?php bndc_enqueue_emoji_picker(); ?>

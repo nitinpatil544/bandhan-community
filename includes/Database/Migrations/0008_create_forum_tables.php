@@ -22,8 +22,8 @@ return new class() implements MigrationContract {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
 
-		// ---- bc_forums (categories / boards; parent_id allows sub-forums) ----
-		$forums = $wpdb->prefix . 'bc_forums';
+		// ---- bndc_forums (categories / boards; parent_id allows sub-forums) ----
+		$forums = $wpdb->prefix . 'bndc_forums';
 		$sql_forums = "CREATE TABLE {$forums} (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			parent_id    BIGINT UNSIGNED NULL DEFAULT NULL,
@@ -46,10 +46,10 @@ return new class() implements MigrationContract {
 			KEY status     (status)
 		) {$charset};";
 
-		// ---- bc_topics ----
+		// ---- bndc_topics ----
 		// is_sticky / is_locked / is_solved / solved_reply_id are written by the
 		// Pro module; they default to 0/NULL so the free module ignores them.
-		$topics = $wpdb->prefix . 'bc_topics';
+		$topics = $wpdb->prefix . 'bndc_topics';
 		$sql_topics = "CREATE TABLE {$topics} (
 			id                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			forum_id           BIGINT UNSIGNED NOT NULL,
@@ -80,8 +80,8 @@ return new class() implements MigrationContract {
 			KEY last_activity_at (last_activity_at)
 		) {$charset};";
 
-		// ---- bc_replies (threaded via parent_id; is_best_answer set by Pro) ----
-		$replies = $wpdb->prefix . 'bc_replies';
+		// ---- bndc_replies (threaded via parent_id; is_best_answer set by Pro) ----
+		$replies = $wpdb->prefix . 'bndc_replies';
 		$sql_replies = "CREATE TABLE {$replies} (
 			id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			topic_id       BIGINT UNSIGNED NOT NULL,
@@ -102,8 +102,8 @@ return new class() implements MigrationContract {
 			KEY status     (status)
 		) {$charset};";
 
-		// ---- bc_topic_subscriptions (Pro: notify on new replies) ----
-		$subs = $wpdb->prefix . 'bc_topic_subscriptions';
+		// ---- bndc_topic_subscriptions (Pro: notify on new replies) ----
+		$subs = $wpdb->prefix . 'bndc_topic_subscriptions';
 		$sql_subs = "CREATE TABLE {$subs} (
 			id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			topic_id   BIGINT UNSIGNED NOT NULL,
@@ -114,8 +114,8 @@ return new class() implements MigrationContract {
 			KEY user_id (user_id)
 		) {$charset};";
 
-		// ---- bc_topic_tags (Pro: lightweight tagging) ----
-		$tags = $wpdb->prefix . 'bc_topic_tags';
+		// ---- bndc_topic_tags (Pro: lightweight tagging) ----
+		$tags = $wpdb->prefix . 'bndc_topic_tags';
 		$sql_tags = "CREATE TABLE {$tags} (
 			id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			topic_id   BIGINT UNSIGNED NOT NULL,
@@ -139,11 +139,11 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 		$tables = [
-			'bc_topic_tags',
-			'bc_topic_subscriptions',
-			'bc_replies',
-			'bc_topics',
-			'bc_forums',
+			'bndc_topic_tags',
+			'bndc_topic_subscriptions',
+			'bndc_replies',
+			'bndc_topics',
+			'bndc_forums',
 		];
 		foreach ( $tables as $table ) {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared

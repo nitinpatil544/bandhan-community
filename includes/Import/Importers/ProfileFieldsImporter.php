@@ -1,6 +1,6 @@
 <?php
 /**
- * ProfileFieldsImporter — bp_xprofile_fields into bc_profile_fields.
+ * ProfileFieldsImporter — bp_xprofile_fields into bndc_profile_fields.
  *
  * BuddyPress stores select/radio/checkbox choices as child rows in the same
  * table (parent_id pointing at the field). Bandhan Community keeps them in a JSON
@@ -79,7 +79,7 @@ class ProfileFieldsImporter extends AbstractImporter {
 			return $this->nothing( $after );
 		}
 
-		$dest     = $this->dest( 'bc_profile_fields' );
+		$dest     = $this->dest( 'bndc_profile_fields' );
 		$imported = 0;
 
 		foreach ( $rows as $row ) {

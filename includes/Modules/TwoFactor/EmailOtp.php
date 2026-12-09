@@ -26,10 +26,10 @@ final class EmailOtp {
 	private const COOLDOWN = 45;  // min seconds between sends
 
 	private static function code_key( int $user_id ): string {
-		return 'bc_2fa_otp_' . $user_id;
+		return 'bndc_2fa_otp_' . $user_id;
 	}
 	private static function cooldown_key( int $user_id ): string {
-		return 'bc_2fa_otp_cd_' . $user_id;
+		return 'bndc_2fa_otp_cd_' . $user_id;
 	}
 
 	/**
@@ -104,7 +104,7 @@ final class EmailOtp {
 		 * @param \WP_User $user The recipient.
 		 * @param string   $code The code (already in $body — for custom templates).
 		 */
-		$body = (string) apply_filters( 'bc_2fa_email_body', $default_body, $user, $code );
+		$body = (string) apply_filters( 'bndc_2fa_email_body', $default_body, $user, $code );
 
 		// A site that has customised this message through the filter gets exactly
 		// what it asked for, sent the way it always was. Wrapping someone's own

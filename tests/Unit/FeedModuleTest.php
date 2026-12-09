@@ -52,7 +52,7 @@ class FeedModuleTest extends TestCase {
 		$result = $this->module->rest_require_login();
 
 		$this->assertInstanceOf( \WP_Error::class, $result );
-		$this->assertSame( 'bc_not_logged_in', $result->get_error_code() );
+		$this->assertSame( 'bndc_not_logged_in', $result->get_error_code() );
 	}
 
 	public function test_require_login_error_has_401_status(): void {

@@ -421,7 +421,7 @@ class WordFilter {
 		 * @since 1.0.0
 		 * @param array $rules terms + allow.
 		 */
-		$this->rules = (array) apply_filters( 'bc_moderation_rules', $this->rules );
+		$this->rules = (array) apply_filters( 'bndc_moderation_rules', $this->rules );
 
 		return $this->rules;
 	}

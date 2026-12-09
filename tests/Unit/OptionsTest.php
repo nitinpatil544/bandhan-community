@@ -38,10 +38,10 @@ class OptionsTest extends TestCase {
 	// get / set / delete
 	// -------------------------------------------------------------------------
 
-	public function test_get_prepends_bc_prefix(): void {
+	public function test_get_prepends_bndc_prefix(): void {
 		Functions\expect( 'get_option' )
 			->once()
-			->with( 'bc_my_key', false )
+			->with( 'bndc_my_key', false )
 			->andReturn( 'my_value' );
 
 		$result = $this->options->get( 'my_key' );
@@ -52,7 +52,7 @@ class OptionsTest extends TestCase {
 	public function test_get_returns_default_when_option_missing(): void {
 		Functions\expect( 'get_option' )
 			->once()
-			->with( 'bc_missing', 'default_val' )
+			->with( 'bndc_missing', 'default_val' )
 			->andReturn( 'default_val' );
 
 		$result = $this->options->get( 'missing', 'default_val' );
@@ -63,7 +63,7 @@ class OptionsTest extends TestCase {
 	public function test_set_calls_update_option_with_prefix(): void {
 		Functions\expect( 'update_option' )
 			->once()
-			->with( 'bc_foo', 'bar' )
+			->with( 'bndc_foo', 'bar' )
 			->andReturn( true );
 
 		$result = $this->options->set( 'foo', 'bar' );
@@ -74,7 +74,7 @@ class OptionsTest extends TestCase {
 	public function test_delete_calls_delete_option_with_prefix(): void {
 		Functions\expect( 'delete_option' )
 			->once()
-			->with( 'bc_remove_me' )
+			->with( 'bndc_remove_me' )
 			->andReturn( true );
 
 		$result = $this->options->delete( 'remove_me' );
@@ -89,7 +89,7 @@ class OptionsTest extends TestCase {
 	public function test_get_int_casts_to_integer(): void {
 		Functions\expect( 'get_option' )
 			->once()
-			->with( 'bc_count', 0 )
+			->with( 'bndc_count', 0 )
 			->andReturn( '42' ); // DB returns strings
 
 		$result = $this->options->get_int( 'count', 0 );
@@ -101,7 +101,7 @@ class OptionsTest extends TestCase {
 	public function test_get_bool_casts_to_bool(): void {
 		Functions\expect( 'get_option' )
 			->once()
-			->with( 'bc_flag', false )
+			->with( 'bndc_flag', false )
 			->andReturn( '1' );
 
 		$result = $this->options->get_bool( 'flag' );
@@ -113,7 +113,7 @@ class OptionsTest extends TestCase {
 	public function test_get_string_casts_to_string(): void {
 		Functions\expect( 'get_option' )
 			->once()
-			->with( 'bc_label', '' )
+			->with( 'bndc_label', '' )
 			->andReturn( 99 );
 
 		$result = $this->options->get_string( 'label' );
@@ -125,7 +125,7 @@ class OptionsTest extends TestCase {
 	public function test_get_array_returns_default_when_value_is_not_array(): void {
 		Functions\expect( 'get_option' )
 			->once()
-			->with( 'bc_items', [] )
+			->with( 'bndc_items', [] )
 			->andReturn( 'not_an_array' );
 
 		$result = $this->options->get_array( 'items' );
@@ -136,7 +136,7 @@ class OptionsTest extends TestCase {
 	public function test_get_array_returns_array_value(): void {
 		Functions\expect( 'get_option' )
 			->once()
-			->with( 'bc_items', [] )
+			->with( 'bndc_items', [] )
 			->andReturn( [ 'a', 'b', 'c' ] );
 
 		$result = $this->options->get_array( 'items' );
@@ -151,7 +151,7 @@ class OptionsTest extends TestCase {
 	public function test_feed_posts_per_page_defaults_to_20(): void {
 		Functions\expect( 'get_option' )
 			->once()
-			->with( 'bc_feed_posts_per_page', 20 )
+			->with( 'bndc_feed_posts_per_page', 20 )
 			->andReturn( 20 );
 
 		$this->assertSame( 20, $this->options->feed_posts_per_page() );
@@ -160,7 +160,7 @@ class OptionsTest extends TestCase {
 	public function test_free_group_limit_defaults_to_3(): void {
 		Functions\expect( 'get_option' )
 			->once()
-			->with( 'bc_free_group_limit', 3 )
+			->with( 'bndc_free_group_limit', 3 )
 			->andReturn( 3 );
 
 		$this->assertSame( 3, $this->options->free_group_limit() );
@@ -169,7 +169,7 @@ class OptionsTest extends TestCase {
 	public function test_email_notifications_enabled_defaults_to_true(): void {
 		Functions\expect( 'get_option' )
 			->once()
-			->with( 'bc_email_notifications', true )
+			->with( 'bndc_email_notifications', true )
 			->andReturn( true );
 
 		$this->assertTrue( $this->options->email_notifications_enabled() );
@@ -178,7 +178,7 @@ class OptionsTest extends TestCase {
 	public function test_profanity_filter_enabled_defaults_to_true(): void {
 		Functions\expect( 'get_option' )
 			->once()
-			->with( 'bc_profanity_filter_enabled', true )
+			->with( 'bndc_profanity_filter_enabled', true )
 			->andReturn( true );
 
 		$this->assertTrue( $this->options->profanity_filter_enabled() );

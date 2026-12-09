@@ -13,11 +13,11 @@ use BandhanCommunity\Database\Repository;
 
 class TermRepository extends Repository {
 
-	private const CACHE_KEY   = 'bc_moderation_rules';
+	private const CACHE_KEY   = 'bndc_moderation_rules';
 	private const CACHE_GROUP = 'bandhan-community';
 
 	protected function get_table_name(): string {
-		return 'bc_moderation_terms';
+		return 'bndc_moderation_terms';
 	}
 
 	/**
@@ -174,7 +174,7 @@ class TermRepository extends Repository {
 	 * @return array{block:string[],flag:string[]}
 	 */
 	public static function starter_list(): array {
-		return (array) apply_filters( 'bc_moderation_starter_list', [
+		return (array) apply_filters( 'bndc_moderation_starter_list', [
 			// Slurs and targeted abuse.
 			'block' => [
 				'nigger', 'nigga', 'faggot', 'fag', 'tranny', 'kike', 'spic',

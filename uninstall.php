@@ -19,15 +19,15 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 // installed it for testing — it should never be left behind as orphaned
 // accounts once the plugin itself is removed.
 // -----------------------------------------------------------------------
-// helpers.php defines bc_uninstall_table_list() (the single source of truth
-// for the table-drop list below) plus bc_is_pro()/bc_demo_data_categories();
+// helpers.php defines bndc_uninstall_table_list() (the single source of truth
+// for the table-drop list below) plus bndc_is_pro()/bndc_demo_data_categories();
 // require it directly rather than relying on Composer's file-autoload, since
 // the manual PSR-4 fallback below only autoloads classes, not this file.
 require_once __DIR__ . '/includes/helpers.php';
 
-$bc_autoloader = __DIR__ . '/vendor/autoload.php';
-if ( file_exists( $bc_autoloader ) ) {
-	require_once $bc_autoloader;
+$bndc_autoloader = __DIR__ . '/vendor/autoload.php';
+if ( file_exists( $bndc_autoloader ) ) {
+	require_once $bndc_autoloader;
 } else {
 	// Manual install without `composer install` — register a minimal PSR-4
 	// autoloader, matching the fallback used in the main plugin file.
@@ -50,17 +50,17 @@ if ( class_exists( \BandhanCommunity\Core\DemoData\DemoDataManager::class )
 }
 
 // Only remove the plugin's own data when the admin has opted in.
-if ( ! get_option( 'bc_remove_data_on_uninstall', false ) ) {
+if ( ! get_option( 'bndc_remove_data_on_uninstall', false ) ) {
 	return;
 }
 
 global $wpdb;
 
-// Tables to drop — single source of truth is bc_uninstall_table_list() in
+// Tables to drop — single source of truth is bndc_uninstall_table_list() in
 // includes/helpers.php, kept in sync with every migration in
 // includes/Database/Migrations/. tools/verify-uninstall-tables.php can check
 // this list against the live database at any time without deleting anything.
-$tables = bc_uninstall_table_list();
+$tables = bndc_uninstall_table_list();
 
 foreach ( $tables as $table ) {
 	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -68,17 +68,17 @@ foreach ( $tables as $table ) {
 }
 
 // Remove all plugin options.
-$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'bc_%'" );
+$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'bndc_%'" );
 
 // Remove user meta added by the plugin.
-$wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE 'bc_%'" );
+$wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE 'bndc_%'" );
 
 // Clear scheduled cron events.
 $cron_hooks = [
-	'bc_send_notification_digest',
-	'bc_cleanup_expired_stories',
-	'bc_refresh_trending_hashtags',
-	'bc_cleanup_read_notifications',
+	'bndc_send_notification_digest',
+	'bndc_cleanup_expired_stories',
+	'bndc_refresh_trending_hashtags',
+	'bndc_cleanup_read_notifications',
 ];
 
 foreach ( $cron_hooks as $hook ) {

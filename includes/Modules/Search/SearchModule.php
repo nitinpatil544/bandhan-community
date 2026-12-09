@@ -19,28 +19,28 @@ class SearchModule implements Module {
 	public function get_id(): string { return 'search'; }
 
 	public function register( Loader $loader ): void {
-		add_shortcode( 'bc_search', [ $this, 'render_shortcode' ] );
+		add_shortcode( 'bndc_search', [ $this, 'render_shortcode' ] );
 	}
 
 	public function register_rest_routes(): void {
-		register_rest_route( BC_REST_NS, '/search', [
+		register_rest_route( BNDC_REST_NS, '/search', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_search' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 				'args'                => [
 					'q'        => [ 'required' => true, 'sanitize_callback' => 'sanitize_text_field' ],
 					'type'     => [ 'default' => 'all',  'sanitize_callback' => 'sanitize_key' ],
-					'per_page' => [ 'default' => (int) get_option( 'bc_search_results_per_type', 10 ), 'sanitize_callback' => 'absint' ],
+					'per_page' => [ 'default' => (int) get_option( 'bndc_search_results_per_type', 10 ), 'sanitize_callback' => 'absint' ],
 				],
 			],
 		] );
 
-		register_rest_route( BC_REST_NS, '/search/members', [
+		register_rest_route( BNDC_REST_NS, '/search/members', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_search_members' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 				'args'                => [
 					'q'        => [ 'default' => '',        'sanitize_callback' => 'sanitize_text_field' ],
 					'per_page' => [ 'default' => 20,        'sanitize_callback' => 'absint' ],
@@ -54,7 +54,7 @@ class SearchModule implements Module {
 
 	public function rest_search( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		if ( ! $this->can_search( get_current_user_id() ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include search.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'Your plan does not include search.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$q        = $request->get_param( 'q' );
@@ -88,7 +88,7 @@ class SearchModule implements Module {
 		 * @param string $type     Requested type filter ('all' or a single key).
 		 * @param int    $per_page Requested page size.
 		 */
-		$results = (array) apply_filters( 'bc_search_results', $results, $q, $type, $per_page );
+		$results = (array) apply_filters( 'bndc_search_results', $results, $q, $type, $per_page );
 
 		return rest_ensure_response( [ 'success' => true, 'data' => $results, 'query' => $q ] );
 	}
@@ -104,7 +104,7 @@ class SearchModule implements Module {
 	 * @since 1.12.0
 	 */
 	private function can_search( int $user_id ): bool {
-		return (bool) apply_filters( 'bc_user_can_search', true, $user_id );
+		return (bool) apply_filters( 'bndc_user_can_search', true, $user_id );
 	}
 
 	/**
@@ -114,16 +114,16 @@ class SearchModule implements Module {
 	 * Also respects Settings → Modules: if the whole Forum or Groups feature
 	 * is switched off there, its search section disappears too rather than
 	 * linking to a feature that isn't loaded. Members/Feed are core and are
-	 * never module-gated (see bc_toggleable_modules()).
+	 * never module-gated (see bndc_toggleable_modules()).
 	 */
 	private function type_enabled( string $key ): bool {
-		if ( ! (bool) get_option( "bc_search_enable_{$key}", true ) ) {
+		if ( ! (bool) get_option( "bndc_search_enable_{$key}", true ) ) {
 			return false;
 		}
 
 		$module_map = [ 'forum' => 'forum', 'groups' => 'groups' ];
-		if ( isset( $module_map[ $key ] ) && function_exists( 'bc_is_module_enabled' ) ) {
-			return bc_is_module_enabled( $module_map[ $key ] );
+		if ( isset( $module_map[ $key ] ) && function_exists( 'bndc_is_module_enabled' ) ) {
+			return bndc_is_module_enabled( $module_map[ $key ] );
 		}
 
 		return true;
@@ -133,7 +133,7 @@ class SearchModule implements Module {
 		$current_user_id = get_current_user_id();
 
 		if ( ! $this->can_search( $current_user_id ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include member search.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'Your plan does not include member search.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$q        = (string) $request->get_param( 'q' );
@@ -152,7 +152,7 @@ class SearchModule implements Module {
 		 * @since 1.9.0
 		 * @param array $members Formatted member rows.
 		 */
-		$members = (array) apply_filters( 'bc_search_members_results', $members );
+		$members = (array) apply_filters( 'bndc_search_members_results', $members );
 
 		return rest_ensure_response( [
 			'success' => true,
@@ -193,13 +193,13 @@ class SearchModule implements Module {
 		// Blocked users (either direction) are hidden from the directory and
 		// member search entirely — mutual invisibility. Muted users stay
 		// listed on purpose: mute only silences their content in feeds.
-		$blocked_pair_ids = bc_get_blocked_pair_ids( get_current_user_id() );
+		$blocked_pair_ids = bndc_get_blocked_pair_ids( get_current_user_id() );
 		if ( $blocked_pair_ids ) {
 			$args['exclude'] = $blocked_pair_ids;
 		}
 
 		// Always exclude pending and rejected members from public listings.
-		// Users with no bc_auth_status meta are treated as approved (admins, legacy users).
+		// Users with no bndc_auth_status meta are treated as approved (admins, legacy users).
 		$status_clause = [
 			'relation' => 'OR',
 			[
@@ -215,17 +215,17 @@ class SearchModule implements Module {
 
 		// 'online' tab: users active in last 15 minutes.
 		if ( 'online' === $orderby ) {
-			// Presence is stored in the `bc_last_active_ts` user meta as a Unix
+			// Presence is stored in the `bndc_last_active_ts` user meta as a Unix
 			// timestamp (see Plugin::track_user_presence()), and the same window
-			// is used by bc_is_user_online(). Query that key numerically so the
+			// is used by bndc_is_user_online(). Query that key numerically so the
 			// "Online Now" tab matches the green dots shown elsewhere.
-			$window    = (int) apply_filters( 'bc_online_window_seconds', 5 * MINUTE_IN_SECONDS );
+			$window    = (int) apply_filters( 'bndc_online_window_seconds', 5 * MINUTE_IN_SECONDS );
 			$threshold = time() - $window;
 			$args['meta_query'] = [
 				'relation' => 'AND',
 				$status_clause,
 				[
-					'key'     => 'bc_last_active_ts',
+					'key'     => 'bndc_last_active_ts',
 					'value'   => $threshold,
 					'compare' => '>=',
 					'type'    => 'NUMERIC',
@@ -238,7 +238,7 @@ class SearchModule implements Module {
 		/**
 		 * Filter the args passed to the directory's WP_User_Query.
 		 *
-		 * The counterpart to `bc_groups_query_args`. Used by Pro's
+		 * The counterpart to `bndc_groups_query_args`. Used by Pro's
 		 * MemberTypes module to narrow the directory to one member type.
 		 *
 		 * Applied after the built-in blocked-user and account-status rules
@@ -250,7 +250,7 @@ class SearchModule implements Module {
 		 * @param array $args    WP_User_Query args.
 		 * @param array $context Read-only request context: type_id, orderby, q.
 		 */
-		$args = (array) apply_filters( 'bc_members_query_args', $args, [
+		$args = (array) apply_filters( 'bndc_members_query_args', $args, [
 			'type_id' => $type_id,
 			'orderby' => $orderby,
 			'q'       => $q,
@@ -264,7 +264,7 @@ class SearchModule implements Module {
 		$friend_statuses = [];
 		if ( $current_user_id && $users ) {
 			global $wpdb;
-			$ft   = $wpdb->prefix . 'bc_friendships';
+			$ft   = $wpdb->prefix . 'bndc_friendships';
 			$uids = array_map( fn( \WP_User $u ) => (int) $u->ID, $users );
 			$in   = implode( ',', array_fill( 0, count( $uids ), '%d' ) );
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -297,25 +297,25 @@ class SearchModule implements Module {
 
 		$members = array_map( function ( \WP_User $user ) use ( $friend_statuses, $current_user_id, $fifteen_ago_ts ): array {
 			$uid        = (int) $user->ID;
-			$custom_av  = (string) get_user_meta( $uid, 'bc_avatar_url', true );
-			$last_active = (int) get_user_meta( $uid, 'bc_last_active_ts', true );
+			$custom_av  = (string) get_user_meta( $uid, 'bndc_avatar_url', true );
+			$last_active = (int) get_user_meta( $uid, 'bndc_last_active_ts', true );
 
 			$member_data = [
 				'user_id'           => $uid,
 				'name'              => $user->display_name,
 				'username'          => $user->user_login,
-				'bio'               => (string) get_user_meta( $uid, 'bc_bio', true ),
+				'bio'               => (string) get_user_meta( $uid, 'bndc_bio', true ),
 				'avatar_url'        => $custom_av ?: get_avatar_url( $uid, [ 'size' => 80 ] ),
-				'cover_url'         => (string) get_user_meta( $uid, 'bc_cover_url', true ),
+				'cover_url'         => (string) get_user_meta( $uid, 'bndc_cover_url', true ),
 				'post_count'        => (int) count_user_posts( $uid ),
-				'friend_count'      => (int) get_user_meta( $uid, 'bc_friend_count', true ),
+				'friend_count'      => (int) get_user_meta( $uid, 'bndc_friend_count', true ),
 				'mutual_friends'    => 0, // Heavy to compute per-row; could add later.
 				'is_online'         => $last_active >= $fifteen_ago_ts,
 				'friendship_status' => $friend_statuses[ $uid ] ?? 'none',
-				'profile_url'       => bc_member_url( $user->user_login ),
+				'profile_url'       => bndc_member_url( $user->user_login ),
 				// Blocked users never appear in results (excluded above), so
 				// only the mute state is needed for the card's "..." menu.
-				'is_muted'          => $current_user_id ? bc_is_muted( $current_user_id, $uid ) : false,
+				'is_muted'          => $current_user_id ? bndc_is_muted( $current_user_id, $uid ) : false,
 			];
 
 			/**
@@ -327,7 +327,7 @@ class SearchModule implements Module {
 			 * @param array $member_data Formatted member data.
 			 * @param int   $uid         WordPress user ID.
 			 */
-			return (array) apply_filters( 'bc_format_member', $member_data, $uid );
+			return (array) apply_filters( 'bndc_format_member', $member_data, $uid );
 		}, $users );
 
 		return compact( 'members', 'total' );
@@ -335,7 +335,7 @@ class SearchModule implements Module {
 
 	private function search_groups( string $q, int $limit = 10 ): array {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_groups';
+		$table = $wpdb->prefix . 'bndc_groups';
 		$like  = '%' . $wpdb->esc_like( $q ) . '%';
 
 		$rows = $wpdb->get_results( $wpdb->prepare(
@@ -353,7 +353,7 @@ class SearchModule implements Module {
 				'description'  => $g->description,
 				'member_count' => (int) $g->member_count,
 				'avatar_url'   => $g->avatar_url ?? '',
-				'group_url'    => bc_group_url( $g->slug ),
+				'group_url'    => bndc_group_url( $g->slug ),
 			];
 		}, $rows );
 	}
@@ -361,7 +361,7 @@ class SearchModule implements Module {
 	/**
 	 * Search public, site-wide forum topics (title + body).
 	 *
-	 * Deliberately excludes group-scoped forums (bc_forums.group_id) and
+	 * Deliberately excludes group-scoped forums (bndc_forums.group_id) and
 	 * private/hidden forums — those live inside a specific group's privacy
 	 * boundary and must never surface in a global, site-wide search.
 	 *
@@ -369,8 +369,8 @@ class SearchModule implements Module {
 	 */
 	private function search_forum_topics( string $q, int $limit = 10 ): array {
 		global $wpdb;
-		$topics_table = $wpdb->prefix . 'bc_topics';
-		$forums_table = $wpdb->prefix . 'bc_forums';
+		$topics_table = $wpdb->prefix . 'bndc_topics';
+		$forums_table = $wpdb->prefix . 'bndc_forums';
 		$like         = '%' . $wpdb->esc_like( $q ) . '%';
 
 		$rows = $wpdb->get_results( $wpdb->prepare(
@@ -396,7 +396,7 @@ class SearchModule implements Module {
 				'author_name' => $author ? $author->display_name : '',
 				'reply_count' => (int) $t->reply_count,
 				'created_at'  => $t->created_at,
-				'url'         => add_query_arg( 'bc_topic', (int) $t->id, $forum_url ),
+				'url'         => add_query_arg( 'bndc_topic', (int) $t->id, $forum_url ),
 			];
 		}, $rows );
 	}
@@ -416,36 +416,36 @@ class SearchModule implements Module {
 			'current_user_id' => get_current_user_id(),
 		] );
 
-		$feed_base = remove_query_arg( 'bc_post', $this->dashboard_base_url() );
+		$feed_base = remove_query_arg( 'bndc_post', $this->dashboard_base_url() );
 
 		return array_map( function ( object $a ) use ( $feed_base ): array {
 			$author    = get_userdata( (int) $a->user_id );
-			$custom_av = $author ? (string) get_user_meta( $author->ID, 'bc_avatar_url', true ) : '';
+			$custom_av = $author ? (string) get_user_meta( $author->ID, 'bndc_avatar_url', true ) : '';
 			return [
 				'id'          => (int) $a->id,
 				'snippet'     => wp_trim_words( wp_strip_all_tags( $a->content ), 28 ),
 				'author_name' => $author ? $author->display_name : '',
 				'avatar_url'  => $author ? ( $custom_av ?: get_avatar_url( $author->ID, [ 'size' => 80 ] ) ) : '',
 				'created_at'  => $a->created_at,
-				'url'         => add_query_arg( 'bc_post', (int) $a->id, $feed_base ),
+				'url'         => add_query_arg( 'bndc_post', (int) $a->id, $feed_base ),
 			];
 		}, $result['items'] ?? [] );
 	}
 
 	/**
-	 * Permalink of the page hosting the standalone dashboard ([bc_dashboard]),
+	 * Permalink of the page hosting the standalone dashboard ([bndc_dashboard]),
 	 * used as the anchor for Dashboard::url() section links. Falls back to
 	 * the site home if the community feed page was never created.
 	 */
 	private function dashboard_base_url(): string {
-		$feed_page_id = (int) get_option( 'bc_page_feed' );
+		$feed_page_id = (int) get_option( 'bndc_page_feed' );
 		$permalink    = $feed_page_id ? get_permalink( $feed_page_id ) : false;
 		return $permalink ?: home_url( '/' );
 	}
 
 	public function render_shortcode( array $atts ): string {
 		ob_start();
-		bc_get_template( 'search/search.php', [ 'atts' => $atts ] );
+		bndc_get_template( 'search/search.php', [ 'atts' => $atts ] );
 		return (string) ob_get_clean();
 	}
 }

@@ -13,8 +13,8 @@ const BASE_URL = process.env.WP_BASE_URL || 'http://astro.local';
 const LOGIN_URL = `${BASE_URL}/wp-login.php`;
 
 // Test credentials — set in .env or Playwright config.
-const TEST_USER = process.env.BC_TEST_USER || 'testuser';
-const TEST_PASS = process.env.BC_TEST_PASS || 'testpass';
+const TEST_USER = process.env.BNDC_TEST_USER || 'testuser';
+const TEST_PASS = process.env.BNDC_TEST_PASS || 'testpass';
 const FEED_URL  = `${BASE_URL}/community/`;
 
 // ─────────────────────────────────────────────────────────────────────────────

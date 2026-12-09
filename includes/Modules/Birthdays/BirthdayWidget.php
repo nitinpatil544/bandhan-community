@@ -2,7 +2,7 @@
 /**
  * BirthdayWidget — a classic WP widget showing today's/upcoming birthdays.
  *
- * Renders by delegating to the [bc_birthdays] shortcode (registered by
+ * Renders by delegating to the [bndc_birthdays] shortcode (registered by
  * BirthdaysModule), so the markup/logic lives in one place. Works in any
  * widget area, and via the "Legacy Widget" block in the block-based widget
  * editor — same pattern as the Pro EventsWidget.
@@ -21,7 +21,7 @@ class BirthdayWidget extends \WP_Widget {
 
 	public function __construct() {
 		parent::__construct(
-			'bc_birthdays',
+			'bndc_birthdays',
 			__( 'Bandhan Community: Birthdays', 'bandhan-community' ),
 			[
 				'description' => __( "Today's and upcoming member birthdays.", 'bandhan-community' ),
@@ -38,7 +38,7 @@ class BirthdayWidget extends \WP_Widget {
 		$title = (string) ( $instance['title'] ?? __( 'Birthdays', 'bandhan-community' ) );
 		$title = (string) apply_filters( 'widget_title', $title, $instance, $this->id_base );
 
-		$list = do_shortcode( '[bc_birthdays]' );
+		$list = do_shortcode( '[bndc_birthdays]' );
 		if ( '' === trim( $list ) ) {
 			return; // Nothing to show — don't render an empty widget box.
 		}

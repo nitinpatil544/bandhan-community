@@ -6,9 +6,9 @@
  * updating a profile/cover photo, creating a group) and records a feed activity
  * so the timeline reflects what people are doing — not just manual posts.
  *
- * Each auto-activity is stored in bc_activities with a descriptive HTML body.
+ * Each auto-activity is stored in bndc_activities with a descriptive HTML body.
  * Recording is throttled per user+type (transient) so repeated photo changes
- * don't spam the feed, and can be disabled via the bc_activity_stream_enabled
+ * don't spam the feed, and can be disabled via the bndc_activity_stream_enabled
  * filter.
  *
  * @package BandhanCommunity\Modules\ActivityStream
@@ -43,17 +43,17 @@ class ActivityStreamModule implements Module {
 	}
 
 	public function register( Loader $loader ): void {
-		$loader->add_action( 'bc_profile_avatar_updated',  $this, 'on_avatar_updated', 10, 2 );
-		$loader->add_action( 'bc_profile_cover_updated',   $this, 'on_cover_updated', 10, 2 );
-		$loader->add_action( 'bc_member_joined_group',     $this, 'on_joined_group', 10, 2 );
-		$loader->add_action( 'bc_group_created',           $this, 'on_group_created', 10, 2 );
-		$loader->add_action( 'bc_friend_request_accepted', $this, 'on_friendship', 10, 2 );
+		$loader->add_action( 'bndc_profile_avatar_updated',  $this, 'on_avatar_updated', 10, 2 );
+		$loader->add_action( 'bndc_profile_cover_updated',   $this, 'on_cover_updated', 10, 2 );
+		$loader->add_action( 'bndc_member_joined_group',     $this, 'on_joined_group', 10, 2 );
+		$loader->add_action( 'bndc_group_created',           $this, 'on_group_created', 10, 2 );
+		$loader->add_action( 'bndc_friend_request_accepted', $this, 'on_friendship', 10, 2 );
 
 		// When a group is deleted, remove its related "joined / created" activities.
-		$loader->add_action( 'bc_group_deleted', $this, 'on_group_deleted', 10, 1 );
+		$loader->add_action( 'bndc_group_deleted', $this, 'on_group_deleted', 10, 1 );
 
 		// Expose structured fields (inline phrase + image) to the feed.
-		$loader->add_filter( 'bc_activity_formatted', $this, 'format_stream_activity', 10, 2 );
+		$loader->add_filter( 'bndc_activity_formatted', $this, 'format_stream_activity', 10, 2 );
 
 		// Diagnostic: `wp bandhan-community activity-test` creates one of each
 		// activity type for the current/first admin (bypassing the throttle).
@@ -138,7 +138,7 @@ class ActivityStreamModule implements Module {
 			__( 'joined the group %s.', 'bandhan-community' ),
 			$this->group_link( $group )
 		);
-		$this->record( $user_id, 'group_join', $content, $this->group_card( $group ), [ 'bc_stream_group' => $group_id ] );
+		$this->record( $user_id, 'group_join', $content, $this->group_card( $group ), [ 'bndc_stream_group' => $group_id ] );
 	}
 
 	public function on_group_created( int $group_id, int $user_id ): void {
@@ -151,7 +151,7 @@ class ActivityStreamModule implements Module {
 			__( 'created a new group %s.', 'bandhan-community' ),
 			$this->group_link( $group )
 		);
-		$this->record( $user_id, 'group_create', $content, $this->group_card( $group ), [ 'bc_stream_group' => $group_id ] );
+		$this->record( $user_id, 'group_create', $content, $this->group_card( $group ), [ 'bndc_stream_group' => $group_id ] );
 	}
 
 	/**
@@ -167,7 +167,7 @@ class ActivityStreamModule implements Module {
 			// are handled by card_group_id().
 			'id'      => (int) $group->id,
 			'name'    => (string) $group->name,
-			'url'     => bc_group_url( $group->slug ),
+			'url'     => bndc_group_url( $group->slug ),
 			'cover'   => (string) ( $group->cover_url ?? '' ),
 			'avatar'  => (string) ( $group->avatar_url ?? '' ),
 			'members' => (int) ( $group->member_count ?? 0 ),
@@ -218,10 +218,10 @@ class ActivityStreamModule implements Module {
 	 */
 	public function on_group_deleted( int $group_id ): void {
 		global $wpdb;
-		$meta_table = $wpdb->prefix . 'bc_activity_meta';
+		$meta_table = $wpdb->prefix . 'bndc_activity_meta';
 
 		$activity_ids = $wpdb->get_col( $wpdb->prepare(
-			"SELECT activity_id FROM {$meta_table} WHERE meta_key = 'bc_stream_group' AND meta_value = %s",
+			"SELECT activity_id FROM {$meta_table} WHERE meta_key = 'bndc_stream_group' AND meta_value = %s",
 			(string) $group_id
 		) ) ?: [];
 
@@ -231,7 +231,7 @@ class ActivityStreamModule implements Module {
 
 		$activity_ids = array_map( 'intval', $activity_ids );
 		$placeholders = implode( ',', array_fill( 0, count( $activity_ids ), '%d' ) );
-		$activities   = $wpdb->prefix . 'bc_activities';
+		$activities   = $wpdb->prefix . 'bndc_activities';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$wpdb->query( $wpdb->prepare(
@@ -242,7 +242,7 @@ class ActivityStreamModule implements Module {
 
 		// Clean up the meta rows.
 		$wpdb->query( $wpdb->prepare(
-			"DELETE FROM {$meta_table} WHERE meta_key = 'bc_stream_group' AND meta_value = %s",
+			"DELETE FROM {$meta_table} WHERE meta_key = 'bndc_stream_group' AND meta_value = %s",
 			(string) $group_id
 		) );
 	}
@@ -280,7 +280,7 @@ class ActivityStreamModule implements Module {
 			'user_id'  => $user_id,
 			'name'     => (string) $user->display_name,
 			'username' => (string) $user->user_login,
-			'url'      => bc_member_url( $user->user_login ),
+			'url'      => bndc_member_url( $user->user_login ),
 		] );
 	}
 
@@ -360,7 +360,7 @@ class ActivityStreamModule implements Module {
 		 * @param string $type    The activity type.
 		 * @param int    $user_id The acting user.
 		 */
-		if ( ! apply_filters( 'bc_activity_stream_enabled', true, $type, $user_id ) ) {
+		if ( ! apply_filters( 'bndc_activity_stream_enabled', true, $type, $user_id ) ) {
 			return;
 		}
 
@@ -368,11 +368,11 @@ class ActivityStreamModule implements Module {
 		// cover several times in a row). Distinct events like joining different
 		// groups or making new friends are always recorded.
 		if ( in_array( $type, [ 'profile_photo', 'cover_photo' ], true ) ) {
-			$key = 'bc_act_' . $type . '_' . $user_id;
+			$key = 'bndc_act_' . $type . '_' . $user_id;
 			if ( get_transient( $key ) ) {
 				return;
 			}
-			set_transient( $key, 1, (int) apply_filters( 'bc_activity_stream_throttle', 2 * MINUTE_IN_SECONDS, $type ) );
+			set_transient( $key, 1, (int) apply_filters( 'bndc_activity_stream_throttle', 2 * MINUTE_IN_SECONDS, $type ) );
 		}
 
 		$activity_id = $this->feed->create_activity( [
@@ -396,7 +396,7 @@ class ActivityStreamModule implements Module {
 			// activity can be cleaned up when the referenced object is deleted.
 			if ( $meta ) {
 				global $wpdb;
-				$meta_table = $wpdb->prefix . 'bc_activity_meta';
+				$meta_table = $wpdb->prefix . 'bndc_activity_meta';
 				foreach ( $meta as $meta_key => $meta_value ) {
 					$wpdb->insert(
 						$meta_table,
@@ -414,7 +414,7 @@ class ActivityStreamModule implements Module {
 			 * @param int    $user_id     The acting user.
 			 * @param string $type        The activity type.
 			 */
-			do_action( 'bc_activity_stream_recorded', (int) $activity_id, $user_id, $type );
+			do_action( 'bndc_activity_stream_recorded', (int) $activity_id, $user_id, $type );
 		}
 	}
 
@@ -473,16 +473,16 @@ class ActivityStreamModule implements Module {
 				// the card in the feed matches that group's tile in the
 				// directory and its own page instead of showing the one shared
 				// gradient every group used to get here. Computed server-side
-				// rather than in the feed script because bc_group_color() is
+				// rather than in the feed script because bndc_group_color() is
 				// already the single definition of this mapping.
 				if ( 'group' === $kind ) {
 					$card_name  = $data['stream_card']['name'];
 					$card_group = $this->card_group_id( $card );
 
-					$data['stream_card']['color'] = bc_group_color(
+					$data['stream_card']['color'] = bndc_group_color(
 						$card_group > 0 ? $card_group : (string) $card_name
 					);
-					$data['stream_card']['avatar_color'] = bc_group_color( (string) $card_name );
+					$data['stream_card']['avatar_color'] = bndc_group_color( (string) $card_name );
 				}
 			}
 		} elseif ( '' !== $payload ) {
@@ -508,7 +508,7 @@ class ActivityStreamModule implements Module {
 	// -------------------------------------------------------------------------
 
 	private function group_link( object $group ): string {
-		$url = bc_group_url( $group->slug );
+		$url = bndc_group_url( $group->slug );
 		return '<a href="' . esc_url( $url ) . '">' . esc_html( $group->name ) . '</a>';
 	}
 
@@ -517,7 +517,7 @@ class ActivityStreamModule implements Module {
 		if ( ! $user ) {
 			return esc_html__( 'someone', 'bandhan-community' );
 		}
-		$url = bc_member_url( $user->user_login );
+		$url = bndc_member_url( $user->user_login );
 		return '<a href="' . esc_url( $url ) . '">' . esc_html( $user->display_name ) . '</a>';
 	}
 }

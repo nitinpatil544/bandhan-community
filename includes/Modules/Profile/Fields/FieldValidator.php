@@ -134,7 +134,7 @@ class FieldValidator {
 
 		if ( $errors ) {
 			return new \WP_Error(
-				'bc_pf_validation',
+				'bndc_pf_validation',
 				(string) reset( $errors ),
 				[ 'status' => 400, 'fields' => $errors ]
 			);
@@ -143,6 +143,6 @@ class FieldValidator {
 	}
 
 	private function err( object $field, string $template ): \WP_Error {
-		return new \WP_Error( 'bc_pf_invalid', sprintf( $template, $field->name ) );
+		return new \WP_Error( 'bndc_pf_invalid', sprintf( $template, $field->name ) );
 	}
 }

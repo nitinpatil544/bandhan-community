@@ -5,7 +5,7 @@
  * Renders the whole community inside one self-contained dashboard layout (its
  * own top bar + sidebar menu) that looks the same on any WordPress theme.
  *
- * Implemented as the [bc_dashboard] shortcode so it works reliably regardless
+ * Implemented as the [bndc_dashboard] shortcode so it works reliably regardless
  * of the site's permalink settings — no custom rewrite rules, no 404 risk.
  * Sections are switched with a ?section= query argument on the same page:
  *
@@ -14,7 +14,7 @@
  *   /community/?section=messages→ Messages
  *
  * On top of that, any section can have its own dedicated WordPress page
- * (Settings → Pages, e.g. bc_page_members holding [bc_members]) — a page that
+ * (Settings → Pages, e.g. bndc_page_members holding [bndc_members]) — a page that
  * already renders through this exact same dashboard shell, just addressed by
  * its own permalink instead of a query arg. `Dashboard::url()` prefers that
  * dedicated page's clean URL whenever one is assigned and published:
@@ -27,7 +27,7 @@
  * Settings → Pages, so there is no additional 404 risk. Legacy ?section=
  * links to a section that now has a dedicated page are 301-redirected to the
  * clean URL (see `maybe_redirect_legacy_section_url()`), preserving any other
- * query args (bc_post, bc_topic, q, event, …), so bookmarks/search engines
+ * query args (bndc_post, bndc_topic, q, event, …), so bookmarks/search engines
  * converge on one canonical URL without breaking existing links.
  *
  * The dashboard body is visually isolated from the theme via scoped CSS
@@ -49,12 +49,12 @@ class Dashboard {
 	/**
 	 * The shortcode tag that renders the dashboard.
 	 */
-	public const SHORTCODE = 'bc_dashboard';
+	public const SHORTCODE = 'bndc_dashboard';
 
 	/**
 	 * Option used to run one-time setup (clear stale rewrites + wire the page).
 	 */
-	private const SETUP_OPTION = 'bc_dashboard_setup_version';
+	private const SETUP_OPTION = 'bndc_dashboard_setup_version';
 
 	/**
 	 * Bump this when the setup routine below should run again.
@@ -91,7 +91,7 @@ class Dashboard {
 	 * be rendered standalone (its own HTML document, no theme header/footer).
 	 *
 	 * Covers every plugin page — the dashboard, any page containing a section
-	 * shortcode ([bc_feed], [bc_members], [bc_groups], …), and the member /
+	 * shortcode ([bndc_feed], [bndc_members], [bndc_groups], …), and the member /
 	 * single-group rewrite URLs. No custom rewrite rules, so it works with any
 	 * permalink setting.
 	 */
@@ -103,7 +103,7 @@ class Dashboard {
 		$is_app = false;
 
 		// Member profile or single group rewrite URLs.
-		if ( get_query_var( 'bc_member' ) || get_query_var( 'bc_group' ) ) {
+		if ( get_query_var( 'bndc_member' ) || get_query_var( 'bndc_group' ) ) {
 			$is_app = true;
 		} elseif ( is_singular() ) {
 			$post = get_post();
@@ -125,7 +125,7 @@ class Dashboard {
 		 * @param bool          $standalone Default true.
 		 * @param \WP_Post|null $post       The queried page (null on rewrite URLs).
 		 */
-		return (bool) apply_filters( 'bc_dashboard_standalone', true, get_post() );
+		return (bool) apply_filters( 'bndc_dashboard_standalone', true, get_post() );
 	}
 
 	/**
@@ -192,7 +192,7 @@ class Dashboard {
 			}
 		}
 
-		$feed = (int) get_option( 'bc_page_feed' );
+		$feed = (int) get_option( 'bndc_page_feed' );
 		if ( $feed ) {
 			$link = get_permalink( $feed );
 			if ( $link ) {
@@ -219,7 +219,7 @@ class Dashboard {
 			return $override;
 		}
 
-		$standalone = BC_PLUGIN_DIR . 'public/views/dashboard/standalone.php';
+		$standalone = BNDC_PLUGIN_DIR . 'public/views/dashboard/standalone.php';
 		return file_exists( $standalone ) ? $standalone : $template;
 	}
 
@@ -265,7 +265,7 @@ class Dashboard {
 		 * @since 1.1.0
 		 * @param \WP_Styles $styles The styles registry.
 		 */
-		do_action( 'bc_dashboard_dequeue_styles', $styles );
+		do_action( 'bndc_dashboard_dequeue_styles', $styles );
 
 		$this->dequeue_theme_scripts();
 	}
@@ -309,7 +309,7 @@ class Dashboard {
 		 * @since 1.0.0
 		 * @param bool $dequeue Default true.
 		 */
-		if ( ! (bool) apply_filters( 'bc_dashboard_dequeue_theme_scripts', true ) ) {
+		if ( ! (bool) apply_filters( 'bndc_dashboard_dequeue_theme_scripts', true ) ) {
 			return;
 		}
 
@@ -341,7 +341,7 @@ class Dashboard {
 		 * @since 1.0.0
 		 * @param \WP_Scripts $scripts The scripts registry.
 		 */
-		do_action( 'bc_dashboard_dequeue_scripts', $scripts );
+		do_action( 'bndc_dashboard_dequeue_scripts', $scripts );
 	}
 
 	public function unhook_theme_head(): void {
@@ -391,7 +391,7 @@ class Dashboard {
 		 * @param bool   $unhook Default true.
 		 * @param string $hook   The hook being cleaned.
 		 */
-		if ( ! (bool) apply_filters( 'bc_dashboard_unhook_theme_output', true, $hook ) ) {
+		if ( ! (bool) apply_filters( 'bndc_dashboard_unhook_theme_output', true, $hook ) ) {
 			return;
 		}
 
@@ -486,7 +486,7 @@ class Dashboard {
 	 * a section key that's actually registered, and never when we're already
 	 * on the canonical URL's page — so a fresh single-shared-page install
 	 * (nothing dedicated yet, one page for everything) never redirects at
-	 * all. Every other query arg (bc_post, bc_topic, q, event, …) is carried
+	 * all. Every other query arg (bndc_post, bndc_topic, q, event, …) is carried
 	 * over to the new URL so deep links keep working.
 	 */
 	public function maybe_redirect_legacy_section_url(): void {
@@ -501,7 +501,7 @@ class Dashboard {
 		}
 		// Member/group rewrite URLs (/members/user/, /groups/slug/) aren't
 		// section switches — leave any stray ?section= on them alone.
-		if ( get_query_var( 'bc_member' ) || get_query_var( 'bc_group' ) ) {
+		if ( get_query_var( 'bndc_member' ) || get_query_var( 'bndc_group' ) ) {
 			return;
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation; value is validated against the section allowlist below before use.
@@ -531,12 +531,12 @@ class Dashboard {
 		// Carry every other query arg along so deep-link params aren't lost.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only used to build a redirect Location; each key and value is sanitized below.
 		$remaining = [];
-		foreach ( (array) wp_unslash( $_GET ) as $bc_key => $bc_val ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			$bc_key = sanitize_key( (string) $bc_key );
-			if ( '' === $bc_key || 'section' === $bc_key || ! is_scalar( $bc_val ) ) {
+		foreach ( (array) wp_unslash( $_GET ) as $bndc_key => $bndc_val ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$bndc_key = sanitize_key( (string) $bndc_key );
+			if ( '' === $bndc_key || 'section' === $bndc_key || ! is_scalar( $bndc_val ) ) {
 				continue;
 			}
-			$remaining[ $bc_key ] = sanitize_text_field( (string) $bc_val );
+			$remaining[ $bndc_key ] = sanitize_text_field( (string) $bndc_val );
 		}
 
 		$redirect_url = $remaining ? add_query_arg( $remaining, $target ) : $target;
@@ -559,40 +559,40 @@ class Dashboard {
 			'feed'          => [
 				'label'     => __( 'Feed', 'bandhan-community' ),
 				'icon'      => 'home',
-				'shortcode' => 'bc_feed',
+				'shortcode' => 'bndc_feed',
 			],
 			'members'       => [
 				'label'     => __( 'Members', 'bandhan-community' ),
 				'icon'      => 'user',
-				'shortcode' => 'bc_members',
+				'shortcode' => 'bndc_members',
 			],
 			'groups'        => [
 				'label'     => __( 'Groups', 'bandhan-community' ),
 				'icon'      => 'users',
-				'shortcode' => 'bc_groups',
+				'shortcode' => 'bndc_groups',
 			],
 			'messages'      => [
 				'label'     => __( 'Messages', 'bandhan-community' ),
 				'icon'      => 'mail',
-				'shortcode' => 'bc_messages',
+				'shortcode' => 'bndc_messages',
 			],
 			'notifications' => [
 				'label'     => __( 'Notifications', 'bandhan-community' ),
 				'icon'      => 'bell',
-				'shortcode' => 'bc_notifications',
+				'shortcode' => 'bndc_notifications',
 			],
 			'search'        => [
 				'label'     => __( 'Search', 'bandhan-community' ),
 				'icon'      => 'search',
-				'shortcode' => 'bc_search',
+				'shortcode' => 'bndc_search',
 			],
 		];
 
 		// Drop sections whose feature module is switched off in Settings → Modules.
-		if ( function_exists( 'bc_is_module_enabled' ) ) {
+		if ( function_exists( 'bndc_is_module_enabled' ) ) {
 			$section_module = [ 'groups' => 'groups', 'messages' => 'messaging' ];
 			foreach ( $section_module as $section_key => $module_id ) {
-				if ( isset( $sections[ $section_key ] ) && ! bc_is_module_enabled( $module_id ) ) {
+				if ( isset( $sections[ $section_key ] ) && ! bndc_is_module_enabled( $module_id ) ) {
 					unset( $sections[ $section_key ] );
 				}
 			}
@@ -604,7 +604,7 @@ class Dashboard {
 		 * @since 1.1.0
 		 * @param array $sections The default sections.
 		 */
-		$filtered = (array) apply_filters( 'bc_dashboard_sections', $sections );
+		$filtered = (array) apply_filters( 'bndc_dashboard_sections', $sections );
 
 		// Never allow an empty menu — fall back to the defaults.
 		return $filtered ?: $sections;
@@ -657,7 +657,7 @@ class Dashboard {
 		if ( 'feed' === $section ) {
 			// Feed is the default section, so the canonical dashboard page shows
 			// it with a clean URL (no ?section). But on a dedicated section page
-			// — e.g. a standalone [bc_search] or [bc_members] page — a clean URL
+			// — e.g. a standalone [bndc_search] or [bndc_members] page — a clean URL
 			// would make resolve_section() re-infer THAT page's own section, so
 			// the feed would never load. There the feed link must be explicit.
 			if ( self::base_is_feed_page( $anchor ) ) {
@@ -675,10 +675,10 @@ class Dashboard {
 	 * rendered from. Resolved in two tiers so it works even on installs where
 	 * Settings → Pages was never filled in for the feed page:
 	 *
-	 *   1. The configured, published `bc_page_feed` — the normal case.
+	 *   1. The configured, published `bndc_page_feed` — the normal case.
 	 *   2. Whichever published page's content actually contains
-	 *      [bc_dashboard] — covers sites where the app's host page (however
-	 *      it's named/slugged) was never explicitly assigned to bc_page_feed.
+	 *      [bndc_dashboard] — covers sites where the app's host page (however
+	 *      it's named/slugged) was never explicitly assigned to bndc_page_feed.
 	 *
 	 * Only falls back to $fallback (the page currently rendering the link —
 	 * the pre-refactor behaviour) when neither tier finds anything, so this
@@ -690,7 +690,7 @@ class Dashboard {
 		static $home = null; // null = not resolved yet; '' = nothing found.
 		if ( null === $home ) {
 			$home    = '';
-			$feed_id = (int) get_option( 'bc_page_feed' );
+			$feed_id = (int) get_option( 'bndc_page_feed' );
 			if ( $feed_id ) {
 				$page = get_post( $feed_id );
 				if ( $page instanceof \WP_Post && 'publish' === $page->post_status ) {
@@ -715,9 +715,9 @@ class Dashboard {
 	}
 
 	/**
-	 * The ID of a published page whose content contains the [bc_dashboard]
+	 * The ID of a published page whose content contains the [bndc_dashboard]
 	 * shortcode — i.e. the page actually hosting the app shell, regardless of
-	 * whether it was ever assigned to the bc_page_feed option. Used only as a
+	 * whether it was ever assigned to the bndc_page_feed option. Used only as a
 	 * fallback when that option is missing/unpublished (see
 	 * `canonical_home_url()`); a direct query rather than `WP_Query`/`s`
 	 * search because it needs an exact substring match, not a tokenised
@@ -739,7 +739,7 @@ class Dashboard {
 
 	/**
 	 * The canonical URL for a section's own dedicated page, when the admin has
-	 * created/assigned one via Settings → Pages (bc_community_pages()) —
+	 * created/assigned one via Settings → Pages (bndc_community_pages()) —
 	 * matched to the section by comparing shortcodes, the single source of
 	 * truth both registries already share. Returns '' when no page is
 	 * assigned, isn't published, or the section has no matching entry at all
@@ -760,12 +760,12 @@ class Dashboard {
 		}
 
 		$shortcode = (string) ( self::sections()[ $section ]['shortcode'] ?? '' );
-		if ( '' === $shortcode || ! function_exists( 'bc_community_pages' ) ) {
+		if ( '' === $shortcode || ! function_exists( 'bndc_community_pages' ) ) {
 			return $cache[ $section ] = '';
 		}
 
 		$url = '';
-		foreach ( bc_community_pages() as $option => $page_data ) {
+		foreach ( bndc_community_pages() as $option => $page_data ) {
 			$page_shortcode = trim( (string) ( $page_data['shortcode'] ?? '' ), '[]' );
 			if ( $page_shortcode !== $shortcode ) {
 				continue;
@@ -801,7 +801,7 @@ class Dashboard {
 			return $cache[ $base ];
 		}
 
-		$feed_id = (int) get_option( 'bc_page_feed' );
+		$feed_id = (int) get_option( 'bndc_page_feed' );
 		if ( ! $feed_id ) {
 			return $cache[ $base ] = false;
 		}
@@ -818,7 +818,7 @@ class Dashboard {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * Render the [bc_dashboard] shortcode.
+	 * Render the [bndc_dashboard] shortcode.
 	 *
 	 * @param array<string,mixed>|string $atts Shortcode attributes.
 	 * @return string
@@ -838,17 +838,17 @@ class Dashboard {
 		// Anchor links to the current page (falls back to the feed page).
 		$base = get_permalink();
 		if ( ! $base ) {
-			$feed_page = (int) get_option( 'bc_page_feed' );
+			$feed_page = (int) get_option( 'bndc_page_feed' );
 			$base      = $feed_page ? (string) get_permalink( $feed_page ) : home_url( '/' );
 		}
 
 		ob_start();
-		bc_get_template(
+		bndc_get_template(
 			'dashboard/dashboard.php',
 			[
-				'bc_sections' => self::sections(),
-				'bc_current'  => $section,
-				'bc_base'     => (string) $base,
+				'bndc_sections' => self::sections(),
+				'bndc_current'  => $section,
+				'bndc_base'     => (string) $base,
 			]
 		);
 		return (string) ob_get_clean();
@@ -874,16 +874,16 @@ class Dashboard {
 
 		// Upgrade the plugin's own feed page to the full dashboard, only when
 		// its content is still the default single shortcode (untouched).
-		$feed_page_id = (int) get_option( 'bc_page_feed' );
+		$feed_page_id = (int) get_option( 'bndc_page_feed' );
 		if ( $feed_page_id ) {
 			$page = get_post( $feed_page_id );
 			if ( $page && 'trash' !== $page->post_status ) {
 				$content = trim( (string) $page->post_content );
-				if ( '[bc_feed]' === $content ) {
+				if ( '[bndc_feed]' === $content ) {
 					wp_update_post(
 						[
 							'ID'           => $feed_page_id,
-							'post_content' => '[bc_dashboard]',
+							'post_content' => '[bndc_dashboard]',
 						]
 					);
 				}

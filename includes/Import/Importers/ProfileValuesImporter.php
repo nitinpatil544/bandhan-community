@@ -1,6 +1,6 @@
 <?php
 /**
- * ProfileValuesImporter — bp_xprofile_data into bc_profile_field_values.
+ * ProfileValuesImporter — bp_xprofile_data into bndc_profile_field_values.
  *
  * @package BandhanCommunity\Import\Importers
  */
@@ -59,7 +59,7 @@ class ProfileValuesImporter extends AbstractImporter {
 		$fields = $this->map->targets( 'profile_fields', array_map( static fn( $r ) => (int) $r->field_id, $rows ) );
 		$users  = $this->existing_users( array_map( static fn( $r ) => (int) $r->user_id, $rows ) );
 
-		$dest     = $this->dest( 'bc_profile_field_values' );
+		$dest     = $this->dest( 'bndc_profile_field_values' );
 		$imported = 0;
 
 		foreach ( $rows as $row ) {

@@ -12,37 +12,37 @@
  * Override by copying to: {your-theme}/bandhan-community/auth/auth-modal.php
  *
  * @package Bandhan Community
- * @var bool   $bc_auth_wall         Whether rendered as the full-screen wall.
- * @var bool   $bc_auth_can_register Whether the register tab is available.
- * @var string $bc_auth_redirect     Redirect URL after success.
+ * @var bool   $bndc_auth_wall         Whether rendered as the full-screen wall.
+ * @var bool   $bndc_auth_can_register Whether the register tab is available.
+ * @var string $bndc_auth_redirect     Redirect URL after success.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$bc_auth_wall         = ! empty( $bc_auth_wall );
-$bc_auth_can_register = ! isset( $bc_auth_can_register ) || $bc_auth_can_register;
-$bc_auth_redirect     = isset( $bc_auth_redirect ) ? (string) $bc_auth_redirect : home_url( '/' );
-$bc_site_name         = get_bloginfo( 'name' );
+$bndc_auth_wall         = ! empty( $bndc_auth_wall );
+$bndc_auth_can_register = ! isset( $bndc_auth_can_register ) || $bndc_auth_can_register;
+$bndc_auth_redirect     = isset( $bndc_auth_redirect ) ? (string) $bndc_auth_redirect : home_url( '/' );
+$bndc_site_name         = get_bloginfo( 'name' );
 
 // Which tab to open on. Set by the login-page override redirect
-// (?bc_auth=login|register) so a link like "Register" lands on the register
+// (?bndc_auth=login|register) so a link like "Register" lands on the register
 // tab. Falls back to 'login'. Only honour 'register' if registration is on.
-$bc_auth_open_tab = isset( $bc_auth_open_tab ) ? (string) $bc_auth_open_tab : '';
-if ( 'register' === $bc_auth_open_tab && ! $bc_auth_can_register ) {
-	$bc_auth_open_tab = 'login';
+$bndc_auth_open_tab = isset( $bndc_auth_open_tab ) ? (string) $bndc_auth_open_tab : '';
+if ( 'register' === $bndc_auth_open_tab && ! $bndc_auth_can_register ) {
+	$bndc_auth_open_tab = 'login';
 }
-$bc_auth_tab = 'register' === $bc_auth_open_tab ? 'register' : 'login';
+$bndc_auth_tab = 'register' === $bndc_auth_open_tab ? 'register' : 'login';
 
 // On the wall the modal is always open and cannot be dismissed; as a popup it
 // starts closed and opens on a [data-bc-auth] trigger click — but also opens
 // immediately when a specific tab was requested via the URL (the override).
-$bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false';
+$bndc_open_init = ( $bndc_auth_wall || '' !== $bndc_auth_open_tab ) ? 'true' : 'false';
 ?>
 <div
-	class="bc-auth <?php echo $bc_auth_wall ? 'bc-auth--wall' : 'bc-auth--popup'; ?>"
-	x-data="bcAuth({ open: <?php echo esc_attr( $bc_open_init ); ?>, wall: <?php echo $bc_auth_wall ? 'true' : 'false'; ?>, tab: '<?php echo esc_js( $bc_auth_tab ); ?>' })"
+	class="bc-auth <?php echo $bndc_auth_wall ? 'bc-auth--wall' : 'bc-auth--popup'; ?>"
+	x-data="bcAuth({ open: <?php echo esc_attr( $bndc_open_init ); ?>, wall: <?php echo $bndc_auth_wall ? 'true' : 'false'; ?>, tab: '<?php echo esc_js( $bndc_auth_tab ); ?>' })"
 	x-cloak
 	@keydown.escape.window="!wall && close()"
 	@bc-auth-open.window="openTab($event.detail || 'login')"
@@ -51,22 +51,22 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 
 	<div class="bc-auth__dialog" x-show="open" x-transition role="dialog" aria-modal="true" aria-labelledby="bc-auth-title">
 
-		<?php if ( ! $bc_auth_wall ) : ?>
+		<?php if ( ! $bndc_auth_wall ) : ?>
 			<button type="button" class="bc-auth__close" @click="close()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>">
-				<?php bc_icon( 'x', '', 18 ); ?>
+				<?php bndc_icon( 'x', '', 18 ); ?>
 			</button>
 		<?php endif; ?>
 
 		<div class="bc-auth__head">
-			<span class="bc-auth__mark"><?php bc_icon( 'users', '', 24 ); ?></span>
+			<span class="bc-auth__mark"><?php bndc_icon( 'users', '', 24 ); ?></span>
 			<h2 class="bc-auth__title" id="bc-auth-title">
 				<span x-show="tab === 'login'"><?php
 					/* translators: %s: site name */
-					printf( esc_html__( 'Welcome back to %s', 'bandhan-community' ), esc_html( $bc_site_name ) );
+					printf( esc_html__( 'Welcome back to %s', 'bandhan-community' ), esc_html( $bndc_site_name ) );
 				?></span>
 				<span x-show="tab === 'register'" x-cloak><?php
 					/* translators: %s: site name */
-					printf( esc_html__( 'Join %s', 'bandhan-community' ), esc_html( $bc_site_name ) );
+					printf( esc_html__( 'Join %s', 'bandhan-community' ), esc_html( $bndc_site_name ) );
 				?></span>
 			</h2>
 			<p class="bc-auth__subtitle">
@@ -75,7 +75,7 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 			</p>
 		</div>
 
-		<?php if ( $bc_auth_can_register ) : ?>
+		<?php if ( $bndc_auth_can_register ) : ?>
 			<div class="bc-auth__tabs" role="tablist">
 				<button type="button" class="bc-auth__tab" :class="{ 'is-active': tab === 'login' }" @click="tab = 'login'" :aria-selected="tab === 'login'">
 					<?php esc_html_e( 'Log in', 'bandhan-community' ); ?>
@@ -97,7 +97,7 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 			<label class="bc-auth__field">
 				<span class="bc-auth__label"><?php esc_html_e( 'Username or email', 'bandhan-community' ); ?></span>
 				<span class="bc-auth__control">
-					<?php bc_icon( 'user', 'bc-auth__icon', 18 ); ?>
+					<?php bndc_icon( 'user', 'bc-auth__icon', 18 ); ?>
 					<input type="text" name="log" x-model="login.log" autocomplete="username" required
 						placeholder="<?php esc_attr_e( 'you@example.com', 'bandhan-community' ); ?>">
 				</span>
@@ -106,11 +106,11 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 			<label class="bc-auth__field">
 				<span class="bc-auth__label"><?php esc_html_e( 'Password', 'bandhan-community' ); ?></span>
 				<span class="bc-auth__control">
-					<?php bc_icon( 'lock', 'bc-auth__icon', 18 ); ?>
+					<?php bndc_icon( 'lock', 'bc-auth__icon', 18 ); ?>
 					<input :type="showPass ? 'text' : 'password'" name="pwd" x-model="login.pwd" autocomplete="current-password" required
 						placeholder="<?php esc_attr_e( 'Your password', 'bandhan-community' ); ?>">
 					<button type="button" class="bc-auth__reveal" @click="showPass = !showPass" :aria-label="showPass ? '<?php esc_attr_e( 'Hide password', 'bandhan-community' ); ?>' : '<?php esc_attr_e( 'Show password', 'bandhan-community' ); ?>'">
-						<?php bc_icon( 'eye', '', 18 ); ?>
+						<?php bndc_icon( 'eye', '', 18 ); ?>
 					</button>
 				</span>
 			</label>
@@ -121,7 +121,7 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 				<label class="bc-auth__field">
 					<span class="bc-auth__label"><?php esc_html_e( 'Two-factor code', 'bandhan-community' ); ?></span>
 					<span class="bc-auth__control">
-						<?php bc_icon( 'shield', 'bc-auth__icon', 18 ); ?>
+						<?php bndc_icon( 'shield', 'bc-auth__icon', 18 ); ?>
 						<input type="text" x-model="twofa" inputmode="numeric" autocomplete="one-time-code"
 							x-ref="twofaInput" x-effect="if (require2fa) $nextTick(() => $refs.twofaInput.focus())"
 							placeholder="<?php esc_attr_e( '123456 or a backup code', 'bandhan-community' ); ?>">
@@ -148,7 +148,7 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 				<span x-show="busy" x-cloak><?php esc_html_e( 'Logging in…', 'bandhan-community' ); ?></span>
 			</button>
 
-			<?php if ( $bc_auth_can_register ) : ?>
+			<?php if ( $bndc_auth_can_register ) : ?>
 				<p class="bc-auth__switch">
 					<?php esc_html_e( "Don't have an account?", 'bandhan-community' ); ?>
 					<button type="button" class="bc-auth__link" @click="tab = 'register'"><?php esc_html_e( 'Create one', 'bandhan-community' ); ?></button>
@@ -157,12 +157,12 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 		</form>
 
 		<!-- ============ Register form ============ -->
-		<?php if ( $bc_auth_can_register ) : ?>
+		<?php if ( $bndc_auth_can_register ) : ?>
 			<form class="bc-auth__form" x-show="tab === 'register'" x-cloak @submit.prevent="submitRegister()">
 				<label class="bc-auth__field">
 					<span class="bc-auth__label"><?php esc_html_e( 'Username', 'bandhan-community' ); ?> <span class="bc-pf-required" aria-hidden="true">*</span></span>
 					<span class="bc-auth__control">
-						<?php bc_icon( 'user', 'bc-auth__icon', 18 ); ?>
+						<?php bndc_icon( 'user', 'bc-auth__icon', 18 ); ?>
 						<input type="text" name="user_login" x-model="reg.user_login" autocomplete="username" required
 							placeholder="<?php esc_attr_e( 'Choose a username', 'bandhan-community' ); ?>">
 					</span>
@@ -171,7 +171,7 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 				<label class="bc-auth__field">
 					<span class="bc-auth__label"><?php esc_html_e( 'Email', 'bandhan-community' ); ?> <span class="bc-pf-required" aria-hidden="true">*</span></span>
 					<span class="bc-auth__control">
-						<?php bc_icon( 'mail', 'bc-auth__icon', 18 ); ?>
+						<?php bndc_icon( 'mail', 'bc-auth__icon', 18 ); ?>
 						<input type="email" name="user_email" x-model="reg.user_email" autocomplete="email" required
 							placeholder="<?php esc_attr_e( 'you@example.com', 'bandhan-community' ); ?>">
 					</span>
@@ -180,11 +180,11 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 				<label class="bc-auth__field">
 					<span class="bc-auth__label"><?php esc_html_e( 'Password', 'bandhan-community' ); ?> <span class="bc-pf-required" aria-hidden="true">*</span></span>
 					<span class="bc-auth__control">
-						<?php bc_icon( 'lock', 'bc-auth__icon', 18 ); ?>
+						<?php bndc_icon( 'lock', 'bc-auth__icon', 18 ); ?>
 						<input :type="showPass ? 'text' : 'password'" name="user_pass" x-model="reg.user_pass" autocomplete="new-password" required minlength="6"
 							placeholder="<?php esc_attr_e( 'At least 6 characters', 'bandhan-community' ); ?>">
 						<button type="button" class="bc-auth__reveal" @click="showPass = !showPass" :aria-label="showPass ? '<?php esc_attr_e( 'Hide password', 'bandhan-community' ); ?>' : '<?php esc_attr_e( 'Show password', 'bandhan-community' ); ?>'">
-							<?php bc_icon( 'eye', '', 18 ); ?>
+							<?php bndc_icon( 'eye', '', 18 ); ?>
 						</button>
 					</span>
 					<div class="bc-auth__strength" x-show="reg.user_pass" x-cloak>
@@ -199,11 +199,11 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 				/**
 				 * Render extra registration fields. The Profile Fields engine
 				 * prints fields placed on the registration form here;
-				 * bc-auth.js serialises them into the bc_register payload.
+				 * bc-auth.js serialises them into the bndc_register payload.
 				 *
 				 * @since 1.9.0
 				 */
-				do_action( 'bc_auth_register_fields' );
+				do_action( 'bndc_auth_register_fields' );
 				?>
 
 				<?php
@@ -211,13 +211,13 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 				// sit above the submit button rather than as fine print under
 				// it — a required control below the action people are about to
 				// click is easy to miss.
-				if ( bc_legal_consent_required() ) {
-					bc_legal_notice();
+				if ( bndc_legal_consent_required() ) {
+					bndc_legal_notice();
 				}
 				?>
 
 				<button type="submit" class="bc-btn bc-btn--primary bc-btn--full"
-					:disabled="busy<?php echo bc_legal_consent_required() ? ' || ! consent' : ''; ?>"
+					:disabled="busy<?php echo bndc_legal_consent_required() ? ' || ! consent' : ''; ?>"
 					:class="{ 'bc-btn--loading': busy }">
 					<span x-show="!busy"><?php esc_html_e( 'Create account', 'bandhan-community' ); ?></span>
 					<span x-show="busy" x-cloak><?php esc_html_e( 'Creating…', 'bandhan-community' ); ?></span>
@@ -229,8 +229,8 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 				</p>
 				<?php
 				// Informational mode keeps its original position as fine print.
-				if ( ! bc_legal_consent_required() ) {
-					bc_legal_notice();
+				if ( ! bndc_legal_consent_required() ) {
+					bndc_legal_notice();
 				}
 				?>
 			</form>

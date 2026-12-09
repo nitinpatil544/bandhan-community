@@ -20,31 +20,31 @@ class Options {
 	/**
 	 * Get a plugin option with an optional default.
 	 *
-	 * @param string $key     Option key (without 'bc_' prefix — it is added automatically).
+	 * @param string $key     Option key (without 'bndc_' prefix — it is added automatically).
 	 * @param mixed  $default Default value if option does not exist.
 	 * @return mixed
 	 */
 	public function get( string $key, mixed $default = false ): mixed {
-		return get_option( 'bc_' . $key, $default );
+		return get_option( 'bndc_' . $key, $default );
 	}
 
 	/**
 	 * Update a plugin option.
 	 *
-	 * @param string $key   Option key (without 'bc_' prefix).
+	 * @param string $key   Option key (without 'bndc_' prefix).
 	 * @param mixed  $value Value to store.
 	 */
 	public function set( string $key, mixed $value ): bool {
-		return update_option( 'bc_' . $key, $value );
+		return update_option( 'bndc_' . $key, $value );
 	}
 
 	/**
 	 * Delete a plugin option.
 	 *
-	 * @param string $key Option key (without 'bc_' prefix).
+	 * @param string $key Option key (without 'bndc_' prefix).
 	 */
 	public function delete( string $key ): bool {
-		return delete_option( 'bc_' . $key );
+		return delete_option( 'bndc_' . $key );
 	}
 
 	// -------------------------------------------------------------------------

@@ -5,7 +5,7 @@
  * The activities table keeps denormalised `reaction_count` and `comment_count`
  * columns for performance. Externally-seeded/imported data (e.g. a dummy
  * content generator) can set these to values that don't match the actual rows
- * in bc_reactions / bc_comments, so the post badge and the real list disagree.
+ * in bndc_reactions / bndc_comments, so the post badge and the real list disagree.
  *
  * This recomputes both counters from the source tables so they're accurate.
  *
@@ -23,11 +23,11 @@ return new class() implements MigrationContract {
 	public function up(): void {
 		global $wpdb;
 
-		$activities = $wpdb->prefix . 'bc_activities';
-		$reactions  = $wpdb->prefix . 'bc_reactions';
-		$comments   = $wpdb->prefix . 'bc_comments';
+		$activities = $wpdb->prefix . 'bndc_activities';
+		$reactions  = $wpdb->prefix . 'bndc_reactions';
+		$comments   = $wpdb->prefix . 'bndc_comments';
 
-		// Reaction count = real rows in bc_reactions for this activity.
+		// Reaction count = real rows in bndc_reactions for this activity.
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names only, no user input.
 		$wpdb->query(
 			"UPDATE {$activities} act

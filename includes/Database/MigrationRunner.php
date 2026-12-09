@@ -21,7 +21,7 @@ namespace BandhanCommunity\Database;
  */
 class MigrationRunner {
 
-	private const MIGRATIONS_DIR = BC_PLUGIN_DIR . 'includes/Database/Migrations/';
+	private const MIGRATIONS_DIR = BNDC_PLUGIN_DIR . 'includes/Database/Migrations/';
 
 	/**
 	 * Run all pending migrations.
@@ -45,12 +45,12 @@ class MigrationRunner {
 	}
 
 	/**
-	 * Create the bc_migrations tracking table if it does not exist.
+	 * Create the bndc_migrations tracking table if it does not exist.
 	 */
 	private function ensure_migrations_table(): void {
 		global $wpdb;
 
-		$table   = $wpdb->prefix . 'bc_migrations';
+		$table   = $wpdb->prefix . 'bndc_migrations';
 		$charset = $wpdb->get_charset_collate();
 
 		$sql = "CREATE TABLE {$table} (
@@ -73,7 +73,7 @@ class MigrationRunner {
 	private function get_executed_migrations(): array {
 		global $wpdb;
 
-		$table = $wpdb->prefix . 'bc_migrations';
+		$table = $wpdb->prefix . 'bndc_migrations';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$rows = $wpdb->get_col( "SELECT migration FROM {$table}" );
@@ -125,7 +125,7 @@ class MigrationRunner {
 
 		$migration->up();
 
-		$table = $wpdb->prefix . 'bc_migrations';
+		$table = $wpdb->prefix . 'bndc_migrations';
 		$name  = basename( $file, '.php' );
 
 		$wpdb->insert(

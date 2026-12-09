@@ -12,12 +12,12 @@
  * Flow (two-step, identical for the modal and wp-login.php):
  *   1. Username + password submitted. If the account has confirmed 2FA and
  *      no valid code is present, authenticate() returns a WP_Error with code
- *      'bc_2fa_required' — the UI then reveals a 6-digit / backup-code field.
+ *      'bndc_2fa_required' — the UI then reveals a 6-digit / backup-code field.
  *   2. The form resubmits username + password + code; authenticate() verifies
  *      the code (TOTP within a ±1 clock-drift window, or a one-time backup
  *      code) and lets the login proceed.
  *
- * A short-lived rate limit (bc_rate_limit) caps code attempts so the 6-digit
+ * A short-lived rate limit (bndc_rate_limit) caps code attempts so the 6-digit
  * space can't be brute-forced.
  *
  * Only TOTP + backup codes are implemented here (email OTP is a planned
@@ -39,12 +39,12 @@ use BandhanCommunity\Core\Plugin;
 class TwoFactorModule implements Module {
 
 	// User-meta keys.
-	private const META_ENABLED = 'bc_2fa_enabled';       // '1' once confirmed
-	private const META_METHOD  = 'bc_2fa_method';        // 'totp' | 'email'
-	private const META_SECRET  = 'bc_2fa_secret';        // obfuscated TOTP secret (totp only)
-	private const META_PENDING = 'bc_2fa_pending_secret';// during enrollment, pre-confirm
-	private const META_PENDING_METHOD = 'bc_2fa_pending_method';
-	private const META_BACKUP  = 'bc_2fa_backup';        // hashed backup codes (array)
+	private const META_ENABLED = 'bndc_2fa_enabled';       // '1' once confirmed
+	private const META_METHOD  = 'bndc_2fa_method';        // 'totp' | 'email'
+	private const META_SECRET  = 'bndc_2fa_secret';        // obfuscated TOTP secret (totp only)
+	private const META_PENDING = 'bndc_2fa_pending_secret';// during enrollment, pre-confirm
+	private const META_PENDING_METHOD = 'bndc_2fa_pending_method';
+	private const META_BACKUP  = 'bndc_2fa_backup';        // hashed backup codes (array)
 
 	public function __construct( private readonly Plugin $plugin ) {}
 
@@ -66,15 +66,15 @@ class TwoFactorModule implements Module {
 		$loader->add_action( 'login_form', $this, 'render_login_field' );
 
 		// Enrollment panel on the community Settings → Security section.
-		$loader->add_action( 'bc_settings_security_extra', $this, 'render_settings_panel' );
+		$loader->add_action( 'bndc_settings_security_extra', $this, 'render_settings_panel' );
 
 		// Admin: reset a member's 2FA (lost-device support) — a button on the
 		// WordPress user-edit screen posting to admin-post.
-		$loader->add_action( 'admin_post_bc_2fa_reset', $this, 'handle_admin_reset' );
+		$loader->add_action( 'admin_post_bndc_2fa_reset', $this, 'handle_admin_reset' );
 		$loader->add_action( 'edit_user_profile', $this, 'render_admin_reset_button' );
 
 		// GDPR: 2FA secrets/backup codes are per-user meta — drop on erase.
-		$loader->add_action( 'bc_privacy_erase_profile', $this, 'erase_user_2fa' );
+		$loader->add_action( 'bndc_privacy_erase_profile', $this, 'erase_user_2fa' );
 	}
 
 	public function register_rest_routes(): void {
@@ -84,23 +84,23 @@ class TwoFactorModule implements Module {
 		$logged_in = fn() => is_user_logged_in();
 
 		// Begin enrollment: generate a pending secret + provisioning URI.
-		register_rest_route( BC_REST_NS, '/2fa/setup', [
+		register_rest_route( BNDC_REST_NS, '/2fa/setup', [
 			[ 'methods' => \WP_REST_Server::CREATABLE, 'callback' => [ $this, 'rest_setup' ], 'permission_callback' => $logged_in ],
 		] );
 		// Confirm enrollment: verify a code against the pending secret, enable.
-		register_rest_route( BC_REST_NS, '/2fa/confirm', [
+		register_rest_route( BNDC_REST_NS, '/2fa/confirm', [
 			[ 'methods' => \WP_REST_Server::CREATABLE, 'callback' => [ $this, 'rest_confirm' ], 'permission_callback' => $logged_in ],
 		] );
 		// Disable 2FA for the current member (requires a current code).
-		register_rest_route( BC_REST_NS, '/2fa/disable', [
+		register_rest_route( BNDC_REST_NS, '/2fa/disable', [
 			[ 'methods' => \WP_REST_Server::CREATABLE, 'callback' => [ $this, 'rest_disable' ], 'permission_callback' => $logged_in ],
 		] );
 		// Regenerate backup codes.
-		register_rest_route( BC_REST_NS, '/2fa/backup-codes', [
+		register_rest_route( BNDC_REST_NS, '/2fa/backup-codes', [
 			[ 'methods' => \WP_REST_Server::CREATABLE, 'callback' => [ $this, 'rest_regenerate_backup' ], 'permission_callback' => $logged_in ],
 		] );
 		// Current status for the settings panel.
-		register_rest_route( BC_REST_NS, '/2fa/status', [
+		register_rest_route( BNDC_REST_NS, '/2fa/status', [
 			[ 'methods' => \WP_REST_Server::READABLE, 'callback' => [ $this, 'rest_status' ], 'permission_callback' => $logged_in ],
 		] );
 	}
@@ -110,7 +110,7 @@ class TwoFactorModule implements Module {
 	// -------------------------------------------------------------------------
 
 	public function feature_enabled(): bool {
-		return (bool) apply_filters( 'bc_2fa_feature_enabled', (bool) get_option( 'bc_2fa_enabled_feature', true ) );
+		return (bool) apply_filters( 'bndc_2fa_feature_enabled', (bool) get_option( 'bndc_2fa_enabled_feature', true ) );
 	}
 
 	/** Whether 2FA is confirmed & active for a user. */
@@ -138,7 +138,7 @@ class TwoFactorModule implements Module {
 	 * never blocked for un-enrolled users (that would lock people out).
 	 */
 	public function required_for( int $user_id ): bool {
-		$mode = (string) get_option( 'bc_2fa_require', 'off' );
+		$mode = (string) get_option( 'bndc_2fa_require', 'off' );
 		if ( 'all' === $mode ) {
 			return true;
 		}
@@ -150,6 +150,11 @@ class TwoFactorModule implements Module {
 
 	// Secret obfuscation: not encryption, but avoids storing the raw base32
 	// secret verbatim in usermeta. Uses the site's AUTH_SALT as the key.
+	//
+	// base64_encode()/base64_decode() are used ONLY to store the XOR-ed binary
+	// value as text in usermeta and read it back. They never decode remote or
+	// user-supplied code. Decoding is strict (second argument true) and an
+	// invalid value is treated as "no secret".
 	private function protect( string $secret ): string {
 		return base64_encode( $secret ^ str_pad( '', strlen( $secret ), $this->salt() ) );
 	}
@@ -196,36 +201,36 @@ class TwoFactorModule implements Module {
 			if ( 'email' === $method ) {
 				// Send (or reuse, within cooldown) an emailed code. Capped so a
 				// stolen password can't be used to spam the inbox.
-				$send_ok = ! is_wp_error( bc_rate_limit( '2fa_email_' . (int) $user->ID, 5, 10 * MINUTE_IN_SECONDS ) );
+				$send_ok = ! is_wp_error( bndc_rate_limit( '2fa_email_' . (int) $user->ID, 5, 10 * MINUTE_IN_SECONDS ) );
 				if ( $send_ok ) {
 					EmailOtp::request( $user );
 				}
 				return new \WP_Error(
-					'bc_2fa_required',
+					'bndc_2fa_required',
 					__( 'We\'ve emailed you a 6-digit code. Enter it below (or use a backup code).', 'bandhan-community' ),
 					[ 'via' => 'email' ]
 				);
 			}
 			return new \WP_Error(
-				'bc_2fa_required',
+				'bndc_2fa_required',
 				__( 'Enter the 6-digit code from your authenticator app (or a backup code).', 'bandhan-community' ),
 				[ 'via' => 'app' ]
 			);
 		}
 
 		// Rate-limit code attempts (per user) to stop 6-digit brute force.
-		$limited = bc_rate_limit( '2fa_' . (int) $user->ID, 8, 10 * MINUTE_IN_SECONDS );
+		$limited = bndc_rate_limit( '2fa_' . (int) $user->ID, 8, 10 * MINUTE_IN_SECONDS );
 		if ( is_wp_error( $limited ) ) {
-			return new \WP_Error( 'bc_2fa_rate_limited', __( 'Too many attempts. Please wait a few minutes and try again.', 'bandhan-community' ) );
+			return new \WP_Error( 'bndc_2fa_rate_limited', __( 'Too many attempts. Please wait a few minutes and try again.', 'bandhan-community' ) );
 		}
 
 		if ( $this->verify_code( (int) $user->ID, $code ) ) {
-			bc_rate_limit_reset( '2fa_' . (int) $user->ID );
+			bndc_rate_limit_reset( '2fa_' . (int) $user->ID );
 			return $user;
 		}
 
 		return new \WP_Error(
-			'bc_2fa_invalid',
+			'bndc_2fa_invalid',
 			__( 'That code is not correct. Please try again.', 'bandhan-community' )
 		);
 	}
@@ -233,7 +238,7 @@ class TwoFactorModule implements Module {
 	/** Read the 2FA code from the current login request (modal or wp-login). */
 	private function submitted_code(): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- auth flow; the surrounding login already verifies its own nonce.
-		$code = isset( $_POST['bc_2fa_code'] ) ? trim( sanitize_text_field( wp_unslash( (string) $_POST['bc_2fa_code'] ) ) ) : '';
+		$code = isset( $_POST['bndc_2fa_code'] ) ? trim( sanitize_text_field( wp_unslash( (string) $_POST['bndc_2fa_code'] ) ) ) : '';
 
 		if ( '' !== $code ) {
 			return $code;
@@ -251,7 +256,7 @@ class TwoFactorModule implements Module {
 		 * @since 1.0.0
 		 * @param string $code Empty by default.
 		 */
-		$code = (string) apply_filters( 'bc_2fa_submitted_code', '' );
+		$code = (string) apply_filters( 'bndc_2fa_submitted_code', '' );
 
 		return trim( sanitize_text_field( $code ) );
 	}
@@ -273,7 +278,7 @@ class TwoFactorModule implements Module {
 		$remaining = BackupCodes::consume( $code, $hashes );
 		if ( null !== $remaining ) {
 			update_user_meta( $user_id, self::META_BACKUP, $remaining );
-			do_action( 'bc_2fa_backup_code_used', $user_id, BackupCodes::count( $remaining ) );
+			do_action( 'bndc_2fa_backup_code_used', $user_id, BackupCodes::count( $remaining ) );
 			return true;
 		}
 		return false;
@@ -311,7 +316,7 @@ class TwoFactorModule implements Module {
 	public function rest_setup( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$uid = get_current_user_id();
 		if ( $this->is_active( $uid ) ) {
-			return new \WP_Error( 'bc_2fa_active', __( 'Two-factor authentication is already enabled.', 'bandhan-community' ), [ 'status' => 409 ] );
+			return new \WP_Error( 'bndc_2fa_active', __( 'Two-factor authentication is already enabled.', 'bandhan-community' ), [ 'status' => 409 ] );
 		}
 		$method = 'email' === ( $request->get_json_params()['method'] ?? '' ) ? 'email' : 'totp';
 		update_user_meta( $uid, self::META_PENDING_METHOD, $method );
@@ -352,7 +357,7 @@ class TwoFactorModule implements Module {
 
 		if ( 'email' === $method ) {
 			if ( ! EmailOtp::verify_consume( $uid, $code ) ) {
-				return new \WP_Error( 'bc_2fa_bad_code', __( 'That code is not correct or has expired. Check your email and try again.', 'bandhan-community' ), [ 'status' => 422 ] );
+				return new \WP_Error( 'bndc_2fa_bad_code', __( 'That code is not correct or has expired. Check your email and try again.', 'bandhan-community' ), [ 'status' => 422 ] );
 			}
 			$backup = BackupCodes::generate();
 			update_user_meta( $uid, self::META_METHOD, 'email' );
@@ -360,16 +365,16 @@ class TwoFactorModule implements Module {
 			update_user_meta( $uid, self::META_BACKUP, $backup['hashed'] );
 			delete_user_meta( $uid, self::META_PENDING_METHOD );
 
-			do_action( 'bc_2fa_enabled', $uid );
+			do_action( 'bndc_2fa_enabled', $uid );
 			return rest_ensure_response( [ 'success' => true, 'data' => [ 'backup_codes' => $backup['plain'] ] ] );
 		}
 
 		$pending = $this->unprotect( (string) get_user_meta( $uid, self::META_PENDING, true ) );
 		if ( '' === $pending ) {
-			return new \WP_Error( 'bc_2fa_no_pending', __( 'Start setup again — no pending secret was found.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_2fa_no_pending', __( 'Start setup again — no pending secret was found.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 		if ( ! Totp::verify( $pending, $code ) ) {
-			return new \WP_Error( 'bc_2fa_bad_code', __( 'That code is not correct. Check your authenticator app and try again.', 'bandhan-community' ), [ 'status' => 422 ] );
+			return new \WP_Error( 'bndc_2fa_bad_code', __( 'That code is not correct. Check your authenticator app and try again.', 'bandhan-community' ), [ 'status' => 422 ] );
 		}
 
 		// Promote the pending secret + enable, and issue backup codes.
@@ -380,7 +385,7 @@ class TwoFactorModule implements Module {
 		update_user_meta( $uid, self::META_BACKUP, $backup['hashed'] );
 		delete_user_meta( $uid, self::META_PENDING );
 
-		do_action( 'bc_2fa_enabled', $uid );
+		do_action( 'bndc_2fa_enabled', $uid );
 
 		return rest_ensure_response( [
 			'success' => true,
@@ -395,11 +400,11 @@ class TwoFactorModule implements Module {
 		// Require a current code (or backup code) to disable, so a hijacked
 		// live session can't silently remove 2FA.
 		if ( $this->is_active( $uid ) && ! $this->verify_code( $uid, $code ) ) {
-			return new \WP_Error( 'bc_2fa_bad_code', __( 'Enter a current code to turn off two-factor authentication.', 'bandhan-community' ), [ 'status' => 422 ] );
+			return new \WP_Error( 'bndc_2fa_bad_code', __( 'Enter a current code to turn off two-factor authentication.', 'bandhan-community' ), [ 'status' => 422 ] );
 		}
 
 		$this->clear_user_2fa( $uid );
-		do_action( 'bc_2fa_disabled', $uid );
+		do_action( 'bndc_2fa_disabled', $uid );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -407,7 +412,7 @@ class TwoFactorModule implements Module {
 	public function rest_regenerate_backup( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$uid = get_current_user_id();
 		if ( ! $this->is_active( $uid ) ) {
-			return new \WP_Error( 'bc_2fa_inactive', __( 'Two-factor authentication is not enabled.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_2fa_inactive', __( 'Two-factor authentication is not enabled.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 		$backup = BackupCodes::generate();
 		update_user_meta( $uid, self::META_BACKUP, $backup['hashed'] );
@@ -421,12 +426,12 @@ class TwoFactorModule implements Module {
 	/**
 	 * Add a 2FA code field to the native login form. It's always present but
 	 * only meaningful when the account has 2FA — WordPress re-renders the form
-	 * with our 'bc_2fa_required' error message, prompting the user to fill it.
+	 * with our 'bndc_2fa_required' error message, prompting the user to fill it.
 	 */
 	public function render_login_field(): void {
-		$val = isset( $_POST['bc_2fa_code'] ) ? esc_attr( sanitize_text_field( wp_unslash( (string) $_POST['bc_2fa_code'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		echo '<p class="bc-2fa-login-field"><label for="bc_2fa_code">' . esc_html__( 'Two-factor code (if enabled)', 'bandhan-community' ) . '<br />';
-		echo '<input type="text" name="bc_2fa_code" id="bc_2fa_code" class="input" value="' . esc_attr( $val ) . '" autocomplete="one-time-code" inputmode="numeric" /></label></p>';
+		$val = isset( $_POST['bndc_2fa_code'] ) ? esc_attr( sanitize_text_field( wp_unslash( (string) $_POST['bndc_2fa_code'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		echo '<p class="bc-2fa-login-field"><label for="bndc_2fa_code">' . esc_html__( 'Two-factor code (if enabled)', 'bandhan-community' ) . '<br />';
+		echo '<input type="text" name="bndc_2fa_code" id="bndc_2fa_code" class="input" value="' . esc_attr( $val ) . '" autocomplete="one-time-code" inputmode="numeric" /></label></p>';
 	}
 
 	// -------------------------------------------------------------------------
@@ -450,8 +455,8 @@ class TwoFactorModule implements Module {
 		echo '<table class="form-table"><tr><th>' . esc_html__( 'Status', 'bandhan-community' ) . '</th><td>';
 		echo '<p>' . esc_html__( 'This member has two-factor authentication enabled.', 'bandhan-community' ) . '</p>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( 'bc_2fa_reset' );
-		echo '<input type="hidden" name="action" value="bc_2fa_reset">';
+		wp_nonce_field( 'bndc_2fa_reset' );
+		echo '<input type="hidden" name="action" value="bndc_2fa_reset">';
 		echo '<input type="hidden" name="user_id" value="' . esc_attr( (string) $user->ID ) . '">';
 		echo '<button type="submit" class="button" onclick="return confirm(' . esc_attr( wp_json_encode( __( 'Reset this member\'s two-factor authentication? They will need to set it up again.', 'bandhan-community' ) ) ) . ')">' . esc_html__( 'Reset two-factor', 'bandhan-community' ) . '</button>';
 		echo '</form></td></tr></table>';
@@ -461,11 +466,11 @@ class TwoFactorModule implements Module {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Access denied.', 'bandhan-community' ) );
 		}
-		check_admin_referer( 'bc_2fa_reset' );
+		check_admin_referer( 'bndc_2fa_reset' );
 		$user_id = isset( $_POST['user_id'] ) ? (int) $_POST['user_id'] : 0;
 		if ( $user_id ) {
 			$this->clear_user_2fa( $user_id );
-			do_action( 'bc_2fa_admin_reset', $user_id );
+			do_action( 'bndc_2fa_admin_reset', $user_id );
 		}
 		wp_safe_redirect( wp_get_referer() ?: admin_url() );
 		exit;
@@ -483,14 +488,14 @@ class TwoFactorModule implements Module {
 
 	/**
 	 * Render the enrollment panel inside Settings → Security. Self-contained
-	 * Alpine island with its own REST calls (bc_settings_security_extra
+	 * Alpine island with its own REST calls (bndc_settings_security_extra
 	 * convention), so it never touches the settings form's own state.
 	 */
 	public function render_settings_panel(): void {
 		if ( ! is_user_logged_in() ) {
 			return;
 		}
-		$tpl = BC_PLUGIN_DIR . 'public/views/settings/two-factor.php';
+		$tpl = BNDC_PLUGIN_DIR . 'public/views/settings/two-factor.php';
 		if ( is_readable( $tpl ) ) {
 			include $tpl;
 		}

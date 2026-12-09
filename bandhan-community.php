@@ -23,28 +23,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants.
-define( 'BC_VERSION',      '1.0.0' );
-define( 'BC_PLUGIN_FILE',  __FILE__ );
-define( 'BC_PLUGIN_DIR',   plugin_dir_path( __FILE__ ) );
-define( 'BC_PLUGIN_URL',   plugin_dir_url( __FILE__ ) );
-define( 'BC_PLUGIN_BASE',  plugin_basename( __FILE__ ) );
-define( 'BC_DB_VERSION',   '1.23.0' );
-define( 'BC_REST_NS',      'bandhan-community/v1' );
-define( 'BC_MIN_WP',       '6.3' );
-define( 'BC_MIN_PHP',      '8.1' );
+define( 'BNDC_VERSION',      '1.0.0' );
+define( 'BNDC_PLUGIN_FILE',  __FILE__ );
+define( 'BNDC_PLUGIN_DIR',   plugin_dir_path( __FILE__ ) );
+define( 'BNDC_PLUGIN_URL',   plugin_dir_url( __FILE__ ) );
+define( 'BNDC_PLUGIN_BASE',  plugin_basename( __FILE__ ) );
+define( 'BNDC_DB_VERSION',   '1.23.0' );
+define( 'BNDC_REST_NS',      'bandhan-community/v1' );
+define( 'BNDC_MIN_WP',       '6.3' );
+define( 'BNDC_MIN_PHP',      '8.1' );
 
 /**
  * Check environment requirements before loading.
  */
-function bc_check_requirements(): bool {
-	if ( version_compare( PHP_VERSION, BC_MIN_PHP, '<' ) ) {
+function bndc_check_requirements(): bool {
+	if ( version_compare( PHP_VERSION, BNDC_MIN_PHP, '<' ) ) {
 		add_action( 'admin_notices', function () {
 			printf(
 				'<div class="notice notice-error"><p>%s</p></div>',
 				esc_html( sprintf(
 					/* translators: 1: required PHP version, 2: current PHP version */
 					__( 'Bandhan Community requires PHP %1$s or higher. You are running PHP %2$s.', 'bandhan-community' ),
-					BC_MIN_PHP,
+					BNDC_MIN_PHP,
 					PHP_VERSION
 				) )
 			);
@@ -52,14 +52,14 @@ function bc_check_requirements(): bool {
 		return false;
 	}
 
-	if ( version_compare( get_bloginfo( 'version' ), BC_MIN_WP, '<' ) ) {
+	if ( version_compare( get_bloginfo( 'version' ), BNDC_MIN_WP, '<' ) ) {
 		add_action( 'admin_notices', function () {
 			printf(
 				'<div class="notice notice-error"><p>%s</p></div>',
 				esc_html( sprintf(
 					/* translators: 1: required WP version, 2: current WP version */
 					__( 'Bandhan Community requires WordPress %1$s or higher. You are running %2$s.', 'bandhan-community' ),
-					BC_MIN_WP,
+					BNDC_MIN_WP,
 					get_bloginfo( 'version' )
 				) )
 			);
@@ -74,12 +74,12 @@ function bc_check_requirements(): bool {
  * Load the plugin via Composer autoloader, with a PSR-4 fallback for
  * environments where `composer install` has not been run.
  */
-function bc_load(): void {
-	// helpers.php must always be loaded — functions like bc_get_template() are
+function bndc_load(): void {
+	// helpers.php must always be loaded — functions like bndc_get_template() are
 	// used by shortcodes and templates which run outside the autoloader.
-	require_once BC_PLUGIN_DIR . 'includes/helpers.php';
+	require_once BNDC_PLUGIN_DIR . 'includes/helpers.php';
 
-	$autoloader = BC_PLUGIN_DIR . 'vendor/autoload.php';
+	$autoloader = BNDC_PLUGIN_DIR . 'vendor/autoload.php';
 
 	if ( file_exists( $autoloader ) ) {
 		require_once $autoloader;
@@ -97,9 +97,9 @@ function bc_load(): void {
 			// Admin namespace maps to admin/ directory.
 			$admin_prefix = 'Admin\\';
 			if ( strncmp( $relative, $admin_prefix, strlen( $admin_prefix ) ) === 0 ) {
-				$file = BC_PLUGIN_DIR . 'admin/' . str_replace( '\\', '/', substr( $relative, strlen( $admin_prefix ) ) ) . '.php';
+				$file = BNDC_PLUGIN_DIR . 'admin/' . str_replace( '\\', '/', substr( $relative, strlen( $admin_prefix ) ) ) . '.php';
 			} else {
-				$file = BC_PLUGIN_DIR . 'includes/' . str_replace( '\\', '/', $relative ) . '.php';
+				$file = BNDC_PLUGIN_DIR . 'includes/' . str_replace( '\\', '/', $relative ) . '.php';
 			}
 
 			if ( file_exists( $file ) ) {
@@ -117,7 +117,7 @@ function bc_load(): void {
 
 	// Pro modules are now registered by the Bandhan Community Pro plugin's own
 	// ProLoader (bandhan-community-pro/includes/ProLoader.php), which hooks onto
-	// bc_register_pro_modules at include time. Nothing to call here.
+	// bndc_register_pro_modules at include time. Nothing to call here.
 
 	// Boot the plugin.
 	\BandhanCommunity\Core\Plugin::get_instance()->boot();
@@ -128,9 +128,9 @@ function bc_load(): void {
  *
  * @param bool $network_wide Whether the plugin is network-activated on Multisite.
  */
-function bc_activate( $network_wide = false ): void {
-	if ( ! bc_check_requirements() ) {
-		deactivate_plugins( BC_PLUGIN_BASE );
+function bndc_activate( $network_wide = false ): void {
+	if ( ! bndc_check_requirements() ) {
+		deactivate_plugins( BNDC_PLUGIN_BASE );
 		wp_die(
 			esc_html__( 'Bandhan Community cannot be activated. Please check the requirements.', 'bandhan-community' ),
 			esc_html__( 'Plugin Activation Error', 'bandhan-community' ),
@@ -140,52 +140,52 @@ function bc_activate( $network_wide = false ): void {
 
 	// Load autoloader first — activation runs before plugins_loaded, so we must
 	// bootstrap the class loader manually before touching any namespaced classes.
-	require_once BC_PLUGIN_DIR . 'includes/helpers.php';
-	$autoloader = BC_PLUGIN_DIR . 'vendor/autoload.php';
+	require_once BNDC_PLUGIN_DIR . 'includes/helpers.php';
+	$autoloader = BNDC_PLUGIN_DIR . 'vendor/autoload.php';
 	if ( file_exists( $autoloader ) ) {
 		require_once $autoloader;
 	} else {
 		// Fallback: manually require every file the activation chain needs.
-		require_once BC_PLUGIN_DIR . 'includes/Database/MigrationContract.php';
-		require_once BC_PLUGIN_DIR . 'includes/Database/Repository.php';
-		require_once BC_PLUGIN_DIR . 'includes/Database/DatabaseManager.php';
-		require_once BC_PLUGIN_DIR . 'includes/Database/MigrationRunner.php';
-		require_once BC_PLUGIN_DIR . 'includes/Core/Options.php';
+		require_once BNDC_PLUGIN_DIR . 'includes/Database/MigrationContract.php';
+		require_once BNDC_PLUGIN_DIR . 'includes/Database/Repository.php';
+		require_once BNDC_PLUGIN_DIR . 'includes/Database/DatabaseManager.php';
+		require_once BNDC_PLUGIN_DIR . 'includes/Database/MigrationRunner.php';
+		require_once BNDC_PLUGIN_DIR . 'includes/Core/Options.php';
 		spl_autoload_register( static function ( string $class ): void {
 			$prefix = 'BandhanCommunity\\';
 			if ( strncmp( $class, $prefix, strlen( $prefix ) ) !== 0 ) return;
-			$file = BC_PLUGIN_DIR . 'includes/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
+			$file = BNDC_PLUGIN_DIR . 'includes/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
 			if ( file_exists( $file ) ) require_once $file;
 		} );
 	}
 
-	require_once BC_PLUGIN_DIR . 'includes/Core/Activator.php';
+	require_once BNDC_PLUGIN_DIR . 'includes/Core/Activator.php';
 	\BandhanCommunity\Core\Activator::activate( (bool) $network_wide );
 }
 
 /**
  * Deactivation hook.
  */
-function bc_deactivate(): void {
-	$autoloader = BC_PLUGIN_DIR . 'vendor/autoload.php';
+function bndc_deactivate(): void {
+	$autoloader = BNDC_PLUGIN_DIR . 'vendor/autoload.php';
 	if ( file_exists( $autoloader ) ) {
 		require_once $autoloader;
 	} else {
 		spl_autoload_register( static function ( string $class ): void {
 			$prefix = 'BandhanCommunity\\';
 			if ( strncmp( $class, $prefix, strlen( $prefix ) ) !== 0 ) return;
-			$file = BC_PLUGIN_DIR . 'includes/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
+			$file = BNDC_PLUGIN_DIR . 'includes/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
 			if ( file_exists( $file ) ) require_once $file;
 		} );
 	}
-	require_once BC_PLUGIN_DIR . 'includes/Core/Deactivator.php';
+	require_once BNDC_PLUGIN_DIR . 'includes/Core/Deactivator.php';
 	\BandhanCommunity\Core\Deactivator::deactivate();
 }
 
-register_activation_hook( __FILE__,   'bc_activate' );
-register_deactivation_hook( __FILE__, 'bc_deactivate' );
+register_activation_hook( __FILE__,   'bndc_activate' );
+register_deactivation_hook( __FILE__, 'bndc_deactivate' );
 
 // Load the plugin after requirements check.
-if ( bc_check_requirements() ) {
-	add_action( 'plugins_loaded', 'bc_load' );
+if ( bndc_check_requirements() ) {
+	add_action( 'plugins_loaded', 'bndc_load' );
 }

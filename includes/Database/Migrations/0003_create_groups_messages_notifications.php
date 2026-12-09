@@ -17,8 +17,8 @@ return new class() implements MigrationContract {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
 
-		// ---- bc_groups ----
-		$groups = $wpdb->prefix . 'bc_groups';
+		// ---- bndc_groups ----
+		$groups = $wpdb->prefix . 'bndc_groups';
 		$sql_groups = "CREATE TABLE {$groups} (
 			id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			creator_id    BIGINT UNSIGNED NOT NULL,
@@ -41,8 +41,8 @@ return new class() implements MigrationContract {
 			KEY status      (status)
 		) {$charset};";
 
-		// ---- bc_group_members ----
-		$group_members = $wpdb->prefix . 'bc_group_members';
+		// ---- bndc_group_members ----
+		$group_members = $wpdb->prefix . 'bndc_group_members';
 		$sql_group_members = "CREATE TABLE {$group_members} (
 			id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			group_id   BIGINT UNSIGNED NOT NULL,
@@ -57,8 +57,8 @@ return new class() implements MigrationContract {
 			KEY status   (status)
 		) {$charset};";
 
-		// ---- bc_conversations ----
-		$conversations = $wpdb->prefix . 'bc_conversations';
+		// ---- bndc_conversations ----
+		$conversations = $wpdb->prefix . 'bndc_conversations';
 		$sql_conversations = "CREATE TABLE {$conversations} (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			type         ENUM('direct','group') NOT NULL DEFAULT 'direct',
@@ -70,8 +70,8 @@ return new class() implements MigrationContract {
 			KEY last_activity_at (last_activity_at)
 		) {$charset};";
 
-		// ---- bc_conversation_participants ----
-		$participants = $wpdb->prefix . 'bc_conversation_participants';
+		// ---- bndc_conversation_participants ----
+		$participants = $wpdb->prefix . 'bndc_conversation_participants';
 		$sql_participants = "CREATE TABLE {$participants} (
 			id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			conversation_id BIGINT UNSIGNED NOT NULL,
@@ -84,8 +84,8 @@ return new class() implements MigrationContract {
 			KEY user_id (user_id)
 		) {$charset};";
 
-		// ---- bc_messages ----
-		$messages = $wpdb->prefix . 'bc_messages';
+		// ---- bndc_messages ----
+		$messages = $wpdb->prefix . 'bndc_messages';
 		$sql_messages = "CREATE TABLE {$messages} (
 			id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			conversation_id BIGINT UNSIGNED NOT NULL,
@@ -101,8 +101,8 @@ return new class() implements MigrationContract {
 			KEY created_at      (created_at)
 		) {$charset};";
 
-		// ---- bc_notifications ----
-		$notifications = $wpdb->prefix . 'bc_notifications';
+		// ---- bndc_notifications ----
+		$notifications = $wpdb->prefix . 'bndc_notifications';
 		$sql_notifications = "CREATE TABLE {$notifications} (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id      BIGINT UNSIGNED NOT NULL,
@@ -121,8 +121,8 @@ return new class() implements MigrationContract {
 			KEY created_at(created_at)
 		) {$charset};";
 
-		// ---- bc_profile_fields ----
-		$profile_fields = $wpdb->prefix . 'bc_profile_fields';
+		// ---- bndc_profile_fields ----
+		$profile_fields = $wpdb->prefix . 'bndc_profile_fields';
 		$sql_profile_fields = "CREATE TABLE {$profile_fields} (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			field_group  VARCHAR(100)    NOT NULL DEFAULT 'general',
@@ -139,8 +139,8 @@ return new class() implements MigrationContract {
 			KEY field_group (field_group)
 		) {$charset};";
 
-		// ---- bc_profile_field_values ----
-		$profile_values = $wpdb->prefix . 'bc_profile_field_values';
+		// ---- bndc_profile_field_values ----
+		$profile_values = $wpdb->prefix . 'bndc_profile_field_values';
 		$sql_profile_values = "CREATE TABLE {$profile_values} (
 			id        BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id   BIGINT UNSIGNED NOT NULL,
@@ -151,8 +151,8 @@ return new class() implements MigrationContract {
 			KEY field_id (field_id)
 		) {$charset};";
 
-		// ---- bc_reports ----
-		$reports = $wpdb->prefix . 'bc_reports';
+		// ---- bndc_reports ----
+		$reports = $wpdb->prefix . 'bndc_reports';
 		$sql_reports = "CREATE TABLE {$reports} (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			reporter_id  BIGINT UNSIGNED NOT NULL,
@@ -170,8 +170,8 @@ return new class() implements MigrationContract {
 			KEY status       (status)
 		) {$charset};";
 
-		// ---- bc_hashtags ----
-		$hashtags = $wpdb->prefix . 'bc_hashtags';
+		// ---- bndc_hashtags ----
+		$hashtags = $wpdb->prefix . 'bndc_hashtags';
 		$sql_hashtags = "CREATE TABLE {$hashtags} (
 			id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			name       VARCHAR(255)    NOT NULL,
@@ -182,8 +182,8 @@ return new class() implements MigrationContract {
 			UNIQUE KEY slug (slug(191))
 		) {$charset};";
 
-		// ---- bc_hashtag_activity ----
-		$hashtag_activity = $wpdb->prefix . 'bc_hashtag_activity';
+		// ---- bndc_hashtag_activity ----
+		$hashtag_activity = $wpdb->prefix . 'bndc_hashtag_activity';
 		$sql_hashtag_activity = "CREATE TABLE {$hashtag_activity} (
 			hashtag_id  BIGINT UNSIGNED NOT NULL,
 			activity_id BIGINT UNSIGNED NOT NULL,
@@ -207,17 +207,17 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 		$tables = [
-			'bc_hashtag_activity',
-			'bc_hashtags',
-			'bc_reports',
-			'bc_profile_field_values',
-			'bc_profile_fields',
-			'bc_notifications',
-			'bc_messages',
-			'bc_conversation_participants',
-			'bc_conversations',
-			'bc_group_members',
-			'bc_groups',
+			'bndc_hashtag_activity',
+			'bndc_hashtags',
+			'bndc_reports',
+			'bndc_profile_field_values',
+			'bndc_profile_fields',
+			'bndc_notifications',
+			'bndc_messages',
+			'bndc_conversation_participants',
+			'bndc_conversations',
+			'bndc_group_members',
+			'bndc_groups',
 		];
 		foreach ( $tables as $table ) {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared

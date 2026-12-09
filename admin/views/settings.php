@@ -13,9 +13,9 @@ $pages_created  = isset( $_GET['pages-created'] ) && $_GET['pages-created'];
 $pages_invalid  = isset( $_GET['pages-invalid'] ) && $_GET['pages-invalid'];
 $demo_installed = isset( $_GET['demo-data-installed'] ) && $_GET['demo-data-installed'];
 $demo_removed   = isset( $_GET['demo-data-removed'] ) && $_GET['demo-data-removed'];
-$demo_error     = isset( $_GET['demo-data-error'] ) && $_GET['demo-data-error'] ? get_transient( 'bc_demo_data_error' ) : '';
+$demo_error     = isset( $_GET['demo-data-error'] ) && $_GET['demo-data-error'] ? get_transient( 'bndc_demo_data_error' ) : '';
 if ( $demo_error ) {
-	delete_transient( 'bc_demo_data_error' );
+	delete_transient( 'bndc_demo_data_error' );
 }
 
 /**
@@ -25,7 +25,7 @@ if ( $demo_error ) {
  * @since 1.4.0
  * @param string[] $valid_tabs Default tab keys.
  */
-$valid_tabs  = (array) apply_filters( 'bc_admin_settings_tabs', [ 'modules', 'pages', 'menus', 'feed', 'users-groups', 'search', 'moderation', 'notifications', 'appearance', 'footer', 'demo-data', 'advanced' ] );
+$valid_tabs  = (array) apply_filters( 'bndc_admin_settings_tabs', [ 'modules', 'pages', 'menus', 'feed', 'users-groups', 'search', 'moderation', 'notifications', 'appearance', 'footer', 'demo-data', 'advanced' ] );
 $active_tab  = isset( $_GET['tab'] ) && in_array( $_GET['tab'], $valid_tabs, true )
 	? sanitize_key( $_GET['tab'] )
 	: 'modules';
@@ -37,10 +37,10 @@ $tab_url = fn( string $tab ) => add_query_arg( [ 'page' => 'bc-settings', 'tab' 
 // redirect happens before output — see that method.
 
 // Single source of truth shared with Admin::handle_settings_forms() — see
-// bc_community_pages() in includes/helpers.php. Pro modules (e.g. Membership)
-// add their own entries here via the bc_community_pages filter, so a newly
+// bndc_community_pages() in includes/helpers.php. Pro modules (e.g. Membership)
+// add their own entries here via the bndc_community_pages filter, so a newly
 // activated module's page shows up in this table automatically.
-$page_map = bc_community_pages();
+$page_map = bndc_community_pages();
 
 // "Set" means a page that can actually be visited or edited — a trashed or
 // deleted page counts as not set, so the "Create all pages" button and the
@@ -131,10 +131,10 @@ foreach ( $page_map as $opt => $p ) {
 	<!-- Sticky topbar: brand, version, instant search, save -->
 	<div class="bc-settings-topbar">
 		<div class="bc-settings-topbar__brand">
-			<span class="bc-settings-topbar__logo" aria-hidden="true"><img src="<?php echo esc_url( bc_brand_mark_url() ); ?>" alt="" width="20" height="20"></span>
+			<span class="bc-settings-topbar__logo" aria-hidden="true"><img src="<?php echo esc_url( bndc_brand_mark_url() ); ?>" alt="" width="20" height="20"></span>
 			<strong><?php esc_html_e( 'Bandhan Community', 'bandhan-community' ); ?></strong>
-			<?php if ( defined( 'BC_VERSION' ) ) : ?>
-				<span class="bc-pill bc-pill--primary">v<?php echo esc_html( BC_VERSION ); ?></span>
+			<?php if ( defined( 'BNDC_VERSION' ) ) : ?>
+				<span class="bc-pill bc-pill--primary">v<?php echo esc_html( BNDC_VERSION ); ?></span>
 			<?php endif; ?>
 		</div>
 		<div class="bc-settings-topbar__search">
@@ -226,7 +226,7 @@ foreach ( $page_map as $opt => $p ) {
 		 * @param string   $active_tab Currently active tab key.
 		 * @param callable $tab_url    Helper that builds a tab URL from a key.
 		 */
-		do_action( 'bc_admin_settings_tab_nav', $active_tab, $tab_url );
+		do_action( 'bndc_admin_settings_tab_nav', $active_tab, $tab_url );
 		?>
 	</nav>
 	</aside>
@@ -243,31 +243,31 @@ foreach ( $page_map as $opt => $p ) {
 				// ── Module settings panel routing ─────────────────────────────
 				// ?tab=modules&module={id} opens the module's own settings panel
 				// (the gear button on its card). Panels are declared in the
-				// bc_module_settings_panels() registry; anything not registered
+				// bndc_module_settings_panels() registry; anything not registered
 				// falls through to the grid.
-				$bc_all_modules  = bc_toggleable_modules();
-				$bc_panels       = bc_module_settings_panels();
-				$bc_panel_id     = isset( $_GET['module'] ) ? sanitize_key( wp_unslash( $_GET['module'] ) ) : '';
+				$bndc_all_modules  = bndc_toggleable_modules();
+				$bndc_panels       = bndc_module_settings_panels();
+				$bndc_panel_id     = isset( $_GET['module'] ) ? sanitize_key( wp_unslash( $_GET['module'] ) ) : '';
 				// Registry entries with a 'url' deep-link to their own admin
 				// screen instead of a convention panel — never route those here.
-				if ( '' !== $bc_panel_id && (
-					! isset( $bc_panels[ $bc_panel_id ] )
-					|| isset( $bc_panels[ $bc_panel_id ]['url'] )
-					|| ! isset( $bc_all_modules[ $bc_panel_id ] )
+				if ( '' !== $bndc_panel_id && (
+					! isset( $bndc_panels[ $bndc_panel_id ] )
+					|| isset( $bndc_panels[ $bndc_panel_id ]['url'] )
+					|| ! isset( $bndc_all_modules[ $bndc_panel_id ] )
 				) ) {
-					$bc_panel_id = '';
+					$bndc_panel_id = '';
 				}
 			?>
 
-			<?php if ( $bc_panel_id ) :
-				$bc_panel      = $bc_panels[ $bc_panel_id ];
-				$bc_module     = $bc_all_modules[ $bc_panel_id ];
-				$bc_is_pro_mod = ! empty( $bc_module['pro'] );
-				$bc_locked     = $bc_is_pro_mod && ! bc_is_pro();
-				$bc_enabled    = bc_is_module_enabled( $bc_panel_id );
+			<?php if ( $bndc_panel_id ) :
+				$bndc_panel      = $bndc_panels[ $bndc_panel_id ];
+				$bndc_module     = $bndc_all_modules[ $bndc_panel_id ];
+				$bndc_is_pro_mod = ! empty( $bndc_module['pro'] );
+				$bndc_locked     = $bndc_is_pro_mod && ! bndc_is_pro();
+				$bndc_enabled    = bndc_is_module_enabled( $bndc_panel_id );
 			?>
 
-			<!-- Module settings panel: <?php echo esc_html( $bc_module['label'] ); ?> -->
+			<!-- Module settings panel: <?php echo esc_html( $bndc_module['label'] ); ?> -->
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 
 			<div class="bc-module-panel-head">
@@ -279,10 +279,10 @@ foreach ( $page_map as $opt => $p ) {
 
 			<div class="bc-settings-section">
 				<h2 class="bc-settings-section__title">
-					<span class="bc-text-16 bc-lh-1" aria-hidden="true"><?php echo esc_html( $bc_module['icon'] ); ?></span>
-					<?php echo esc_html( $bc_module['label'] ); ?>
-					<?php if ( $bc_is_pro_mod ) : ?><span class="bc-module-card__pro">PRO</span><?php endif; ?>
-					<?php if ( $bc_enabled ) : ?>
+					<span class="bc-text-16 bc-lh-1" aria-hidden="true"><?php echo esc_html( $bndc_module['icon'] ); ?></span>
+					<?php echo esc_html( $bndc_module['label'] ); ?>
+					<?php if ( $bndc_is_pro_mod ) : ?><span class="bc-module-card__pro">PRO</span><?php endif; ?>
+					<?php if ( $bndc_enabled ) : ?>
 						<span class="bc-pill bc-pill--success bc-ml-auto"><?php esc_html_e( 'Enabled', 'bandhan-community' ); ?></span>
 					<?php else : ?>
 						<span class="bc-pill bc-pill--neutral bc-ml-auto"><?php esc_html_e( 'Disabled', 'bandhan-community' ); ?></span>
@@ -290,20 +290,20 @@ foreach ( $page_map as $opt => $p ) {
 				</h2>
 				<div class="bc-card-body--tight">
 					<p class="bc-card-desc bc-mb-4">
-						<?php echo esc_html( $bc_panel['intro'] ); ?>
-						<?php if ( ! $bc_enabled && ! $bc_locked ) : ?>
+						<?php echo esc_html( $bndc_panel['intro'] ); ?>
+						<?php if ( ! $bndc_enabled && ! $bndc_locked ) : ?>
 							<em><?php esc_html_e( 'This module is currently turned off — settings are saved but take effect once it is enabled again.', 'bandhan-community' ); ?></em>
 						<?php endif; ?>
 					</p>
 				</div>
 
-				<?php if ( $bc_locked ) : ?>
+				<?php if ( $bndc_locked ) : ?>
 					<div class="bc-card-body--inset">
 						<div class="bc-admin-notice bc-admin-notice--warning bc-m-0" role="status">
 							<div class="bc-admin-notice__body">
 								<strong><?php esc_html_e( 'This is a Pro feature.', 'bandhan-community' ); ?></strong>
 								<?php esc_html_e( 'Upgrade to Bandhan Community Pro to enable and configure it.', 'bandhan-community' ); ?>
-								<?php if ( '' !== bc_pro_url() ) : ?><a href="<?php echo esc_url( bc_pro_url() ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Learn more →', 'bandhan-community' ); ?></a><?php endif; ?>
+								<?php if ( '' !== bndc_pro_url() ) : ?><a href="<?php echo esc_url( bndc_pro_url() ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Learn more →', 'bandhan-community' ); ?></a><?php endif; ?>
 							</div>
 						</div>
 					</div>
@@ -311,11 +311,11 @@ foreach ( $page_map as $opt => $p ) {
 					<div class="bc-settings-section__body bc-border-top">
 						<form method="post" action="options.php">
 							<?php
-							settings_fields( 'bc_settings_module_' . $bc_panel_id );
+							settings_fields( 'bndc_settings_module_' . $bndc_panel_id );
 							// Every section registered on this module's settings
 							// page renders here (Pro modules append their own
 							// sections to the same page — e.g. Forum Pro).
-							do_settings_sections( 'bc-settings-module-' . $bc_panel_id );
+							do_settings_sections( 'bc-settings-module-' . $bndc_panel_id );
 							submit_button( __( 'Save Settings', 'bandhan-community' ), 'primary', 'submit', true, [ 'style' => 'font-size:13px;padding:8px 20px;height:auto' ] );
 							?>
 						</form>
@@ -326,64 +326,64 @@ foreach ( $page_map as $opt => $p ) {
 			<?php else :
 
 				// ── Modules grid ──────────────────────────────────────────────
-				$bc_free_modules = array_filter( $bc_all_modules, static fn( array $m ): bool => empty( $m['pro'] ) );
-				$bc_pro_modules  = array_filter( $bc_all_modules, static fn( array $m ): bool => ! empty( $m['pro'] ) );
+				$bndc_free_modules = array_filter( $bndc_all_modules, static fn( array $m ): bool => empty( $m['pro'] ) );
+				$bndc_pro_modules  = array_filter( $bndc_all_modules, static fn( array $m ): bool => ! empty( $m['pro'] ) );
 				// Features that need the separate Pro add-on are only listed once it is active.
-				if ( ! bc_is_pro() ) {
-					$bc_pro_modules = [];
-					$bc_all_modules = array_diff_key( $bc_all_modules, array_filter( $bc_all_modules, static fn( array $m ): bool => ! empty( $m['pro'] ) ) );
+				if ( ! bndc_is_pro() ) {
+					$bndc_pro_modules = [];
+					$bndc_all_modules = array_diff_key( $bndc_all_modules, array_filter( $bndc_all_modules, static fn( array $m ): bool => ! empty( $m['pro'] ) ) );
 				}
-				$bc_enabled_count  = count( array_filter( array_keys( $bc_all_modules ), 'bc_is_module_enabled' ) );
-				$bc_disabled_count = count( $bc_all_modules ) - $bc_enabled_count;
+				$bndc_enabled_count  = count( array_filter( array_keys( $bndc_all_modules ), 'bndc_is_module_enabled' ) );
+				$bndc_disabled_count = count( $bndc_all_modules ) - $bndc_enabled_count;
 
 				// Shared card renderer for the Free and Pro groups below —
 				// markup (label, switch, names, nonce payload) is identical to
 				// the previous single grid, plus the gear link for modules
-				// registered in bc_module_settings_panels().
-				$bc_render_module_card = static function ( string $bc_mid, array $bc_mod ) use ( $bc_panels ): void {
-					$bc_enabled = bc_is_module_enabled( $bc_mid );
-					$bc_locked  = ! empty( $bc_mod['pro'] ) && ! bc_is_pro();
+				// registered in bndc_module_settings_panels().
+				$bndc_render_module_card = static function ( string $bndc_mid, array $bndc_mod ) use ( $bndc_panels ): void {
+					$bndc_enabled = bndc_is_module_enabled( $bndc_mid );
+					$bndc_locked  = ! empty( $bndc_mod['pro'] ) && ! bndc_is_pro();
 					?>
-					<label class="bc-module-card bc-module-card--stack <?php echo $bc_locked ? 'is-locked' : ''; ?>"
-					       data-bc-tier="<?php echo empty( $bc_mod['pro'] ) ? 'free' : 'pro'; ?>"
-					       data-bc-state="<?php echo $bc_enabled ? 'on' : 'off'; ?>">
+					<label class="bc-module-card bc-module-card--stack <?php echo $bndc_locked ? 'is-locked' : ''; ?>"
+					       data-bc-tier="<?php echo empty( $bndc_mod['pro'] ) ? 'free' : 'pro'; ?>"
+					       data-bc-state="<?php echo $bndc_enabled ? 'on' : 'off'; ?>">
 						<span class="bc-module-card__top">
-							<span class="bc-module-card__icon" aria-hidden="true"><?php echo esc_html( $bc_mod['icon'] ); ?></span>
+							<span class="bc-module-card__icon" aria-hidden="true"><?php echo esc_html( $bndc_mod['icon'] ); ?></span>
 							<span class="bc-module-card__controls">
-								<?php if ( isset( $bc_panels[ $bc_mid ] ) && ! $bc_locked ) : ?>
-									<a class="bc-module-card__gear" href="<?php echo esc_url( $bc_panels[ $bc_mid ]['url'] ?? bc_module_settings_url( $bc_mid ) ); ?>"
+								<?php if ( isset( $bndc_panels[ $bndc_mid ] ) && ! $bndc_locked ) : ?>
+									<a class="bc-module-card__gear" href="<?php echo esc_url( $bndc_panels[ $bndc_mid ]['url'] ?? bndc_module_settings_url( $bndc_mid ) ); ?>"
 									   title="<?php echo esc_attr( sprintf(
 											/* translators: %s = module name */
 											__( '%s settings', 'bandhan-community' ),
-											$bc_mod['label']
+											$bndc_mod['label']
 										) ); ?>"
 									   aria-label="<?php echo esc_attr( sprintf(
 											/* translators: %s = module name */
 											__( '%s settings', 'bandhan-community' ),
-											$bc_mod['label']
+											$bndc_mod['label']
 										) ); ?>">
 										<span class="dashicons dashicons-admin-generic" aria-hidden="true"></span>
 									</a>
 								<?php endif; ?>
-								<?php if ( $bc_locked ) : ?>
-									<?php if ( $bc_enabled ) : ?><input type="hidden" name="bc_modules[]" value="<?php echo esc_attr( $bc_mid ); ?>"><?php endif; ?>
+								<?php if ( $bndc_locked ) : ?>
+									<?php if ( $bndc_enabled ) : ?><input type="hidden" name="bndc_modules[]" value="<?php echo esc_attr( $bndc_mid ); ?>"><?php endif; ?>
 									<span class="bc-switch bc-switch--locked" title="<?php esc_attr_e( 'Requires Pro', 'bandhan-community' ); ?>">
-										<input type="checkbox" disabled <?php checked( $bc_enabled ); ?>>
+										<input type="checkbox" disabled <?php checked( $bndc_enabled ); ?>>
 										<span class="bc-switch__track"></span>
 									</span>
 								<?php else : ?>
 									<span class="bc-switch">
-										<input type="checkbox" name="bc_modules[]" value="<?php echo esc_attr( $bc_mid ); ?>" <?php checked( $bc_enabled ); ?>>
+										<input type="checkbox" name="bndc_modules[]" value="<?php echo esc_attr( $bndc_mid ); ?>" <?php checked( $bndc_enabled ); ?>>
 										<span class="bc-switch__track"></span>
 									</span>
 								<?php endif; ?>
 							</span>
 						</span>
 						<span class="bc-module-card__name">
-							<?php echo esc_html( $bc_mod['label'] ); ?>
-							<?php if ( ! empty( $bc_mod['pro'] ) ) : ?><span class="bc-module-card__pro">PRO</span><?php endif; ?>
+							<?php echo esc_html( $bndc_mod['label'] ); ?>
+							<?php if ( ! empty( $bndc_mod['pro'] ) ) : ?><span class="bc-module-card__pro">PRO</span><?php endif; ?>
 						</span>
-						<span class="bc-module-card__desc"><?php echo esc_html( $bc_mod['desc'] ); ?></span>
+						<span class="bc-module-card__desc"><?php echo esc_html( $bndc_mod['desc'] ); ?></span>
 					</label>
 					<?php
 				};
@@ -403,32 +403,32 @@ foreach ( $page_map as $opt => $p ) {
 
 					<!-- Quick filters (client-side only) -->
 					<div class="bc-module-filters" role="group" aria-label="<?php esc_attr_e( 'Filter modules', 'bandhan-community' ); ?>">
-						<button type="button" class="bc-module-filter is-active" data-bc-filter="all"><?php esc_html_e( 'All', 'bandhan-community' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( count( $bc_all_modules ) ) ); ?></span></button>
-						<button type="button" class="bc-module-filter" data-bc-filter="free"><?php esc_html_e( 'Free', 'bandhan-community' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( count( $bc_free_modules ) ) ); ?></span></button>
-						<?php if ( $bc_pro_modules ) : ?><button type="button" class="bc-module-filter" data-bc-filter="pro"><?php esc_html_e( 'Pro', 'bandhan-community' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( count( $bc_pro_modules ) ) ); ?></span></button><?php endif; ?>
-						<button type="button" class="bc-module-filter" data-bc-filter="on"><?php esc_html_e( 'Enabled', 'bandhan-community' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( $bc_enabled_count ) ); ?></span></button>
-						<button type="button" class="bc-module-filter" data-bc-filter="off"><?php esc_html_e( 'Disabled', 'bandhan-community' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( $bc_disabled_count ) ); ?></span></button>
+						<button type="button" class="bc-module-filter is-active" data-bc-filter="all"><?php esc_html_e( 'All', 'bandhan-community' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( count( $bndc_all_modules ) ) ); ?></span></button>
+						<button type="button" class="bc-module-filter" data-bc-filter="free"><?php esc_html_e( 'Free', 'bandhan-community' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( count( $bndc_free_modules ) ) ); ?></span></button>
+						<?php if ( $bndc_pro_modules ) : ?><button type="button" class="bc-module-filter" data-bc-filter="pro"><?php esc_html_e( 'Pro', 'bandhan-community' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( count( $bndc_pro_modules ) ) ); ?></span></button><?php endif; ?>
+						<button type="button" class="bc-module-filter" data-bc-filter="on"><?php esc_html_e( 'Enabled', 'bandhan-community' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( $bndc_enabled_count ) ); ?></span></button>
+						<button type="button" class="bc-module-filter" data-bc-filter="off"><?php esc_html_e( 'Disabled', 'bandhan-community' ); ?> <span class="bc-module-filter__count"><?php echo esc_html( number_format_i18n( $bndc_disabled_count ) ); ?></span></button>
 					</div>
 
 					<form method="post">
-						<?php wp_nonce_field( 'bc_save_modules' ); ?>
+						<?php wp_nonce_field( 'bndc_save_modules' ); ?>
 
-						<?php if ( $bc_free_modules ) : ?>
+						<?php if ( $bndc_free_modules ) : ?>
 							<h3 class="bc-module-group-title" data-bc-group="free"><?php esc_html_e( 'Free features', 'bandhan-community' ); ?></h3>
 							<div class="bc-modules-grid" data-bc-group="free">
-								<?php foreach ( $bc_free_modules as $bc_mid => $bc_mod ) { $bc_render_module_card( (string) $bc_mid, $bc_mod ); } ?>
+								<?php foreach ( $bndc_free_modules as $bndc_mid => $bndc_mod ) { $bndc_render_module_card( (string) $bndc_mid, $bndc_mod ); } ?>
 							</div>
 						<?php endif; ?>
 
-						<?php if ( $bc_pro_modules ) : ?>
+						<?php if ( $bndc_pro_modules ) : ?>
 							<h3 class="bc-module-group-title" data-bc-group="pro"><?php esc_html_e( 'Pro features', 'bandhan-community' ); ?></h3>
 							<div class="bc-modules-grid" data-bc-group="pro">
-								<?php foreach ( $bc_pro_modules as $bc_mid => $bc_mod ) { $bc_render_module_card( (string) $bc_mid, $bc_mod ); } ?>
+								<?php foreach ( $bndc_pro_modules as $bndc_mid => $bndc_mod ) { $bndc_render_module_card( (string) $bndc_mid, $bndc_mod ); } ?>
 							</div>
 						<?php endif; ?>
 
 						<div class="bc-py-head">
-							<button type="submit" name="bc_save_modules" value="1" class="button button-primary">
+							<button type="submit" name="bndc_save_modules" value="1" class="button button-primary">
 								<?php esc_html_e( 'Save modules', 'bandhan-community' ); ?>
 							</button>
 						</div>
@@ -436,7 +436,7 @@ foreach ( $page_map as $opt => $p ) {
 				</div>
 			</div>
 
-			<?php bc_inline_start(); ?>
+			<?php bndc_inline_start(); ?>
 			// Modules grid quick filters — visual only, never touches form state.
 			( function () {
 				var chips = document.querySelectorAll( '.bc-module-filter' );
@@ -475,7 +475,7 @@ foreach ( $page_map as $opt => $p ) {
 					} );
 				} );
 			} )();
-			<?php bc_inline_end( 'script' ); ?>
+			<?php bndc_inline_end( 'script' ); ?>
 			<?php endif; // module panel vs grid ?>
 
 			<?php endif; // modules tab ?>
@@ -494,8 +494,8 @@ foreach ( $page_map as $opt => $p ) {
 					</p>
 					<?php if ( ! $all_set ) : ?>
 					<form class="bc-mb-16" method="post">
-						<?php wp_nonce_field( 'bc_create_pages' ); ?>
-						<input type="hidden" name="bc_create_pages" value="1">
+						<?php wp_nonce_field( 'bndc_create_pages' ); ?>
+						<input type="hidden" name="bndc_create_pages" value="1">
 						<button type="submit" class="bc-action-btn bc-action-btn--primary bc-btn--md">
 							<?php esc_html_e( 'Create all pages automatically', 'bandhan-community' ); ?>
 						</button>
@@ -504,16 +504,16 @@ foreach ( $page_map as $opt => $p ) {
 					<?php endif; ?>
 				</div>
 				<form method="post">
-					<?php wp_nonce_field( 'bc_page_assignments' ); ?>
-					<input type="hidden" name="bc_save_page_assignments" value="1">
+					<?php wp_nonce_field( 'bndc_page_assignments' ); ?>
+					<input type="hidden" name="bndc_save_page_assignments" value="1">
 					<?php
 					// One query for every dropdown on this tab (wp_dropdown_pages()
 					// would run one per row). Trashed pages are left out: a
 					// trashed page cannot be assigned.
-					$bc_pm        = '\BandhanCommunity\Core\PageManager';
-					$bc_all_pages = get_pages( [ 'post_status' => [ 'publish', 'private', 'draft', 'pending', 'future' ], 'sort_column' => 'menu_order,post_title' ] );
-					$bc_listed    = array_map( static fn( $bc_p ) => (int) $bc_p->ID, $bc_all_pages );
-					$bc_states    = [
+					$bndc_pm        = '\BandhanCommunity\Core\PageManager';
+					$bndc_all_pages = get_pages( [ 'post_status' => [ 'publish', 'private', 'draft', 'pending', 'future' ], 'sort_column' => 'menu_order,post_title' ] );
+					$bndc_listed    = array_map( static fn( $bndc_p ) => (int) $bndc_p->ID, $bndc_all_pages );
+					$bndc_states    = [
 						'publish'    => [ 'success', __( 'Published', 'bandhan-community' ) ],
 						'private'    => [ 'neutral', __( 'Private', 'bandhan-community' ) ],
 						'draft'      => [ 'warning', __( 'Not published', 'bandhan-community' ) ],
@@ -529,26 +529,26 @@ foreach ( $page_map as $opt => $p ) {
 					 * kept as a selected option, so saving the form never resets
 					 * it to "Not assigned" behind the owner's back.
 					 */
-					$bc_page_select = static function ( string $name, int $selected, string $state ) use ( $bc_all_pages, $bc_listed, $bc_states ): void {
+					$bndc_page_select = static function ( string $name, int $selected, string $state ) use ( $bndc_all_pages, $bndc_listed, $bndc_states ): void {
 						printf( '<select name="%s">', esc_attr( $name ) );
 						printf( '<option value="0">%s</option>', esc_html__( '— Not assigned —', 'bandhan-community' ) );
-						if ( $selected && ! in_array( $selected, $bc_listed, true ) ) {
+						if ( $selected && ! in_array( $selected, $bndc_listed, true ) ) {
 							printf(
 								'<option value="%1$d" selected>%2$s</option>',
 								(int) $selected,
 								/* translators: 1: page ID, 2: state, e.g. "In the trash". */
-								esc_html( sprintf( __( '#%1$d (%2$s)', 'bandhan-community' ), $selected, $bc_states[ $state ][1] ?? $state ) )
+								esc_html( sprintf( __( '#%1$d (%2$s)', 'bandhan-community' ), $selected, $bndc_states[ $state ][1] ?? $state ) )
 							);
 						}
-						echo walk_page_dropdown_tree( $bc_all_pages, 0, [ 'selected' => $selected ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Walker_PageDropdown escapes titles.
+						echo walk_page_dropdown_tree( $bndc_all_pages, 0, [ 'selected' => $selected ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Walker_PageDropdown escapes titles.
 						echo '</select>';
 					};
 					?>
 					<table class="bc-page-assign-table">
 						<?php foreach ( $page_map as $opt => $p ) :
 							$page_id  = (int) get_option( $opt );
-							$bc_state = $bc_pm::page_state( $page_id );
-							$bc_pill  = $bc_states[ $bc_state ] ?? [ 'neutral', $bc_state ];
+							$bndc_state = $bndc_pm::page_state( $page_id );
+							$bndc_pill  = $bndc_states[ $bndc_state ] ?? [ 'neutral', $bndc_state ];
 						?>
 						<tr>
 							<td>
@@ -556,20 +556,20 @@ foreach ( $page_map as $opt => $p ) {
 								<div class="bc-mono bc-text-11 bc-text-primary bc-mt-2"><?php echo esc_html( $p['shortcode'] ); ?></div>
 							</td>
 							<td>
-								<?php $bc_page_select( $opt, $page_id, $bc_state ); ?>
+								<?php $bndc_page_select( $opt, $page_id, $bndc_state ); ?>
 							</td>
 							<td class="bc-w-80">
-								<span class="bc-pill bc-pill--<?php echo esc_attr( $bc_pill[0] ); ?>"><?php echo esc_html( $bc_pill[1] ); ?></span>
+								<span class="bc-pill bc-pill--<?php echo esc_attr( $bndc_pill[0] ); ?>"><?php echo esc_html( $bndc_pill[1] ); ?></span>
 							</td>
 							<td class="bc-w-110">
-								<?php if ( ! $bc_pm::needs_page( $bc_state ) ) : ?>
+								<?php if ( ! $bndc_pm::needs_page( $bndc_state ) ) : ?>
 									<a href="<?php echo esc_url( get_permalink( $page_id ) ); ?>" target="_blank" rel="noopener"
 									   class="bc-action-btn bc-action-btn--ghost bc-btn--xs">
 										<span class="dashicons dashicons-external bc-icon-13"></span>
 										<?php esc_html_e( 'View', 'bandhan-community' ); ?>
 									</a>
 								<?php else : ?>
-									<button type="submit" name="bc_create_single_page" value="<?php echo esc_attr( $opt ); ?>"
+									<button type="submit" name="bndc_create_single_page" value="<?php echo esc_attr( $opt ); ?>"
 										class="bc-action-btn bc-action-btn--primary bc-btn--xs"
 										title="<?php echo esc_attr( sprintf(
 											/* translators: %s = page title, e.g. "Membership" */
@@ -577,7 +577,7 @@ foreach ( $page_map as $opt => $p ) {
 											$p['title']
 										) ); ?>">
 										<span class="dashicons dashicons-plus-alt2 bc-icon-12"></span>
-										<?php echo 'trash' === $bc_state ? esc_html__( 'Restore', 'bandhan-community' ) : esc_html__( 'Create', 'bandhan-community' ); ?>
+										<?php echo 'trash' === $bndc_state ? esc_html__( 'Restore', 'bandhan-community' ) : esc_html__( 'Create', 'bandhan-community' ); ?>
 									</button>
 								<?php endif; ?>
 							</td>
@@ -587,52 +587,52 @@ foreach ( $page_map as $opt => $p ) {
 
 					<?php
 					// Pages other plugins register through the shared Page Manager
-					// contract (bc_page_manager_pages) — another plugin's learner
+					// contract (bndc_page_manager_pages) — another plugin's learner
 					// dashboard, for example. Saved through that plugin's own
 					// callbacks; see Admin::handle_settings_forms().
-					$bc_foreign = $bc_pm::foreign_pages();
-					$bc_groups  = [];
-					foreach ( $bc_foreign as $bc_id => $bc_entry ) {
-						$bc_groups[ (string) ( $bc_entry['plugin_label'] ?? $bc_entry['plugin'] ) ][ $bc_id ] = $bc_entry;
+					$bndc_foreign = $bndc_pm::foreign_pages();
+					$bndc_groups  = [];
+					foreach ( $bndc_foreign as $bndc_id => $bndc_entry ) {
+						$bndc_groups[ (string) ( $bndc_entry['plugin_label'] ?? $bndc_entry['plugin'] ) ][ $bndc_id ] = $bndc_entry;
 					}
 					?>
-					<?php foreach ( $bc_groups as $bc_plugin_label => $bc_entries ) : ?>
-					<h3 class="bc-label-13 bc-page-assign-group"><?php echo esc_html( $bc_plugin_label ); ?></h3>
+					<?php foreach ( $bndc_groups as $bndc_plugin_label => $bndc_entries ) : ?>
+					<h3 class="bc-label-13 bc-page-assign-group"><?php echo esc_html( $bndc_plugin_label ); ?></h3>
 					<table class="bc-page-assign-table">
-						<?php foreach ( $bc_entries as $bc_id => $bc_entry ) :
-							$bc_fid    = absint( call_user_func( $bc_entry['get_callback'] ) );
-							$bc_fstate = $bc_pm::page_state( $bc_fid );
-							$bc_fpill  = $bc_states[ $bc_fstate ] ?? [ 'neutral', $bc_fstate ];
-							$bc_can    = current_user_can( (string) $bc_entry['capability'] );
+						<?php foreach ( $bndc_entries as $bndc_id => $bndc_entry ) :
+							$bndc_fid    = absint( call_user_func( $bndc_entry['get_callback'] ) );
+							$bndc_fstate = $bndc_pm::page_state( $bndc_fid );
+							$bndc_fpill  = $bndc_states[ $bndc_fstate ] ?? [ 'neutral', $bndc_fstate ];
+							$bndc_can    = current_user_can( (string) $bndc_entry['capability'] );
 						?>
 						<tr>
 							<td>
-								<span class="bc-label-13"><?php echo esc_html( (string) $bc_entry['label'] ); ?></span>
-								<?php if ( ! empty( $bc_entry['shortcode'] ) ) : ?>
-									<div class="bc-mono bc-text-11 bc-text-primary bc-mt-2">[<?php echo esc_html( (string) $bc_entry['shortcode'] ); ?>]</div>
+								<span class="bc-label-13"><?php echo esc_html( (string) $bndc_entry['label'] ); ?></span>
+								<?php if ( ! empty( $bndc_entry['shortcode'] ) ) : ?>
+									<div class="bc-mono bc-text-11 bc-text-primary bc-mt-2">[<?php echo esc_html( (string) $bndc_entry['shortcode'] ); ?>]</div>
 								<?php endif; ?>
 							</td>
 							<td>
-								<?php if ( $bc_can ) : ?>
-									<?php $bc_page_select( 'bc_foreign_pages[' . $bc_id . ']', $bc_fid, $bc_fstate ); ?>
-									<?php if ( ! empty( $bc_entry['layouts'] ) ) : ?>
-										<?php $bc_layout = (string) call_user_func( $bc_entry['get_layout_callback'] ); ?>
-										<select name="<?php echo esc_attr( 'bc_foreign_layouts[' . $bc_id . ']' ); ?>" aria-label="<?php esc_attr_e( 'Layout', 'bandhan-community' ); ?>" class="bc-mt-2">
-											<?php foreach ( (array) $bc_entry['layouts'] as $bc_value => $bc_label ) : ?>
-												<option value="<?php echo esc_attr( (string) $bc_value ); ?>" <?php selected( (string) $bc_value, $bc_layout ); ?>><?php echo esc_html( (string) $bc_label ); ?></option>
+								<?php if ( $bndc_can ) : ?>
+									<?php $bndc_page_select( 'bndc_foreign_pages[' . $bndc_id . ']', $bndc_fid, $bndc_fstate ); ?>
+									<?php if ( ! empty( $bndc_entry['layouts'] ) ) : ?>
+										<?php $bndc_layout = (string) call_user_func( $bndc_entry['get_layout_callback'] ); ?>
+										<select name="<?php echo esc_attr( 'bndc_foreign_layouts[' . $bndc_id . ']' ); ?>" aria-label="<?php esc_attr_e( 'Layout', 'bandhan-community' ); ?>" class="bc-mt-2">
+											<?php foreach ( (array) $bndc_entry['layouts'] as $bndc_value => $bndc_label ) : ?>
+												<option value="<?php echo esc_attr( (string) $bndc_value ); ?>" <?php selected( (string) $bndc_value, $bndc_layout ); ?>><?php echo esc_html( (string) $bndc_label ); ?></option>
 											<?php endforeach; ?>
 										</select>
 									<?php endif; ?>
 								<?php else : ?>
-									<span class="bc-text-faint--sm"><?php echo esc_html( $bc_fid ? get_the_title( $bc_fid ) : __( '— Not assigned —', 'bandhan-community' ) ); ?></span>
+									<span class="bc-text-faint--sm"><?php echo esc_html( $bndc_fid ? get_the_title( $bndc_fid ) : __( '— Not assigned —', 'bandhan-community' ) ); ?></span>
 								<?php endif; ?>
 							</td>
 							<td class="bc-w-80">
-								<span class="bc-pill bc-pill--<?php echo esc_attr( $bc_fpill[0] ); ?>"><?php echo esc_html( $bc_fpill[1] ); ?></span>
+								<span class="bc-pill bc-pill--<?php echo esc_attr( $bndc_fpill[0] ); ?>"><?php echo esc_html( $bndc_fpill[1] ); ?></span>
 							</td>
 							<td class="bc-w-110">
-								<?php if ( ! $bc_pm::needs_page( $bc_fstate ) ) : ?>
-									<a href="<?php echo esc_url( (string) get_permalink( $bc_fid ) ); ?>" target="_blank" rel="noopener"
+								<?php if ( ! $bndc_pm::needs_page( $bndc_fstate ) ) : ?>
+									<a href="<?php echo esc_url( (string) get_permalink( $bndc_fid ) ); ?>" target="_blank" rel="noopener"
 									   class="bc-action-btn bc-action-btn--ghost bc-btn--xs">
 										<span class="dashicons dashicons-external bc-icon-13"></span>
 										<?php esc_html_e( 'View', 'bandhan-community' ); ?>
@@ -658,7 +658,7 @@ foreach ( $page_map as $opt => $p ) {
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php">
-				<?php settings_fields( 'bc_settings_feed' ); ?>
+				<?php settings_fields( 'bndc_settings_feed' ); ?>
 				<div class="bc-settings-section">
 					<h2 class="bc-settings-section__title">
 						<span class="dashicons dashicons-rss bc-section-icon"></span>
@@ -666,7 +666,7 @@ foreach ( $page_map as $opt => $p ) {
 					</h2>
 					<div class="bc-settings-section__body">
 						<table class="form-table" role="presentation"><tbody>
-							<?php do_settings_fields( 'bc-settings-feed', 'bc_section_feed' ); ?>
+							<?php do_settings_fields( 'bc-settings-feed', 'bndc_section_feed' ); ?>
 						</tbody></table>
 					</div>
 				</div>
@@ -679,7 +679,7 @@ foreach ( $page_map as $opt => $p ) {
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php">
-				<?php settings_fields( 'bc_settings_users_groups' ); ?>
+				<?php settings_fields( 'bndc_settings_users_groups' ); ?>
 				<div class="bc-settings-section">
 					<h2 class="bc-settings-section__title">
 						<span class="dashicons dashicons-admin-users bc-section-icon"></span>
@@ -687,7 +687,7 @@ foreach ( $page_map as $opt => $p ) {
 					</h2>
 					<div class="bc-settings-section__body">
 						<table class="form-table" role="presentation"><tbody>
-							<?php do_settings_fields( 'bc-settings-users-groups', 'bc_section_users' ); ?>
+							<?php do_settings_fields( 'bc-settings-users-groups', 'bndc_section_users' ); ?>
 						</tbody></table>
 						<div class="bc-settings-note">
 							<span class="dashicons dashicons-info-outline bc-settings-note__icon"></span>
@@ -697,7 +697,7 @@ foreach ( $page_map as $opt => $p ) {
 									printf(
 										/* translators: %s = link to the Groups module settings panel */
 										esc_html__( 'Looking for group settings (limits, privacy, type badges)? They now live with the module: %s.', 'bandhan-community' ),
-										'<a href="' . esc_url( bc_module_settings_url( 'groups' ) ) . '">' . esc_html__( 'Modules → Groups', 'bandhan-community' ) . '</a>'
+										'<a href="' . esc_url( bndc_module_settings_url( 'groups' ) ) . '">' . esc_html__( 'Modules → Groups', 'bandhan-community' ) . '</a>'
 									);
 									?>
 								</p>
@@ -723,7 +723,7 @@ foreach ( $page_map as $opt => $p ) {
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php">
-				<?php settings_fields( 'bc_settings_search' ); ?>
+				<?php settings_fields( 'bndc_settings_search' ); ?>
 				<div class="bc-settings-section">
 					<h2 class="bc-settings-section__title">
 						<span class="dashicons dashicons-search bc-section-icon"></span>
@@ -736,7 +736,7 @@ foreach ( $page_map as $opt => $p ) {
 					</div>
 					<div class="bc-settings-section__body">
 						<table class="form-table" role="presentation"><tbody>
-							<?php do_settings_fields( 'bc-settings-search', 'bc_section_search' ); ?>
+							<?php do_settings_fields( 'bc-settings-search', 'bndc_section_search' ); ?>
 						</tbody></table>
 					</div>
 				</div>
@@ -749,7 +749,7 @@ foreach ( $page_map as $opt => $p ) {
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php">
-				<?php settings_fields( 'bc_settings_moderation' ); ?>
+				<?php settings_fields( 'bndc_settings_moderation' ); ?>
 				<div class="bc-settings-section">
 					<h2 class="bc-settings-section__title">
 						<span class="dashicons dashicons-shield bc-section-icon"></span>
@@ -757,7 +757,7 @@ foreach ( $page_map as $opt => $p ) {
 					</h2>
 					<div class="bc-settings-section__body">
 						<table class="form-table" role="presentation"><tbody>
-							<?php do_settings_fields( 'bc-settings-moderation', 'bc_section_moderation' ); ?>
+							<?php do_settings_fields( 'bc-settings-moderation', 'bndc_section_moderation' ); ?>
 						</tbody></table>
 					</div>
 				</div>
@@ -770,7 +770,7 @@ foreach ( $page_map as $opt => $p ) {
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php">
-				<?php settings_fields( 'bc_settings_notifications' ); ?>
+				<?php settings_fields( 'bndc_settings_notifications' ); ?>
 				<div class="bc-settings-section">
 					<h2 class="bc-settings-section__title">
 						<span class="dashicons dashicons-bell bc-section-icon"></span>
@@ -778,7 +778,7 @@ foreach ( $page_map as $opt => $p ) {
 					</h2>
 					<div class="bc-settings-section__body">
 						<table class="form-table" role="presentation"><tbody>
-							<?php do_settings_fields( 'bc-settings-notifications', 'bc_section_notifications' ); ?>
+							<?php do_settings_fields( 'bc-settings-notifications', 'bndc_section_notifications' ); ?>
 						</tbody></table>
 					</div>
 				</div>
@@ -793,7 +793,7 @@ foreach ( $page_map as $opt => $p ) {
 							<?php esc_html_e( 'Applies to every email the plugin sends — notifications, digests, account approvals and login codes.', 'bandhan-community' ); ?>
 						</p>
 						<table class="form-table" role="presentation"><tbody>
-							<?php do_settings_fields( 'bc-settings-notifications', 'bc_section_email_branding' ); ?>
+							<?php do_settings_fields( 'bc-settings-notifications', 'bndc_section_email_branding' ); ?>
 						</tbody></table>
 					</div>
 				</div>
@@ -807,7 +807,7 @@ foreach ( $page_map as $opt => $p ) {
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php">
-				<?php settings_fields( 'bc_settings_appearance' ); ?>
+				<?php settings_fields( 'bndc_settings_appearance' ); ?>
 				<div class="bc-settings-section">
 					<h2 class="bc-settings-section__title">
 						<span class="dashicons dashicons-art bc-section-icon"></span>
@@ -815,7 +815,7 @@ foreach ( $page_map as $opt => $p ) {
 					</h2>
 					<div class="bc-settings-section__body">
 						<table class="form-table" role="presentation"><tbody>
-							<?php do_settings_fields( 'bc-settings-appearance', 'bc_section_appearance' ); ?>
+							<?php do_settings_fields( 'bc-settings-appearance', 'bndc_section_appearance' ); ?>
 						</tbody></table>
 					</div>
 				</div>
@@ -825,13 +825,13 @@ foreach ( $page_map as $opt => $p ) {
 			</form>
 
 			<?php elseif ( $active_tab === 'menus' ) : ?>
-				<?php require BC_PLUGIN_DIR . 'admin/views/nav-menu.php'; ?>
+				<?php require BNDC_PLUGIN_DIR . 'admin/views/nav-menu.php'; ?>
 
 			<?php elseif ( $active_tab === 'footer' ) : ?>
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php" id="bc-footer-settings-form">
-				<?php settings_fields( 'bc_settings_footer' ); ?>
+				<?php settings_fields( 'bndc_settings_footer' ); ?>
 				<div class="bc-settings-section">
 					<h2 class="bc-settings-section__title">
 						<span class="dashicons dashicons-editor-insertmore bc-section-icon"></span>
@@ -839,7 +839,7 @@ foreach ( $page_map as $opt => $p ) {
 					</h2>
 					<div class="bc-settings-section__body">
 						<table class="form-table" role="presentation"><tbody>
-							<?php do_settings_fields( 'bc-settings-footer', 'bc_section_footer' ); ?>
+							<?php do_settings_fields( 'bc-settings-footer', 'bndc_section_footer' ); ?>
 						</tbody></table>
 					</div>
 				</div>
@@ -847,7 +847,7 @@ foreach ( $page_map as $opt => $p ) {
 					<?php submit_button( __( 'Save Settings', 'bandhan-community' ), 'primary', 'submit', true, [ 'style' => 'font-size:13px;padding:8px 20px;height:auto' ] ); ?>
 				</div>
 			</form>
-			<?php bc_inline_start(); ?>
+			<?php bndc_inline_start(); ?>
 			// Footer repeaters (links + social): add/remove rows, and serialise
 			// all rows into the hidden JSON input on submit. The server-side
 			// sanitizers (Admin::sanitize_footer_links/_social) re-validate
@@ -886,23 +886,23 @@ foreach ( $page_map as $opt => $p ) {
 					} );
 				}
 			} )();
-			<?php bc_inline_end( 'script' ); ?>
+			<?php bndc_inline_end( 'script' ); ?>
 			<?php elseif ( $active_tab === 'demo-data' ) :
-				$bc_demo_manager      = new \BandhanCommunity\Core\DemoData\DemoDataManager();
-				$bc_demo_summary      = $bc_demo_manager->get_summary();
-				$bc_demo_full_catalog = bc_demo_data_categories();
-				$bc_demo_catalog      = $bc_demo_full_catalog;
+				$bndc_demo_manager      = new \BandhanCommunity\Core\DemoData\DemoDataManager();
+				$bndc_demo_summary      = $bndc_demo_manager->get_summary();
+				$bndc_demo_full_catalog = bndc_demo_data_categories();
+				$bndc_demo_catalog      = $bndc_demo_full_catalog;
 				// Pro import categories are only shown at all when Pro is active —
 				// free sites never see (or can enable) them, matching the free/Pro
 				// split requested for this feature.
-				if ( ! bc_is_pro() ) {
-					$bc_demo_catalog = array_filter( $bc_demo_catalog, fn( $bc_cat ) => empty( $bc_cat['pro'] ) );
+				if ( ! bndc_is_pro() ) {
+					$bndc_demo_catalog = array_filter( $bndc_demo_catalog, fn( $bndc_cat ) => empty( $bndc_cat['pro'] ) );
 				}
 				// Pre-check whatever was installed last time; on a first install,
 				// default to every visible category selected.
-				$bc_demo_selected = $bc_demo_summary['installed']
-					? $bc_demo_summary['categories']
-					: array_keys( $bc_demo_catalog );
+				$bndc_demo_selected = $bndc_demo_summary['installed']
+					? $bndc_demo_summary['categories']
+					: array_keys( $bndc_demo_catalog );
 			?>
 
 			<div class="bc-settings-section">
@@ -915,38 +915,38 @@ foreach ( $page_map as $opt => $p ) {
 						<?php esc_html_e( 'Populate the community with realistic sample content so you can test features and demo the plugin without manually creating data. Choose which categories to import below.', 'bandhan-community' ); ?>
 					</p>
 
-					<?php if ( $bc_demo_summary['installed'] ) : ?>
+					<?php if ( $bndc_demo_summary['installed'] ) : ?>
 						<div class="bc-modules-grid bc-mb-16">
 							<div class="bc-module-card bc-cursor-default">
 								<span class="bc-module-card__icon" aria-hidden="true">👤</span>
 								<span class="bc-module-card__body">
-									<span class="bc-module-card__name"><?php echo esc_html( number_format_i18n( $bc_demo_summary['users'] ) ); ?> <?php esc_html_e( 'demo members', 'bandhan-community' ); ?></span>
+									<span class="bc-module-card__name"><?php echo esc_html( number_format_i18n( $bndc_demo_summary['users'] ) ); ?> <?php esc_html_e( 'demo members', 'bandhan-community' ); ?></span>
 								</span>
 							</div>
 							<div class="bc-module-card bc-cursor-default">
 								<span class="bc-module-card__icon" aria-hidden="true">👥</span>
 								<span class="bc-module-card__body">
-									<span class="bc-module-card__name"><?php echo esc_html( number_format_i18n( $bc_demo_summary['groups'] ) ); ?> <?php esc_html_e( 'demo groups', 'bandhan-community' ); ?></span>
+									<span class="bc-module-card__name"><?php echo esc_html( number_format_i18n( $bndc_demo_summary['groups'] ) ); ?> <?php esc_html_e( 'demo groups', 'bandhan-community' ); ?></span>
 								</span>
 							</div>
 							<div class="bc-module-card bc-cursor-default">
 								<span class="bc-module-card__icon" aria-hidden="true">📝</span>
 								<span class="bc-module-card__body">
-									<span class="bc-module-card__name"><?php echo esc_html( number_format_i18n( $bc_demo_summary['activities'] ) ); ?> <?php esc_html_e( 'feed posts', 'bandhan-community' ); ?></span>
+									<span class="bc-module-card__name"><?php echo esc_html( number_format_i18n( $bndc_demo_summary['activities'] ) ); ?> <?php esc_html_e( 'feed posts', 'bandhan-community' ); ?></span>
 								</span>
 							</div>
 							<div class="bc-module-card bc-cursor-default">
 								<span class="bc-module-card__icon" aria-hidden="true">💬</span>
 								<span class="bc-module-card__body">
-									<span class="bc-module-card__name"><?php echo esc_html( number_format_i18n( $bc_demo_summary['comments'] ) ); ?> <?php esc_html_e( 'comments', 'bandhan-community' ); ?></span>
+									<span class="bc-module-card__name"><?php echo esc_html( number_format_i18n( $bndc_demo_summary['comments'] ) ); ?> <?php esc_html_e( 'comments', 'bandhan-community' ); ?></span>
 								</span>
 							</div>
 						</div>
 						<p class="bc-text-faint--sm bc-mb-16">
 							<?php
-							if ( $bc_demo_summary['forum_seeded'] ) {
+							if ( $bndc_demo_summary['forum_seeded'] ) {
 								esc_html_e( 'Forum sample content was also seeded', 'bandhan-community' );
-								echo $bc_demo_summary['forum_pro_seeded']
+								echo $bndc_demo_summary['forum_pro_seeded']
 									? ' ' . esc_html__( '(including Forum Pro extras).', 'bandhan-community' )
 									: '.';
 								echo ' ';
@@ -955,102 +955,102 @@ foreach ( $page_map as $opt => $p ) {
 							// List every other installed category by its catalogue label,
 							// so this line stays accurate as categories are added later
 							// without needing to hand-maintain a list here.
-							$bc_demo_shown_elsewhere = [ 'members', 'groups', 'activities', 'forum', 'forum_pro' ];
-							$bc_demo_extra_labels    = [];
-							foreach ( $bc_demo_summary['categories'] as $bc_cat_id ) {
-								if ( in_array( $bc_cat_id, $bc_demo_shown_elsewhere, true ) ) {
+							$bndc_demo_shown_elsewhere = [ 'members', 'groups', 'activities', 'forum', 'forum_pro' ];
+							$bndc_demo_extra_labels    = [];
+							foreach ( $bndc_demo_summary['categories'] as $bndc_cat_id ) {
+								if ( in_array( $bndc_cat_id, $bndc_demo_shown_elsewhere, true ) ) {
 									continue;
 								}
-								if ( isset( $bc_demo_full_catalog[ $bc_cat_id ] ) ) {
-									$bc_demo_extra_labels[] = $bc_demo_full_catalog[ $bc_cat_id ]['label'];
+								if ( isset( $bndc_demo_full_catalog[ $bndc_cat_id ] ) ) {
+									$bndc_demo_extra_labels[] = $bndc_demo_full_catalog[ $bndc_cat_id ]['label'];
 								}
 							}
-							if ( $bc_demo_extra_labels ) {
+							if ( $bndc_demo_extra_labels ) {
 								printf(
 									/* translators: %s = comma-separated list of category names */
 									esc_html__( 'Also seeded: %s.', 'bandhan-community' ),
-									esc_html( implode( ', ', $bc_demo_extra_labels ) )
+									esc_html( implode( ', ', $bndc_demo_extra_labels ) )
 								);
 								echo ' ';
 							}
 
-							if ( $bc_demo_summary['installed_at'] ) {
+							if ( $bndc_demo_summary['installed_at'] ) {
 								printf(
 									/* translators: %s = human-readable date/time */
 									esc_html__( 'Installed on %s.', 'bandhan-community' ),
-									esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $bc_demo_summary['installed_at'] ) )
+									esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $bndc_demo_summary['installed_at'] ) )
 								);
 							}
 							?>
 						</p>
 					<?php endif; ?>
 
-					<form method="post" data-bc-own-submit onsubmit="<?php echo $bc_demo_summary['installed'] ? "return confirm('" . esc_js( __( 'Reinstall demo data? The current demo content will be removed and replaced with the categories selected below.', 'bandhan-community' ) ) . "');" : ''; ?>">
-						<?php wp_nonce_field( 'bc_install_demo_data' ); ?>
-						<?php if ( $bc_demo_summary['installed'] ) : ?><input type="hidden" name="bc_demo_force" value="1"><?php endif; ?>
+					<form method="post" data-bc-own-submit onsubmit="<?php echo $bndc_demo_summary['installed'] ? "return confirm('" . esc_js( __( 'Reinstall demo data? The current demo content will be removed and replaced with the categories selected below.', 'bandhan-community' ) ) . "');" : ''; ?>">
+						<?php wp_nonce_field( 'bndc_install_demo_data' ); ?>
+						<?php if ( $bndc_demo_summary['installed'] ) : ?><input type="hidden" name="bndc_demo_force" value="1"><?php endif; ?>
 
 						<div class="bc-modules-grid bc-modules-grid--stack bc-mb-14">
-							<?php foreach ( $bc_demo_catalog as $bc_cat_id => $bc_cat ) :
-								$bc_cat_locked   = ! empty( $bc_cat['pro'] ) && ! bc_is_pro();
-								$bc_cat_required = ! empty( $bc_cat['required'] );
-								$bc_cat_checked  = in_array( $bc_cat_id, $bc_demo_selected, true );
+							<?php foreach ( $bndc_demo_catalog as $bndc_cat_id => $bndc_cat ) :
+								$bndc_cat_locked   = ! empty( $bndc_cat['pro'] ) && ! bndc_is_pro();
+								$bndc_cat_required = ! empty( $bndc_cat['required'] );
+								$bndc_cat_checked  = in_array( $bndc_cat_id, $bndc_demo_selected, true );
 								// A category added by a plugin update is not in the
 								// previous selection, so it sits unchecked and
 								// unnoticed — the site looks like the new feature
 								// has no demo content. Flag it instead.
-								$bc_cat_new      = $bc_demo_summary['installed'] && ! $bc_cat_checked && ! $bc_cat_locked;
+								$bndc_cat_new      = $bndc_demo_summary['installed'] && ! $bndc_cat_checked && ! $bndc_cat_locked;
 							?>
-								<label class="bc-module-card bc-module-card--stack <?php echo $bc_cat_locked ? 'is-locked' : ''; ?>"
-								       data-bc-state="<?php echo ( $bc_cat_required || $bc_cat_checked ) ? 'on' : 'off'; ?>">
+								<label class="bc-module-card bc-module-card--stack <?php echo $bndc_cat_locked ? 'is-locked' : ''; ?>"
+								       data-bc-state="<?php echo ( $bndc_cat_required || $bndc_cat_checked ) ? 'on' : 'off'; ?>">
 									<span class="bc-module-card__top">
-										<span class="bc-module-card__icon" aria-hidden="true"><?php echo esc_html( $bc_cat['icon'] ); ?></span>
+										<span class="bc-module-card__icon" aria-hidden="true"><?php echo esc_html( $bndc_cat['icon'] ); ?></span>
 										<span class="bc-module-card__controls">
-											<?php if ( $bc_cat_required ) : ?>
-												<input type="hidden" name="bc_demo_categories[]" value="<?php echo esc_attr( $bc_cat_id ); ?>">
+											<?php if ( $bndc_cat_required ) : ?>
+												<input type="hidden" name="bndc_demo_categories[]" value="<?php echo esc_attr( $bndc_cat_id ); ?>">
 												<span class="bc-switch bc-switch--locked" title="<?php esc_attr_e( 'Required — every other category attributes content to demo members', 'bandhan-community' ); ?>">
 													<input type="checkbox" disabled checked>
 													<span class="bc-switch__track"></span>
 												</span>
-											<?php elseif ( $bc_cat_locked ) : ?>
+											<?php elseif ( $bndc_cat_locked ) : ?>
 												<span class="bc-switch bc-switch--locked" title="<?php esc_attr_e( 'Requires Pro', 'bandhan-community' ); ?>">
 													<input type="checkbox" disabled>
 													<span class="bc-switch__track"></span>
 												</span>
 											<?php else : ?>
 												<span class="bc-switch">
-													<input type="checkbox" name="bc_demo_categories[]" value="<?php echo esc_attr( $bc_cat_id ); ?>" <?php checked( $bc_cat_checked ); ?>>
+													<input type="checkbox" name="bndc_demo_categories[]" value="<?php echo esc_attr( $bndc_cat_id ); ?>" <?php checked( $bndc_cat_checked ); ?>>
 													<span class="bc-switch__track"></span>
 												</span>
 											<?php endif; ?>
 										</span>
 									</span>
 									<span class="bc-module-card__name">
-										<?php echo esc_html( $bc_cat['label'] ); ?>
-										<?php if ( ! empty( $bc_cat['pro'] ) ) : ?><span class="bc-module-card__pro">PRO</span><?php endif; ?>
-										<?php if ( $bc_cat_new ) : ?><span class="bc-module-card__new"><?php esc_html_e( 'NEW', 'bandhan-community' ); ?></span><?php endif; ?>
+										<?php echo esc_html( $bndc_cat['label'] ); ?>
+										<?php if ( ! empty( $bndc_cat['pro'] ) ) : ?><span class="bc-module-card__pro">PRO</span><?php endif; ?>
+										<?php if ( $bndc_cat_new ) : ?><span class="bc-module-card__new"><?php esc_html_e( 'NEW', 'bandhan-community' ); ?></span><?php endif; ?>
 									</span>
-									<span class="bc-module-card__desc"><?php echo esc_html( $bc_cat['desc'] ); ?></span>
+									<span class="bc-module-card__desc"><?php echo esc_html( $bndc_cat['desc'] ); ?></span>
 								</label>
 							<?php endforeach; ?>
 						</div>
 
 						<div class="bc-row-10 bc-row--wrap">
-							<button type="submit" name="bc_install_demo_data" value="1" class="bc-action-btn <?php echo $bc_demo_summary['installed'] ? 'bc-action-btn--ghost' : 'bc-action-btn--primary'; ?>">
-								<?php echo $bc_demo_summary['installed'] ? esc_html__( 'Reinstall demo data', 'bandhan-community' ) : esc_html__( 'Install demo data', 'bandhan-community' ); ?>
+							<button type="submit" name="bndc_install_demo_data" value="1" class="bc-action-btn <?php echo $bndc_demo_summary['installed'] ? 'bc-action-btn--ghost' : 'bc-action-btn--primary'; ?>">
+								<?php echo $bndc_demo_summary['installed'] ? esc_html__( 'Reinstall demo data', 'bandhan-community' ) : esc_html__( 'Install demo data', 'bandhan-community' ); ?>
 							</button>
 						</div>
 					</form>
 
-					<?php if ( $bc_demo_summary['installed'] ) : ?>
+					<?php if ( $bndc_demo_summary['installed'] ) : ?>
 						<form class="bc-mt-10" method="post" data-bc-own-submit onsubmit="return confirm('<?php echo esc_js( __( 'Remove all demo data? This deletes the demo members, groups, posts and forum content created by this tool. Your real content is not affected.', 'bandhan-community' ) ); ?>');">
-							<?php wp_nonce_field( 'bc_uninstall_demo_data' ); ?>
-							<button type="submit" name="bc_uninstall_demo_data" value="1" class="bc-action-btn bc-action-btn--danger">
+							<?php wp_nonce_field( 'bndc_uninstall_demo_data' ); ?>
+							<button type="submit" name="bndc_uninstall_demo_data" value="1" class="bc-action-btn bc-action-btn--danger">
 								<?php esc_html_e( 'Remove demo data', 'bandhan-community' ); ?>
 							</button>
 						</form>
 					<?php endif; ?>
 
-					<?php if ( ! bc_is_pro() ) : ?>
+					<?php if ( ! bndc_is_pro() ) : ?>
 						<p class="description bc-mt-14">
 							<?php esc_html_e( 'Upgrade to Pro to unlock additional import categories, such as Forum Pro extras (tags, sticky/locked topics, best answer and subscriptions).', 'bandhan-community' ); ?>
 						</p>
@@ -1066,7 +1066,7 @@ foreach ( $page_map as $opt => $p ) {
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php">
-				<?php settings_fields( 'bc_settings_advanced' ); ?>
+				<?php settings_fields( 'bndc_settings_advanced' ); ?>
 				<div class="bc-settings-section">
 					<h2 class="bc-settings-section__title">
 						<span class="dashicons dashicons-admin-tools bc-tab-icon bc-text-warning"></span>
@@ -1074,7 +1074,7 @@ foreach ( $page_map as $opt => $p ) {
 					</h2>
 					<div class="bc-settings-section__body">
 						<table class="form-table" role="presentation"><tbody>
-							<?php do_settings_fields( 'bc-settings-advanced', 'bc_section_advanced' ); ?>
+							<?php do_settings_fields( 'bc-settings-advanced', 'bndc_section_advanced' ); ?>
 						</tbody></table>
 					</div>
 				</div>
@@ -1093,7 +1093,7 @@ foreach ( $page_map as $opt => $p ) {
 			 * @since 1.4.0
 			 * @param string $active_tab Currently active tab key.
 			 */
-			do_action( 'bc_admin_settings_tab_content', $active_tab );
+			do_action( 'bndc_admin_settings_tab_content', $active_tab );
 			?>
 
 		</div>
@@ -1101,12 +1101,12 @@ foreach ( $page_map as $opt => $p ) {
 		<!-- Sidebar -->
 		<div class="bc-stack">
 
-			<?php if ( ! bc_is_pro() ) : ?>
+			<?php if ( ! bndc_is_pro() ) : ?>
 			<div class="bc-upgrade-banner">
 				<h3>&#x26A1; <?php esc_html_e( 'Upgrade to Pro', 'bandhan-community' ); ?></h3>
 				<p><?php esc_html_e( 'Unlock Gamification, Stories, Media uploads, Polls, and WooCommerce integration.', 'bandhan-community' ); ?></p>
-				<?php if ( '' !== bc_pro_url() ) : ?>
-				<a href="<?php echo esc_url( bc_pro_url() ); ?>" target="_blank" rel="noopener" class="button">
+				<?php if ( '' !== bndc_pro_url() ) : ?>
+				<a href="<?php echo esc_url( bndc_pro_url() ); ?>" target="_blank" rel="noopener" class="button">
 					<?php esc_html_e( 'Learn more &#x2192;', 'bandhan-community' ); ?>
 				</a>
 				<?php endif; ?>
@@ -1125,23 +1125,23 @@ foreach ( $page_map as $opt => $p ) {
 					/**
 					 * Filter the quick-reference shortcode list shown in the
 					 * Settings sidebar. Pro modules add their own shortcodes
-					 * here (e.g. Membership adds [bc_membership]) so they're
+					 * here (e.g. Membership adds [bndc_membership]) so they're
 					 * discoverable without a separate manual doc update.
 					 *
 					 * @since 1.14.0
 					 * @param array $shortcodes shortcode => description.
 					 */
-					$bc_shortcode_reference = (array) apply_filters( 'bc_shortcode_reference', [
-						'[bc_feed]'              => __( 'Community feed', 'bandhan-community' ),
-						'[bc_members]'           => __( 'Members directory', 'bandhan-community' ),
-						'[bc_groups]'            => __( 'Groups directory', 'bandhan-community' ),
-						'[bc_forum]'             => __( 'Discussion forum', 'bandhan-community' ),
-						'[bc_messages]'          => __( 'Direct messages', 'bandhan-community' ),
-						'[bc_profile]'           => __( 'User profile', 'bandhan-community' ),
-						'[bc_notifications]'     => __( 'Notifications list', 'bandhan-community' ),
-						'[bc_notification_bell]' => __( 'Notification bell', 'bandhan-community' ),
+					$bndc_shortcode_reference = (array) apply_filters( 'bndc_shortcode_reference', [
+						'[bndc_feed]'              => __( 'Community feed', 'bandhan-community' ),
+						'[bndc_members]'           => __( 'Members directory', 'bandhan-community' ),
+						'[bndc_groups]'            => __( 'Groups directory', 'bandhan-community' ),
+						'[bndc_forum]'             => __( 'Discussion forum', 'bandhan-community' ),
+						'[bndc_messages]'          => __( 'Direct messages', 'bandhan-community' ),
+						'[bndc_profile]'           => __( 'User profile', 'bandhan-community' ),
+						'[bndc_notifications]'     => __( 'Notifications list', 'bandhan-community' ),
+						'[bndc_notification_bell]' => __( 'Notification bell', 'bandhan-community' ),
 					] );
-					foreach ( $bc_shortcode_reference as $sc => $desc ) : ?>
+					foreach ( $bndc_shortcode_reference as $sc => $desc ) : ?>
 					<div class="bc-shortcode-item">
 						<code><?php echo esc_html( $sc ); ?></code>
 						<span><?php echo esc_html( $desc ); ?></span>
@@ -1158,7 +1158,7 @@ foreach ( $page_map as $opt => $p ) {
 
 	</div><!-- /.bc-settings-layout -->
 
-	<?php bc_inline_start(); ?>
+	<?php bndc_inline_start(); ?>
 	( function () {
 		var main    = document.querySelector( '.bc-settings-main' );
 		var nav     = document.querySelector( '.bc-settings-nav' );
@@ -1233,5 +1233,5 @@ foreach ( $page_map as $opt => $p ) {
 			} );
 		}
 	} )();
-	<?php bc_inline_end( 'script' ); ?>
+	<?php bndc_inline_end( 'script' ); ?>
 </div>

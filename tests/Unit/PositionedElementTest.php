@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
 class PositionedElementTest extends TestCase {
 
 	/**
-	 * Plugin root. Resolved from this file rather than BC_PLUGIN_DIR so the
+	 * Plugin root. Resolved from this file rather than BNDC_PLUGIN_DIR so the
 	 * audit can also run under a bootstrap that has no WordPress test suite —
 	 * it only reads CSS and templates.
 	 */
@@ -74,7 +74,7 @@ class PositionedElementTest extends TestCase {
 		// modifier class is injected by PHP, with overflow on that modifier.
 		$template = <<<'PHP'
 		<?php
-		$modifier = get_option( 'bc_dashboard_full_width' ) ? '' : ' bc-shell--boxed';
+		$modifier = get_option( 'bndc_dashboard_full_width' ) ? '' : ' bc-shell--boxed';
 		?>
 		<div class="bc-shell<?php echo $modifier; ?>">
 			<header class="bc-bar">Sticky</header>

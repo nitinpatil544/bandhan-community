@@ -1,6 +1,6 @@
 <?php
 /**
- * ActivitiesImporter — bp_activity into bc_activities.
+ * ActivitiesImporter — bp_activity into bndc_activities.
  *
  * Two things about bp_activity trip up naive importers:
  *
@@ -10,7 +10,7 @@
  *      and, in the case of last_activity, with rows whose content is empty.
  *
  *   2. Comments live here too, as type 'activity_comment'. They belong in
- *      bc_comments and are handled by CommentsImporter, so they are excluded
+ *      bndc_comments and are handled by CommentsImporter, so they are excluded
  *      here — otherwise every reply would appear as a top-level post.
  *
  * @package BandhanCommunity\Import\Importers
@@ -95,7 +95,7 @@ class ActivitiesImporter extends AbstractImporter {
 		}
 		$groups = $this->map->targets( 'groups', $group_source_ids );
 
-		$dest     = $this->dest( 'bc_activities' );
+		$dest     = $this->dest( 'bndc_activities' );
 		$imported = 0;
 
 		foreach ( $rows as $row ) {

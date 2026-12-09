@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0013 — Index bc_activities.parent_id for reshare lookups.
+ * Migration 0013 — Index bndc_activities.parent_id for reshare lookups.
  *
  * A reshare is an activity with type='share' and parent_id pointing at the
  * original post. Counting a post's shares and checking whether a user already
@@ -20,7 +20,7 @@ return new class() implements MigrationContract {
 
 	public function up(): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_activities';
+		$table = $wpdb->prefix . 'bndc_activities';
 
 		// Add the index only if it is not already present.
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -34,7 +34,7 @@ return new class() implements MigrationContract {
 
 	public function down(): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_activities';
+		$table = $wpdb->prefix . 'bndc_activities';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$has_index = $wpdb->get_results( "SHOW INDEX FROM {$table} WHERE Key_name = 'parent_id'" );

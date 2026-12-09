@@ -1,6 +1,6 @@
 <?php
 /**
- * MediaImporter — BuddyBoss bp_media / bp_document → bc_media.
+ * MediaImporter — BuddyBoss bp_media / bp_document → bndc_media.
  *
  * Schema confirmed against a live BuddyBoss Platform 3.4.4 install.
  *
@@ -8,7 +8,7 @@
  * wp_posts, and a same-site migration leaves the file exactly where it is — so
  * nothing is copied, re-uploaded or re-encoded. That is why this step is fast
  * and why it cannot corrupt anyone's media library: the worst case is a row in
- * bc_media pointing at an attachment that is still perfectly intact.
+ * bndc_media pointing at an attachment that is still perfectly intact.
  *
  * BuddyPress has no equivalent tables, so this step only appears when a
  * BuddyBoss install is detected.
@@ -45,7 +45,7 @@ class MediaImporter extends AbstractImporter {
 	/**
 	 * Also requires the destination table.
 	 *
-	 * bc_media is created by migration 0004, which ships in the free plugin and
+	 * bndc_media is created by migration 0004, which ships in the free plugin and
 	 * so is normally present — but a site whose migrations were interrupted
 	 * would otherwise offer this step, run it, and insert nothing while
 	 * reporting success. Checking makes that case say so instead.
@@ -53,7 +53,7 @@ class MediaImporter extends AbstractImporter {
 	public function is_ready(): bool {
 		global $wpdb;
 
-		$dest  = $this->dest( 'bc_media' );
+		$dest  = $this->dest( 'bndc_media' );
 		$found = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $dest ) ) );
 
 		return parent::is_ready() && $found === $dest;
@@ -105,7 +105,7 @@ class MediaImporter extends AbstractImporter {
 			return $this->nothing( $after );
 		}
 
-		$dest     = $this->dest( 'bc_media' );
+		$dest     = $this->dest( 'bndc_media' );
 		$users    = $this->existing_users( array_map( static fn( $r ): int => (int) $r->user_id, $rows ) );
 		$imported = 0;
 		$cursor   = $after;

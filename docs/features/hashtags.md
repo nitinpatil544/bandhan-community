@@ -13,6 +13,6 @@
 ## Developer reference
 
 - REST: `GET /hashtags/trending`.
-- Tables: `bc_hashtags`, `bc_hashtag_activity`.
-- Shortcode: `[bc_trending_hashtags]`.
+- Tables: `bndc_hashtags`, `bndc_hashtag_activity`.
+- Shortcode: `[bndc_trending_hashtags]`.
 - Module: `includes/Modules/Hashtags/HashtagsModule.php`.

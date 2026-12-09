@@ -27,7 +27,7 @@ use BandhanCommunity\Import\Importers\ProfileValuesImporter;
 
 class ImportRunner {
 
-	public const STATE_OPTION = 'bc_import_state';
+	public const STATE_OPTION = 'bndc_import_state';
 
 	/** Rows per batch. Conservative: a batch must finish inside one request. */
 	public const BATCH_SIZE = 100;
@@ -270,7 +270,7 @@ class ImportRunner {
 		 * @since 1.0.0
 		 * @param int $size Rows per batch.
 		 */
-		$size = (int) apply_filters( 'bc_import_batch_size', $size );
+		$size = (int) apply_filters( 'bndc_import_batch_size', $size );
 		$size = max( 1, min( 1000, $size ) );
 
 		$state = $this->state();
@@ -376,17 +376,17 @@ class ImportRunner {
 	private const ROLLBACK_TABLES = [
 		// Newest first: these reference the rows below them, so removing them
 		// first means nothing is ever left pointing at something deleted.
-		'notifications'  => 'bc_notifications',
-		'media'          => 'bc_media',
-		'comments'       => 'bc_comments',
-		'activities'     => 'bc_activities',
-		'messages'       => 'bc_messages',
-		'conversations'  => 'bc_conversations',
-		'friendships'    => 'bc_friendships',
-		'group_members'  => 'bc_group_members',
-		'groups'         => 'bc_groups',
-		'profile_values' => 'bc_profile_field_values',
-		'profile_fields' => 'bc_profile_fields',
+		'notifications'  => 'bndc_notifications',
+		'media'          => 'bndc_media',
+		'comments'       => 'bndc_comments',
+		'activities'     => 'bndc_activities',
+		'messages'       => 'bndc_messages',
+		'conversations'  => 'bndc_conversations',
+		'friendships'    => 'bndc_friendships',
+		'group_members'  => 'bndc_group_members',
+		'groups'         => 'bndc_groups',
+		'profile_values' => 'bndc_profile_field_values',
+		'profile_fields' => 'bndc_profile_fields',
 	];
 
 	/**
@@ -422,7 +422,7 @@ class ImportRunner {
 			// Conversation participants have no map entries of their own; they
 			// are removed with the conversation they belong to.
 			if ( 'conversations' === $object_type ) {
-				$participants = $wpdb->prefix . 'bc_conversation_participants';
+				$participants = $wpdb->prefix . 'bndc_conversation_participants';
 				// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 				$wpdb->query( $wpdb->prepare(
 					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared

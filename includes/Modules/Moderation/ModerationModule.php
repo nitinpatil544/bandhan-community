@@ -41,7 +41,7 @@ class ModerationModule implements Module {
 		// Enforcement now happens at write time, so this only exists to cover
 		// history; it is one compiled pattern per request rather than the
 		// per-word loop it replaced.
-		$loader->add_filter( 'bc_activity_content', $this, 'filter_profanity', 5, 3 );
+		$loader->add_filter( 'bndc_activity_content', $this, 'filter_profanity', 5, 3 );
 
 		// NOTE: the admin reports queue is registered once by Admin::register_menus
 		// (the "Moderation" submenu → admin/views/reports.php). We intentionally do
@@ -49,24 +49,24 @@ class ModerationModule implements Module {
 		// `bc-reports` slug. Actions go through the REST route PUT /reports/{id}.
 
 		// Legacy AJAX fallbacks (kept for back-compat; the admin UI uses REST).
-		$loader->add_action( 'wp_ajax_bc_resolve_report', $this, 'ajax_resolve_report' );
-		$loader->add_action( 'wp_ajax_bc_dismiss_report', $this, 'ajax_dismiss_report' );
+		$loader->add_action( 'wp_ajax_bndc_resolve_report', $this, 'ajax_resolve_report' );
+		$loader->add_action( 'wp_ajax_bndc_dismiss_report', $this, 'ajax_dismiss_report' );
 
 		// Restricted-word management.
 		$loader->add_action( 'admin_menu', $this, 'register_words_menu', 20 );
 		$loader->add_action( 'admin_init', $this, 'register_word_settings' );
-		$loader->add_action( 'bc_moderation_flagged', $this, 'notify_moderators', 10, 2 );
-		$loader->add_action( 'bc_moderation_prune_log', $this, 'prune_log' );
+		$loader->add_action( 'bndc_moderation_flagged', $this, 'notify_moderators', 10, 2 );
+		$loader->add_action( 'bndc_moderation_prune_log', $this, 'prune_log' );
 		$loader->add_action( 'init', $this, 'schedule_log_prune' );
-		$loader->add_action( 'admin_post_bc_mod_add_term', $this, 'handle_add_term' );
-		$loader->add_action( 'admin_post_bc_mod_remove_term', $this, 'handle_remove_term' );
-		$loader->add_action( 'admin_post_bc_mod_import_terms', $this, 'handle_import_terms' );
-		$loader->add_action( 'admin_post_bc_mod_seed_starter', $this, 'handle_seed_starter' );
-		$loader->add_action( 'wp_ajax_bc_mod_test', $this, 'ajax_test_text' );
+		$loader->add_action( 'admin_post_bndc_mod_add_term', $this, 'handle_add_term' );
+		$loader->add_action( 'admin_post_bndc_mod_remove_term', $this, 'handle_remove_term' );
+		$loader->add_action( 'admin_post_bndc_mod_import_terms', $this, 'handle_import_terms' );
+		$loader->add_action( 'admin_post_bndc_mod_seed_starter', $this, 'handle_seed_starter' );
+		$loader->add_action( 'wp_ajax_bndc_mod_test', $this, 'ajax_test_text' );
 	}
 
 	public function register_rest_routes(): void {
-		register_rest_route( BC_REST_NS, '/reports', [
+		register_rest_route( BNDC_REST_NS, '/reports', [
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'rest_create_report' ],
@@ -83,7 +83,7 @@ class ModerationModule implements Module {
 			],
 		] );
 
-		register_rest_route( BC_REST_NS, '/reports/(?P<id>\d+)', [
+		register_rest_route( BNDC_REST_NS, '/reports/(?P<id>\d+)', [
 			[
 				'methods'             => \WP_REST_Server::EDITABLE,
 				'callback'            => [ $this, 'rest_resolve_report' ],
@@ -100,8 +100,8 @@ class ModerationModule implements Module {
 		$reporter_id = get_current_user_id();
 		$data        = $request->get_json_params();
 
-		// Anti-abuse: 10 reports / hour (tunable via bc_rate_limit_config).
-		$limited = bc_rate_limit( 'report_create', 10, HOUR_IN_SECONDS );
+		// Anti-abuse: 10 reports / hour (tunable via bndc_rate_limit_config).
+		$limited = bndc_rate_limit( 'report_create', 10, HOUR_IN_SECONDS );
 		if ( is_wp_error( $limited ) ) {
 			return $limited;
 		}
@@ -112,12 +112,12 @@ class ModerationModule implements Module {
 		$details     = sanitize_textarea_field( $data['details'] ?? '' );
 
 		if ( ! $object_type || ! $object_id || ! $reason ) {
-			return new \WP_Error( 'bc_invalid', __( 'object_type, object_id, and reason are required.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'object_type, object_id, and reason are required.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		// Prevent duplicate reports from same user.
 		if ( $this->repository->has_existing_report( $reporter_id, $object_type, $object_id ) ) {
-			return new \WP_Error( 'bc_duplicate', __( 'You have already reported this content.', 'bandhan-community' ), [ 'status' => 409 ] );
+			return new \WP_Error( 'bndc_duplicate', __( 'You have already reported this content.', 'bandhan-community' ), [ 'status' => 409 ] );
 		}
 
 		$report_id = $this->repository->create_report( [
@@ -129,7 +129,7 @@ class ModerationModule implements Module {
 		] );
 
 		if ( ! $report_id ) {
-			return new \WP_Error( 'bc_failed', __( 'Failed to submit report.', 'bandhan-community' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bndc_failed', __( 'Failed to submit report.', 'bandhan-community' ), [ 'status' => 500 ] );
 		}
 
 		/**
@@ -141,7 +141,7 @@ class ModerationModule implements Module {
 		 * @param string $object_type Type of object reported.
 		 * @param int    $object_id   Object ID.
 		 */
-		do_action( 'bc_content_reported', $report_id, $reporter_id, $object_type, $object_id );
+		do_action( 'bndc_content_reported', $report_id, $reporter_id, $object_type, $object_id );
 
 		return rest_ensure_response( [
 			'success' => true,
@@ -169,7 +169,7 @@ class ModerationModule implements Module {
 
 		$report = $this->repository->get_report( $report_id );
 		if ( ! $report ) {
-			return new \WP_Error( 'bc_not_found', __( 'Report not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Report not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		// Handle the moderation action.
@@ -187,7 +187,7 @@ class ModerationModule implements Module {
 		 * @param int    $moderator_id Moderator user ID.
 		 * @param string $action       Action taken.
 		 */
-		do_action( 'bc_report_resolved', $report_id, $moderator_id, $action );
+		do_action( 'bndc_report_resolved', $report_id, $moderator_id, $action );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -210,7 +210,7 @@ class ModerationModule implements Module {
 	 * added on Tuesday still hides matches in Monday's posts.
 	 */
 	public function filter_profanity( string $content, int $activity_id, int $user_id ): string {
-		if ( ! get_option( 'bc_profanity_filter_enabled', true ) || '' === $content ) {
+		if ( ! get_option( 'bndc_profanity_filter_enabled', true ) || '' === $content ) {
 			return $content;
 		}
 
@@ -249,32 +249,32 @@ class ModerationModule implements Module {
 	/**
 	 * Behaviour options for the word filter.
 	 *
-	 * bc_moderation_enabled already existed as an option with no editor
+	 * bndc_moderation_enabled already existed as an option with no editor
 	 * anywhere — read by the guard, settable by nobody. That is the same
-	 * orphan pattern as the old bc_profanity_list, so it gets a control here
+	 * orphan pattern as the old bndc_profanity_list, so it gets a control here
 	 * rather than another comment explaining that it cannot be changed.
 	 */
 	public function register_word_settings(): void {
-		$group = 'bc_settings_words';
+		$group = 'bndc_settings_words';
 
-		register_setting( $group, 'bc_moderation_enabled', [
+		register_setting( $group, 'bndc_moderation_enabled', [
 			'type' => 'boolean', 'default' => true,
 			'sanitize_callback' => static fn( $v ): bool => (bool) $v,
 		] );
-		register_setting( $group, 'bc_moderation_default_severity', [
+		register_setting( $group, 'bndc_moderation_default_severity', [
 			'type' => 'string', 'default' => WordFilter::BLOCK,
 			'sanitize_callback' => static fn( $v ): string =>
 				in_array( $v, [ WordFilter::BLOCK, WordFilter::WARN, WordFilter::FLAG ], true ) ? (string) $v : WordFilter::BLOCK,
 		] );
-		register_setting( $group, 'bc_moderation_exempt_roles', [
+		register_setting( $group, 'bndc_moderation_exempt_roles', [
 			'type' => 'array', 'default' => [],
 			'sanitize_callback' => static fn( $v ): array => array_values( array_map( 'sanitize_key', (array) $v ) ),
 		] );
-		register_setting( $group, 'bc_moderation_notify', [
+		register_setting( $group, 'bndc_moderation_notify', [
 			'type' => 'boolean', 'default' => false,
 			'sanitize_callback' => static fn( $v ): bool => (bool) $v,
 		] );
-		register_setting( $group, 'bc_moderation_log_days', [
+		register_setting( $group, 'bndc_moderation_log_days', [
 			'type' => 'integer', 'default' => 180, 'sanitize_callback' => 'absint',
 		] );
 	}
@@ -289,7 +289,7 @@ class ModerationModule implements Module {
 	 * @param array $verdict
 	 */
 	public function notify_moderators( array $verdict, $request = null ): void {
-		if ( ! get_option( 'bc_moderation_notify', false ) ) {
+		if ( ! get_option( 'bndc_moderation_notify', false ) ) {
 			return;
 		}
 
@@ -321,13 +321,13 @@ class ModerationModule implements Module {
 	}
 
 	public function schedule_log_prune(): void {
-		if ( ! wp_next_scheduled( 'bc_moderation_prune_log' ) ) {
-			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'bc_moderation_prune_log' );
+		if ( ! wp_next_scheduled( 'bndc_moderation_prune_log' ) ) {
+			wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'bndc_moderation_prune_log' );
 		}
 	}
 
 	public function prune_log(): void {
-		$days = (int) get_option( 'bc_moderation_log_days', 180 );
+		$days = (int) get_option( 'bndc_moderation_log_days', 180 );
 
 		// Zero means keep everything. An administrator clearing the field is
 		// asking for no expiry, not for the log to be emptied.
@@ -339,7 +339,7 @@ class ModerationModule implements Module {
 	public function render_words_page(): void {
 		$view = sanitize_key( $_GET['view'] ?? 'terms' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
-		require BC_PLUGIN_DIR . 'admin/views/moderation-words.php';
+		require BNDC_PLUGIN_DIR . 'admin/views/moderation-words.php';
 	}
 
 	private function words_url( string $view = 'terms' ): string {
@@ -350,7 +350,7 @@ class ModerationModule implements Module {
 	}
 
 	public function handle_add_term(): void {
-		check_admin_referer( 'bc_mod_term' );
+		check_admin_referer( 'bndc_mod_term' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Not allowed.', 'bandhan-community' ) );
@@ -371,7 +371,7 @@ class ModerationModule implements Module {
 	}
 
 	public function handle_remove_term(): void {
-		check_admin_referer( 'bc_mod_term' );
+		check_admin_referer( 'bndc_mod_term' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Not allowed.', 'bandhan-community' ) );
@@ -391,7 +391,7 @@ class ModerationModule implements Module {
 	 * single-entry form.
 	 */
 	public function handle_import_terms(): void {
-		check_admin_referer( 'bc_mod_term' );
+		check_admin_referer( 'bndc_mod_term' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Not allowed.', 'bandhan-community' ) );
@@ -414,7 +414,7 @@ class ModerationModule implements Module {
 	}
 
 	public function handle_seed_starter(): void {
-		check_admin_referer( 'bc_mod_term' );
+		check_admin_referer( 'bndc_mod_term' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die( esc_html__( 'Not allowed.', 'bandhan-community' ) );
@@ -434,7 +434,7 @@ class ModerationModule implements Module {
 	 * find out *why* something was allowed through.
 	 */
 	public function ajax_test_text(): void {
-		check_ajax_referer( 'bc_mod_test', 'nonce' );
+		check_ajax_referer( 'bndc_mod_test', 'nonce' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( [ 'message' => __( 'Not allowed.', 'bandhan-community' ) ], 403 );
@@ -481,20 +481,20 @@ class ModerationModule implements Module {
 	}
 
 	public function render_admin_queue(): void {
-		bc_get_template( 'admin/moderation-queue.php', [
+		bndc_get_template( 'admin/moderation-queue.php', [
 			'reports' => $this->repository->get_reports( [ 'status' => 'pending', 'per_page' => 50 ] ),
 		] );
 	}
 
 	public function ajax_resolve_report(): void {
-		check_ajax_referer( 'bc_moderation_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_moderation_nonce', 'nonce' );
 		if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error( [], 403 );
 		$this->repository->resolve_report( (int) $_POST['report_id'], get_current_user_id(), 'resolved' );
 		wp_send_json_success();
 	}
 
 	public function ajax_dismiss_report(): void {
-		check_ajax_referer( 'bc_moderation_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_moderation_nonce', 'nonce' );
 		if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error( [], 403 );
 		$this->repository->resolve_report( (int) $_POST['report_id'], get_current_user_id(), 'dismissed' );
 		wp_send_json_success();
@@ -505,22 +505,22 @@ class ModerationModule implements Module {
 	// -------------------------------------------------------------------------
 
 	public function rest_require_login(): bool|\WP_Error {
-		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+		if ( ! is_user_logged_in() ) return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		return true;
 	}
 
 	public function rest_require_moderator(): bool|\WP_Error {
-		if ( ! current_user_can( 'manage_options' ) ) return new \WP_Error( 'bc_forbidden', __( 'Access denied.', 'bandhan-community' ), [ 'status' => 403 ] );
+		if ( ! current_user_can( 'manage_options' ) ) return new \WP_Error( 'bndc_forbidden', __( 'Access denied.', 'bandhan-community' ), [ 'status' => 403 ] );
 		return true;
 	}
 
 	private function delete_reported_content( object $report ): void {
 		global $wpdb;
 		if ( 'activity' === $report->object_type ) {
-			$table = $wpdb->prefix . 'bc_activities';
+			$table = $wpdb->prefix . 'bndc_activities';
 			$wpdb->update( $table, [ 'deleted_at' => current_time( 'mysql', true ) ], [ 'id' => (int) $report->object_id ], [ '%s' ], [ '%d' ] );
 		} elseif ( 'comment' === $report->object_type ) {
-			$table = $wpdb->prefix . 'bc_comments';
+			$table = $wpdb->prefix . 'bndc_comments';
 			$wpdb->update( $table, [ 'deleted_at' => current_time( 'mysql', true ) ], [ 'id' => (int) $report->object_id ], [ '%s' ], [ '%d' ] );
 		}
 	}

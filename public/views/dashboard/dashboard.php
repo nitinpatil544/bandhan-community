@@ -1,6 +1,6 @@
 <?php
 /**
- * Template: Bandhan Community Dashboard shell (rendered by the [bc_dashboard] shortcode).
+ * Template: Bandhan Community Dashboard shell (rendered by the [bndc_dashboard] shortcode).
  *
  * A full-width, theme-independent social dashboard with a three-column layout:
  * left people/menu column, centre content (the active section), and a right
@@ -13,9 +13,9 @@
  * Override by copying to: {your-theme}/bandhan-community/dashboard/dashboard.php
  *
  * @package Bandhan Community
- * @var array  $bc_sections Section map (key => [label, icon, shortcode]).
- * @var string $bc_current  Current section key.
- * @var string $bc_base     Permalink of the page hosting the dashboard.
+ * @var array  $bndc_sections Section map (key => [label, icon, shortcode]).
+ * @var string $bndc_current  Current section key.
+ * @var string $bndc_base     Permalink of the page hosting the dashboard.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,51 +25,51 @@ if ( ! defined( 'ABSPATH' ) ) {
 use BandhanCommunity\Core\Dashboard;
 use BandhanCommunity\Core\NavMenu;
 
-$bc_sections = isset( $bc_sections ) && is_array( $bc_sections ) ? $bc_sections : Dashboard::sections();
-$bc_current  = isset( $bc_current ) ? (string) $bc_current : 'feed';
-$bc_base     = isset( $bc_base ) ? (string) $bc_base : home_url( '/' );
-$bc_user     = wp_get_current_user();
-$bc_logged   = is_user_logged_in();
-$bc_active   = $bc_sections[ $bc_current ] ?? reset( $bc_sections );
+$bndc_sections = isset( $bndc_sections ) && is_array( $bndc_sections ) ? $bndc_sections : Dashboard::sections();
+$bndc_current  = isset( $bndc_current ) ? (string) $bndc_current : 'feed';
+$bndc_base     = isset( $bndc_base ) ? (string) $bndc_base : home_url( '/' );
+$bndc_user     = wp_get_current_user();
+$bndc_logged   = is_user_logged_in();
+$bndc_active   = $bndc_sections[ $bndc_current ] ?? reset( $bndc_sections );
 
 // Optional inner template for the centre column (used by profile / single-group
 // pages). When empty, the centre renders the current section's shortcode.
-$bc_center_template = isset( $bc_center_template ) ? (string) $bc_center_template : '';
+$bndc_center_template = isset( $bndc_center_template ) ? (string) $bndc_center_template : '';
 
 /**
  * Build a member profile URL (/members/{username}/).
  *
  * @param \WP_User|object $u User object.
  */
-$bc_member_url = static function ( $u ): string {
+$bndc_member_url = static function ( $u ): string {
 	$nicename = isset( $u->user_nicename ) ? $u->user_nicename : '';
-	return $nicename ? bc_member_url( $nicename ) : '#';
+	return $nicename ? bndc_member_url( $nicename ) : '#';
 };
 
 // Recent members for the left list and right recommendations (core, safe).
-$bc_recent_members = get_users(
+$bndc_recent_members = get_users(
 	[
 		'number'  => 12,
 		'orderby' => 'registered',
 		'order'   => 'DESC',
-		'exclude' => $bc_logged ? [ $bc_user->ID ] : [],
+		'exclude' => $bndc_logged ? [ $bndc_user->ID ] : [],
 		'fields'  => [ 'ID', 'display_name', 'user_nicename' ],
 	]
 );
 
 // Profile-card stats. Defaults to 0; plugins can wire real numbers via the filter.
-$bc_stats = (array) apply_filters(
-	'bc_dashboard_profile_stats',
+$bndc_stats = (array) apply_filters(
+	'bndc_dashboard_profile_stats',
 	[
 		'posts'     => 0,
 		'followers' => 0,
 		'following' => 0,
 	],
-	$bc_logged ? $bc_user->ID : 0
+	$bndc_logged ? $bndc_user->ID : 0
 );
 
 // Optional topic chips (e.g. interests). Hidden when empty.
-$bc_topics = (array) apply_filters( 'bc_dashboard_topics', [], $bc_logged ? $bc_user->ID : 0 );
+$bndc_topics = (array) apply_filters( 'bndc_dashboard_topics', [], $bndc_logged ? $bndc_user->ID : 0 );
 
 // The centre links in the top bar come from NavMenu (Settings → Menus). The
 // default set is Feed / Members / Groups; Messages and notifications live on the
@@ -81,17 +81,17 @@ $bc_topics = (array) apply_filters( 'bc_dashboard_topics', [], $bc_logged ? $bc_
 // boxed within a max width like a normal page — see .bc-dashboard--boxed.
 // Default must match the registered setting and the admin field, or the
 // preview in Settings would disagree with what the page actually renders.
-$bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' bc-dashboard--boxed';
+$bndc_full_width_class = get_option( 'bndc_dashboard_full_width', false ) ? '' : ' bc-dashboard--boxed';
 ?>
-<div class="bc-dashboard bc-wrap<?php echo esc_attr( $bc_full_width_class ); ?>" data-section="<?php echo esc_attr( $bc_current ); ?>" x-data="{ navOpen: false }">
+<div class="bc-dashboard bc-wrap<?php echo esc_attr( $bndc_full_width_class ); ?>" data-section="<?php echo esc_attr( $bndc_current ); ?>" x-data="{ navOpen: false }">
 
-	<?php do_action( 'bc_dashboard_before', $bc_current ); ?>
+	<?php do_action( 'bndc_dashboard_before', $bndc_current ); ?>
 
 	<!-- ===================== Top bar ===================== -->
 	<header class="bc-dash-topbar">
 		<div class="bc-dash-topbar__left">
 		<button type="button" class="bc-dash-burger" aria-label="<?php esc_attr_e( 'Toggle menu', 'bandhan-community' ); ?>" @click="navOpen = !navOpen">
-			<?php bc_icon( 'dots', '', 20 ); ?>
+			<?php bndc_icon( 'dots', '', 20 ); ?>
 		</button>
 
 		<a class="bc-dash-brand" href="<?php echo esc_url( home_url( '/' ) ); ?>">
@@ -108,77 +108,77 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 			 * logo is a pure override for narrow screens — it doesn't affect the
 			 * Light/Dark cascade for wider screens at all.
 			 */
-			$bc_site_name = get_bloginfo( 'name' );
+			$bndc_site_name = get_bloginfo( 'name' );
 
-			$bc_wp_logo_id  = (int) get_theme_mod( 'custom_logo' );
-			$bc_wp_logo_src = $bc_wp_logo_id ? wp_get_attachment_image_src( $bc_wp_logo_id, 'full' ) : false;
-			$bc_wp_logo_url = $bc_wp_logo_src ? $bc_wp_logo_src[0] : '';
+			$bndc_wp_logo_id  = (int) get_theme_mod( 'custom_logo' );
+			$bndc_wp_logo_src = $bndc_wp_logo_id ? wp_get_attachment_image_src( $bndc_wp_logo_id, 'full' ) : false;
+			$bndc_wp_logo_url = $bndc_wp_logo_src ? $bndc_wp_logo_src[0] : '';
 
-			$bc_light_id  = (int) get_option( 'bc_logo_light', 0 );
-			$bc_dark_id   = (int) get_option( 'bc_logo_dark', 0 );
-			$bc_mobile_id = (int) get_option( 'bc_logo_mobile', 0 );
+			$bndc_light_id  = (int) get_option( 'bndc_logo_light', 0 );
+			$bndc_dark_id   = (int) get_option( 'bndc_logo_dark', 0 );
+			$bndc_mobile_id = (int) get_option( 'bndc_logo_mobile', 0 );
 
 			// The Elvis operator (?:) here also covers a stale attachment id
 			// (e.g. the chosen image was deleted from the media library):
 			// wp_get_attachment_image_url() then returns false/'', so it falls
 			// through to the next step in the chain instead of rendering blank.
-			$bc_light_url  = ( $bc_light_id ? (string) wp_get_attachment_image_url( $bc_light_id, 'full' ) : '' ) ?: $bc_wp_logo_url;
-			$bc_dark_url   = ( $bc_dark_id ? (string) wp_get_attachment_image_url( $bc_dark_id, 'full' ) : '' ) ?: $bc_light_url;
-			$bc_mobile_url = $bc_mobile_id ? (string) wp_get_attachment_image_url( $bc_mobile_id, 'full' ) : '';
+			$bndc_light_url  = ( $bndc_light_id ? (string) wp_get_attachment_image_url( $bndc_light_id, 'full' ) : '' ) ?: $bndc_wp_logo_url;
+			$bndc_dark_url   = ( $bndc_dark_id ? (string) wp_get_attachment_image_url( $bndc_dark_id, 'full' ) : '' ) ?: $bndc_light_url;
+			$bndc_mobile_url = $bndc_mobile_id ? (string) wp_get_attachment_image_url( $bndc_mobile_id, 'full' ) : '';
 
 			// A dedicated mobile logo only needs to hide the desktop slot(s) below
 			// — when none is configured, the light/dark slot(s) just keep showing
 			// at every width, exactly like before this feature existed.
-			$bc_hide_mobile_class = $bc_mobile_url ? ' bc-dash-brand__v-hide-mobile' : '';
+			$bndc_hide_mobile_class = $bndc_mobile_url ? ' bc-dash-brand__v-hide-mobile' : '';
 
 			/**
 			 * Print one light/dark "slot": an <img> if a URL resolved for it,
 			 * otherwise the site title text — both wearing the same visibility
 			 * class so the light/dark CSS toggle applies uniformly either way.
 			 */
-			$bc_print_brand_slot = static function ( string $url, string $variant_class ) use ( $bc_site_name, $bc_hide_mobile_class ) {
-				$class = trim( $variant_class . $bc_hide_mobile_class );
+			$bndc_print_brand_slot = static function ( string $url, string $variant_class ) use ( $bndc_site_name, $bndc_hide_mobile_class ) {
+				$class = trim( $variant_class . $bndc_hide_mobile_class );
 				if ( $url ) {
 					printf(
 						'<img class="bc-dash-brand__logo %s" src="%s" alt="%s">',
 						esc_attr( $class ),
 						esc_url( $url ),
-						esc_attr( $bc_site_name )
+						esc_attr( $bndc_site_name )
 					);
 				} else {
 					printf(
 						'<span class="bc-dash-brand__name %s">%s</span>',
 						esc_attr( $class ),
-						esc_html( $bc_site_name )
+						esc_html( $bndc_site_name )
 					);
 				}
 			};
 			?>
-			<?php if ( $bc_mobile_url ) : ?>
-				<img class="bc-dash-brand__logo bc-dash-brand__logo--mobile" src="<?php echo esc_url( $bc_mobile_url ); ?>" alt="<?php echo esc_attr( $bc_site_name ); ?>">
+			<?php if ( $bndc_mobile_url ) : ?>
+				<img class="bc-dash-brand__logo bc-dash-brand__logo--mobile" src="<?php echo esc_url( $bndc_mobile_url ); ?>" alt="<?php echo esc_attr( $bndc_site_name ); ?>">
 			<?php endif; ?>
 
-			<?php if ( $bc_light_url === $bc_dark_url ) : ?>
-				<?php $bc_print_brand_slot( $bc_light_url, '' ); ?>
+			<?php if ( $bndc_light_url === $bndc_dark_url ) : ?>
+				<?php $bndc_print_brand_slot( $bndc_light_url, '' ); ?>
 			<?php else : ?>
-				<?php $bc_print_brand_slot( $bc_light_url, 'bc-dash-brand__v-light' ); ?>
-				<?php $bc_print_brand_slot( $bc_dark_url, 'bc-dash-brand__v-dark' ); ?>
+				<?php $bndc_print_brand_slot( $bndc_light_url, 'bc-dash-brand__v-light' ); ?>
+				<?php $bndc_print_brand_slot( $bndc_dark_url, 'bc-dash-brand__v-dark' ); ?>
 			<?php endif; ?>
 		</a>
 
 		<?php
-		$bc_action     = explode( '?', $bc_base )[0];
-		$bc_base_query = [];
-		$bc_base_parts = wp_parse_url( $bc_base );
-		if ( ! empty( $bc_base_parts['query'] ) ) {
-			parse_str( $bc_base_parts['query'], $bc_base_query );
+		$bndc_action     = explode( '?', $bndc_base )[0];
+		$bndc_base_query = [];
+		$bndc_base_parts = wp_parse_url( $bndc_base );
+		if ( ! empty( $bndc_base_parts['query'] ) ) {
+			parse_str( $bndc_base_parts['query'], $bndc_base_query );
 		}
 		?>
-		<form class="bc-dash-search" role="search" method="get" action="<?php echo esc_url( $bc_action ); ?>">
-			<?php bc_icon( 'search', 'bc-dash-search__icon', 18 ); ?>
-			<?php foreach ( $bc_base_query as $bc_qk => $bc_qv ) : ?>
-				<?php if ( 'q' === $bc_qk || 'section' === $bc_qk ) { continue; } ?>
-				<input type="hidden" name="<?php echo esc_attr( $bc_qk ); ?>" value="<?php echo esc_attr( is_scalar( $bc_qv ) ? (string) $bc_qv : '' ); ?>">
+		<form class="bc-dash-search" role="search" method="get" action="<?php echo esc_url( $bndc_action ); ?>">
+			<?php bndc_icon( 'search', 'bc-dash-search__icon', 18 ); ?>
+			<?php foreach ( $bndc_base_query as $bndc_qk => $bndc_qv ) : ?>
+				<?php if ( 'q' === $bndc_qk || 'section' === $bndc_qk ) { continue; } ?>
+				<input type="hidden" name="<?php echo esc_attr( $bndc_qk ); ?>" value="<?php echo esc_attr( is_scalar( $bndc_qv ) ? (string) $bndc_qv : '' ); ?>">
 			<?php endforeach; ?>
 			<input type="hidden" name="section" value="search">
 			<input type="search" name="q" class="bc-dash-search__input"
@@ -194,17 +194,17 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 			<?php
 			// Items come from Settings → Menus. With nothing saved this is exactly
 			// the three links this loop used to hardcode.
-			foreach ( NavMenu::items( 'header', $bc_sections ) as $bc_item ) :
-				$bc_is_custom = ! empty( $bc_item['custom'] );
-				$bc_href      = $bc_is_custom ? $bc_item['url'] : Dashboard::url( $bc_item['key'], $bc_base );
-				$bc_nav_active    = $bc_is_custom ? NavMenu::is_current( $bc_href ) : $bc_item['key'] === $bc_current;
+			foreach ( NavMenu::items( 'header', $bndc_sections ) as $bndc_item ) :
+				$bndc_is_custom = ! empty( $bndc_item['custom'] );
+				$bndc_href      = $bndc_is_custom ? $bndc_item['url'] : Dashboard::url( $bndc_item['key'], $bndc_base );
+				$bndc_nav_active    = $bndc_is_custom ? NavMenu::is_current( $bndc_href ) : $bndc_item['key'] === $bndc_current;
 				?>
-				<a class="bc-dash-centernav__link <?php echo $bc_nav_active ? 'is-active' : ''; ?>"
-					href="<?php echo esc_url( $bc_href ); ?>"
-					<?php echo $bc_nav_active ? 'aria-current="page"' : ''; ?>
-					<?php echo ! empty( $bc_item['new_tab'] ) ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
-					<span class="bc-dash-centernav__icon"><?php bc_icon( $bc_item['icon'], '', 18 ); ?></span>
-					<span class="bc-dash-centernav__label"><?php echo esc_html( $bc_item['label'] ); ?></span>
+				<a class="bc-dash-centernav__link <?php echo $bndc_nav_active ? 'is-active' : ''; ?>"
+					href="<?php echo esc_url( $bndc_href ); ?>"
+					<?php echo $bndc_nav_active ? 'aria-current="page"' : ''; ?>
+					<?php echo ! empty( $bndc_item['new_tab'] ) ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
+					<span class="bc-dash-centernav__icon"><?php bndc_icon( $bndc_item['icon'], '', 18 ); ?></span>
+					<span class="bc-dash-centernav__label"><?php echo esc_html( $bndc_item['label'] ); ?></span>
 				</a>
 			<?php endforeach; ?>
 		</nav>
@@ -216,16 +216,16 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 			     to save header space. -->
 			<div class="bc-dash-theme" data-bc-theme-slot="topbar"></div>
 
-			<?php if ( $bc_logged ) : ?>
+			<?php if ( $bndc_logged ) : ?>
 				<?php
-				$bc_messages_url      = Dashboard::url( 'messages', $bc_base );
-				$bc_notifications_url = Dashboard::url( 'notifications', $bc_base );
+				$bndc_messages_url      = Dashboard::url( 'messages', $bndc_base );
+				$bndc_notifications_url = Dashboard::url( 'notifications', $bndc_base );
 				?>
 
 				<!-- Messages dropdown -->
 				<div class="bc-dash-menupop" x-data="bcMessagesMenu()" x-init="init()" @keydown.escape.window="open = false">
 					<button type="button" class="bc-dash-iconbtn" @click="toggle()" :aria-expanded="open ? 'true' : 'false'" aria-label="<?php esc_attr_e( 'Messages', 'bandhan-community' ); ?>">
-						<?php bc_icon( 'mail', '', 20 ); ?>
+						<?php bndc_icon( 'mail', '', 20 ); ?>
 						<span class="bc-dash-badge" x-show="count > 0" x-text="count > 99 ? '99+' : count" x-cloak></span>
 					</button>
 
@@ -258,7 +258,7 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 							</template>
 						</div>
 						<div class="bc-dash-pop__foot">
-							<a href="<?php echo esc_url( $bc_messages_url ); ?>"><?php esc_html_e( 'View all messages', 'bandhan-community' ); ?></a>
+							<a href="<?php echo esc_url( $bndc_messages_url ); ?>"><?php esc_html_e( 'View all messages', 'bandhan-community' ); ?></a>
 						</div>
 					</div>
 				</div>
@@ -266,7 +266,7 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 				<!-- Notifications dropdown -->
 				<div class="bc-dash-menupop" x-data="bcNotificationsMenu()" x-init="init()" @keydown.escape.window="open = false">
 					<button type="button" class="bc-dash-iconbtn" @click="toggle()" :aria-expanded="open ? 'true' : 'false'" aria-label="<?php esc_attr_e( 'Notifications', 'bandhan-community' ); ?>">
-						<?php bc_icon( 'bell', '', 20 ); ?>
+						<?php bndc_icon( 'bell', '', 20 ); ?>
 						<span class="bc-dash-badge" x-show="count > 0" x-text="count > 99 ? '99+' : count" x-cloak></span>
 					</button>
 
@@ -304,25 +304,25 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 							</template>
 						</div>
 						<div class="bc-dash-pop__foot">
-							<a href="<?php echo esc_url( $bc_notifications_url ); ?>"><?php esc_html_e( 'View all notifications', 'bandhan-community' ); ?></a>
+							<a href="<?php echo esc_url( $bndc_notifications_url ); ?>"><?php esc_html_e( 'View all notifications', 'bandhan-community' ); ?></a>
 						</div>
 					</div>
 				</div>
 
 				<div class="bc-dash-menupop bc-dash-usermenu" x-data="{ open: false }" @keydown.escape.window="open = false">
 					<button type="button" class="bc-dash-user" @click="open = ! open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="true">
-						<?php echo get_avatar( $bc_user->ID, 36, '', '', [ 'class' => 'bc-avatar' ] ); ?>
-						<span class="bc-dash-user__name"><?php echo esc_html( $bc_user->display_name ); ?></span>
+						<?php echo get_avatar( $bndc_user->ID, 36, '', '', [ 'class' => 'bc-avatar' ] ); ?>
+						<span class="bc-dash-user__name"><?php echo esc_html( $bndc_user->display_name ); ?></span>
 					</button>
 
 					<div class="bc-dash-pop bc-dash-pop--right bc-dash-pop--menu" x-show="open" x-transition @click.outside="open = false" role="menu" x-cloak>
-						<a class="bc-dash-pop__link" role="menuitem" href="<?php echo esc_url( $bc_member_url( $bc_user ) ); ?>">
-							<?php bc_icon( 'user', '', 16 ); ?> <span><?php esc_html_e( 'My profile', 'bandhan-community' ); ?></span>
+						<a class="bc-dash-pop__link" role="menuitem" href="<?php echo esc_url( $bndc_member_url( $bndc_user ) ); ?>">
+							<?php bndc_icon( 'user', '', 16 ); ?> <span><?php esc_html_e( 'My profile', 'bandhan-community' ); ?></span>
 						</a>
-						<a class="bc-dash-pop__link" role="menuitem" href="<?php echo esc_url( Dashboard::url( 'settings', $bc_base ) ); ?>">
-							<?php bc_icon( 'settings', '', 16 ); ?> <span><?php esc_html_e( 'Settings', 'bandhan-community' ); ?></span>
+						<a class="bc-dash-pop__link" role="menuitem" href="<?php echo esc_url( Dashboard::url( 'settings', $bndc_base ) ); ?>">
+							<?php bndc_icon( 'settings', '', 16 ); ?> <span><?php esc_html_e( 'Settings', 'bandhan-community' ); ?></span>
 						</a>
-						<?php if ( get_option( 'bc_show_theme_toggle', true ) ) : ?>
+						<?php if ( get_option( 'bndc_show_theme_toggle', true ) ) : ?>
 						<!-- Mobile-only: the header theme toggle relocates here (theme-toggle.js)
 						     below (max-width: 540px) to save top-bar space. Hidden on desktop.
 						     Whole row is skipped when Settings → Appearance → Theme switcher is off. -->
@@ -333,17 +333,17 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 						<?php endif; ?>
 						<?php if ( current_user_can( 'read' ) ) : ?>
 						<a class="bc-dash-pop__link" role="menuitem" href="<?php echo esc_url( admin_url( 'profile.php' ) ); ?>">
-							<?php bc_icon( 'pencil', '', 16 ); ?> <span><?php esc_html_e( 'Account', 'bandhan-community' ); ?></span>
+							<?php bndc_icon( 'pencil', '', 16 ); ?> <span><?php esc_html_e( 'Account', 'bandhan-community' ); ?></span>
 						</a>
 						<?php endif; ?>
 						<div class="bc-dash-pop__divider" role="separator"></div>
-						<a class="bc-dash-pop__link bc-dash-pop__link--danger" role="menuitem" href="<?php echo esc_url( wp_logout_url( $bc_base ) ); ?>">
-							<?php bc_icon( 'logout', '', 16 ); ?> <span><?php esc_html_e( 'Log out', 'bandhan-community' ); ?></span>
+						<a class="bc-dash-pop__link bc-dash-pop__link--danger" role="menuitem" href="<?php echo esc_url( wp_logout_url( $bndc_base ) ); ?>">
+							<?php bndc_icon( 'logout', '', 16 ); ?> <span><?php esc_html_e( 'Log out', 'bandhan-community' ); ?></span>
 						</a>
 					</div>
 				</div>
 			<?php else : ?>
-				<a class="bc-btn bc-btn--primary bc-btn--sm" data-bc-auth="login" href="<?php echo esc_url( wp_login_url( Dashboard::url( $bc_current, $bc_base ) ) ); ?>">
+				<a class="bc-btn bc-btn--primary bc-btn--sm" data-bc-auth="login" href="<?php echo esc_url( wp_login_url( Dashboard::url( $bndc_current, $bndc_base ) ) ); ?>">
 					<?php esc_html_e( 'Log in', 'bandhan-community' ); ?>
 				</a>
 			<?php endif; ?>
@@ -357,8 +357,8 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 		<aside class="bc-dash-left" :class="{ 'is-open': navOpen }">
 			<div class="bc-dash-sticky">
 			<div class="bc-dash-card bc-dash-card--pad">
-				<form class="bc-dash-minisearch" role="search" method="get" action="<?php echo esc_url( $bc_action ); ?>">
-					<?php bc_icon( 'search', 'bc-dash-minisearch__icon', 16 ); ?>
+				<form class="bc-dash-minisearch" role="search" method="get" action="<?php echo esc_url( $bndc_action ); ?>">
+					<?php bndc_icon( 'search', 'bc-dash-minisearch__icon', 16 ); ?>
 					<input type="hidden" name="section" value="members">
 					<input type="search" name="q" placeholder="<?php esc_attr_e( 'Search people or group', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Search people or group', 'bandhan-community' ); ?>">
 				</form>
@@ -366,23 +366,23 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 				<p class="bc-dash-eyebrow"><?php esc_html_e( 'Menu', 'bandhan-community' ); ?></p>
 				<nav class="bc-dash-menu" aria-label="<?php esc_attr_e( 'Community navigation', 'bandhan-community' ); ?>">
 					<?php
-					foreach ( NavMenu::items( 'sidebar', $bc_sections ) as $bc_item ) :
-						$bc_is_custom = ! empty( $bc_item['custom'] );
-						$bc_href      = $bc_is_custom ? $bc_item['url'] : Dashboard::url( $bc_item['key'], $bc_base );
-						$bc_nav_active    = $bc_is_custom ? NavMenu::is_current( $bc_href ) : $bc_item['key'] === $bc_current;
+					foreach ( NavMenu::items( 'sidebar', $bndc_sections ) as $bndc_item ) :
+						$bndc_is_custom = ! empty( $bndc_item['custom'] );
+						$bndc_href      = $bndc_is_custom ? $bndc_item['url'] : Dashboard::url( $bndc_item['key'], $bndc_base );
+						$bndc_nav_active    = $bndc_is_custom ? NavMenu::is_current( $bndc_href ) : $bndc_item['key'] === $bndc_current;
 						?>
-						<a class="bc-dash-menu__item <?php echo $bc_nav_active ? 'is-active' : ''; ?>"
-							href="<?php echo esc_url( $bc_href ); ?>"
-							<?php echo $bc_nav_active ? 'aria-current="page"' : ''; ?>
-							<?php echo ! empty( $bc_item['new_tab'] ) ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
-							<span class="bc-dash-menu__icon"><?php bc_icon( $bc_item['icon'], '', 18 ); ?></span>
-							<span class="bc-dash-menu__label"><?php echo esc_html( $bc_item['label'] ); ?></span>
+						<a class="bc-dash-menu__item <?php echo $bndc_nav_active ? 'is-active' : ''; ?>"
+							href="<?php echo esc_url( $bndc_href ); ?>"
+							<?php echo $bndc_nav_active ? 'aria-current="page"' : ''; ?>
+							<?php echo ! empty( $bndc_item['new_tab'] ) ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
+							<span class="bc-dash-menu__icon"><?php bndc_icon( $bndc_item['icon'], '', 18 ); ?></span>
+							<span class="bc-dash-menu__label"><?php echo esc_html( $bndc_item['label'] ); ?></span>
 						</a>
 					<?php endforeach; ?>
-					<?php do_action( 'bc_dashboard_nav_after', $bc_current ); ?>
+					<?php do_action( 'bndc_dashboard_nav_after', $bndc_current ); ?>
 				</nav>
 
-				<?php if ( ! empty( $bc_recent_members ) ) : ?>
+				<?php if ( ! empty( $bndc_recent_members ) ) : ?>
 					<div class="bc-dash-members" x-data="bcSidebarMembers()" x-init="init()" style="margin-top:16px">
 						<p class="bc-dash-eyebrow"><?php esc_html_e( 'Members', 'bandhan-community' ); ?></p>
 
@@ -403,11 +403,11 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 
 							<!-- Server-rendered fallback (shown only before the first load completes). -->
 							<div :class="{ 'bc-hide': attempted }">
-								<?php foreach ( array_slice( $bc_recent_members, 0, 6 ) as $bc_m ) : ?>
-									<a class="bc-dash-person" href="<?php echo esc_url( $bc_member_url( $bc_m ) ); ?>">
-										<?php echo get_avatar( $bc_m->ID, 36, '', '', [ 'class' => 'bc-avatar' ] ); ?>
-										<span class="bc-dash-person__name"><?php echo esc_html( $bc_m->display_name ); ?></span>
-										<?php if ( bc_is_user_online( (int) $bc_m->ID ) ) : ?>
+								<?php foreach ( array_slice( $bndc_recent_members, 0, 6 ) as $bndc_m ) : ?>
+									<a class="bc-dash-person" href="<?php echo esc_url( $bndc_member_url( $bndc_m ) ); ?>">
+										<?php echo get_avatar( $bndc_m->ID, 36, '', '', [ 'class' => 'bc-avatar' ] ); ?>
+										<span class="bc-dash-person__name"><?php echo esc_html( $bndc_m->display_name ); ?></span>
+										<?php if ( bndc_is_user_online( (int) $bndc_m->ID ) ) : ?>
 											<span class="bc-dash-person__dot" aria-hidden="true" title="<?php esc_attr_e( 'Online', 'bandhan-community' ); ?>"></span>
 										<?php endif; ?>
 									</a>
@@ -420,7 +420,7 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 									<a class="bc-dash-person" :href="'/members/' + m.username + '/'">
 										<img :src="m.avatar_url" :alt="m.name" class="bc-avatar" width="36" height="36" loading="lazy">
 										<span class="bc-dash-person__name" x-text="m.name"></span>
-									<?php bc_verified_badge_alpine( 'm.is_verified', 13 ); ?>
+									<?php bndc_verified_badge_alpine( 'm.is_verified', 13 ); ?>
 										<span class="bc-dash-person__dot" :class="{ 'bc-hide': ! m.is_online }" aria-hidden="true" title="<?php esc_attr_e( 'Online', 'bandhan-community' ); ?>"></span>
 									</a>
 								</template>
@@ -438,12 +438,12 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 		<!-- Center column -->
 		<main class="bc-dash-center" id="bc-dash-content">
 			<?php
-			if ( '' !== $bc_center_template ) {
+			if ( '' !== $bndc_center_template ) {
 				// Render an explicit inner template (e.g. a member profile or a
 				// single group) supplied by the standalone document.
-				bc_get_template( $bc_center_template );
+				bndc_get_template( $bndc_center_template );
 			} else {
-				$bc_shortcode = $bc_active['shortcode'] ?? 'bc_feed';
+				$bndc_shortcode = $bndc_active['shortcode'] ?? 'bndc_feed';
 
 				/**
 				 * Filter the shortcode rendered for the current dashboard section.
@@ -452,13 +452,13 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 				 * @param string $shortcode The shortcode tag.
 				 * @param string $section   Current section key.
 				 */
-				$bc_shortcode = apply_filters( 'bc_dashboard_section_shortcode', $bc_shortcode, $bc_current );
+				$bndc_shortcode = apply_filters( 'bndc_dashboard_section_shortcode', $bndc_shortcode, $bndc_current );
 
-				if ( Dashboard::SHORTCODE === $bc_shortcode ) {
-					$bc_shortcode = 'bc_feed';
+				if ( Dashboard::SHORTCODE === $bndc_shortcode ) {
+					$bndc_shortcode = 'bndc_feed';
 				}
 
-				echo do_shortcode( '[' . $bc_shortcode . ']' );
+				echo do_shortcode( '[' . $bndc_shortcode . ']' );
 			}
 			?>
 		</main>
@@ -470,35 +470,35 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 			/**
 			 * Fires before anything else in the right column - above the
 			 * welcome banner and the profile card. Separate from
-			 * bc_dashboard_widgets (which fires after the hardcoded
+			 * bndc_dashboard_widgets (which fires after the hardcoded
 			 * "People you may know" / "Topics you follow" cards) so a
 			 * widget can opt into true top-of-column placement, e.g. the
 			 * Pro Advertising module's "Top" sidebar position.
 			 *
-			 * @param string $bc_current Current dashboard section key.
+			 * @param string $bndc_current Current dashboard section key.
 			 */
-			do_action( 'bc_dashboard_widgets_top', $bc_current );
+			do_action( 'bndc_dashboard_widgets_top', $bndc_current );
 			?>
 			<?php
 			// Banner text: admin setting (Settings → Appearance) wins; empty
 			// setting falls back to the default. The "Welcome banner" toggle
-			// hides it entirely. The bc_dashboard_banner filter still runs
+			// hides it entirely. The bndc_dashboard_banner filter still runs
 			// last, so existing filter-based customisations keep working.
-			$bc_banner_text = trim( (string) get_option( 'bc_dashboard_banner_text', '' ) );
-			if ( '' === $bc_banner_text ) {
-				$bc_banner_text = sprintf(
+			$bndc_banner_text = trim( (string) get_option( 'bndc_dashboard_banner_text', '' ) );
+			if ( '' === $bndc_banner_text ) {
+				$bndc_banner_text = sprintf(
 					/* translators: %s: site name */
 					__( 'Welcome to the %s community', 'bandhan-community' ),
 					get_bloginfo( 'name' )
 				);
 			}
-			if ( ! (bool) get_option( 'bc_dashboard_banner_enabled', true ) ) {
-				$bc_banner_text = '';
+			if ( ! (bool) get_option( 'bndc_dashboard_banner_enabled', true ) ) {
+				$bndc_banner_text = '';
 			}
-			$bc_banner = (string) apply_filters( 'bc_dashboard_banner', $bc_banner_text );
-			if ( '' !== $bc_banner ) :
+			$bndc_banner = (string) apply_filters( 'bndc_dashboard_banner', $bndc_banner_text );
+			if ( '' !== $bndc_banner ) :
 				?>
-				<div class="bc-dash-banner"><?php echo esc_html( $bc_banner ); ?></div>
+				<div class="bc-dash-banner"><?php echo esc_html( $bndc_banner ); ?></div>
 			<?php endif; ?>
 
 			<!-- Profile card -->
@@ -507,36 +507,36 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 			// their own profile, so the sidebar card is not the one place still
 			// showing the shared gradient. Logged-out visitors keep the
 			// gradient, since there is no member to generate a colour from.
-			$bc_dash_cover = $bc_logged
-				? sprintf( ' style="--bc-member-cover:%s"', esc_attr( bc_member_color( (string) $bc_user->display_name ) ) )
+			$bndc_dash_cover = $bndc_logged
+				? sprintf( ' style="--bc-member-cover:%s"', esc_attr( bndc_member_color( (string) $bndc_user->display_name ) ) )
 				: '';
 			?>
-			<div class="bc-dash-card bc-dash-profile"<?php echo $bc_dash_cover; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above from esc_attr(). ?>>
+			<div class="bc-dash-card bc-dash-profile"<?php echo $bndc_dash_cover; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above from esc_attr(). ?>>
 				<div class="bc-dash-profile__cover"></div>
 				<div class="bc-dash-profile__avatar">
-					<?php echo $bc_logged ? get_avatar( $bc_user->ID, 72, '', '', [ 'class' => 'bc-avatar' ] ) : get_avatar( 0, 72, '', '', [ 'class' => 'bc-avatar' ] ); ?>
+					<?php echo $bndc_logged ? get_avatar( $bndc_user->ID, 72, '', '', [ 'class' => 'bc-avatar' ] ) : get_avatar( 0, 72, '', '', [ 'class' => 'bc-avatar' ] ); ?>
 				</div>
 				<div class="bc-dash-profile__body">
-					<?php if ( $bc_logged ) : ?>
+					<?php if ( $bndc_logged ) : ?>
 						<h3 class="bc-dash-profile__name">
-							<a href="<?php echo esc_url( $bc_member_url( $bc_user ) ); ?>" style="color:inherit;text-decoration:none"><?php echo esc_html( $bc_user->display_name ); ?></a>
+							<a href="<?php echo esc_url( $bndc_member_url( $bndc_user ) ); ?>" style="color:inherit;text-decoration:none"><?php echo esc_html( $bndc_user->display_name ); ?></a>
 						</h3>
 						<p class="bc-dash-profile__handle">
-							<a href="<?php echo esc_url( $bc_member_url( $bc_user ) ); ?>" style="color:inherit;text-decoration:none">@<?php echo esc_html( $bc_user->user_login ); ?></a>
+							<a href="<?php echo esc_url( $bndc_member_url( $bndc_user ) ); ?>" style="color:inherit;text-decoration:none">@<?php echo esc_html( $bndc_user->user_login ); ?></a>
 						</p>
 						<div class="bc-dash-stats">
-							<div class="bc-dash-stat"><span class="bc-dash-stat__n"><?php echo esc_html( number_format_i18n( (int) ( $bc_stats['posts'] ?? 0 ) ) ); ?></span><span class="bc-dash-stat__l"><?php esc_html_e( 'Posts', 'bandhan-community' ); ?></span></div>
-							<div class="bc-dash-stat"><span class="bc-dash-stat__n"><?php echo esc_html( number_format_i18n( (int) ( $bc_stats['followers'] ?? 0 ) ) ); ?></span><span class="bc-dash-stat__l"><?php esc_html_e( 'Followers', 'bandhan-community' ); ?></span></div>
-							<div class="bc-dash-stat"><span class="bc-dash-stat__n"><?php echo esc_html( number_format_i18n( (int) ( $bc_stats['following'] ?? 0 ) ) ); ?></span><span class="bc-dash-stat__l"><?php esc_html_e( 'Following', 'bandhan-community' ); ?></span></div>
+							<div class="bc-dash-stat"><span class="bc-dash-stat__n"><?php echo esc_html( number_format_i18n( (int) ( $bndc_stats['posts'] ?? 0 ) ) ); ?></span><span class="bc-dash-stat__l"><?php esc_html_e( 'Posts', 'bandhan-community' ); ?></span></div>
+							<div class="bc-dash-stat"><span class="bc-dash-stat__n"><?php echo esc_html( number_format_i18n( (int) ( $bndc_stats['followers'] ?? 0 ) ) ); ?></span><span class="bc-dash-stat__l"><?php esc_html_e( 'Followers', 'bandhan-community' ); ?></span></div>
+							<div class="bc-dash-stat"><span class="bc-dash-stat__n"><?php echo esc_html( number_format_i18n( (int) ( $bndc_stats['following'] ?? 0 ) ) ); ?></span><span class="bc-dash-stat__l"><?php esc_html_e( 'Following', 'bandhan-community' ); ?></span></div>
 						</div>
-						<a class="bc-btn bc-btn--primary bc-dash-profile__cta" href="<?php echo esc_url( Dashboard::url( 'feed', $bc_base ) ); ?>">
-							<?php bc_icon( 'pencil', '', 16 ); ?>
+						<a class="bc-btn bc-btn--primary bc-dash-profile__cta" href="<?php echo esc_url( Dashboard::url( 'feed', $bndc_base ) ); ?>">
+							<?php bndc_icon( 'pencil', '', 16 ); ?>
 							<?php esc_html_e( 'Create Post', 'bandhan-community' ); ?>
 						</a>
 					<?php else : ?>
 						<h3 class="bc-dash-profile__name"><?php esc_html_e( 'Join the community', 'bandhan-community' ); ?></h3>
 						<p class="bc-dash-profile__handle"><?php esc_html_e( 'Log in to post and connect.', 'bandhan-community' ); ?></p>
-						<a class="bc-btn bc-btn--primary bc-dash-profile__cta" data-bc-auth="login" href="<?php echo esc_url( wp_login_url( $bc_base ) ); ?>">
+						<a class="bc-btn bc-btn--primary bc-dash-profile__cta" data-bc-auth="login" href="<?php echo esc_url( wp_login_url( $bndc_base ) ); ?>">
 							<?php esc_html_e( 'Log in', 'bandhan-community' ); ?>
 						</a>
 					<?php endif; ?>
@@ -544,21 +544,21 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 			</div>
 
 			<!-- Recommendations -->
-			<?php if ( ! empty( $bc_recent_members ) ) : ?>
+			<?php if ( ! empty( $bndc_recent_members ) ) : ?>
 				<div class="bc-dash-card bc-dash-card--pad">
 					<p class="bc-dash-eyebrow"><?php esc_html_e( 'People you may know', 'bandhan-community' ); ?></p>
 					<div class="bc-dash-reco">
-						<?php foreach ( array_slice( $bc_recent_members, 0, 4 ) as $bc_r ) : ?>
+						<?php foreach ( array_slice( $bndc_recent_members, 0, 4 ) as $bndc_r ) : ?>
 							<div class="bc-dash-reco__row">
-								<a class="bc-dash-reco__user" href="<?php echo esc_url( $bc_member_url( $bc_r ) ); ?>">
-									<?php echo get_avatar( $bc_r->ID, 40, '', '', [ 'class' => 'bc-avatar' ] ); ?>
+								<a class="bc-dash-reco__user" href="<?php echo esc_url( $bndc_member_url( $bndc_r ) ); ?>">
+									<?php echo get_avatar( $bndc_r->ID, 40, '', '', [ 'class' => 'bc-avatar' ] ); ?>
 									<span class="bc-dash-reco__meta">
-										<span class="bc-dash-reco__name"><?php echo esc_html( $bc_r->display_name ); ?><?php bc_verified_badge( (int) $bc_r->ID, 13 ); ?></span>
+										<span class="bc-dash-reco__name"><?php echo esc_html( $bndc_r->display_name ); ?><?php bndc_verified_badge( (int) $bndc_r->ID, 13 ); ?></span>
 										<span class="bc-dash-reco__sub"><?php esc_html_e( 'Suggested member', 'bandhan-community' ); ?></span>
 									</span>
 								</a>
-								<a class="bc-dash-reco__add" href="<?php echo esc_url( $bc_member_url( $bc_r ) ); ?>" aria-label="<?php esc_attr_e( 'View profile', 'bandhan-community' ); ?>">
-									<?php bc_icon( 'plus', '', 16 ); ?>
+								<a class="bc-dash-reco__add" href="<?php echo esc_url( $bndc_member_url( $bndc_r ) ); ?>" aria-label="<?php esc_attr_e( 'View profile', 'bandhan-community' ); ?>">
+									<?php bndc_icon( 'plus', '', 16 ); ?>
 								</a>
 							</div>
 						<?php endforeach; ?>
@@ -567,29 +567,29 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 			<?php endif; ?>
 
 			<!-- Topics -->
-			<?php if ( ! empty( $bc_topics ) ) : ?>
+			<?php if ( ! empty( $bndc_topics ) ) : ?>
 				<div class="bc-dash-card bc-dash-card--pad">
 					<p class="bc-dash-eyebrow"><?php esc_html_e( 'Topics you follow', 'bandhan-community' ); ?></p>
 					<div class="bc-dash-tags">
-						<?php foreach ( $bc_topics as $bc_topic ) : ?>
-							<span class="bc-dash-tag"><?php echo esc_html( is_scalar( $bc_topic ) ? (string) $bc_topic : '' ); ?></span>
+						<?php foreach ( $bndc_topics as $bndc_topic ) : ?>
+							<span class="bc-dash-tag"><?php echo esc_html( is_scalar( $bndc_topic ) ? (string) $bndc_topic : '' ); ?></span>
 						<?php endforeach; ?>
 					</div>
 				</div>
 			<?php endif; ?>
 
-			<?php do_action( 'bc_dashboard_widgets', $bc_current ); ?>
+			<?php do_action( 'bndc_dashboard_widgets', $bndc_current ); ?>
 			</div>
 		</aside>
 	</div>
 
-	<?php do_action( 'bc_dashboard_after', $bc_current ); ?>
+	<?php do_action( 'bndc_dashboard_after', $bndc_current ); ?>
 </div>
 
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 function bcSidebarMembers() {
 	return {
-		restUrl: '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
+		restUrl: '<?php echo esc_js( rest_url( BNDC_REST_NS ) ); ?>',
 		nonce:   '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
 		active:  'newest',
 		ready:   false,
@@ -614,8 +614,8 @@ function bcSidebarMembers() {
 		},
 	};
 }
-<?php bc_inline_end( 'script' ); ?>
-<?php bc_inline_start(); ?>
+<?php bndc_inline_end( 'script' ); ?>
+<?php bndc_inline_start(); ?>
 /**
  * Smart sticky sidebars: each column's content follows the page scroll and
  * pins at the top (scrolling up) or bottom (scrolling down), so tall sidebars —
@@ -673,4 +673,4 @@ function bcSidebarMembers() {
 	if ( document.readyState !== 'loading' ) init();
 	else document.addEventListener( 'DOMContentLoaded', init );
 } )();
-<?php bc_inline_end( 'script' ); ?>
+<?php bndc_inline_end( 'script' ); ?>

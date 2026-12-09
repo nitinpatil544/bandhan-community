@@ -37,17 +37,17 @@ class ProfileModule implements Module {
 		$loader->add_action( 'template_include',    $this, 'load_profile_template', 10, 1 );
 
 		// Avatar handling.
-		$loader->add_action( 'wp_ajax_bc_upload_avatar',        $this->avatar_handler, 'handle_upload' );
-		$loader->add_action( 'wp_ajax_bc_remove_avatar',        $this->avatar_handler, 'handle_remove' );
+		$loader->add_action( 'wp_ajax_bndc_upload_avatar',        $this->avatar_handler, 'handle_upload' );
+		$loader->add_action( 'wp_ajax_bndc_remove_avatar',        $this->avatar_handler, 'handle_remove' );
 
 		// Populate the dashboard profile card's Posts count.
-		$loader->add_filter( 'bc_dashboard_profile_stats', $this, 'inject_dashboard_post_count', 10, 2 );
+		$loader->add_filter( 'bndc_dashboard_profile_stats', $this, 'inject_dashboard_post_count', 10, 2 );
 
 		// Profile completion widget in the right sidebar. Explicit priority
 		// 10 — first of the dashboard widget tiers (Trending 20, Birthdays
 		// 30, Events 40 (Pro)); see AdsModule::sidebar_priority() (Pro) for
 		// how "Top / Middle / Bottom" slots the Advertising card between them.
-		$loader->add_action( 'bc_dashboard_widgets', $this, 'render_completion_widget', 10 );
+		$loader->add_action( 'bndc_dashboard_widgets', $this, 'render_completion_widget', 10 );
 
 		// Make the custom uploaded avatar appear EVERYWHERE WordPress renders an
 		// avatar (top bar, profile card, members list, feed posts, comments…).
@@ -58,15 +58,15 @@ class ProfileModule implements Module {
 		$loader->add_action( 'init', $this, 'maybe_serve_avatar' );
 
 		// Cover photo handling.
-		$loader->add_action( 'wp_ajax_bc_upload_cover',         $this->avatar_handler, 'handle_cover_upload' );
-		$loader->add_action( 'wp_ajax_bc_remove_cover',         $this->avatar_handler, 'handle_cover_remove' );
+		$loader->add_action( 'wp_ajax_bndc_upload_cover',         $this->avatar_handler, 'handle_cover_upload' );
+		$loader->add_action( 'wp_ajax_bndc_remove_cover',         $this->avatar_handler, 'handle_cover_remove' );
 
 		// Profile update.
-		$loader->add_action( 'wp_ajax_bc_update_profile',       $this, 'handle_profile_update' );
+		$loader->add_action( 'wp_ajax_bndc_update_profile',       $this, 'handle_profile_update' );
 
 		// Shortcodes.
-		add_shortcode( 'bc_profile', [ $this, 'render_profile_shortcode' ] );
-		add_shortcode( 'bc_members', [ $this, 'render_members_shortcode' ] );
+		add_shortcode( 'bndc_profile', [ $this, 'render_profile_shortcode' ] );
+		add_shortcode( 'bndc_members', [ $this, 'render_members_shortcode' ] );
 
 		// Profile Fields system (registration, edit tab, About tab, directory,
 		// member privacy) + its admin manager. All wiring is additive — with
@@ -94,11 +94,11 @@ class ProfileModule implements Module {
 
 	public function register_rest_routes(): void {
 		// GET /users/{id}/profile.
-		register_rest_route( BC_REST_NS, '/users/(?P<id>\d+)/profile', [
+		register_rest_route( BNDC_REST_NS, '/users/(?P<id>\d+)/profile', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_get_profile' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 				'args'                => [
 					'id' => [ 'validate_callback' => fn( $v ) => is_numeric( $v ) ],
 				],
@@ -111,10 +111,10 @@ class ProfileModule implements Module {
 		] );
 
 		// GET /users/{id}/friends.
-		register_rest_route( BC_REST_NS, '/users/(?P<id>\d+)/friends', [
+		register_rest_route( BNDC_REST_NS, '/users/(?P<id>\d+)/friends', [
 			'methods'             => \WP_REST_Server::READABLE,
 			'callback'            => [ $this, 'rest_get_friends' ],
-			'permission_callback' => '__return_true',
+			'permission_callback' => 'bndc_rest_public_permission',
 		] );
 	}
 
@@ -154,7 +154,7 @@ class ProfileModule implements Module {
 
 		// An uploaded photo always wins.
 		if ( $user_id ) {
-			$custom = get_user_meta( $user_id, 'bc_avatar_url', true );
+			$custom = get_user_meta( $user_id, 'bndc_avatar_url', true );
 
 			if ( is_string( $custom ) && '' !== $custom ) {
 				$args['url']          = esc_url_raw( $custom );
@@ -168,7 +168,7 @@ class ProfileModule implements Module {
 		// pictures can say so (Settings → Users → Default profile photo). We
 		// then step aside entirely and let WordPress build the Gravatar URL,
 		// including honouring the Discussion setting for members who have none.
-		if ( 'gravatar' === get_option( 'bc_avatar_fallback', 'local' ) ) {
+		if ( 'gravatar' === get_option( 'bndc_avatar_fallback', 'local' ) ) {
 			return $args;
 		}
 
@@ -193,8 +193,8 @@ class ProfileModule implements Module {
 		 * @param int    $user_id User ID, or 0 when it could not be resolved.
 		 */
 		$placeholder = (string) apply_filters(
-			'bc_avatar_placeholder',
-			self::initial_avatar( $user_id ) ?: BC_PLUGIN_URL . 'public/assets/images/avatar-placeholder.svg',
+			'bndc_avatar_placeholder',
+			self::initial_avatar( $user_id ) ?: BNDC_PLUGIN_URL . 'public/assets/images/avatar-placeholder.svg',
 			$user_id
 		);
 
@@ -212,13 +212,13 @@ class ProfileModule implements Module {
 	/**
 	 * Query variable the generated avatar is served from.
 	 *
-	 * The palette these avatars use is bc_generated_palette(). It used to be
+	 * The palette these avatars use is bndc_generated_palette(). It used to be
 	 * copied into this class as a private const — correctly, and with a comment
 	 * saying it was "the same twelve colours the group cards use", which is
 	 * exactly the kind of note that stops being true the first time someone
 	 * edits one of the two lists.
 	 */
-	public const AVATAR_QUERY_VAR = 'bc_avatar';
+	public const AVATAR_QUERY_VAR = 'bndc_avatar';
 
 	/**
 	 * URL of the generated initial-and-colour avatar for a member.
@@ -323,9 +323,9 @@ class ProfileModule implements Module {
 		return [
 			'initial' => $initial,
 			// Seeded by id, not name: two members called "Alex" should not get
-			// the same tile. bc_generated_color() with an integer indexes the
+			// the same tile. bndc_generated_color() with an integer indexes the
 			// palette directly, which is what the removed const did.
-			'colour'  => bc_generated_color( $user_id ),
+			'colour'  => bndc_generated_color( $user_id ),
 		];
 	}
 
@@ -399,7 +399,7 @@ class ProfileModule implements Module {
 		$user    = get_userdata( $user_id );
 
 		if ( ! $user ) {
-			return new \WP_Error( 'bc_user_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_user_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		$profile_data = $this->repository->get_profile( $user_id );
@@ -430,8 +430,8 @@ class ProfileModule implements Module {
 			'group_count'  => $this->repository->get_group_count( $user_id ),
 			'joined'       => $user->user_registered,
 			// Viewer-relative moderation state, for the profile "..." menu.
-			'is_muted'     => $viewer_id ? bc_is_muted( $viewer_id, $user_id ) : false,
-			'is_blocked'   => $viewer_id ? in_array( $user_id, bc_get_blocked_pair_ids( $viewer_id ), true ) : false,
+			'is_muted'     => $viewer_id ? bndc_is_muted( $viewer_id, $user_id ) : false,
+			'is_blocked'   => $viewer_id ? in_array( $user_id, bndc_get_blocked_pair_ids( $viewer_id ), true ) : false,
 		];
 
 		/**
@@ -442,7 +442,7 @@ class ProfileModule implements Module {
 		 * @param int             $user_id The user ID.
 		 * @param WP_REST_Request $request The current request.
 		 */
-		$data = apply_filters( 'bc_rest_profile_response', $data, $user_id, $request );
+		$data = apply_filters( 'bndc_rest_profile_response', $data, $user_id, $request );
 
 		return rest_ensure_response( [
 			'success' => true,
@@ -464,7 +464,7 @@ class ProfileModule implements Module {
 		 * @param int   $user_id The user ID.
 		 * @param array $data    Raw request data.
 		 */
-		do_action( 'bc_before_profile_update', $user_id, $data );
+		do_action( 'bndc_before_profile_update', $user_id, $data );
 
 		if ( null !== $bio ) {
 			/**
@@ -474,7 +474,7 @@ class ProfileModule implements Module {
 			 * @param int $limit   Character limit (default 200, configurable in the admin settings).
 			 * @param int $user_id The user ID.
 			 */
-			$limit = (int) apply_filters( 'bc_profile_bio_limit', (int) get_option( 'bc_profile_bio_limit', 200 ), $user_id );
+			$limit = (int) apply_filters( 'bndc_profile_bio_limit', (int) get_option( 'bndc_profile_bio_limit', 200 ), $user_id );
 			$bio   = mb_substr( $bio, 0, $limit );
 
 			$this->repository->update_bio( $user_id, $bio );
@@ -515,12 +515,12 @@ class ProfileModule implements Module {
 		if ( count( $userdata ) > 1 ) {
 			$result = wp_update_user( $userdata );
 			if ( is_wp_error( $result ) ) {
-				return new \WP_Error( 'bc_update_failed', $result->get_error_message(), [ 'status' => 400 ] );
+				return new \WP_Error( 'bndc_update_failed', $result->get_error_message(), [ 'status' => 400 ] );
 			}
 		}
 
 		// --- Profile meta fields ------------------------------------------------
-		$text_meta = [ 'headline' => 'bc_headline', 'location' => 'bc_location' ];
+		$text_meta = [ 'headline' => 'bndc_headline', 'location' => 'bndc_location' ];
 		foreach ( $text_meta as $key => $meta ) {
 			if ( array_key_exists( $key, $data ) ) {
 				update_user_meta( $user_id, $meta, sanitize_text_field( (string) $data[ $key ] ) );
@@ -530,7 +530,7 @@ class ProfileModule implements Module {
 		$social = [ 'social_x', 'social_instagram', 'social_linkedin', 'social_github' ];
 		foreach ( $social as $key ) {
 			if ( array_key_exists( $key, $data ) ) {
-				update_user_meta( $user_id, 'bc_' . $key, sanitize_text_field( (string) $data[ $key ] ) );
+				update_user_meta( $user_id, 'bndc_' . $key, sanitize_text_field( (string) $data[ $key ] ) );
 			}
 		}
 
@@ -541,14 +541,14 @@ class ProfileModule implements Module {
 		 * @param int   $user_id The user ID.
 		 * @param array $data    The update data.
 		 */
-		do_action( 'bc_after_profile_update', $user_id, $data );
+		do_action( 'bndc_after_profile_update', $user_id, $data );
 
 		$fresh = get_userdata( $user_id );
 		return rest_ensure_response( [
 			'success' => true,
 			'data'    => [
 				'display_name' => $fresh ? $fresh->display_name : '',
-				'bio'          => (string) get_user_meta( $user_id, 'bc_bio', true ),
+				'bio'          => (string) get_user_meta( $user_id, 'bndc_bio', true ),
 			],
 		] );
 	}
@@ -557,11 +557,11 @@ class ProfileModule implements Module {
 		$user_id = (int) $request->get_param( 'id' );
 
 		if ( ! is_user_logged_in() ) {
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		}
 
 		if ( get_current_user_id() !== $user_id && ! current_user_can( 'manage_options' ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot edit this profile.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'You cannot edit this profile.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		return true;
@@ -571,13 +571,13 @@ class ProfileModule implements Module {
 		$user_id = (int) $request->get_param( 'id' );
 		// Friend lists are for signed-in members of an existing user only.
 		if ( ! is_user_logged_in() ) {
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		}
 		if ( ! get_userdata( $user_id ) ) {
-			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
-		if ( ! bc_user_can_view_friend_list( $user_id ) ) {
-			return bc_forbidden_error();
+		if ( ! bndc_user_can_view_friend_list( $user_id ) ) {
+			return bndc_forbidden_error();
 		}
 		$friends = $this->repository->get_friends( $user_id );
 
@@ -592,8 +592,8 @@ class ProfileModule implements Module {
 	// -------------------------------------------------------------------------
 
 	public function add_rewrite_rules(): void {
-		add_rewrite_rule( '^members/([^/]+)/?$', 'index.php?bc_member=$matches[1]', 'top' );
-		add_rewrite_rule( '^members/([^/]+)/([^/]+)/?$', 'index.php?bc_member=$matches[1]&bc_profile_tab=$matches[2]', 'top' );
+		add_rewrite_rule( '^members/([^/]+)/?$', 'index.php?bndc_member=$matches[1]', 'top' );
+		add_rewrite_rule( '^members/([^/]+)/([^/]+)/?$', 'index.php?bndc_member=$matches[1]&bndc_profile_tab=$matches[2]', 'top' );
 	}
 
 	/**
@@ -601,8 +601,8 @@ class ProfileModule implements Module {
 	 * @return string[]
 	 */
 	public function add_query_vars( array $vars ): array {
-		$vars[] = 'bc_member';
-		$vars[] = 'bc_profile_tab';
+		$vars[] = 'bndc_member';
+		$vars[] = 'bndc_profile_tab';
 		return $vars;
 	}
 
@@ -611,7 +611,7 @@ class ProfileModule implements Module {
 	 * @return string
 	 */
 	public function load_profile_template( string $template ): string {
-		if ( ! get_query_var( 'bc_member' ) ) {
+		if ( ! get_query_var( 'bndc_member' ) ) {
 			return $template;
 		}
 
@@ -623,7 +623,7 @@ class ProfileModule implements Module {
 		}
 
 		// Default: use the plugin's full-page wrapper (includes get_header/footer).
-		$wrapper = BC_PLUGIN_DIR . 'public/views/profile/profile-page.php';
+		$wrapper = BNDC_PLUGIN_DIR . 'public/views/profile/profile-page.php';
 		return file_exists( $wrapper ) ? $wrapper : $template;
 	}
 
@@ -633,13 +633,13 @@ class ProfileModule implements Module {
 
 	public function render_profile_shortcode( array $atts ): string {
 		ob_start();
-		bc_get_template( 'profile/profile.php', [ 'atts' => $atts ] );
+		bndc_get_template( 'profile/profile.php', [ 'atts' => $atts ] );
 		return (string) ob_get_clean();
 	}
 
 	public function render_members_shortcode( array $atts ): string {
 		ob_start();
-		bc_get_template( 'profile/members.php', [ 'atts' => $atts ] );
+		bndc_get_template( 'profile/members.php', [ 'atts' => $atts ] );
 		return (string) ob_get_clean();
 	}
 
@@ -650,7 +650,7 @@ class ProfileModule implements Module {
 	/**
 	 * Render the profile completion widget in the right sidebar.
 	 *
-	 * Hooked on `bc_dashboard_widgets`. Hidden when the user is not logged in
+	 * Hooked on `bndc_dashboard_widgets`. Hidden when the user is not logged in
 	 * or when the profile is already 100 % complete.
 	 */
 	public function render_completion_widget(): void {
@@ -668,11 +668,11 @@ class ProfileModule implements Module {
 		$checks = [
 			'photo'    => [
 				'label' => __( 'Add a profile photo', 'bandhan-community' ),
-				'done'  => '' !== (string) get_user_meta( $user_id, 'bc_avatar_url', true ),
+				'done'  => '' !== (string) get_user_meta( $user_id, 'bndc_avatar_url', true ),
 			],
 			'cover'    => [
 				'label' => __( 'Upload a cover photo', 'bandhan-community' ),
-				'done'  => '' !== (string) get_user_meta( $user_id, 'bc_cover_url', true ),
+				'done'  => '' !== (string) get_user_meta( $user_id, 'bndc_cover_url', true ),
 			],
 			'name'     => [
 				'label' => __( 'Set your full name', 'bandhan-community' ),
@@ -681,22 +681,22 @@ class ProfileModule implements Module {
 			],
 			'bio'      => [
 				'label' => __( 'Write a short bio', 'bandhan-community' ),
-				'done'  => '' !== (string) get_user_meta( $user_id, 'bc_bio', true ),
+				'done'  => '' !== (string) get_user_meta( $user_id, 'bndc_bio', true ),
 			],
 			'headline' => [
 				'label' => __( 'Add a headline', 'bandhan-community' ),
-				'done'  => '' !== (string) get_user_meta( $user_id, 'bc_headline', true ),
+				'done'  => '' !== (string) get_user_meta( $user_id, 'bndc_headline', true ),
 			],
 			'location' => [
 				'label' => __( 'Add your location', 'bandhan-community' ),
-				'done'  => '' !== (string) get_user_meta( $user_id, 'bc_location', true ),
+				'done'  => '' !== (string) get_user_meta( $user_id, 'bndc_location', true ),
 			],
 			'social'   => [
 				'label' => __( 'Connect a social link', 'bandhan-community' ),
-				'done'  => '' !== (string) get_user_meta( $user_id, 'bc_social_x', true )
-				        || '' !== (string) get_user_meta( $user_id, 'bc_social_instagram', true )
-				        || '' !== (string) get_user_meta( $user_id, 'bc_social_linkedin', true )
-				        || '' !== (string) get_user_meta( $user_id, 'bc_social_github', true ),
+				'done'  => '' !== (string) get_user_meta( $user_id, 'bndc_social_x', true )
+				        || '' !== (string) get_user_meta( $user_id, 'bndc_social_instagram', true )
+				        || '' !== (string) get_user_meta( $user_id, 'bndc_social_linkedin', true )
+				        || '' !== (string) get_user_meta( $user_id, 'bndc_social_github', true ),
 			],
 		];
 
@@ -707,7 +707,7 @@ class ProfileModule implements Module {
 
 		// Base edit-tab URL — use the canonical helper so the path is always
 		// constructed from the site root, never concatenated onto a current URL.
-		$base_url = bc_member_url( $user->user_nicename, 'edit' );
+		$base_url = bndc_member_url( $user->user_nicename, 'edit' );
 
 		// Per-field deep-link anchors — map to the input IDs in the edit form.
 		$check_urls = [
@@ -729,7 +729,7 @@ class ProfileModule implements Module {
 		static $css_printed = false;
 		if ( ! $css_printed ) {
 			$css_printed = true;
-			bc_inline_add( '
+			bndc_inline_add( '
 .bc-completion__ring-wrap{display:flex;justify-content:center;padding:18px 0 8px}
 .bc-completion__ring{position:relative;width:96px;height:96px}
 .bc-completion__ring svg{transform:rotate(-90deg);display:block}
@@ -844,7 +844,7 @@ class ProfileModule implements Module {
 	// -------------------------------------------------------------------------
 
 	public function handle_profile_update(): void {
-		check_ajax_referer( 'bc_profile_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_profile_nonce', 'nonce' );
 
 		if ( ! is_user_logged_in() ) {
 			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'bandhan-community' ) ], 401 );

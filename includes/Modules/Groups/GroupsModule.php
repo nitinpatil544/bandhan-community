@@ -30,25 +30,25 @@ class GroupsModule implements Module {
 		$loader->add_filter( 'query_vars', $this, 'add_query_vars', 10, 1 );
 		$loader->add_action( 'template_include', $this, 'load_group_template', 10, 1 );
 
-		$loader->add_action( 'wp_ajax_bc_create_group',         $this, 'ajax_create_group' );
-		$loader->add_action( 'wp_ajax_bc_join_group',           $this, 'ajax_join_group' );
-		$loader->add_action( 'wp_ajax_bc_leave_group',          $this, 'ajax_leave_group' );
+		$loader->add_action( 'wp_ajax_bndc_create_group',         $this, 'ajax_create_group' );
+		$loader->add_action( 'wp_ajax_bndc_join_group',           $this, 'ajax_join_group' );
+		$loader->add_action( 'wp_ajax_bndc_leave_group',          $this, 'ajax_leave_group' );
 
 		// Group image uploads (admin only).
-		$loader->add_action( 'wp_ajax_bc_upload_group_avatar',  $this, 'ajax_upload_group_avatar' );
-		$loader->add_action( 'wp_ajax_bc_upload_group_cover',   $this, 'ajax_upload_group_cover' );
-		$loader->add_action( 'wp_ajax_bc_remove_group_avatar',  $this, 'ajax_remove_group_avatar' );
-		$loader->add_action( 'wp_ajax_bc_remove_group_cover',   $this, 'ajax_remove_group_cover' );
+		$loader->add_action( 'wp_ajax_bndc_upload_group_avatar',  $this, 'ajax_upload_group_avatar' );
+		$loader->add_action( 'wp_ajax_bndc_upload_group_cover',   $this, 'ajax_upload_group_cover' );
+		$loader->add_action( 'wp_ajax_bndc_remove_group_avatar',  $this, 'ajax_remove_group_avatar' );
+		$loader->add_action( 'wp_ajax_bndc_remove_group_cover',   $this, 'ajax_remove_group_cover' );
 
-		add_shortcode( 'bc_groups', [ $this, 'render_shortcode' ] );
+		add_shortcode( 'bndc_groups', [ $this, 'render_shortcode' ] );
 	}
 
 	public function register_rest_routes(): void {
-		register_rest_route( BC_REST_NS, '/groups', [
+		register_rest_route( BNDC_REST_NS, '/groups', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_list_groups' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 				'args'                => [
 					'per_page'  => [ 'default' => 20, 'sanitize_callback' => 'absint' ],
 					'cursor'    => [ 'default' => 0,  'sanitize_callback' => 'absint' ],
@@ -64,11 +64,11 @@ class GroupsModule implements Module {
 			],
 		] );
 
-		register_rest_route( BC_REST_NS, '/groups/(?P<id>\d+)', [
+		register_rest_route( BNDC_REST_NS, '/groups/(?P<id>\d+)', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_get_group' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 			],
 			[
 				'methods'             => \WP_REST_Server::EDITABLE,
@@ -82,11 +82,11 @@ class GroupsModule implements Module {
 			],
 		] );
 
-		register_rest_route( BC_REST_NS, '/groups/(?P<id>\d+)/members', [
+		register_rest_route( BNDC_REST_NS, '/groups/(?P<id>\d+)/members', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_list_members' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 			],
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -96,8 +96,8 @@ class GroupsModule implements Module {
 		] );
 
 		// Mute / unmute a group (hide its posts from the viewer's MAIN feed
-		// only — see bc_mute_group()).
-		register_rest_route( BC_REST_NS, '/groups/(?P<id>\d+)/mute', [
+		// only — see bndc_mute_group()).
+		register_rest_route( BNDC_REST_NS, '/groups/(?P<id>\d+)/mute', [
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'rest_mute_group' ],
@@ -110,7 +110,7 @@ class GroupsModule implements Module {
 			],
 		] );
 
-		register_rest_route( BC_REST_NS, '/groups/(?P<id>\d+)/members/(?P<user_id>\d+)', [
+		register_rest_route( BNDC_REST_NS, '/groups/(?P<id>\d+)/members/(?P<user_id>\d+)', [
 			[
 				'methods'             => \WP_REST_Server::DELETABLE,
 				'callback'            => [ $this, 'rest_leave_group' ],
@@ -119,7 +119,7 @@ class GroupsModule implements Module {
 		] );
 
 		// Change a member's role (group admin only).
-		register_rest_route( BC_REST_NS, '/groups/(?P<id>\d+)/members/(?P<user_id>\d+)/role', [
+		register_rest_route( BNDC_REST_NS, '/groups/(?P<id>\d+)/members/(?P<user_id>\d+)/role', [
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'rest_update_member_role' ],
@@ -128,11 +128,11 @@ class GroupsModule implements Module {
 		] );
 
 		// List groups a specific user belongs to (used by the profile Groups tab).
-		register_rest_route( BC_REST_NS, '/users/(?P<id>\d+)/groups', [
+		register_rest_route( BNDC_REST_NS, '/users/(?P<id>\d+)/groups', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_user_groups' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 				'args'                => [
 					'per_page' => [ 'default' => 20, 'sanitize_callback' => 'absint' ],
 					'cursor'   => [ 'default' => 0,  'sanitize_callback' => 'absint' ],
@@ -141,7 +141,7 @@ class GroupsModule implements Module {
 		] );
 
 		// Invites: list pending, send, and search invitable users (admin/mod).
-		register_rest_route( BC_REST_NS, '/groups/(?P<id>\d+)/invites', [
+		register_rest_route( BNDC_REST_NS, '/groups/(?P<id>\d+)/invites', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_list_invites' ],
@@ -154,7 +154,7 @@ class GroupsModule implements Module {
 			],
 		] );
 
-		register_rest_route( BC_REST_NS, '/groups/(?P<id>\d+)/invite-candidates', [
+		register_rest_route( BNDC_REST_NS, '/groups/(?P<id>\d+)/invite-candidates', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_invite_candidates' ],
@@ -189,7 +189,7 @@ class GroupsModule implements Module {
 		 * @param array            $args    Current query args.
 		 * @param \WP_REST_Request $request The incoming REST request.
 		 */
-		$args   = (array) apply_filters( 'bc_groups_query_args', $args, $request );
+		$args   = (array) apply_filters( 'bndc_groups_query_args', $args, $request );
 		$result = $this->repository->get_groups( $args );
 
 		return rest_ensure_response( [
@@ -225,7 +225,7 @@ class GroupsModule implements Module {
 		// too, where returning every visibility is correct.
 		$items = array_values( array_filter(
 			$result['items'],
-			static fn( $group ): bool => bc_user_can_view_group( $group )
+			static fn( $group ): bool => bndc_user_can_view_group( $group )
 		) );
 
 		return rest_ensure_response( [
@@ -241,13 +241,13 @@ class GroupsModule implements Module {
 
 		$name = sanitize_text_field( $data['name'] ?? '' );
 		if ( empty( $name ) ) {
-			return new \WP_Error( 'bc_invalid', __( 'Group name is required.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'Group name is required.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		// Optional per-member group limit. The admin setting 0 (the default)
 		// means unlimited. Add-ons (e.g. a membership plan) can override the
 		// value with the filters below; there 0 means "no groups allowed".
-		$setting = (int) get_option( 'bc_free_group_limit', 0 );
+		$setting = (int) get_option( 'bndc_free_group_limit', 0 );
 		$limit   = $setting > 0 ? $setting : PHP_INT_MAX;
 
 		/**
@@ -257,14 +257,14 @@ class GroupsModule implements Module {
 		 * @param int $limit   Group limit.
 		 * @param int $user_id The member creating the group.
 		 */
-		$limit = (int) apply_filters( 'bc_group_limit', $limit, $user_id );
+		$limit = (int) apply_filters( 'bndc_group_limit', $limit, $user_id );
 
 		// Backwards-compatible alias used by existing add-ons.
-		$limit = (int) apply_filters( 'bc_free_group_limit', $limit, $user_id );
+		$limit = (int) apply_filters( 'bndc_free_group_limit', $limit, $user_id );
 
 		if ( $limit < PHP_INT_MAX && $this->repository->count_user_groups( $user_id ) >= $limit ) {
 			return new \WP_Error(
-				'bc_group_limit',
+				'bndc_group_limit',
 				sprintf(
 					/* translators: %d = group limit */
 					__( 'You can create up to %d groups.', 'bandhan-community' ),
@@ -296,11 +296,11 @@ class GroupsModule implements Module {
 		 * @param array $group_data Group fields to be inserted.
 		 * @param int   $user_id    Creator user ID.
 		 */
-		$group_data = (array) apply_filters( 'bc_group_create_data', $group_data, $user_id );
+		$group_data = (array) apply_filters( 'bndc_group_create_data', $group_data, $user_id );
 
 		$group_id = $this->repository->create_group( $group_data );
 		if ( ! $group_id ) {
-			return new \WP_Error( 'bc_failed', __( 'Failed to create group.', 'bandhan-community' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bndc_failed', __( 'Failed to create group.', 'bandhan-community' ), [ 'status' => 500 ] );
 		}
 
 		// Creator becomes admin automatically.
@@ -314,7 +314,7 @@ class GroupsModule implements Module {
 		 * @param int   $creator_id  Creator user ID.
 		 * @param array $group_data  Group data array.
 		 */
-		do_action( 'bc_group_created', $group_id, $user_id, $group_data );
+		do_action( 'bndc_group_created', $group_id, $user_id, $group_data );
 
 		$group = $this->repository->get_group( $group_id );
 
@@ -327,15 +327,15 @@ class GroupsModule implements Module {
 	public function rest_get_group( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$group = $this->repository->get_group( (int) $request->get_param( 'id' ) );
 		if ( ! $group ) {
-			return new \WP_Error( 'bc_not_found', __( 'Group not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Group not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		// The directory has always excluded private and hidden groups; this
 		// by-id path did not, so both were readable in full — name, description,
 		// member count — by any guest who tried sequential ids. A hidden group
 		// that is one URL away from being read is not hidden.
-		if ( ! bc_user_can_view_group( $group ) ) {
-			return bc_forbidden_error( 'bc_not_found', __( 'Group not found.', 'bandhan-community' ) );
+		if ( ! bndc_user_can_view_group( $group ) ) {
+			return bndc_forbidden_error( 'bndc_not_found', __( 'Group not found.', 'bandhan-community' ) );
 		}
 
 		return rest_ensure_response( [ 'success' => true, 'data' => $this->format_group( $group ) ] );
@@ -364,7 +364,7 @@ class GroupsModule implements Module {
 		 * @param array $update   Fields to update.
 		 * @param int   $group_id The group being updated.
 		 */
-		$update = (array) apply_filters( 'bc_group_update_data', $update, $group_id );
+		$update = (array) apply_filters( 'bndc_group_update_data', $update, $group_id );
 
 		$this->repository->update_group( $group_id, $update );
 
@@ -375,7 +375,7 @@ class GroupsModule implements Module {
 		 * @param int   $group_id  The group ID.
 		 * @param array $data      Updated fields.
 		 */
-		do_action( 'bc_group_updated', $group_id, $update );
+		do_action( 'bndc_group_updated', $group_id, $update );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -390,7 +390,7 @@ class GroupsModule implements Module {
 		 * @since 1.0.0
 		 * @param int $group_id The deleted group ID.
 		 */
-		do_action( 'bc_group_deleted', $group_id );
+		do_action( 'bndc_group_deleted', $group_id );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -401,7 +401,7 @@ class GroupsModule implements Module {
 		// Same gate as the group itself. A private group whose membership list
 		// is public tells an outsider exactly who is in it, which is most of
 		// what the privacy setting was meant to protect.
-		if ( ! bc_user_can_view_group( $group_id ) ) {
+		if ( ! bndc_user_can_view_group( $group_id ) ) {
 			return rest_ensure_response( [ 'success' => true, 'data' => [] ] );
 		}
 
@@ -410,7 +410,7 @@ class GroupsModule implements Module {
 		// Blocked users (either direction) are hidden from each other
 		// everywhere — including shared groups' member lists. Same rule the
 		// members directory applies (see SearchModule::search_members()).
-		$blocked = bc_get_blocked_pair_ids( get_current_user_id() );
+		$blocked = bndc_get_blocked_pair_ids( get_current_user_id() );
 		if ( $blocked ) {
 			$members = array_values( array_filter(
 				$members,
@@ -424,16 +424,16 @@ class GroupsModule implements Module {
 	public function rest_mute_group( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$group_id = (int) $request->get_param( 'id' );
 		if ( ! $this->repository->get_group( $group_id ) ) {
-			return new \WP_Error( 'bc_not_found', __( 'Group not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Group not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
-		bc_mute_group( get_current_user_id(), $group_id );
+		bndc_mute_group( get_current_user_id(), $group_id );
 
 		return rest_ensure_response( [ 'success' => true, 'message' => __( 'Group muted. Its posts will no longer appear in your main feed.', 'bandhan-community' ) ] );
 	}
 
 	public function rest_unmute_group( \WP_REST_Request $request ): \WP_REST_Response {
-		bc_unmute_group( get_current_user_id(), (int) $request->get_param( 'id' ) );
+		bndc_unmute_group( get_current_user_id(), (int) $request->get_param( 'id' ) );
 		return rest_ensure_response( [ 'success' => true, 'message' => __( 'Group unmuted.', 'bandhan-community' ) ] );
 	}
 
@@ -443,7 +443,7 @@ class GroupsModule implements Module {
 		$group    = $this->repository->get_group( $group_id );
 
 		if ( ! $group ) {
-			return new \WP_Error( 'bc_not_found', __( 'Group not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Group not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		$can_join = ! $this->repository->is_member( $group_id, $user_id );
@@ -465,13 +465,13 @@ class GroupsModule implements Module {
 		 * @param int  $user_id  The user ID.
 		 * @param int  $group_id The group ID.
 		 */
-		$can_join = (bool) apply_filters( 'bc_user_can_join_group', $can_join, $user_id, $group_id );
+		$can_join = (bool) apply_filters( 'bndc_user_can_join_group', $can_join, $user_id, $group_id );
 
 		if ( ! $can_join ) {
 			$message = $is_gated
 				? __( 'This group is invite-only. Ask a group admin to invite you.', 'bandhan-community' )
 				: __( 'You cannot join this group.', 'bandhan-community' );
-			return new \WP_Error( 'bc_forbidden', $message, [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', $message, [ 'status' => 403 ] );
 		}
 
 		$this->repository->add_member( $group_id, $user_id, 'member' );
@@ -484,7 +484,7 @@ class GroupsModule implements Module {
 		 * @param int    $group_id The group ID.
 		 * @param string $role     Assigned role.
 		 */
-		do_action( 'bc_member_joined_group', $user_id, $group_id, 'member' );
+		do_action( 'bndc_member_joined_group', $user_id, $group_id, 'member' );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -498,21 +498,21 @@ class GroupsModule implements Module {
 		if ( $target && $target !== $current ) {
 			$role = $this->repository->get_member_role( $group_id, $current );
 			if ( ! in_array( $role, [ 'admin', 'moderator' ], true ) && ! current_user_can( 'manage_options' ) ) {
-				return new \WP_Error( 'bc_forbidden', __( 'You cannot remove members from this group.', 'bandhan-community' ), [ 'status' => 403 ] );
+				return new \WP_Error( 'bndc_forbidden', __( 'You cannot remove members from this group.', 'bandhan-community' ), [ 'status' => 403 ] );
 			}
 			if ( $this->repository->get_member_role( $group_id, $target ) === 'admin' ) {
-				return new \WP_Error( 'bc_forbidden', __( 'The group owner cannot be removed.', 'bandhan-community' ), [ 'status' => 403 ] );
+				return new \WP_Error( 'bndc_forbidden', __( 'The group owner cannot be removed.', 'bandhan-community' ), [ 'status' => 403 ] );
 			}
 
 			$this->repository->remove_member( $group_id, $target );
-			do_action( 'bc_member_removed_from_group', $target, $group_id, $current );
+			do_action( 'bndc_member_removed_from_group', $target, $group_id, $current );
 
 			return rest_ensure_response( [ 'success' => true ] );
 		}
 
 		// Otherwise, the current user is leaving themselves.
 		if ( $this->repository->get_member_role( $group_id, $current ) === 'admin' ) {
-			return new \WP_Error( 'bc_forbidden', __( 'Admins must transfer ownership before leaving.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'Admins must transfer ownership before leaving.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$this->repository->remove_member( $group_id, $current );
@@ -524,7 +524,7 @@ class GroupsModule implements Module {
 		 * @param int $user_id  The user ID.
 		 * @param int $group_id The group ID.
 		 */
-		do_action( 'bc_member_left_group', $current, $group_id );
+		do_action( 'bndc_member_left_group', $current, $group_id );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -538,19 +538,19 @@ class GroupsModule implements Module {
 		$role     = sanitize_key( (string) ( $request->get_json_params()['role'] ?? '' ) );
 
 		if ( ! in_array( $role, [ 'admin', 'moderator', 'member' ], true ) ) {
-			return new \WP_Error( 'bc_invalid', __( 'Invalid role.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'Invalid role.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 		// Only a group admin (or a site administrator) may change roles; a
 		// moderator must not be able to promote anyone to admin.
 		if ( 'admin' !== $this->repository->get_member_role( $group_id, get_current_user_id() ) && ! current_user_can( 'manage_options' ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'Only group admins can change member roles.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'Only group admins can change member roles.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 		if ( ! $this->repository->is_member( $group_id, $user_id ) ) {
-			return new \WP_Error( 'bc_not_found', __( 'That user is not a member of this group.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'That user is not a member of this group.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		$this->repository->update_member_role( $group_id, $user_id, $role );
-		do_action( 'bc_group_member_role_changed', $group_id, $user_id, $role );
+		do_action( 'bndc_group_member_role_changed', $group_id, $user_id, $role );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -571,13 +571,13 @@ class GroupsModule implements Module {
 		$user_id  = (int) ( $request->get_json_params()['user_id'] ?? 0 );
 
 		if ( ! $user_id || ! get_userdata( $user_id ) ) {
-			return new \WP_Error( 'bc_invalid', __( 'Please choose a valid member to invite.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'Please choose a valid member to invite.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 		if ( $user_id === get_current_user_id() ) {
-			return new \WP_Error( 'bc_invalid', __( 'You cannot invite yourself.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'You cannot invite yourself.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 		if ( $this->repository->is_member( $group_id, $user_id ) ) {
-			return new \WP_Error( 'bc_conflict', __( 'That user is already a member.', 'bandhan-community' ), [ 'status' => 409 ] );
+			return new \WP_Error( 'bndc_conflict', __( 'That user is already a member.', 'bandhan-community' ), [ 'status' => 409 ] );
 		}
 
 		$this->repository->invite_member( $group_id, $user_id );
@@ -601,7 +601,7 @@ class GroupsModule implements Module {
 		 * @param int $user_id  The invited user ID.
 		 * @param int $actor_id The inviter user ID.
 		 */
-		do_action( 'bc_group_member_invited', $group_id, $user_id, get_current_user_id() );
+		do_action( 'bndc_group_member_invited', $group_id, $user_id, get_current_user_id() );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -649,14 +649,14 @@ class GroupsModule implements Module {
 
 	public function rest_require_login(): bool|\WP_Error {
 		if ( ! is_user_logged_in() ) {
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		}
 		return true;
 	}
 
 	public function rest_can_manage_group( \WP_REST_Request $request ): bool|\WP_Error {
 		if ( ! is_user_logged_in() ) {
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		}
 
 		$group_id = (int) $request->get_param( 'id' );
@@ -664,7 +664,7 @@ class GroupsModule implements Module {
 		$role     = $this->repository->get_member_role( $group_id, $user_id );
 
 		if ( ! in_array( $role, [ 'admin', 'moderator' ], true ) && ! current_user_can( 'manage_options' ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You do not have permission to manage this group.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'You do not have permission to manage this group.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		return true;
@@ -705,7 +705,7 @@ class GroupsModule implements Module {
 		 * @param array  $data  The formatted group array.
 		 * @param object $group Raw group row from the database.
 		 */
-		return (array) apply_filters( 'bc_format_group', $data, $group );
+		return (array) apply_filters( 'bndc_format_group', $data, $group );
 	}
 
 	// -------------------------------------------------------------------------
@@ -713,21 +713,21 @@ class GroupsModule implements Module {
 	// -------------------------------------------------------------------------
 
 	public function add_rewrite_rules(): void {
-		add_rewrite_rule( '^groups/([^/]+)/?$', 'index.php?bc_group=$matches[1]', 'top' );
-		add_rewrite_rule( '^groups/([^/]+)/([^/]+)/?$', 'index.php?bc_group=$matches[1]&bc_group_tab=$matches[2]', 'top' );
+		add_rewrite_rule( '^groups/([^/]+)/?$', 'index.php?bndc_group=$matches[1]', 'top' );
+		add_rewrite_rule( '^groups/([^/]+)/([^/]+)/?$', 'index.php?bndc_group=$matches[1]&bndc_group_tab=$matches[2]', 'top' );
 	}
 
 	public function add_query_vars( array $vars ): array {
-		$vars[] = 'bc_group';
-		$vars[] = 'bc_group_tab';
+		$vars[] = 'bndc_group';
+		$vars[] = 'bndc_group_tab';
 		return $vars;
 	}
 
 	public function load_group_template( string $template ): string {
-		if ( ! get_query_var( 'bc_group' ) ) return $template;
+		if ( ! get_query_var( 'bndc_group' ) ) return $template;
 		$custom = locate_template( 'bandhan-community/groups/single-page.php' );
 		if ( $custom ) return $custom;
-		$plugin = BC_PLUGIN_DIR . 'public/views/groups/single-page.php';
+		$plugin = BNDC_PLUGIN_DIR . 'public/views/groups/single-page.php';
 		return file_exists( $plugin ) ? $plugin : $template;
 	}
 
@@ -736,13 +736,13 @@ class GroupsModule implements Module {
 	// -------------------------------------------------------------------------
 
 	public function ajax_create_group(): void {
-		check_ajax_referer( 'bc_groups_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_groups_nonce', 'nonce' );
 		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
 		wp_send_json_success( [ 'message' => __( 'Use REST API /groups endpoint.', 'bandhan-community' ) ] );
 	}
 
 	public function ajax_join_group(): void {
-		check_ajax_referer( 'bc_groups_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_groups_nonce', 'nonce' );
 		if ( ! is_user_logged_in() ) {
 			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'bandhan-community' ) ], 401 );
 		}
@@ -753,12 +753,12 @@ class GroupsModule implements Module {
 			wp_send_json_error( [ 'message' => __( 'Already a member.', 'bandhan-community' ) ] );
 		}
 		$this->repository->add_member( $group_id, $user_id, 'member' );
-		do_action( 'bc_member_joined_group', $user_id, $group_id, 'member' );
+		do_action( 'bndc_member_joined_group', $user_id, $group_id, 'member' );
 		wp_send_json_success( [ 'message' => __( 'Joined!', 'bandhan-community' ) ] );
 	}
 
 	public function ajax_leave_group(): void {
-		check_ajax_referer( 'bc_groups_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_groups_nonce', 'nonce' );
 		if ( ! is_user_logged_in() ) {
 			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'bandhan-community' ) ], 401 );
 		}
@@ -769,13 +769,13 @@ class GroupsModule implements Module {
 			wp_send_json_error( [ 'message' => __( 'Admins cannot leave.', 'bandhan-community' ) ] );
 		}
 		$this->repository->remove_member( $group_id, $user_id );
-		do_action( 'bc_member_left_group', $user_id, $group_id );
+		do_action( 'bndc_member_left_group', $user_id, $group_id );
 		wp_send_json_success( [ 'message' => __( 'Left group.', 'bandhan-community' ) ] );
 	}
 
 	public function render_shortcode( array $atts ): string {
 		ob_start();
-		bc_get_template( 'groups/groups.php', [ 'atts' => $atts ] );
+		bndc_get_template( 'groups/groups.php', [ 'atts' => $atts ] );
 		return (string) ob_get_clean();
 	}
 
@@ -813,13 +813,13 @@ class GroupsModule implements Module {
 	}
 
 	/**
-	 * Upload a group image, replace the old attachment, persist URL in bc_groups.
+	 * Upload a group image, replace the old attachment, persist URL in bndc_groups.
 	 *
 	 * Attachment IDs are stored in WordPress options keyed by group + column so we
 	 * can clean up old files without adding extra DB columns.
 	 *
 	 * @param string $file_key Key in $_FILES ('avatar' or 'cover').
-	 * @param string $col      Column in bc_groups table ('avatar_url' or 'cover_url').
+	 * @param string $col      Column in bndc_groups table ('avatar_url' or 'cover_url').
 	 * @param int    $group_id
 	 * @param int    $max_kb   Maximum upload size in KB.
 	 * @return string The new public URL.
@@ -866,7 +866,7 @@ class GroupsModule implements Module {
 		}
 
 		// Delete the previous attachment using the option-stored ID.
-		$opt_key = "bc_group_{$group_id}_{$col}_attach";
+		$opt_key = "bndc_group_{$group_id}_{$col}_attach";
 		$old_id  = (int) get_option( $opt_key, 0 );
 		if ( $old_id ) {
 			wp_delete_attachment( $old_id, true );
@@ -875,16 +875,16 @@ class GroupsModule implements Module {
 
 		$url = (string) wp_get_attachment_url( $attachment_id );
 
-		// Persist the URL in the custom bc_groups table.
+		// Persist the URL in the custom bndc_groups table.
 		$this->repository->update_group( $group_id, [ $col => $url ] );
 
 		return $url;
 	}
 
 	public function ajax_upload_group_avatar(): void {
-		$group_id = $this->verify_group_admin( 'bc_group_image_nonce' );
+		$group_id = $this->verify_group_admin( 'bndc_group_image_nonce' );
 		$url      = $this->handle_group_image( 'avatar', 'avatar_url', $group_id, 2048 );
-		do_action( 'bc_group_avatar_updated', $group_id, $url );
+		do_action( 'bndc_group_avatar_updated', $group_id, $url );
 		wp_send_json_success( [
 			'avatar_url' => esc_url( $url ),
 			'message'    => __( 'Group photo updated!', 'bandhan-community' ),
@@ -892,9 +892,9 @@ class GroupsModule implements Module {
 	}
 
 	public function ajax_upload_group_cover(): void {
-		$group_id = $this->verify_group_admin( 'bc_group_image_nonce' );
+		$group_id = $this->verify_group_admin( 'bndc_group_image_nonce' );
 		$url      = $this->handle_group_image( 'cover', 'cover_url', $group_id, 4096 );
-		do_action( 'bc_group_cover_updated', $group_id, $url );
+		do_action( 'bndc_group_cover_updated', $group_id, $url );
 		wp_send_json_success( [
 			'cover_url' => esc_url( $url ),
 			'message'   => __( 'Group cover updated!', 'bandhan-community' ),
@@ -902,19 +902,19 @@ class GroupsModule implements Module {
 	}
 
 	public function ajax_remove_group_avatar(): void {
-		$group_id = $this->verify_group_admin( 'bc_group_image_nonce' );
-		$old_id   = (int) get_option( "bc_group_{$group_id}_avatar_url_attach", 0 );
+		$group_id = $this->verify_group_admin( 'bndc_group_image_nonce' );
+		$old_id   = (int) get_option( "bndc_group_{$group_id}_avatar_url_attach", 0 );
 		if ( $old_id ) wp_delete_attachment( $old_id, true );
-		delete_option( "bc_group_{$group_id}_avatar_url_attach" );
+		delete_option( "bndc_group_{$group_id}_avatar_url_attach" );
 		$this->repository->update_group( $group_id, [ 'avatar_url' => '' ] );
 		wp_send_json_success( [ 'message' => __( 'Group photo removed.', 'bandhan-community' ) ] );
 	}
 
 	public function ajax_remove_group_cover(): void {
-		$group_id = $this->verify_group_admin( 'bc_group_image_nonce' );
-		$old_id   = (int) get_option( "bc_group_{$group_id}_cover_url_attach", 0 );
+		$group_id = $this->verify_group_admin( 'bndc_group_image_nonce' );
+		$old_id   = (int) get_option( "bndc_group_{$group_id}_cover_url_attach", 0 );
 		if ( $old_id ) wp_delete_attachment( $old_id, true );
-		delete_option( "bc_group_{$group_id}_cover_url_attach" );
+		delete_option( "bndc_group_{$group_id}_cover_url_attach" );
 		$this->repository->update_group( $group_id, [ 'cover_url' => '' ] );
 		wp_send_json_success( [ 'message' => __( 'Group cover removed.', 'bandhan-community' ) ] );
 	}

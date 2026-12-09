@@ -6,9 +6,9 @@
  *
  * Modeled directly on ActivityStreamModule: auto-creates a feed activity
  * from a system event (rather than the composer), links back to the source
- * object via bc_activity_meta, cleans up when the source object is gone,
+ * object via bndc_activity_meta, cleans up when the source object is gone,
  * and reuses its is_stream / stream_card rendering system
- * (bc_activity_formatted filter) instead of raw HTML in content. That's
+ * (bndc_activity_formatted filter) instead of raw HTML in content. That's
  * what makes the phrase render inline next to the author's name (e.g.
  * "admin published a new post.") rather than on its own line, and keeps
  * the post card visually consistent with the group/friend cards next to it
@@ -16,10 +16,10 @@
  * feed.php and profile.php (both already had a 'user' and a 'group' kind).
  *
  * Only post_type 'post' is synced by default (filterable via
- * bc_wp_post_sync_post_types). Password-protected and private posts are
+ * bndc_wp_post_sync_post_types). Password-protected and private posts are
  * never synced. The whole feature can be disabled with the
- * bc_wp_post_activity_enabled filter, matching ActivityStreamModule's
- * bc_activity_stream_enabled convention — no settings-page UI, since that
+ * bndc_wp_post_activity_enabled filter, matching ActivityStreamModule's
+ * bndc_activity_stream_enabled convention — no settings-page UI, since that
  * class of auto-activity feature has none elsewhere in this codebase either.
  *
  * @package BandhanCommunity\Modules\WordPressPosts
@@ -39,8 +39,8 @@ class WordPressPostsModule implements Module {
 	/** Activity type used for WP-post announcement activities. */
 	private const TYPE = 'wp_post';
 
-	/** bc_activity_meta key linking an activity back to its WP post ID. */
-	private const META_KEY = 'bc_wp_post_id';
+	/** bndc_activity_meta key linking an activity back to its WP post ID. */
+	private const META_KEY = 'bndc_wp_post_id';
 
 	private FeedRepository $feed;
 
@@ -66,7 +66,7 @@ class WordPressPostsModule implements Module {
 
 		// Expose is_stream + stream_card fields to the feed, same mechanism
 		// ActivityStreamModule uses for its own group/friend cards.
-		$loader->add_filter( 'bc_activity_formatted', $this, 'format_wp_post_activity', 10, 2 );
+		$loader->add_filter( 'bndc_activity_formatted', $this, 'format_wp_post_activity', 10, 2 );
 	}
 
 	public function register_rest_routes(): void {}
@@ -118,7 +118,7 @@ class WordPressPostsModule implements Module {
 		 * @param int $activity_id The removed activity's ID.
 		 * @param int $post_id     The deleted post's ID.
 		 */
-		do_action( 'bc_wp_post_activity_deleted', $activity_id, $post_id );
+		do_action( 'bndc_wp_post_activity_deleted', $activity_id, $post_id );
 	}
 
 	/**
@@ -135,7 +135,7 @@ class WordPressPostsModule implements Module {
 		 * @since 1.14.0
 		 * @param string[] $post_types Allowed post types. Default ['post'].
 		 */
-		$allowed_types = (array) apply_filters( 'bc_wp_post_sync_post_types', [ 'post' ] );
+		$allowed_types = (array) apply_filters( 'bndc_wp_post_sync_post_types', [ 'post' ] );
 		if ( ! in_array( $post->post_type, $allowed_types, true ) ) {
 			return false;
 		}
@@ -151,11 +151,11 @@ class WordPressPostsModule implements Module {
 			return false;
 		}
 
-		// Settings → Feed → "WordPress posts in feed" (bc_wp_post_activity_enabled
+		// Settings → Feed → "WordPress posts in feed" (bndc_wp_post_activity_enabled
 		// option) is the on/off switch most admins will actually use; the filter
 		// below still lets a developer override it in code regardless of the
 		// stored option.
-		$enabled_by_default = (bool) get_option( 'bc_wp_post_activity_enabled', true );
+		$enabled_by_default = (bool) get_option( 'bndc_wp_post_activity_enabled', true );
 
 		/**
 		 * Filter whether WP-post activity syncing is enabled at all.
@@ -165,7 +165,7 @@ class WordPressPostsModule implements Module {
 		 *                          toggle's value, itself defaulting to true).
 		 * @param \WP_Post $post    The post being considered.
 		 */
-		return (bool) apply_filters( 'bc_wp_post_activity_enabled', $enabled_by_default, $post );
+		return (bool) apply_filters( 'bndc_wp_post_activity_enabled', $enabled_by_default, $post );
 	}
 
 	/**
@@ -178,7 +178,7 @@ class WordPressPostsModule implements Module {
 
 		if ( $activity_id ) {
 			global $wpdb;
-			$activities = $wpdb->prefix . 'bc_activities';
+			$activities = $wpdb->prefix . 'bndc_activities';
 			// Raw query (matching ActivityStreamModule's own convention for
 			// bulk/edge-case updates) so `deleted_at` can be explicitly reset
 			// to NULL — $wpdb->update() does not reliably support that via
@@ -190,7 +190,7 @@ class WordPressPostsModule implements Module {
 				$activity_id
 			) );
 
-			do_action( 'bc_wp_post_activity_updated', $activity_id, (int) $post->ID );
+			do_action( 'bndc_wp_post_activity_updated', $activity_id, (int) $post->ID );
 			return;
 		}
 
@@ -202,7 +202,7 @@ class WordPressPostsModule implements Module {
 		] );
 
 		if ( $new_id ) {
-			bc_set_activity_meta( (int) $new_id, self::META_KEY, (string) $post->ID );
+			bndc_set_activity_meta( (int) $new_id, self::META_KEY, (string) $post->ID );
 
 			/**
 			 * Fires after a new WP-post activity is created.
@@ -212,7 +212,7 @@ class WordPressPostsModule implements Module {
 			 * @param int $post_id    The WP post ID.
 			 * @param int $author_id  The post author's user ID.
 			 */
-			do_action( 'bc_wp_post_activity_created', (int) $new_id, (int) $post->ID, (int) $post->post_author );
+			do_action( 'bndc_wp_post_activity_created', (int) $new_id, (int) $post->ID, (int) $post->post_author );
 		}
 	}
 
@@ -228,7 +228,7 @@ class WordPressPostsModule implements Module {
 		}
 
 		$this->feed->delete_activity( $activity_id );
-		do_action( 'bc_wp_post_activity_removed', $activity_id, $post_id );
+		do_action( 'bndc_wp_post_activity_removed', $activity_id, $post_id );
 	}
 
 	/**
@@ -249,11 +249,11 @@ class WordPressPostsModule implements Module {
 
 	/**
 	 * Reverse-lookup: given a WP post ID, find the linked activity (if any).
-	 * Mirrors ActivityStreamModule's own bc_activity_meta reverse lookups.
+	 * Mirrors ActivityStreamModule's own bndc_activity_meta reverse lookups.
 	 */
 	private function find_activity_id_for_post( int $post_id ): int {
 		global $wpdb;
-		$meta_table = $wpdb->prefix . 'bc_activity_meta';
+		$meta_table = $wpdb->prefix . 'bndc_activity_meta';
 
 		$activity_id = $wpdb->get_var( $wpdb->prepare(
 			"SELECT activity_id FROM {$meta_table} WHERE meta_key = %s AND meta_value = %s LIMIT 1",
@@ -266,7 +266,7 @@ class WordPressPostsModule implements Module {
 
 	private function unlink_activity_meta( int $post_id ): void {
 		global $wpdb;
-		$meta_table = $wpdb->prefix . 'bc_activity_meta';
+		$meta_table = $wpdb->prefix . 'bndc_activity_meta';
 		$wpdb->delete(
 			$meta_table,
 			[ 'meta_key' => self::META_KEY, 'meta_value' => (string) $post_id ],
@@ -295,7 +295,7 @@ class WordPressPostsModule implements Module {
 			return $data;
 		}
 
-		$post_id = (int) bc_get_activity_meta( (int) $activity->id, self::META_KEY );
+		$post_id = (int) bndc_get_activity_meta( (int) $activity->id, self::META_KEY );
 		if ( $post_id <= 0 ) {
 			return $data;
 		}

@@ -4,7 +4,7 @@
  * safe display formatting (About tab / directory).
  *
  * Two input binding modes:
- *  - 'plain'  → name="bc_pf[{id}]" inputs for the registration form (posted
+ *  - 'plain'  → name="bndc_pf[{id}]" inputs for the registration form (posted
  *               through admin-ajax with the rest of the register payload).
  *  - 'alpine' → x-model="form.fields[{id}]" bindings for the Edit Profile
  *               tab, which saves through the existing profile REST endpoint.
@@ -37,7 +37,7 @@ class FieldRenderer {
 
 		$bind = 'alpine' === $mode
 			? sprintf( 'x-model%s="form.fields[%d]"', 'number' === $field->type ? '' : '', $field->id )
-			: sprintf( 'name="bc_pf[%d]%s"', $field->id, ! empty( $type['multi'] ) ? '[]' : '' );
+			: sprintf( 'name="bndc_pf[%d]%s"', $field->id, ! empty( $type['multi'] ) ? '[]' : '' );
 
 		$control = match ( $type['input'] ) {
 			'textarea' => sprintf(
@@ -107,7 +107,7 @@ class FieldRenderer {
 		$placeholder = (string) ( $field->settings['placeholder'] ?? '' );
 		$required    = $field->is_required
 			&& in_array( $field->settings['required_scope'] ?? 'always', [ 'always', 'register' ], true );
-		$name        = sprintf( 'bc_pf[%d]%s', $field->id, ! empty( $type['multi'] ) ? '[]' : '' );
+		$name        = sprintf( 'bndc_pf[%d]%s', $field->id, ! empty( $type['multi'] ) ? '[]' : '' );
 
 		$label = sprintf(
 			'<span class="bc-auth__label">%s%s</span>',
@@ -141,7 +141,7 @@ class FieldRenderer {
 			);
 		}
 
-		$icon = bc_icon_html( $this->type_icon( $field->type ), 'bc-auth__icon', 18 );
+		$icon = bndc_icon_html( $this->type_icon( $field->type ), 'bc-auth__icon', 18 );
 
 		$control = match ( $type['input'] ) {
 			'textarea' => sprintf(
@@ -208,7 +208,7 @@ class FieldRenderer {
 	}
 
 	private function plain_choices( object $field, bool $multi ): string {
-		$name = sprintf( 'bc_pf[%d]%s', $field->id, $multi ? '[]' : '' );
+		$name = sprintf( 'bndc_pf[%d]%s', $field->id, $multi ? '[]' : '' );
 		$html = '<div class="bc-pf-choices" role="group" aria-label="' . esc_attr( $field->name ) . '">';
 		foreach ( $field->options as $option ) {
 			$html .= sprintf(
@@ -276,7 +276,7 @@ class FieldRenderer {
 			if ( 'alpine' === $mode ) {
 				$bind = sprintf( 'x-model="form.fields[%d]"', $field->id );
 			} else {
-				$bind = sprintf( 'name="bc_pf[%d]%s"', $field->id, $multi ? '[]' : '' );
+				$bind = sprintf( 'name="bndc_pf[%d]%s"', $field->id, $multi ? '[]' : '' );
 			}
 			$html .= sprintf(
 				'<label class="bc-pf-choice"><input type="%s" value="%s" %s> <span>%s</span></label>',

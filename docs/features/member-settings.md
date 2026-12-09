@@ -9,6 +9,6 @@ Per-member account settings page inside the dashboard (privacy, notification pre
 ## Developer reference
 
 - REST: `GET/POST /me/settings`.
-- Action: `bc_member_settings_saved`.
-- Shortcode: `[bc_settings]`.
+- Action: `bndc_member_settings_saved`.
+- Shortcode: `[bndc_settings]`.
 - Module: `includes/Modules/MemberSettings/MemberSettingsModule.php`.

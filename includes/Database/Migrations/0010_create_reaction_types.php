@@ -1,8 +1,8 @@
 <?php
 /**
- * Migration 0010 — Create bc_reaction_types for custom, admin-managed reactions.
+ * Migration 0010 — Create bndc_reaction_types for custom, admin-managed reactions.
  *
- * The reaction *instances* live in the existing bc_reactions table (with a
+ * The reaction *instances* live in the existing bndc_reactions table (with a
  * reaction_type slug). This table stores the *definitions* an administrator
  * creates and customises in the Pro "Reactions" admin screen.
  *
@@ -20,7 +20,7 @@ return new class() implements MigrationContract {
 	public function up(): void {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
-		$table   = $wpdb->prefix . 'bc_reaction_types';
+		$table   = $wpdb->prefix . 'bndc_reaction_types';
 
 		$sql = "CREATE TABLE {$table} (
 			id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -78,6 +78,6 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_reaction_types" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_reaction_types" );
 	}
 };

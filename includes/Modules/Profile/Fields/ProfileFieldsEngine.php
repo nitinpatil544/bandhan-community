@@ -42,16 +42,16 @@ class ProfileFieldsEngine {
 	 */
 	public function register(): void {
 		// Registration popup: render → validate → save.
-		add_action( 'bc_auth_register_fields',      [ $this, 'render_registration_fields' ] );
-		add_filter( 'bc_register_pre_insert_error', [ $this, 'validate_registration' ] );
-		add_action( 'bc_auth_user_registered',      [ $this, 'save_registration_values' ] );
+		add_action( 'bndc_auth_register_fields',      [ $this, 'render_registration_fields' ] );
+		add_filter( 'bndc_register_pre_insert_error', [ $this, 'validate_registration' ] );
+		add_action( 'bndc_auth_user_registered',      [ $this, 'save_registration_values' ] );
 
 		// Member directory: append "directory" fields to search results (batched).
-		add_filter( 'bc_search_members_results', [ $this, 'append_directory_fields' ] );
+		add_filter( 'bndc_search_members_results', [ $this, 'append_directory_fields' ] );
 
 		// REST: member sets their own per-field privacy (when allowed).
 		add_action( 'rest_api_init', function (): void {
-			register_rest_route( BC_REST_NS, '/profile-fields/privacy', [
+			register_rest_route( BNDC_REST_NS, '/profile-fields/privacy', [
 				[
 					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => [ $this, 'rest_set_privacy' ],
@@ -72,7 +72,7 @@ class ProfileFieldsEngine {
 	/**
 	 * Print the custom-field inputs into the auth popup's register form
 	 * (bc-auth.js serialises the #bc-auth-register-fields container into the
-	 * bc_register payload).
+	 * bndc_register payload).
 	 */
 	public function render_registration_fields(): void {
 		$fields = $this->fields->for_context( 'register' );
@@ -91,7 +91,7 @@ class ProfileFieldsEngine {
 
 	/**
 	 * Validate submitted registration fields BEFORE the user is created
-	 * (bc_register_pre_insert_error filter in AuthModule::ajax_register).
+	 * (bndc_register_pre_insert_error filter in AuthModule::ajax_register).
 	 *
 	 * @param \WP_Error|null $error Existing error from an earlier hook.
 	 */
@@ -110,7 +110,7 @@ class ProfileFieldsEngine {
 
 	/**
 	 * Persist the (already validated) registration values once the account
-	 * exists (bc_auth_user_registered action).
+	 * exists (bndc_auth_user_registered action).
 	 */
 	public function save_registration_values( int $user_id ): void {
 		$fields = $this->fields->for_context( 'register' );
@@ -130,14 +130,14 @@ class ProfileFieldsEngine {
 		 * @since 1.9.0
 		 * @param int $user_id New user id.
 		 */
-		do_action( 'bc_profile_fields_registered_values_saved', $user_id );
+		do_action( 'bndc_profile_fields_registered_values_saved', $user_id );
 	}
 
-	/** @return array<int,mixed> field_id => raw value from $_POST['bc_pf']. */
+	/** @return array<int,mixed> field_id => raw value from $_POST['bndc_pf']. */
 	private function read_post_fields(): array {
 		// Nonce is verified by AuthModule::ajax_register before these hooks run.
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- see above; values are sanitized right below.
-		$raw = isset( $_POST['bc_pf'] ) && is_array( $_POST['bc_pf'] ) ? map_deep( wp_unslash( $_POST['bc_pf'] ), 'sanitize_textarea_field' ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$raw = isset( $_POST['bndc_pf'] ) && is_array( $_POST['bndc_pf'] ) ? map_deep( wp_unslash( $_POST['bndc_pf'] ), 'sanitize_textarea_field' ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$out = [];
 		foreach ( $raw as $id => $value ) {
 			$out[ (int) $id ] = $value;
@@ -180,13 +180,13 @@ class ProfileFieldsEngine {
 		 * may fill in (required fields are always allowed — they're not
 		 * optional by definition). Unlimited (PHP_INT_MAX) unless something
 		 * hooks in — Membership (Pro) overrides this per-plan via the
-		 * `max_profile_fields` capability, mirroring bc_free_group_limit.
+		 * `max_profile_fields` capability, mirroring bndc_free_group_limit.
 		 *
 		 * @since 1.12.0
 		 * @param int $limit   Max optional fields with a non-empty value.
 		 * @param int $user_id The member saving their profile.
 		 */
-		$field_limit = (int) apply_filters( 'bc_free_profile_fields_limit', PHP_INT_MAX, $user_id );
+		$field_limit = (int) apply_filters( 'bndc_free_profile_fields_limit', PHP_INT_MAX, $user_id );
 		if ( $field_limit < PHP_INT_MAX ) {
 			$filled = 0;
 			foreach ( $present as $field ) {
@@ -201,7 +201,7 @@ class ProfileFieldsEngine {
 			}
 			if ( $filled > $field_limit ) {
 				return new \WP_Error(
-					'bc_forbidden',
+					'bndc_forbidden',
 					sprintf(
 						/* translators: %d = field limit */
 						__( 'Your plan allows filling in up to %d optional profile fields.', 'bandhan-community' ),
@@ -217,7 +217,7 @@ class ProfileFieldsEngine {
 		}
 
 		// Member privacy overrides (only for fields that allow them).
-		if ( $privacy_map && (bool) get_option( 'bc_pf_member_privacy_enabled', true ) ) {
+		if ( $privacy_map && (bool) get_option( 'bndc_pf_member_privacy_enabled', true ) ) {
 			foreach ( $privacy_map as $id => $level ) {
 				$field = $this->fields->find( (int) $id );
 				if ( $field && $field->member_privacy ) {
@@ -264,7 +264,7 @@ class ProfileFieldsEngine {
 			return;
 		}
 
-		$member_privacy_on = (bool) get_option( 'bc_pf_member_privacy_enabled', true );
+		$member_privacy_on = (bool) get_option( 'bndc_pf_member_privacy_enabled', true );
 		$groups            = $this->group_fields( $fields );
 
 		foreach ( $groups as $group => $group_fields ) {
@@ -333,7 +333,7 @@ class ProfileFieldsEngine {
 
 	/**
 	 * Append directory-placed field values to member-search results
-	 * (bc_search_members_results filter). One batched query for the page.
+	 * (bndc_search_members_results filter). One batched query for the page.
 	 *
 	 * @param array<int,array<string,mixed>> $members Formatted member rows (need user_id).
 	 * @return array<int,array<string,mixed>>
@@ -372,18 +372,18 @@ class ProfileFieldsEngine {
 	// -------------------------------------------------------------------------
 
 	public function rest_set_privacy( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
-		if ( ! (bool) get_option( 'bc_pf_member_privacy_enabled', true ) ) {
-			return new \WP_Error( 'bc_pf_privacy_disabled', __( 'Per-field privacy is not enabled on this site.', 'bandhan-community' ), [ 'status' => 403 ] );
+		if ( ! (bool) get_option( 'bndc_pf_member_privacy_enabled', true ) ) {
+			return new \WP_Error( 'bndc_pf_privacy_disabled', __( 'Per-field privacy is not enabled on this site.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$field = $this->fields->find( (int) $request->get_param( 'field_id' ) );
 		if ( ! $field || ! $field->member_privacy ) {
-			return new \WP_Error( 'bc_pf_not_allowed', __( 'This field does not allow a personal privacy setting.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_pf_not_allowed', __( 'This field does not allow a personal privacy setting.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$level = (string) $request->get_param( 'privacy' );
 		if ( '' !== $level && ! in_array( $level, FieldRepository::PRIVACY_LEVELS, true ) ) {
-			return new \WP_Error( 'bc_pf_bad_privacy', __( 'Unknown privacy level.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_pf_bad_privacy', __( 'Unknown privacy level.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		$this->values->set_privacy( get_current_user_id(), $field->id, $level );

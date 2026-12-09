@@ -16,7 +16,7 @@ get_header();
 ?>
 <div class="bc-page-wrap">
 	<div class="bc-page-inner">
-		<?php bc_get_template( 'profile/profile.php' ); ?>
+		<?php bndc_get_template( 'profile/profile.php' ); ?>
 	</div>
 </div>
 <?php

@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0023 — Create bc_member_birthdays for the free "Birthdays" widget.
+ * Migration 0023 — Create bndc_member_birthdays for the free "Birthdays" widget.
  *
  * One row per user (PRIMARY KEY user_id — a birthday is either set or it
  * isn't, no history needed). The composite (birth_month, birth_day) index
@@ -22,7 +22,7 @@ return new class() implements MigrationContract {
 	public function up(): void {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
-		$table   = $wpdb->prefix . 'bc_member_birthdays';
+		$table   = $wpdb->prefix . 'bndc_member_birthdays';
 
 		$sql = "CREATE TABLE {$table} (
 			user_id     BIGINT UNSIGNED NOT NULL,
@@ -42,7 +42,7 @@ return new class() implements MigrationContract {
 
 	public function down(): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_member_birthdays';
+		$table = $wpdb->prefix . 'bndc_member_birthdays';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$wpdb->query( "DROP TABLE IF EXISTS {$table}" );

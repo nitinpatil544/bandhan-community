@@ -24,7 +24,7 @@ namespace BandhanCommunity\Modules\Moderation;
 class ContentGuard {
 
 	/** Transient prefix remembering that a member was already warned. */
-	private const WARNED_PREFIX = 'bc_mod_warned_';
+	private const WARNED_PREFIX = 'bndc_mod_warned_';
 
 	public function __construct(
 		private readonly WordFilter $filter,
@@ -42,7 +42,7 @@ class ContentGuard {
 	 * @return string[]
 	 */
 	public static function text_fields(): array {
-		return (array) apply_filters( 'bc_moderation_text_fields', [
+		return (array) apply_filters( 'bndc_moderation_text_fields', [
 			'content', 'title', 'description', 'name', 'message', 'body',
 			'text', 'excerpt', 'comment', 'bio', 'reason', 'subject',
 			'note', 'caption', 'headline', 'answer',
@@ -62,9 +62,9 @@ class ContentGuard {
 	 * term in order to find and report its use should not be refused.
 	 */
 	private function exempt_route( string $route ): bool {
-		$exempt = (array) apply_filters( 'bc_moderation_exempt_routes', [
-			'/' . BC_REST_NS . '/reports',
-			'/' . BC_REST_NS . '/search',
+		$exempt = (array) apply_filters( 'bndc_moderation_exempt_routes', [
+			'/' . BNDC_REST_NS . '/reports',
+			'/' . BNDC_REST_NS . '/search',
 		] );
 
 		foreach ( $exempt as $prefix ) {
@@ -84,7 +84,7 @@ class ContentGuard {
 	 * rather than assumed.
 	 */
 	private function exempt_user(): bool {
-		$roles = (array) get_option( 'bc_moderation_exempt_roles', [] );
+		$roles = (array) get_option( 'bndc_moderation_exempt_roles', [] );
 
 		if ( ! $roles ) {
 			return false;
@@ -123,11 +123,11 @@ class ContentGuard {
 
 		$route = (string) $request->get_route();
 
-		if ( ! str_starts_with( ltrim( $route, '/' ), BC_REST_NS ) ) {
+		if ( ! str_starts_with( ltrim( $route, '/' ), BNDC_REST_NS ) ) {
 			return $response;
 		}
 
-		if ( ! bc_moderation_enabled() ) {
+		if ( ! bndc_moderation_enabled() ) {
 			return $response;
 		}
 
@@ -195,7 +195,7 @@ class ContentGuard {
 		 * @param array            $verdict
 		 * @param \WP_REST_Request $request
 		 */
-		do_action( 'bc_moderation_flagged', $verdict, $request );
+		do_action( 'bndc_moderation_flagged', $verdict, $request );
 
 		return $response;
 	}
@@ -265,14 +265,14 @@ class ContentGuard {
 	private function rejection( string $severity ): \WP_Error {
 		if ( WordFilter::WARN === $severity ) {
 			return new \WP_Error(
-				'bc_content_warned',
+				'bndc_content_warned',
 				__( 'This contains language that may not be allowed here. Please review it. If you send it again as it is, it will be published and passed to a moderator.', 'bandhan-community' ),
 				[ 'status' => 422, 'severity' => WordFilter::WARN ]
 			);
 		}
 
 		return new \WP_Error(
-			'bc_content_blocked',
+			'bndc_content_blocked',
 			__( "This contains language that isn't allowed here. Please revise it and try again.", 'bandhan-community' ),
 			[ 'status' => 422, 'severity' => WordFilter::BLOCK ]
 		);

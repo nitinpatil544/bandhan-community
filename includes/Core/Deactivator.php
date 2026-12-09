@@ -29,7 +29,7 @@ class Deactivator {
 		 *
 		 * @since 1.0.0
 		 */
-		do_action( 'bc_deactivated' );
+		do_action( 'bndc_deactivated' );
 	}
 
 	/**
@@ -37,12 +37,12 @@ class Deactivator {
 	 */
 	private static function clear_cron_events(): void {
 		$hooks = [
-			'bc_send_notification_digest',
-			'bc_cleanup_expired_stories',
-			'bc_refresh_trending_hashtags',
-			'bc_cleanup_read_notifications',
-			'bc_publish_scheduled_activities',
-			'bc_event_reminders',
+			'bndc_send_notification_digest',
+			'bndc_cleanup_expired_stories',
+			'bndc_refresh_trending_hashtags',
+			'bndc_cleanup_read_notifications',
+			'bndc_publish_scheduled_activities',
+			'bndc_event_reminders',
 		];
 
 		foreach ( $hooks as $hook ) {

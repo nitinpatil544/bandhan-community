@@ -1,12 +1,12 @@
 <?php
 /**
- * Migration 0016 — Create Membership tables: bc_membership_plans,
- * bc_membership_members, bc_membership_log.
+ * Migration 0016 — Create Membership tables: bndc_membership_plans,
+ * bndc_membership_members, bndc_membership_log.
  *
  * Powers the Pro Membership module (site-wide plans/tiers). See
  * the Pro add-on documentation (membership plan) for the full design, including why gating for
  * groups/forum/feed content lives in a separate generic table
- * (bc_membership_restrictions, migration 0017) rather than as columns here.
+ * (bndc_membership_restrictions, migration 0017) rather than as columns here.
  *
  * @package BandhanCommunity\Database\Migrations
  */
@@ -23,8 +23,8 @@ return new class() implements MigrationContract {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
 
-		// ---- bc_membership_plans ----
-		$plans     = $wpdb->prefix . 'bc_membership_plans';
+		// ---- bndc_membership_plans ----
+		$plans     = $wpdb->prefix . 'bndc_membership_plans';
 		$sql_plans = "CREATE TABLE {$plans} (
 			id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			name              VARCHAR(150)    NOT NULL,
@@ -49,8 +49,8 @@ return new class() implements MigrationContract {
 			KEY level  (level)
 		) {$charset};";
 
-		// ---- bc_membership_members ----
-		$members     = $wpdb->prefix . 'bc_membership_members';
+		// ---- bndc_membership_members ----
+		$members     = $wpdb->prefix . 'bndc_membership_members';
 		$sql_members = "CREATE TABLE {$members} (
 			id                    BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id               BIGINT UNSIGNED NOT NULL,
@@ -72,8 +72,8 @@ return new class() implements MigrationContract {
 			KEY expires_at (expires_at)
 		) {$charset};";
 
-		// ---- bc_membership_log ----
-		$log     = $wpdb->prefix . 'bc_membership_log';
+		// ---- bndc_membership_log ----
+		$log     = $wpdb->prefix . 'bndc_membership_log';
 		$sql_log = "CREATE TABLE {$log} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id     BIGINT UNSIGNED NOT NULL,
@@ -98,9 +98,9 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_membership_log" );
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_membership_members" );
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_membership_plans" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_membership_log" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_membership_members" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_membership_plans" );
 		// phpcs:enable
 	}
 };

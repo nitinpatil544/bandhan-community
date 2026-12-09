@@ -1,7 +1,7 @@
 <?php
 /**
  * FieldValueRepository — typed reads/writes for members' profile field VALUES
- * (the bc_profile_field_values table).
+ * (the bndc_profile_field_values table).
  *
  * Multi-value types (multiselect/checkbox) are stored as a JSON array in the
  * existing LONGTEXT value column — no schema change, and single-value rows
@@ -25,7 +25,7 @@ class FieldValueRepository {
 	 */
 	public function for_user( int $user_id ): array {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_profile_field_values';
+		$table = $wpdb->prefix . 'bndc_profile_field_values';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$rows = (array) $wpdb->get_results( $wpdb->prepare(
@@ -61,7 +61,7 @@ class FieldValueRepository {
 		}
 
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_profile_field_values';
+		$table = $wpdb->prefix . 'bndc_profile_field_values';
 
 		$placeholders_u = implode( ',', array_fill( 0, count( $user_ids ), '%d' ) );
 		$placeholders_f = implode( ',', array_fill( 0, count( $field_ids ), '%d' ) );
@@ -91,7 +91,7 @@ class FieldValueRepository {
 	 */
 	public function save( int $user_id, object $field, mixed $value ): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_profile_field_values';
+		$table = $wpdb->prefix . 'bndc_profile_field_values';
 
 		$type      = FieldTypes::get( $field->type );
 		$sanitized = $type ? call_user_func( $type['sanitize'], $value, $field ) : sanitize_text_field( (string) $value );
@@ -128,7 +128,7 @@ class FieldValueRepository {
 	 */
 	public function set_privacy( int $user_id, int $field_id, string $privacy ): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_profile_field_values';
+		$table = $wpdb->prefix . 'bndc_profile_field_values';
 
 		if ( '' !== $privacy && ! in_array( $privacy, FieldRepository::PRIVACY_LEVELS, true ) ) {
 			return;
@@ -150,7 +150,7 @@ class FieldValueRepository {
 	 */
 	public function value_taken( object $field, string $stored_value, int $exclude_user_id ): bool {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_profile_field_values';
+		$table = $wpdb->prefix . 'bndc_profile_field_values';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return (bool) $wpdb->get_var( $wpdb->prepare(
@@ -166,7 +166,7 @@ class FieldValueRepository {
 	 */
 	public function count_values( int $field_id ): int {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_profile_field_values';
+		$table = $wpdb->prefix . 'bndc_profile_field_values';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return (int) $wpdb->get_var( $wpdb->prepare(

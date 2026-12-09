@@ -11,8 +11,8 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-$current_user_id = bc_current_user_id();
-$bc_is_admin     = current_user_can( 'manage_options' ) ? 'true' : 'false';
+$current_user_id = bndc_current_user_id();
+$bndc_is_admin     = current_user_can( 'manage_options' ) ? 'true' : 'false';
 $nonce           = wp_create_nonce( 'wp_rest' );
 $group_id        = isset( $atts['group_id'] ) ? (int) $atts['group_id'] : 0;
 
@@ -24,10 +24,10 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 ?>
 <div id="bc-events-app"
 	class="bc-events"
-	data-rest-url="<?php echo esc_url( rest_url( BC_REST_NS ) ); ?>"
+	data-rest-url="<?php echo esc_url( rest_url( BNDC_REST_NS ) ); ?>"
 	data-nonce="<?php echo esc_attr( $nonce ); ?>"
 	data-user-id="<?php echo esc_attr( $current_user_id ); ?>"
-	data-is-admin="<?php echo esc_attr( $bc_is_admin ); ?>"
+	data-is-admin="<?php echo esc_attr( $bndc_is_admin ); ?>"
 	data-group-id="<?php echo esc_attr( $group_id ); ?>"
 	data-open-create="<?php echo esc_attr( $open_create ); ?>"
 	data-open-event="<?php echo esc_attr( $open_event ); ?>"
@@ -43,7 +43,7 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 				x-on:click="switchScope('past')" role="tab"><?php esc_html_e( 'Past', 'bandhan-community' ); ?></button>
 		</div>
 		<button type="button" class="bc-btn bc-btn--primary bc-btn--sm" x-on:click="openCreate()">
-			<?php bc_icon( 'plus', '', 16 ); ?>
+			<?php bndc_icon( 'plus', '', 16 ); ?>
 			<?php esc_html_e( 'Create event', 'bandhan-community' ); ?>
 		</button>
 	</div>
@@ -66,7 +66,7 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 	<!-- Empty state -->
 	<template x-if="! loading && events.length === 0">
 		<div class="bc-empty-state">
-			<div class="bc-empty-state__icon" aria-hidden="true"><?php echo bc_icon_html( 'calendar', '', 40 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+			<div class="bc-empty-state__icon" aria-hidden="true"><?php echo bndc_icon_html( 'calendar', '', 40 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
 			<h3 x-text="scope === 'past' ? '<?php echo esc_js( __( 'No past events', 'bandhan-community' ) ); ?>' : '<?php echo esc_js( __( 'No upcoming events yet', 'bandhan-community' ) ); ?>'"></h3>
 			<p x-show="scope !== 'past'"><?php esc_html_e( 'Create the first one!', 'bandhan-community' ); ?></p>
 		</div>
@@ -122,7 +122,7 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 					<div class="bc-event-form__cover" :class="{ 'is-empty': ! form.cover_url }"
 						:style="form.cover_url ? ('background-image:url(' + form.cover_url + ')') : ''">
 						<button type="button" class="bc-event-form__cover-btn" x-on:click="$refs.coverInput.click()">
-							<?php bc_icon( 'camera', '', 18 ); ?>
+							<?php bndc_icon( 'camera', '', 18 ); ?>
 							<span x-text="form.cover_url ? '<?php echo esc_js( __( 'Change cover', 'bandhan-community' ) ); ?>' : '<?php echo esc_js( __( 'Add cover photo', 'bandhan-community' ) ); ?>'"></span>
 						</button>
 						<span class="bc-event-form__cover-spin" x-show="coverUploading" x-cloak><?php esc_html_e( 'Uploading…', 'bandhan-community' ); ?></span>
@@ -186,11 +186,11 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 					<h2 class="bc-event-detail__title" id="bc-event-detail-title" x-text="detail.title"></h2>
 
 					<div class="bc-event-detail__row">
-						<?php bc_icon( 'calendar', '', 18 ); ?>
+						<?php bndc_icon( 'calendar', '', 18 ); ?>
 						<span x-text="fmtRange(detail.start_at, detail.end_at)"></span>
 					</div>
 					<div class="bc-event-detail__row" x-show="detail.location || detail.location_type === 'online'">
-						<?php bc_icon( 'globe', '', 18 ); ?>
+						<?php bndc_icon( 'globe', '', 18 ); ?>
 						<template x-if="detail.location_type === 'online' && isUrl(detail.location)">
 							<a :href="detail.location" target="_blank" rel="noopener" x-text="detail.location"></a>
 						</template>
@@ -222,10 +222,10 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 					<div class="bc-event-cal" x-show="! detail.is_past">
 						<span class="bc-event-cal__label"><?php esc_html_e( 'Add to calendar:', 'bandhan-community' ); ?></span>
 						<a class="bc-btn bc-btn--ghost bc-btn--sm" :href="googleCalUrl(detail)" target="_blank" rel="noopener">
-							<?php bc_icon( 'calendar', '', 14 ); ?> <?php esc_html_e( 'Google', 'bandhan-community' ); ?>
+							<?php bndc_icon( 'calendar', '', 14 ); ?> <?php esc_html_e( 'Google', 'bandhan-community' ); ?>
 						</a>
 						<button type="button" class="bc-btn bc-btn--ghost bc-btn--sm" x-on:click="downloadIcs(detail)">
-							<?php bc_icon( 'calendar', '', 14 ); ?> <?php esc_html_e( '.ics file', 'bandhan-community' ); ?>
+							<?php bndc_icon( 'calendar', '', 14 ); ?> <?php esc_html_e( '.ics file', 'bandhan-community' ); ?>
 						</button>
 					</div>
 
@@ -247,10 +247,10 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 					<!-- Organizer controls -->
 					<div class="bc-event-detail__admin" x-show="detail.can_edit">
 						<button type="button" class="bc-btn bc-btn--ghost bc-btn--sm" x-on:click="openEdit(detail)">
-							<?php bc_icon( 'pencil', '', 14 ); ?> <?php esc_html_e( 'Edit', 'bandhan-community' ); ?>
+							<?php bndc_icon( 'pencil', '', 14 ); ?> <?php esc_html_e( 'Edit', 'bandhan-community' ); ?>
 						</button>
 						<button type="button" class="bc-btn bc-btn--ghost bc-btn--sm bc-event-detail__delete" x-on:click="deleteEvent(detail)">
-							<?php bc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'bandhan-community' ); ?>
+							<?php bndc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'bandhan-community' ); ?>
 						</button>
 					</div>
 				</div>
@@ -259,7 +259,7 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 	</template>
 </div>
 
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 	[x-cloak] { display:none !important; }
 	.bc-hidden { display:none; }
 	.bc-events__header { display:flex; align-items:center; justify-content:space-between; gap:var(--bc-space-3,12px); margin-bottom:var(--bc-space-4,16px); flex-wrap:wrap; }
@@ -348,8 +348,8 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 	@media (max-width:520px) {
 		.bc-field-row { flex-direction:column; }
 	}
-<?php bc_inline_end( 'style' ); ?>
-<?php bc_inline_start(); ?>
+<?php bndc_inline_end( 'style' ); ?>
+<?php bndc_inline_start(); ?>
 function bcEvents() {
 	return {
 		restUrl:    '',
@@ -632,4 +632,4 @@ function bcEvents() {
 		},
 	};
 }
-<?php bc_inline_end( 'script' ); ?>
+<?php bndc_inline_end( 'script' ); ?>

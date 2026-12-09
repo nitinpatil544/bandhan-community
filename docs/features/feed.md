@@ -4,19 +4,19 @@ The main news feed: text posts, media, comments, likes, colored-background "quot
 
 ## How to use
 
-- **Members:** write a post in the composer, attach photos/videos, pick a colored/gradient background for short text posts, use `#hashtags`. Click a post's timestamp to open its single-post view (`?bc_post=ID`), which can be shared as a permalink.
+- **Members:** write a post in the composer, attach photos/videos, pick a colored/gradient background for short text posts, use `#hashtags`. Click a post's timestamp to open its single-post view (`?bndc_post=ID`), which can be shared as a permalink.
 - **Privacy:** default post privacy is controlled by admins; per-post options follow the composer.
 
 ## Admin settings (Settings → Feed)
 
-- `bc_feed_posts_per_page` — posts per page.
-- `bc_max_post_length` — max characters per post.
-- `bc_default_privacy` — default post privacy.
+- `bndc_feed_posts_per_page` — posts per page.
+- `bndc_max_post_length` — max characters per post.
+- `bndc_default_privacy` — default post privacy.
 
 ## Developer reference
 
 - REST (`bandhan-community/v1`): `GET /feed`, `GET/POST /feed/{id}`, `POST /feed/{id}/share`, `GET/POST /feed/{id}/comments`, `/comments/{id}`, `/reactions`…
-- Filters: `bc_feed_items`, `bc_feed_query_args`, `bc_feed_response`, `bc_activity_content`, `bc_activity_create_data`, `bc_activity_editable`, `bc_activity_formatted`, `bc_format_single_activity`, `bc_post_backgrounds`, `bc_post_background_max_chars`.
-- Actions: `bc_before_activity_posted`, `bc_after_activity_posted`, `bc_activity_updated`, `bc_activity_deleted`, `bc_activity_liked`, `bc_activity_unliked`, `bc_comment_added`.
-- Tables: `bc_activities`, `bc_activity_meta`, `bc_comments`, `bc_reactions`.
-- Shortcode: `[bc_feed]`.
+- Filters: `bndc_feed_items`, `bndc_feed_query_args`, `bndc_feed_response`, `bndc_activity_content`, `bndc_activity_create_data`, `bndc_activity_editable`, `bndc_activity_formatted`, `bndc_format_single_activity`, `bndc_post_backgrounds`, `bndc_post_background_max_chars`.
+- Actions: `bndc_before_activity_posted`, `bndc_after_activity_posted`, `bndc_activity_updated`, `bndc_activity_deleted`, `bndc_activity_liked`, `bndc_activity_unliked`, `bndc_comment_added`.
+- Tables: `bndc_activities`, `bndc_activity_meta`, `bndc_comments`, `bndc_reactions`.
+- Shortcode: `[bndc_feed]`.

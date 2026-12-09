@@ -98,7 +98,7 @@ msgid "Announce new WordPress posts in the community feed"
 msgstr ""
 
 #: admin/Admin.php:1161
-msgid "When a blog post (post_type \"post\") is published, add a card for it to everyone's feed. Password-protected posts are never included. Applies only to the default \"post\" type unless a developer extends it with the bc_wp_post_sync_post_types filter."
+msgid "When a blog post (post_type \"post\") is published, add a card for it to everyone's feed. Password-protected posts are never included. Applies only to the default \"post\" type unless a developer extends it with the bndc_wp_post_sync_post_types filter."
 msgstr ""
 
 #: admin/Admin.php:1184
@@ -150,7 +150,7 @@ msgid "Send all login and register links to the community login pages"
 msgstr ""
 
 #: admin/Admin.php:1259
-msgid "Theme login/register buttons and the default WordPress login page (wp-login.php) will open the community login/registration screen instead. Password reset, logout, and admin sign-in still use the WordPress defaults. You can always reach the WordPress login form at wp-login.php?bc_default=1."
+msgid "Theme login/register buttons and the default WordPress login page (wp-login.php) will open the community login/registration screen instead. Password reset, logout, and admin sign-in still use the WordPress defaults. You can always reach the WordPress login form at wp-login.php?bndc_default=1."
 msgstr ""
 
 #: admin/Admin.php:1261
@@ -805,7 +805,7 @@ msgid "Select logo image"
 msgstr ""
 
 #: admin/Admin.php:926
-msgid "Show gamification on the site (points, levels, badges, and the leaderboard). When off, the [bc_leaderboard], [bc_my_points], and [bc_my_badges] outputs and the profile badges are hidden."
+msgid "Show gamification on the site (points, levels, badges, and the leaderboard). When off, the [bndc_leaderboard], [bndc_my_points], and [bndc_my_badges] outputs and the profile badges are hidden."
 msgstr ""
 
 #: admin/Admin.php:938
@@ -4481,7 +4481,7 @@ msgid "Upload limits for photo, GIF, video and document attachments."
 msgstr ""
 
 #: includes/helpers.php:1992
-msgid "The birthdays sidebar widget and [bc_birthdays] shortcode."
+msgid "The birthdays sidebar widget and [bndc_birthdays] shortcode."
 msgstr ""
 
 #: includes/helpers.php:2046

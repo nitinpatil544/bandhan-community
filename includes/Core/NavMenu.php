@@ -38,7 +38,7 @@ namespace BandhanCommunity\Core;
 
 class NavMenu {
 
-	public const OPTION = 'bc_nav_menu';
+	public const OPTION = 'bndc_nav_menu';
 
 	/** Sections shown in the header when nothing has been saved. */
 	public const DEFAULT_HEADER = [ 'feed', 'members', 'groups' ];
@@ -146,7 +146,7 @@ class NavMenu {
 		 * @param array  $out      Resolved items.
 		 * @param string $location 'header' or 'sidebar'.
 		 */
-		$filtered = apply_filters( 'bc_nav_menu_items', $out, $location );
+		$filtered = apply_filters( 'bndc_nav_menu_items', $out, $location );
 
 		return is_array( $filtered ) ? $filtered : $out;
 	}

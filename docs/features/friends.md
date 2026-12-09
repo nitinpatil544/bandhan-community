@@ -13,6 +13,6 @@ Friend requests and connections between members. Toggleable module.
 ## Developer reference
 
 - REST: `GET /friends/requests`, `GET /friends/status/{id}`, `GET /users/{id}/friends`, `POST/DELETE /users/{id}/friends/{fid}`.
-- Actions: `bc_friend_request_sent`, `bc_friend_request_accepted`, `bc_friend_request_rejected`, `bc_friendship_removed`.
-- Table: `bc_friendships`.
+- Actions: `bndc_friend_request_sent`, `bndc_friend_request_accepted`, `bndc_friend_request_rejected`, `bndc_friendship_removed`.
+- Table: `bndc_friendships`.
 - Module: `includes/Modules/Friends/FriendsModule.php`.

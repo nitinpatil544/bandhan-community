@@ -16,10 +16,10 @@ if ( ! is_user_logged_in() ) {
 	return;
 }
 
-$bc_rest_url = rest_url( BC_REST_NS );
-$bc_nonce    = wp_create_nonce( 'wp_rest' );
+$bndc_rest_url = rest_url( BNDC_REST_NS );
+$bndc_nonce    = wp_create_nonce( 'wp_rest' );
 ?>
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 .bc-ntabs{display:flex;gap:var(--bc-space-1,4px);align-items:center;overflow-x:auto;border-bottom:1px solid var(--bc-border,#e5e7eb);margin-bottom:var(--bc-space-4,16px);scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .bc-ntab{position:relative;display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:10px 14px;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:var(--bc-text-sm,14px);font-weight:600;color:var(--bc-text-2,#6b7280);cursor:pointer;white-space:nowrap;transition:color .15s ease,border-color .15s ease}
 .bc-ntab:hover{color:var(--bc-text,#111827)}
@@ -28,7 +28,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 .bc-ntab__count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;font-size:12px;font-weight:600;line-height:1;background:var(--bc-surface-alt,#f3f4f6);color:var(--bc-text-2,#6b7280)}
 .bc-ntab__count--alert{background:var(--bc-error-faint,#fee2e2);color:var(--bc-error,#dc2626)}
 .bc-ntab.is-active .bc-ntab__count{background:var(--bc-primary-faint,#fde8e8);color:var(--bc-primary,#b91c1c)}
-<?php bc_inline_end( 'style' ); ?>
+<?php bndc_inline_end( 'style' ); ?>
 <div class="bc-wrap" id="bc-notifications-app"
 	x-data="bcNotifications()"
 	x-init="init()">
@@ -50,7 +50,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	<!-- Search -->
 	<div class="bc-notification-toolbar">
 		<div class="bc-search-wrap">
-			<span class="bc-search-icon" aria-hidden="true"><?php bc_icon( 'search', '', 16 ); ?></span>
+			<span class="bc-search-icon" aria-hidden="true"><?php bndc_icon( 'search', '', 16 ); ?></span>
 			<input type="search"
 				class="bc-input bc-search-input bc-input--sm"
 				placeholder="<?php esc_attr_e( 'Search notifications…', 'bandhan-community' ); ?>"
@@ -63,7 +63,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	<!-- Filter tabs -->
 	<div class="bc-ntabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter notifications', 'bandhan-community' ); ?>">
 		<?php
-		$bc_tabs = [
+		$bndc_tabs = [
 			'all'       => __( 'All', 'bandhan-community' ),
 			'unread'    => __( 'Unread', 'bandhan-community' ),
 			'comments'  => __( 'Comments', 'bandhan-community' ),
@@ -71,29 +71,29 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			'social'    => __( 'Social', 'bandhan-community' ),
 		];
 		// Events notifications only exist when the Pro Events module is active.
-		if ( function_exists( 'bc_is_pro' ) && bc_is_pro() ) {
-			$bc_tabs['events'] = __( 'Events', 'bandhan-community' );
+		if ( function_exists( 'bndc_is_pro' ) && bndc_is_pro() ) {
+			$bndc_tabs['events'] = __( 'Events', 'bandhan-community' );
 		}
-		$bc_tabs['messages'] = __( 'Messages', 'bandhan-community' );
+		$bndc_tabs['messages'] = __( 'Messages', 'bandhan-community' );
 
 		/**
 		 * Filter the notification filter tabs shown on the page.
 		 *
 		 * @since 1.1.0
-		 * @param array<string,string> $bc_tabs Tab slug => label.
+		 * @param array<string,string> $bndc_tabs Tab slug => label.
 		 */
-		$bc_tabs = (array) apply_filters( 'bc_notification_filter_tabs', $bc_tabs );
-		foreach ( $bc_tabs as $bc_key => $bc_label ) :
-			$bc_pill_class = 'unread' === $bc_key ? 'bc-ntab__count bc-ntab__count--alert' : 'bc-ntab__count';
+		$bndc_tabs = (array) apply_filters( 'bndc_notification_filter_tabs', $bndc_tabs );
+		foreach ( $bndc_tabs as $bndc_key => $bndc_label ) :
+			$bndc_pill_class = 'unread' === $bndc_key ? 'bc-ntab__count bc-ntab__count--alert' : 'bc-ntab__count';
 		?>
 		<button type="button" class="bc-ntab" role="tab"
-			:class="{ 'is-active': filter === '<?php echo esc_attr( $bc_key ); ?>' }"
-			:aria-selected="filter === '<?php echo esc_attr( $bc_key ); ?>'"
-			x-on:click="setFilter('<?php echo esc_js( $bc_key ); ?>')">
-			<?php echo esc_html( $bc_label ); ?>
-			<span class="<?php echo esc_attr( $bc_pill_class ); ?>"
-				x-show="counts['<?php echo esc_js( $bc_key ); ?>'] > 0"
-				x-text="counts['<?php echo esc_js( $bc_key ); ?>']" x-cloak></span>
+			:class="{ 'is-active': filter === '<?php echo esc_attr( $bndc_key ); ?>' }"
+			:aria-selected="filter === '<?php echo esc_attr( $bndc_key ); ?>'"
+			x-on:click="setFilter('<?php echo esc_js( $bndc_key ); ?>')">
+			<?php echo esc_html( $bndc_label ); ?>
+			<span class="<?php echo esc_attr( $bndc_pill_class ); ?>"
+				x-show="counts['<?php echo esc_js( $bndc_key ); ?>'] > 0"
+				x-text="counts['<?php echo esc_js( $bndc_key ); ?>']" x-cloak></span>
 		</button>
 		<?php endforeach; ?>
 	</div>
@@ -106,10 +106,10 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 		</label>
 		<div class="bc-bulkbar__actions" x-show="selected.length > 0">
 			<button class="bc-btn bc-btn--xs bc-btn--secondary" x-on:click="bulkRead()" :disabled="bulkBusy">
-				<?php bc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Mark read', 'bandhan-community' ); ?>
+				<?php bndc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Mark read', 'bandhan-community' ); ?>
 			</button>
 			<button class="bc-btn bc-btn--xs bc-btn--danger" x-on:click="bulkDelete()" :disabled="bulkBusy">
-				<?php bc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'bandhan-community' ); ?>
+				<?php bndc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'bandhan-community' ); ?>
 			</button>
 			<button class="bc-btn bc-btn--xs bc-btn--ghost" x-on:click="clearSelection()"><?php esc_html_e( 'Clear', 'bandhan-community' ); ?></button>
 		</div>
@@ -196,7 +196,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			<!-- Empty state -->
 			<template x-if="! loading && notifications.length === 0">
 				<div class="bc-empty-state bc-empty-state--flat" role="listitem">
-					<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'bell', '', 40 ); ?></div>
+					<div class="bc-empty-state__icon" aria-hidden="true"><?php bndc_icon( 'bell', '', 40 ); ?></div>
 					<h3 x-show="! searchQuery"><?php esc_html_e( 'You\'re all caught up!', 'bandhan-community' ); ?></h3>
 					<h3 x-show="searchQuery"><?php esc_html_e( 'No matching notifications', 'bandhan-community' ); ?></h3>
 					<p>
@@ -221,7 +221,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	</div>
 </div>
 
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 function bcNotifications() {
 	return {
 		notifications: [],
@@ -234,7 +234,7 @@ function bcNotifications() {
 		counts:        { all: 0, unread: 0, comments: 0, reactions: 0, social: 0, events: 0, messages: 0 },
 		selected:      [],
 		bulkBusy:      false,
-		restUrl:       '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
+		restUrl:       '<?php echo esc_js( rest_url( BNDC_REST_NS ) ); ?>',
 		nonce:         '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
 
 		get allSelected() {
@@ -290,8 +290,8 @@ function bcNotifications() {
 
 		// Live-update plumbing, mirroring the bell so both learn about a
 		// change the same way and cannot drift apart.
-		live: <?php echo bc_notif_live_enabled() ? 'true' : 'false'; ?>,
-		fastMs: <?php echo (int) bc_notif_live_interval() * 1000; ?>,
+		live: <?php echo bndc_notif_live_enabled() ? 'true' : 'false'; ?>,
+		fastMs: <?php echo (int) bndc_notif_live_interval() * 1000; ?>,
 		slowMs: 60000,
 		_timer: null,
 		_debounce: null,
@@ -482,4 +482,4 @@ function bcNotifications() {
 		},
 	};
 }
-<?php bc_inline_end( 'script' ); ?>
+<?php bndc_inline_end( 'script' ); ?>

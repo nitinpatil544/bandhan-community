@@ -17,7 +17,7 @@ use BandhanCommunity\Database\Repository;
 class ProfileRepository extends Repository {
 
 	protected function get_table_name(): string {
-		return 'bc_profile_field_values';
+		return 'bndc_profile_field_values';
 	}
 
 	/**
@@ -28,7 +28,7 @@ class ProfileRepository extends Repository {
 	 */
 	public function get_profile( int $user_id ): array {
 		return [
-			'bio'    => (string) get_user_meta( $user_id, 'bc_bio', true ),
+			'bio'    => (string) get_user_meta( $user_id, 'bndc_bio', true ),
 			'fields' => $this->get_custom_fields( $user_id ),
 		];
 	}
@@ -37,7 +37,7 @@ class ProfileRepository extends Repository {
 	 * Update a user's bio.
 	 */
 	public function update_bio( int $user_id, string $bio ): void {
-		update_user_meta( $user_id, 'bc_bio', sanitize_textarea_field( $bio ) );
+		update_user_meta( $user_id, 'bndc_bio', sanitize_textarea_field( $bio ) );
 	}
 
 	/**
@@ -49,8 +49,8 @@ class ProfileRepository extends Repository {
 	public function get_custom_fields( int $user_id ): array {
 		global $wpdb;
 
-		$fields_table = $wpdb->prefix . 'bc_profile_fields';
-		$values_table = $wpdb->prefix . 'bc_profile_field_values';
+		$fields_table = $wpdb->prefix . 'bndc_profile_fields';
+		$values_table = $wpdb->prefix . 'bndc_profile_field_values';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$results = $wpdb->get_results( $wpdb->prepare(
@@ -85,7 +85,7 @@ class ProfileRepository extends Repository {
 	public function update_custom_fields( int $user_id, array $fields ): void {
 		global $wpdb;
 
-		$table = $wpdb->prefix . 'bc_profile_field_values';
+		$table = $wpdb->prefix . 'bndc_profile_field_values';
 
 		foreach ( $fields as $field_id => $value ) {
 			$field_id = (int) $field_id;
@@ -113,7 +113,7 @@ class ProfileRepository extends Repository {
 	public function get_friend_count( int $user_id ): int {
 		global $wpdb;
 
-		$table = $wpdb->prefix . 'bc_friendships';
+		$table = $wpdb->prefix . 'bndc_friendships';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return (int) $wpdb->get_var( $wpdb->prepare(
@@ -130,7 +130,7 @@ class ProfileRepository extends Repository {
 	public function get_group_count( int $user_id ): int {
 		global $wpdb;
 
-		$table = $wpdb->prefix . 'bc_group_members';
+		$table = $wpdb->prefix . 'bndc_group_members';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return (int) $wpdb->get_var( $wpdb->prepare(
@@ -145,7 +145,7 @@ class ProfileRepository extends Repository {
 	public function get_post_count( int $user_id ): int {
 		global $wpdb;
 
-		$table = $wpdb->prefix . 'bc_activities';
+		$table = $wpdb->prefix . 'bndc_activities';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return (int) $wpdb->get_var( $wpdb->prepare(
@@ -164,7 +164,7 @@ class ProfileRepository extends Repository {
 	public function get_friends( int $user_id ): array {
 		global $wpdb;
 
-		$table = $wpdb->prefix . 'bc_friendships';
+		$table = $wpdb->prefix . 'bndc_friendships';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$rows = $wpdb->get_results( $wpdb->prepare(

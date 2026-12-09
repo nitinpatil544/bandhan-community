@@ -1,13 +1,13 @@
 <?php
 /**
  * Migration 0019 — Create group-level paid membership tables:
- * bc_group_membership_tiers, bc_group_membership_subscriptions.
+ * bndc_group_membership_tiers, bndc_group_membership_subscriptions.
  *
  * Powers the Pro GroupMembershipModule (Phase 3 of the Membership feature —
  * group owners/admins define paid tiers scoped to their own group). This is
- * orthogonal to the site-wide bc_membership_plans/bc_membership_members
+ * orthogonal to the site-wide bndc_membership_plans/bndc_membership_members
  * tables from migration 0016: a group can require a site-wide plan level
- * (via bc_membership_restrictions), have its own paid tiers, both, or
+ * (via bndc_membership_restrictions), have its own paid tiers, both, or
  * neither. See the Pro add-on documentation (membership plan).
  *
  * @package BandhanCommunity\Database\Migrations
@@ -25,8 +25,8 @@ return new class() implements MigrationContract {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
 
-		// ---- bc_group_membership_tiers ----
-		$tiers     = $wpdb->prefix . 'bc_group_membership_tiers';
+		// ---- bndc_group_membership_tiers ----
+		$tiers     = $wpdb->prefix . 'bndc_group_membership_tiers';
 		$sql_tiers = "CREATE TABLE {$tiers} (
 			id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			group_id          BIGINT UNSIGNED NOT NULL,
@@ -45,8 +45,8 @@ return new class() implements MigrationContract {
 			KEY status   (status)
 		) {$charset};";
 
-		// ---- bc_group_membership_subscriptions ----
-		$subs     = $wpdb->prefix . 'bc_group_membership_subscriptions';
+		// ---- bndc_group_membership_subscriptions ----
+		$subs     = $wpdb->prefix . 'bndc_group_membership_subscriptions';
 		$sql_subs = "CREATE TABLE {$subs} (
 			id                    BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			tier_id               BIGINT UNSIGNED NOT NULL,
@@ -77,8 +77,8 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_group_membership_subscriptions" );
-		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bc_group_membership_tiers" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_group_membership_subscriptions" );
+		$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}bndc_group_membership_tiers" );
 		// phpcs:enable
 	}
 };

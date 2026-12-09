@@ -72,11 +72,11 @@ The plugin connects to a third-party service only in these cases:
 
 = Does it work with my theme? =
 
-Yes. Community pages render in a standalone, theme-independent shell by default, so they look consistent on any theme. You can switch to embedded rendering (inside your theme's layout) with the `bc_dashboard_standalone` filter.
+Yes. Community pages render in a standalone, theme-independent shell by default, so they look consistent on any theme. You can switch to embedded rendering (inside your theme's layout) with the `bndc_dashboard_standalone` filter.
 
 = Does it work with page builders? =
 
-Community sections are available as shortcodes (e.g. `[bc_feed]`, `[bc_groups]`, `[bc_members]`) that work in any builder, and as Gutenberg blocks.
+Community sections are available as shortcodes (e.g. `[bndc_feed]`, `[bndc_groups]`, `[bndc_members]`) that work in any builder, and as Gutenberg blocks.
 
 = Is my members' data sent anywhere? =
 

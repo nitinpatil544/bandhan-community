@@ -115,11 +115,11 @@ class AiFailureTest extends TestCase {
 		// The helpers the service reads live in the free plugin and are loaded
 		// by composer's files autoload, but stub the two that gate everything
 		// so a test controls them directly.
-		Monkey\Functions\when( 'bc_ai_enabled' )->alias(
-			fn () => (bool) ( $this->options['bc_ai_enabled'] ?? false )
+		Monkey\Functions\when( 'bndc_ai_enabled' )->alias(
+			fn () => (bool) ( $this->options['bndc_ai_enabled'] ?? false )
 		);
-		Monkey\Functions\when( 'bc_ai_api_key' )->alias(
-			fn () => (string) ( $this->options['bc_ai_api_key'] ?? '' )
+		Monkey\Functions\when( 'bndc_ai_api_key' )->alias(
+			fn () => (string) ( $this->options['bndc_ai_api_key'] ?? '' )
 		);
 	}
 
@@ -138,7 +138,7 @@ class AiFailureTest extends TestCase {
 
 	public function test_breaker_opens_only_after_five_transport_failures(): void {
 		$service = $this->service();
-		$error   = new \WP_Error( 'bc_ai_http_error', 'HTTP 500' );
+		$error   = new \WP_Error( 'bndc_ai_http_error', 'HTTP 500' );
 
 		for ( $i = 0; $i < 4; $i++ ) {
 			$service->record_failure( $error );
@@ -156,7 +156,7 @@ class AiFailureTest extends TestCase {
 		// Tripping the breaker on it would disable the feature site-wide
 		// because of one unusual post.
 		for ( $i = 0; $i < 10; $i++ ) {
-			$service->record_failure( new \WP_Error( 'bc_ai_parse_error', 'Not JSON' ) );
+			$service->record_failure( new \WP_Error( 'bndc_ai_parse_error', 'Not JSON' ) );
 		}
 
 		$this->assertFalse( $service->breaker_is_open() );
@@ -164,7 +164,7 @@ class AiFailureTest extends TestCase {
 
 	public function test_success_resets_the_failure_run(): void {
 		$service = $this->service();
-		$error   = new \WP_Error( 'bc_ai_http_error', 'HTTP 500' );
+		$error   = new \WP_Error( 'bndc_ai_http_error', 'HTTP 500' );
 
 		$service->record_failure( $error );
 		$service->record_failure( $error );
@@ -183,7 +183,7 @@ class AiFailureTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_zero_cap_means_unlimited_not_blocked(): void {
-		$this->options['bc_ai_monthly_cap'] = 0;
+		$this->options['bndc_ai_monthly_cap'] = 0;
 
 		$this->assertFalse(
 			$this->service()->cap_reached(),
@@ -192,14 +192,14 @@ class AiFailureTest extends TestCase {
 	}
 
 	public function test_cap_is_enforced_once_reached(): void {
-		$this->options['bc_ai_monthly_cap']              = 3;
-		$this->options[ 'bc_ai_usage_' . gmdate( 'Y_m' ) ] = 3;
+		$this->options['bndc_ai_monthly_cap']              = 3;
+		$this->options[ 'bndc_ai_usage_' . gmdate( 'Y_m' ) ] = 3;
 
 		$this->assertTrue( $this->service()->cap_reached() );
 	}
 
 	public function test_usage_counts_attempts_including_failures(): void {
-		$this->options['bc_ai_monthly_cap'] = 10;
+		$this->options['bndc_ai_monthly_cap'] = 10;
 		$service                            = $this->service();
 
 		$service->record_usage();
@@ -234,8 +234,8 @@ class AiFailureTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_provider_is_null_when_disabled(): void {
-		$this->options['bc_ai_enabled'] = false;
-		$this->options['bc_ai_api_key'] = 'sk-something';
+		$this->options['bndc_ai_enabled'] = false;
+		$this->options['bndc_ai_api_key'] = 'sk-something';
 
 		$this->assertInstanceOf(
 			\BandhanCommunity\Modules\Ai\Providers\NullProvider::class,
@@ -245,8 +245,8 @@ class AiFailureTest extends TestCase {
 	}
 
 	public function test_provider_is_null_without_a_key(): void {
-		$this->options['bc_ai_enabled'] = true;
-		$this->options['bc_ai_api_key'] = '';
+		$this->options['bndc_ai_enabled'] = true;
+		$this->options['bndc_ai_api_key'] = '';
 
 		$this->assertInstanceOf(
 			\BandhanCommunity\Modules\Ai\Providers\NullProvider::class,

@@ -16,10 +16,10 @@ namespace BandhanCommunity\Core;
  *
  * WHAT STAYS THE SAME
  * -------------------
- * Every page ID still lives in its own `bc_page_*` option, and the list of
- * pages still comes from bc_community_pages() — including the pages Pro
+ * Every page ID still lives in its own `bndc_page_*` option, and the list of
+ * pages still comes from bndc_community_pages() — including the pages Pro
  * modules add through its filter. No data moves. Existing code that reads
- * get_option( 'bc_page_feed' ) keeps working untouched.
+ * get_option( 'bndc_page_feed' ) keeps working untouched.
  *
  * WHAT THIS CLASS ADDS
  * --------------------
@@ -31,10 +31,10 @@ namespace BandhanCommunity\Core;
  *   when an assigned page has been trashed or deleted, with a one-click,
  *   nonce-protected fix.
  * - "Bandhan Community: Members"-style labels in the Pages list.
- * - WPML / Polylang resolution through get_page_id() / bc_get_page_url().
+ * - WPML / Polylang resolution through get_page_id() / bndc_get_page_url().
  * - The shared contract below.
  *
- * THE SHARED CONTRACT — filter `bc_page_manager_pages`
+ * THE SHARED CONTRACT — filter `bndc_page_manager_pages`
  * -------------------------------------------------------
  * Each plugin adds its pages to one filter, keyed "{plugin}/{key}":
  *
@@ -45,7 +45,7 @@ namespace BandhanCommunity\Core;
  *     'plugin_label'    => 'Bandhan Community',
  *     'label'           => 'Members',
  *     'description'     => '',
- *     'shortcode'       => 'bc_members',
+ *     'shortcode'       => 'bndc_members',
  *     'required'        => true,
  *     'capability'      => 'manage_options',
  *     'get_callback'    => callable(): int,
@@ -65,10 +65,10 @@ final class PageManager {
 
 	public const PLUGIN           = 'bandhan-community';
 	public const CAPABILITY       = 'manage_options';
-	public const CONTRACT_FILTER  = 'bc_page_manager_pages';
+	public const CONTRACT_FILTER  = 'bndc_page_manager_pages';
 	public const CONTRACT_VERSION = 1;
-	public const OPTION_PREFIX    = 'bc_page_';
-	public const FIX_ACTION       = 'bc_fix_pages';
+	public const OPTION_PREFIX    = 'bndc_page_';
+	public const FIX_ACTION       = 'bndc_fix_pages';
 
 	/**
 	 * Register hooks.
@@ -92,11 +92,11 @@ final class PageManager {
 	 * @return array<string,array{title:string,shortcode:string,slug?:string}>
 	 */
 	public static function definitions(): array {
-		return function_exists( 'bc_community_pages' ) ? bc_community_pages() : [];
+		return function_exists( 'bndc_community_pages' ) ? bndc_community_pages() : [];
 	}
 
 	/**
-	 * Normalise 'members' or 'bc_page_members' to the option name.
+	 * Normalise 'members' or 'bndc_page_members' to the option name.
 	 */
 	public static function option_name( string $key ): string {
 		$key = sanitize_key( $key );
@@ -105,7 +105,7 @@ final class PageManager {
 	}
 
 	/**
-	 * The shortcode tag of a definition, without brackets: '[bc_feed]' → 'bc_feed'.
+	 * The shortcode tag of a definition, without brackets: '[bndc_feed]' → 'bndc_feed'.
 	 *
 	 * @param array<string,mixed> $definition Page definition.
 	 */
@@ -122,7 +122,7 @@ final class PageManager {
 	/**
 	 * The page ID for a page, or 0.
 	 *
-	 * @param string $key       'members' or 'bc_page_members'.
+	 * @param string $key       'members' or 'bndc_page_members'.
 	 * @param bool   $translate Resolve to the current language with WPML/Polylang.
 	 */
 	public static function get_page_id( string $key, bool $translate = true ): int {
@@ -138,16 +138,16 @@ final class PageManager {
 		 *
 		 * @since 1.0.0
 		 * @param int    $page_id   Page ID, or 0.
-		 * @param string $option    Option name, e.g. 'bc_page_members'.
+		 * @param string $option    Option name, e.g. 'bndc_page_members'.
 		 * @param bool   $translate Whether the ID was resolved for the current language.
 		 */
-		return (int) apply_filters( 'bc_page_id', $page_id, $option, $translate );
+		return (int) apply_filters( 'bndc_page_id', $page_id, $option, $translate );
 	}
 
 	/**
 	 * The URL of a page, or '' when it cannot be visited.
 	 *
-	 * @param string $key 'members' or 'bc_page_members'.
+	 * @param string $key 'members' or 'bndc_page_members'.
 	 */
 	public static function get_url( string $key ): string {
 		$page_id = self::get_page_id( $key );
@@ -237,7 +237,7 @@ final class PageManager {
 	/**
 	 * Store a page ID for a page: 0, or a page that is not in the trash.
 	 *
-	 * @param string $key     'members' or 'bc_page_members'.
+	 * @param string $key     'members' or 'bndc_page_members'.
 	 * @param int    $page_id Page ID, or 0 to unassign.
 	 */
 	public static function set_page_id( string $key, int $page_id ): bool {
@@ -261,11 +261,11 @@ final class PageManager {
 			 * Fires after a Bandhan Community page is reassigned.
 			 *
 			 * @since 1.0.0
-			 * @param string $option   Option name, e.g. 'bc_page_members'.
+			 * @param string $option   Option name, e.g. 'bndc_page_members'.
 			 * @param int    $page_id  New page ID, or 0.
 			 * @param int    $previous Previous page ID, or 0.
 			 */
-			do_action( 'bc_page_assigned', $option, $page_id, $previous );
+			do_action( 'bndc_page_assigned', $option, $page_id, $previous );
 		}
 
 		return true;
@@ -277,7 +277,7 @@ final class PageManager {
 	 * A trashed page is restored rather than replaced, so the owner's edits
 	 * survive and the slug comes back without a "-2".
 	 *
-	 * @param string $key 'members' or 'bc_page_members'.
+	 * @param string $key 'members' or 'bndc_page_members'.
 	 * @return int|\WP_Error New or restored page ID.
 	 */
 	public static function create_page( string $key ) {
@@ -285,7 +285,7 @@ final class PageManager {
 		$definitions = self::definitions();
 
 		if ( ! isset( $definitions[ $option ] ) ) {
-			return new \WP_Error( 'bc_unknown_page', __( 'This page is not registered.', 'bandhan-community' ) );
+			return new \WP_Error( 'bndc_unknown_page', __( 'This page is not registered.', 'bandhan-community' ) );
 		}
 
 		$definition = $definitions[ $option ];
@@ -321,7 +321,7 @@ final class PageManager {
 		}
 
 		if ( ! $page_id ) {
-			return new \WP_Error( 'bc_page_not_created', __( 'The page could not be created.', 'bandhan-community' ) );
+			return new \WP_Error( 'bndc_page_not_created', __( 'The page could not be created.', 'bandhan-community' ) );
 		}
 
 		self::set_page_id( $option, (int) $page_id );
@@ -330,11 +330,11 @@ final class PageManager {
 		 * Fires after Bandhan Community creates or restores one of its pages.
 		 *
 		 * @since 1.0.0
-		 * @param string $option   Option name, e.g. 'bc_page_members'.
+		 * @param string $option   Option name, e.g. 'bndc_page_members'.
 		 * @param int    $page_id  Page ID.
 		 * @param bool   $restored True when the page came back from the trash.
 		 */
-		do_action( 'bc_page_created', $option, (int) $page_id, $restored );
+		do_action( 'bndc_page_created', $option, (int) $page_id, $restored );
 
 		return (int) $page_id;
 	}
@@ -464,11 +464,11 @@ final class PageManager {
 			return;
 		}
 
-		$is_bc_screen = false !== strpos( $screen->id, 'bandhan-community' );
-		$relevant     = $is_bc_screen || in_array( $screen->id, [ 'dashboard', 'plugins', 'edit-page' ], true );
+		$is_bndc_screen = false !== strpos( $screen->id, 'bandhan-community' );
+		$relevant     = $is_bndc_screen || in_array( $screen->id, [ 'dashboard', 'plugins', 'edit-page' ], true );
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
-		$on_pages_tab = $is_bc_screen && isset( $_GET['tab'] ) && 'pages' === sanitize_key( wp_unslash( $_GET['tab'] ) );
+		$on_pages_tab = $is_bndc_screen && isset( $_GET['tab'] ) && 'pages' === sanitize_key( wp_unslash( $_GET['tab'] ) );
 
 		if ( ! $relevant || $on_pages_tab ) {
 			return;

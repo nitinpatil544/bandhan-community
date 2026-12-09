@@ -19,31 +19,31 @@ use BandhanCommunity\Database\Repository;
 class ForumRepository extends Repository {
 
 	/**
-	 * The base table for this repository is bc_forums; topic/reply tables are
+	 * The base table for this repository is bndc_forums; topic/reply tables are
 	 * referenced explicitly where needed.
 	 */
 	protected function get_table_name(): string {
-		return 'bc_forums';
+		return 'bndc_forums';
 	}
 
 	private function topics_table(): string {
 		global $wpdb;
-		return $wpdb->prefix . 'bc_topics';
+		return $wpdb->prefix . 'bndc_topics';
 	}
 
 	private function replies_table(): string {
 		global $wpdb;
-		return $wpdb->prefix . 'bc_replies';
+		return $wpdb->prefix . 'bndc_replies';
 	}
 
 	private function subs_table(): string {
 		global $wpdb;
-		return $wpdb->prefix . 'bc_topic_subscriptions';
+		return $wpdb->prefix . 'bndc_topic_subscriptions';
 	}
 
 	private function tags_table(): string {
 		global $wpdb;
-		return $wpdb->prefix . 'bc_topic_tags';
+		return $wpdb->prefix . 'bndc_topic_tags';
 	}
 
 	// -------------------------------------------------------------------------
@@ -444,7 +444,7 @@ class ForumRepository extends Repository {
 	}
 
 	// -------------------------------------------------------------------------
-	// Pro: reply reactions (reuses the shared bc_reactions table)
+	// Pro: reply reactions (reuses the shared bndc_reactions table)
 	// -------------------------------------------------------------------------
 
 	/**
@@ -455,7 +455,7 @@ class ForumRepository extends Repository {
 	 */
 	public function toggle_reply_reaction( int $reply_id, int $user_id, string $type = 'like' ): array {
 		global $wpdb;
-		$reactions = $wpdb->prefix . 'bc_reactions';
+		$reactions = $wpdb->prefix . 'bndc_reactions';
 
 		$existing = $wpdb->get_var( $wpdb->prepare(
 			"SELECT id FROM {$reactions} WHERE user_id = %d AND object_type = 'forum_reply' AND object_id = %d LIMIT 1",
@@ -489,7 +489,7 @@ class ForumRepository extends Repository {
 
 	public function user_reacted_to_reply( int $reply_id, int $user_id ): bool {
 		global $wpdb;
-		$reactions = $wpdb->prefix . 'bc_reactions';
+		$reactions = $wpdb->prefix . 'bndc_reactions';
 		return (bool) $wpdb->get_var( $wpdb->prepare(
 			"SELECT 1 FROM {$reactions} WHERE user_id = %d AND object_type = 'forum_reply' AND object_id = %d LIMIT 1",
 			$user_id,
@@ -573,7 +573,7 @@ class ForumRepository extends Repository {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * Generate a slug unique within the given table (bc_forums or bc_topics).
+	 * Generate a slug unique within the given table (bndc_forums or bndc_topics).
 	 *
 	 * @param string $base  Base slug.
 	 * @param string $table 'forums' or 'topics'.

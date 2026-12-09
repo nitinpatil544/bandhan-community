@@ -1,6 +1,6 @@
 <?php
 /**
- * Migration 0015 — Create bc_activity_tags for the Pro "Tag Friends" feature.
+ * Migration 0015 — Create bndc_activity_tags for the Pro "Tag Friends" feature.
  *
  * Each row records that a user was tagged in an activity. The pair
  * (activity_id, user_id) is unique — a user can be tagged only once per post.
@@ -21,7 +21,7 @@ return new class() implements MigrationContract {
 	public function up(): void {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
-		$table   = $wpdb->prefix . 'bc_activity_tags';
+		$table   = $wpdb->prefix . 'bndc_activity_tags';
 
 		$sql = "CREATE TABLE {$table} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -40,7 +40,7 @@ return new class() implements MigrationContract {
 
 	public function down(): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_activity_tags';
+		$table = $wpdb->prefix . 'bndc_activity_tags';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$wpdb->query( "DROP TABLE IF EXISTS {$table}" );

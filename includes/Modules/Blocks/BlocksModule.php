@@ -113,11 +113,11 @@ class BlocksModule implements Module {
 	 */
 	public function register_blocks(): void {
 		if ( ! function_exists( 'register_block_type' ) ) {
-			return; // WordPress too old for block support (shouldn't happen — BC_MIN_WP is 6.3).
+			return; // WordPress too old for block support (shouldn't happen — BNDC_MIN_WP is 6.3).
 		}
 
 		foreach ( self::BLOCKS as $slug => $meta ) {
-			$dir = BC_PLUGIN_DIR . 'blocks/src/' . $slug;
+			$dir = BNDC_PLUGIN_DIR . 'blocks/src/' . $slug;
 			if ( ! is_readable( $dir . '/block.json' ) ) {
 				continue; // Defensive — never fatal if a block folder is missing.
 			}
@@ -126,7 +126,7 @@ class BlocksModule implements Module {
 
 			wp_register_script(
 				$handle,
-				BC_PLUGIN_URL . 'blocks/src/' . $slug . '/index.js',
+				BNDC_PLUGIN_URL . 'blocks/src/' . $slug . '/index.js',
 				// wp-api-fetch is only actually used by the "profile" block's
 				// member picker, but it's already loaded on every block editor
 				// screen regardless, so declaring it as a dependency everywhere
@@ -136,7 +136,7 @@ class BlocksModule implements Module {
 				true
 			);
 
-			wp_set_script_translations( $handle, 'bandhan-community', BC_PLUGIN_DIR . 'languages' );
+			wp_set_script_translations( $handle, 'bandhan-community', BNDC_PLUGIN_DIR . 'languages' );
 
 			register_block_type( $dir );
 		}
@@ -146,6 +146,6 @@ class BlocksModule implements Module {
 	 * File-modification-time cache-busting version, same convention as Assets.php.
 	 */
 	private function asset_version( string $file ): string {
-		return is_readable( $file ) ? (string) filemtime( $file ) : BC_VERSION;
+		return is_readable( $file ) ? (string) filemtime( $file ) : BNDC_VERSION;
 	}
 }

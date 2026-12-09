@@ -100,12 +100,12 @@ final class Plugin {
 		 * @since 1.0.0
 		 * @param Plugin $plugin The plugin instance.
 		 */
-		do_action( 'bc_booted', $this );
+		do_action( 'bndc_booted', $this );
 	}
 
 	/**
 	 * Run any pending database migrations when the stored DB version is older
-	 * than the code's BC_DB_VERSION.
+	 * than the code's BNDC_DB_VERSION.
 	 *
 	 * Activator runs migrations on activation; this handles upgrades of an
 	 * already-active plugin (e.g. a new table shipped in an update) without
@@ -113,19 +113,19 @@ final class Plugin {
 	 * idempotent — it only runs migrations not already recorded.
 	 */
 	public function maybe_upgrade_db(): void {
-		$installed = (string) get_option( 'bc_db_version', '0.0.0' );
+		$installed = (string) get_option( 'bndc_db_version', '0.0.0' );
 
-		if ( version_compare( $installed ?: '0.0.0', BC_DB_VERSION, '>=' ) ) {
+		if ( version_compare( $installed ?: '0.0.0', BNDC_DB_VERSION, '>=' ) ) {
 			return;
 		}
 
 		if ( ! class_exists( \BandhanCommunity\Database\MigrationRunner::class ) ) {
-			require_once BC_PLUGIN_DIR . 'includes/Database/MigrationRunner.php';
+			require_once BNDC_PLUGIN_DIR . 'includes/Database/MigrationRunner.php';
 		}
 
 		( new \BandhanCommunity\Database\MigrationRunner() )->run();
 
-		update_option( 'bc_db_version', BC_DB_VERSION );
+		update_option( 'bndc_db_version', BNDC_DB_VERSION );
 	}
 
 	// -------------------------------------------------------------------------
@@ -217,7 +217,7 @@ final class Plugin {
 		$this->bind( 'loader',  fn() => new Loader() );
 		$this->bind( 'db',      fn() => new \BandhanCommunity\Database\DatabaseManager() );
 		$this->bind( 'options', fn() => new Options() );
-		$this->bind( 'assets',  fn() => new Assets( BC_PLUGIN_URL, BC_VERSION ) );
+		$this->bind( 'assets',  fn() => new Assets( BNDC_PLUGIN_URL, BNDC_VERSION ) );
 		$this->bind( 'admin',   fn( $p ) => new Admin( $p->make( 'options' ) ) );
 	}
 
@@ -261,7 +261,7 @@ final class Plugin {
 		 * @param Module[] $free_modules Array of Module instances.
 		 * @param Plugin   $plugin       The plugin instance.
 		 */
-		$free_modules = apply_filters( 'bc_registered_modules', $free_modules, $this );
+		$free_modules = apply_filters( 'bndc_registered_modules', $free_modules, $this );
 
 		foreach ( $free_modules as $module ) {
 			if ( $module instanceof Module ) {
@@ -270,7 +270,7 @@ final class Plugin {
 		}
 
 		// Allow Pro loader to hook in and register Pro modules.
-		do_action( 'bc_register_pro_modules', $this );
+		do_action( 'bndc_register_pro_modules', $this );
 	}
 
 	/**
@@ -331,11 +331,11 @@ final class Plugin {
 	 * opened.
 	 */
 	public function maybe_flush_rewrite_rules(): void {
-		if ( ! get_option( 'bc_flush_rewrite_rules' ) ) {
+		if ( ! get_option( 'bndc_flush_rewrite_rules' ) ) {
 			return;
 		}
 
-		delete_option( 'bc_flush_rewrite_rules' );
+		delete_option( 'bndc_flush_rewrite_rules' );
 		flush_rewrite_rules( false );
 	}
 
@@ -343,7 +343,7 @@ final class Plugin {
 	 * Record the current user's last-active timestamp.
 	 *
 	 * Throttled to one write per minute to avoid hammering user meta on
-	 * every request. Read back via bc_is_user_online().
+	 * every request. Read back via bndc_is_user_online().
 	 */
 	public function track_user_presence(): void {
 		if ( ! is_user_logged_in() ) {
@@ -352,10 +352,10 @@ final class Plugin {
 
 		$uid  = get_current_user_id();
 		$now  = time();
-		$last = (int) get_user_meta( $uid, 'bc_last_active_ts', true );
+		$last = (int) get_user_meta( $uid, 'bndc_last_active_ts', true );
 
 		if ( $now - $last >= MINUTE_IN_SECONDS ) {
-			update_user_meta( $uid, 'bc_last_active_ts', $now );
+			update_user_meta( $uid, 'bndc_last_active_ts', $now );
 		}
 	}
 
@@ -375,7 +375,7 @@ final class Plugin {
 	 * receive the Plugin instance) to resolve asset URLs via plugins_url().
 	 */
 	public function get_file(): string {
-		return BC_PLUGIN_FILE;
+		return BNDC_PLUGIN_FILE;
 	}
 
 	/**
@@ -384,7 +384,7 @@ final class Plugin {
 	 * Used by modules to resolve asset file paths (e.g. for filemtime() cache-busting).
 	 */
 	public function get_path(): string {
-		return BC_PLUGIN_DIR;
+		return BNDC_PLUGIN_DIR;
 	}
 
 	/**

@@ -21,36 +21,36 @@ class MessagingModule implements Module {
 	public function get_id(): string { return 'messaging'; }
 
 	public function register( Loader $loader ): void {
-		$loader->add_action( 'wp_ajax_bc_send_message',      $this, 'ajax_send_message' );
-		$loader->add_action( 'wp_ajax_bc_mark_message_read', $this, 'ajax_mark_read' );
-		$loader->add_action( 'wp_ajax_bc_delete_message',    $this, 'ajax_delete_message' );
+		$loader->add_action( 'wp_ajax_bndc_send_message',      $this, 'ajax_send_message' );
+		$loader->add_action( 'wp_ajax_bndc_mark_message_read', $this, 'ajax_mark_read' );
+		$loader->add_action( 'wp_ajax_bndc_delete_message',    $this, 'ajax_delete_message' );
 
 		// Update a media-only message's `type` once its first attachment lands
 		// (see MediaModule::rest_upload()).
-		$loader->add_action( 'bc_media_attached_to_message', $this, 'on_media_attached', 10, 2 );
+		$loader->add_action( 'bndc_media_attached_to_message', $this, 'on_media_attached', 10, 2 );
 
-		add_shortcode( 'bc_messages', [ $this, 'render_shortcode' ] );
+		add_shortcode( 'bndc_messages', [ $this, 'render_shortcode' ] );
 	}
 
 	public function register_rest_routes(): void {
-		register_rest_route( BC_REST_NS, '/messages', [
+		register_rest_route( BNDC_REST_NS, '/messages', [
 			[ 'methods' => \WP_REST_Server::READABLE,  'callback' => [ $this, 'rest_list_conversations' ], 'permission_callback' => [ $this, 'rest_require_login' ], 'args' => [ 'per_page' => [ 'default' => 20, 'sanitize_callback' => 'absint' ], 'cursor' => [ 'default' => 0, 'sanitize_callback' => 'absint' ], 'status' => [ 'default' => 'inbox', 'sanitize_callback' => static fn( $v ) => in_array( (string) $v, [ 'inbox', 'archived' ], true ) ? (string) $v : 'inbox' ] ] ],
 			[ 'methods' => \WP_REST_Server::CREATABLE,  'callback' => [ $this, 'rest_send_message' ],       'permission_callback' => [ $this, 'rest_require_login' ] ],
 		] );
-		register_rest_route( BC_REST_NS, '/messages/unread-count', [
+		register_rest_route( BNDC_REST_NS, '/messages/unread-count', [
 			[ 'methods' => \WP_REST_Server::READABLE, 'callback' => [ $this, 'rest_unread_count' ], 'permission_callback' => [ $this, 'rest_require_login' ] ],
 		] );
-		register_rest_route( BC_REST_NS, '/messages/(?P<conversation_id>\d+)', [
+		register_rest_route( BNDC_REST_NS, '/messages/(?P<conversation_id>\d+)', [
 			[ 'methods' => \WP_REST_Server::READABLE,  'callback' => [ $this, 'rest_get_conversation' ],    'permission_callback' => [ $this, 'rest_can_access_conversation' ], 'args' => [ 'per_page' => [ 'default' => 30, 'sanitize_callback' => 'absint' ], 'cursor' => [ 'default' => 0, 'sanitize_callback' => 'absint' ] ] ],
 			[ 'methods' => \WP_REST_Server::DELETABLE, 'callback' => [ $this, 'rest_delete_conversation' ], 'permission_callback' => [ $this, 'rest_can_access_conversation' ] ],
 		] );
-		register_rest_route( BC_REST_NS, '/messages/(?P<conversation_id>\d+)/read', [
+		register_rest_route( BNDC_REST_NS, '/messages/(?P<conversation_id>\d+)/read', [
 			[ 'methods' => \WP_REST_Server::EDITABLE, 'callback' => [ $this, 'rest_mark_read' ], 'permission_callback' => [ $this, 'rest_can_access_conversation' ] ],
 		] );
-		register_rest_route( BC_REST_NS, '/messages/(?P<conversation_id>\d+)/archive', [
+		register_rest_route( BNDC_REST_NS, '/messages/(?P<conversation_id>\d+)/archive', [
 			[ 'methods' => \WP_REST_Server::EDITABLE, 'callback' => [ $this, 'rest_archive_conversation' ], 'permission_callback' => [ $this, 'rest_can_access_conversation' ] ],
 		] );
-		register_rest_route( BC_REST_NS, '/messages/(?P<conversation_id>\d+)/unarchive', [
+		register_rest_route( BNDC_REST_NS, '/messages/(?P<conversation_id>\d+)/unarchive', [
 			[ 'methods' => \WP_REST_Server::EDITABLE, 'callback' => [ $this, 'rest_unarchive_conversation' ], 'permission_callback' => [ $this, 'rest_can_access_conversation' ] ],
 		] );
 	}
@@ -93,7 +93,7 @@ class MessagingModule implements Module {
 		 * @since 1.23.0
 		 * @param bool $enabled Default true.
 		 */
-		return (bool) apply_filters( 'bc_messages_archive_enabled', true );
+		return (bool) apply_filters( 'bndc_messages_archive_enabled', true );
 	}
 
 	public function rest_send_message( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
@@ -101,8 +101,8 @@ class MessagingModule implements Module {
 		$data         = $request->get_json_params();
 
 		// Anti-flood: 60 messages / 5 minutes — generous for real chat, a wall
-		// for spam loops (tunable via bc_rate_limit_config).
-		$limited = bc_rate_limit( 'message_send', 60, 5 * MINUTE_IN_SECONDS );
+		// for spam loops (tunable via bndc_rate_limit_config).
+		$limited = bndc_rate_limit( 'message_send', 60, 5 * MINUTE_IN_SECONDS );
 		if ( is_wp_error( $limited ) ) {
 			return $limited;
 		}
@@ -115,34 +115,34 @@ class MessagingModule implements Module {
 		$has_media = ! empty( $data['has_media'] );
 
 		if ( ! $recipient_id || ( ! $content && ! $has_media ) )
-			return new \WP_Error( 'bc_invalid', __( 'Recipient and content are required.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'Recipient and content are required.', 'bandhan-community' ), [ 'status' => 400 ] );
 		if ( $recipient_id === $sender_id )
-			return new \WP_Error( 'bc_invalid', __( 'You cannot message yourself.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'You cannot message yourself.', 'bandhan-community' ), [ 'status' => 400 ] );
 		if ( ! get_userdata( $recipient_id ) )
-			return new \WP_Error( 'bc_not_found', __( 'Recipient not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Recipient not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 
 		// "Friends only" messaging (Settings → Modules → Messages ⚙). Replies in
 		// an existing conversation are always allowed so admins tightening the
 		// rule later never cut off in-flight conversations mid-thread.
-		if ( 'friends' === (string) get_option( 'bc_messages_who_can_message', 'everyone' )
-			&& bc_is_module_enabled( 'friends' )
+		if ( 'friends' === (string) get_option( 'bndc_messages_who_can_message', 'everyone' )
+			&& bndc_is_module_enabled( 'friends' )
 			&& ! $this->repository->find_conversation( $sender_id, $recipient_id )
 			&& ! ( new \BandhanCommunity\Modules\Friends\FriendRepository() )->are_friends( $sender_id, $recipient_id )
 		) {
-			return new \WP_Error( 'bc_forbidden', __( 'You can only message members you are friends with.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'You can only message members you are friends with.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
-		$can_message = (bool) apply_filters( 'bc_user_can_message', true, $sender_id, $recipient_id );
+		$can_message = (bool) apply_filters( 'bndc_user_can_message', true, $sender_id, $recipient_id );
 		if ( ! $can_message )
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot message this user.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'You cannot message this user.', 'bandhan-community' ), [ 'status' => 403 ] );
 
 		$conversation_id = $this->repository->find_or_create_conversation( $sender_id, $recipient_id );
 		if ( ! $conversation_id )
-			return new \WP_Error( 'bc_failed', __( 'Failed to create conversation.', 'bandhan-community' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bndc_failed', __( 'Failed to create conversation.', 'bandhan-community' ), [ 'status' => 500 ] );
 
 		$message_id = $this->repository->create_message( [ 'conversation_id' => $conversation_id, 'sender_id' => $sender_id, 'content' => $content, 'type' => 'text' ] );
 		if ( ! $message_id )
-			return new \WP_Error( 'bc_failed', __( 'Failed to send message.', 'bandhan-community' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bndc_failed', __( 'Failed to send message.', 'bandhan-community' ), [ 'status' => 500 ] );
 
 		$this->repository->touch_conversation( $conversation_id, $message_id );
 
@@ -158,18 +158,18 @@ class MessagingModule implements Module {
 			 * @param int  $conversation_id Conversation ID.
 			 * @param int  $sender_id       Sender user ID.
 			 */
-			if ( (bool) apply_filters( 'bc_messages_unarchive_on_new_message', true, $conversation_id, $sender_id ) ) {
+			if ( (bool) apply_filters( 'bndc_messages_unarchive_on_new_message', true, $conversation_id, $sender_id ) ) {
 				$restored = $this->repository->unarchive_all_participants( $conversation_id );
 				foreach ( $restored as $restored_user_id ) {
 					/** Fires after a conversation is moved back to a member's inbox. @since 1.23.0 @param int $conversation_id @param int $user_id */
-					do_action( 'bc_conversation_unarchived', $conversation_id, $restored_user_id );
+					do_action( 'bndc_conversation_unarchived', $conversation_id, $restored_user_id );
 				}
 				$conversation_unarchived = in_array( $sender_id, $restored, true );
 			}
 		}
 
 		/** Fires after a message is sent. @since 1.0.0 @param int $message_id @param int $sender_id @param int $conversation_id */
-		do_action( 'bc_message_sent', $message_id, $sender_id, $conversation_id );
+		do_action( 'bndc_message_sent', $message_id, $sender_id, $conversation_id );
 
 		return rest_ensure_response( [ 'success' => true, 'data' => $this->format_message( $this->repository->get_message( $message_id ) ), 'conversation_id' => $conversation_id, 'conversation_unarchived' => $conversation_unarchived ] );
 	}
@@ -184,11 +184,11 @@ class MessagingModule implements Module {
 		$user_id         = get_current_user_id();
 
 		if ( ! $this->repository->delete_conversation_for_user( $conversation_id, $user_id ) ) {
-			return new \WP_Error( 'bc_failed', __( 'Failed to delete conversation.', 'bandhan-community' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bndc_failed', __( 'Failed to delete conversation.', 'bandhan-community' ), [ 'status' => 500 ] );
 		}
 
 		/** Fires after a user deletes a conversation. @since 1.0.0 @param int $conversation_id @param int $user_id */
-		do_action( 'bc_conversation_deleted', $conversation_id, $user_id );
+		do_action( 'bndc_conversation_deleted', $conversation_id, $user_id );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -208,7 +208,7 @@ class MessagingModule implements Module {
 	 */
 	private function set_archived( \WP_REST_Request $request, bool $archive ): \WP_REST_Response|\WP_Error {
 		if ( ! $this->archive_enabled() ) {
-			return new \WP_Error( 'bc_not_found', __( 'Archiving is not available.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Archiving is not available.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		$conversation_id = (int) $request->get_param( 'conversation_id' );
@@ -222,8 +222,8 @@ class MessagingModule implements Module {
 		 * @param int  $conversation_id Conversation ID.
 		 * @param int  $user_id         Current user ID.
 		 */
-		if ( ! (bool) apply_filters( 'bc_user_can_archive_conversation', true, $conversation_id, $user_id ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot archive this conversation.', 'bandhan-community' ), [ 'status' => 403 ] );
+		if ( ! (bool) apply_filters( 'bndc_user_can_archive_conversation', true, $conversation_id, $user_id ) ) {
+			return new \WP_Error( 'bndc_forbidden', __( 'You cannot archive this conversation.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$changed = $archive
@@ -231,7 +231,7 @@ class MessagingModule implements Module {
 			: $this->repository->unarchive_conversation( $conversation_id, $user_id );
 
 		if ( false === $changed ) {
-			return new \WP_Error( 'bc_failed', $archive
+			return new \WP_Error( 'bndc_failed', $archive
 				? __( 'Failed to archive conversation.', 'bandhan-community' )
 				: __( 'Failed to move conversation to inbox.', 'bandhan-community' ), [ 'status' => 500 ] );
 		}
@@ -240,9 +240,9 @@ class MessagingModule implements Module {
 		if ( $changed > 0 ) {
 			if ( $archive ) {
 				/** Fires after a member archives a conversation. @since 1.23.0 @param int $conversation_id @param int $user_id */
-				do_action( 'bc_conversation_archived', $conversation_id, $user_id );
+				do_action( 'bndc_conversation_archived', $conversation_id, $user_id );
 			} else {
-				do_action( 'bc_conversation_unarchived', $conversation_id, $user_id );
+				do_action( 'bndc_conversation_unarchived', $conversation_id, $user_id );
 			}
 		}
 
@@ -257,7 +257,7 @@ class MessagingModule implements Module {
 		$cid = (int) $request->get_param( 'conversation_id' );
 		$uid = get_current_user_id();
 		$this->repository->mark_conversation_read( $cid, $uid );
-		do_action( 'bc_message_read', $cid, $uid );
+		do_action( 'bndc_message_read', $cid, $uid );
 		return rest_ensure_response( [ 'success' => true ] );
 	}
 
@@ -266,14 +266,14 @@ class MessagingModule implements Module {
 	}
 
 	public function rest_require_login(): bool|\WP_Error {
-		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+		if ( ! is_user_logged_in() ) return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		return true;
 	}
 
 	public function rest_can_access_conversation( \WP_REST_Request $request ): bool|\WP_Error {
-		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+		if ( ! is_user_logged_in() ) return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		if ( ! $this->repository->is_participant( (int) $request->get_param( 'conversation_id' ), get_current_user_id() ) )
-			return new \WP_Error( 'bc_forbidden', __( 'Access denied.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'Access denied.', 'bandhan-community' ), [ 'status' => 403 ] );
 		return true;
 	}
 
@@ -300,7 +300,7 @@ class MessagingModule implements Module {
 		 * @param array  $payload Formatted message payload.
 		 * @param object $message Raw message row.
 		 */
-		return (array) apply_filters( 'bc_message_formatted', $payload, $message );
+		return (array) apply_filters( 'bndc_message_formatted', $payload, $message );
 	}
 
 	/**
@@ -389,14 +389,14 @@ class MessagingModule implements Module {
 		return $content;
 	}
 
-	public function ajax_send_message(): void { check_ajax_referer( 'bc_messages_nonce', 'nonce' ); if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 ); wp_send_json_success(); }
-	public function ajax_mark_read(): void    { check_ajax_referer( 'bc_messages_nonce', 'nonce' ); wp_send_json_success(); }
-	public function ajax_delete_message(): void { check_ajax_referer( 'bc_messages_nonce', 'nonce' ); wp_send_json_success(); }
+	public function ajax_send_message(): void { check_ajax_referer( 'bndc_messages_nonce', 'nonce' ); if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 ); wp_send_json_success(); }
+	public function ajax_mark_read(): void    { check_ajax_referer( 'bndc_messages_nonce', 'nonce' ); wp_send_json_success(); }
+	public function ajax_delete_message(): void { check_ajax_referer( 'bndc_messages_nonce', 'nonce' ); wp_send_json_success(); }
 
 	public function render_shortcode( array $atts ): string {
 		if ( ! is_user_logged_in() ) return sprintf( '<p class="bc-login-prompt"><a href="%s">%s</a></p>', esc_url( wp_login_url( get_permalink() ) ), esc_html__( 'Log in to view messages.', 'bandhan-community' ) );
 		ob_start();
-		bc_get_template( 'messages/messages.php', [ 'atts' => $atts ] );
+		bndc_get_template( 'messages/messages.php', [ 'atts' => $atts ] );
 		return (string) ob_get_clean();
 	}
 }

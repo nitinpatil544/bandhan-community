@@ -14,7 +14,7 @@ use BandhanCommunity\Database\Repository;
 class MediaRepository extends Repository {
 
 	protected function get_table_name(): string {
-		return 'bc_media';
+		return 'bndc_media';
 	}
 
 	/**
@@ -167,7 +167,7 @@ class MediaRepository extends Repository {
 		$per_page   = max( 1, min( 50, (int) ( $args['per_page'] ?? 24 ) ) );
 		$cursor     = (int) ( $args['cursor'] ?? 0 );
 		$type       = isset( $args['type'] ) ? (string) $args['type'] : '';
-		$activities = $wpdb->prefix . 'bc_activities';
+		$activities = $wpdb->prefix . 'bndc_activities';
 
 		$where  = 'a.group_id = %d';
 		$values = [ $group_id ];
@@ -296,7 +296,7 @@ class MediaRepository extends Repository {
 	 */
 	public function delete_by_conversation( int $conversation_id ): void {
 		global $wpdb;
-		$messages = $wpdb->prefix . 'bc_messages';
+		$messages = $wpdb->prefix . 'bndc_messages';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$rows = $wpdb->get_results( $wpdb->prepare(

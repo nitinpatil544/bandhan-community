@@ -30,7 +30,7 @@ class AvatarHandler {
 	 * @param int $size    Pixel size (default 80).
 	 */
 	public function get_avatar_url( int $user_id, int $size = 80 ): string {
-		$custom_url = get_user_meta( $user_id, 'bc_avatar_url', true );
+		$custom_url = get_user_meta( $user_id, 'bndc_avatar_url', true );
 
 		if ( $custom_url ) {
 			/**
@@ -41,19 +41,19 @@ class AvatarHandler {
 			 * @param int    $user_id The user ID.
 			 * @param int    $size    Requested size in pixels.
 			 */
-			return (string) apply_filters( 'bc_user_avatar_url', esc_url_raw( $custom_url ), $user_id, $size );
+			return (string) apply_filters( 'bndc_user_avatar_url', esc_url_raw( $custom_url ), $user_id, $size );
 		}
 
 		$fallback = get_avatar_url( $user_id, [ 'size' => $size ] );
 
-		return (string) apply_filters( 'bc_user_avatar_url', $fallback, $user_id, $size );
+		return (string) apply_filters( 'bndc_user_avatar_url', $fallback, $user_id, $size );
 	}
 
 	/**
 	 * Handle AJAX avatar upload.
 	 */
 	public function handle_upload(): void {
-		check_ajax_referer( 'bc_avatar_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_avatar_nonce', 'nonce' );
 
 		if ( ! is_user_logged_in() ) {
 			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'bandhan-community' ) ], 401 );
@@ -64,7 +64,7 @@ class AvatarHandler {
 		}
 
 		$user_id  = get_current_user_id();
-		$max_size = (int) get_option( 'bc_avatar_max_size_kb', 2048 ) * 1024;
+		$max_size = (int) get_option( 'bndc_avatar_max_size_kb', 2048 ) * 1024;
 
 		$file = $_FILES['avatar']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 
@@ -117,7 +117,7 @@ class AvatarHandler {
 		// points at it, and force-deleting it left every historical entry
 		// rendering an empty card. Detaching is enough — nothing reads the old
 		// meta, and the file stays available to the history that references it.
-		$old_attachment_id = (int) get_user_meta( $user_id, 'bc_avatar_attachment_id', true );
+		$old_attachment_id = (int) get_user_meta( $user_id, 'bndc_avatar_attachment_id', true );
 		if ( $old_attachment_id ) {
 			/**
 			 * Fires when an avatar is replaced, before the new one is stored.
@@ -130,11 +130,11 @@ class AvatarHandler {
 			 * @param int $old_attachment_id The superseded attachment.
 			 * @param int $user_id           The user ID.
 			 */
-			do_action( 'bc_avatar_superseded', $old_attachment_id, $user_id );
+			do_action( 'bndc_avatar_superseded', $old_attachment_id, $user_id );
 		}
 
-		update_user_meta( $user_id, 'bc_avatar_url',           $avatar_url );
-		update_user_meta( $user_id, 'bc_avatar_attachment_id', $attachment_id );
+		update_user_meta( $user_id, 'bndc_avatar_url',           $avatar_url );
+		update_user_meta( $user_id, 'bndc_avatar_attachment_id', $attachment_id );
 
 		/**
 		 * Fires after a user's avatar is updated.
@@ -143,7 +143,7 @@ class AvatarHandler {
 		 * @param int $user_id       The user ID.
 		 * @param int $attachment_id The new attachment ID.
 		 */
-		do_action( 'bc_profile_avatar_updated', $user_id, $attachment_id );
+		do_action( 'bndc_profile_avatar_updated', $user_id, $attachment_id );
 
 		wp_send_json_success( [
 			'avatar_url' => esc_url( $avatar_url ),
@@ -155,10 +155,10 @@ class AvatarHandler {
 	 * Handle AJAX cover photo upload.
 	 *
 	 * Saves the uploaded image as a WordPress attachment and stores the
-	 * URL in the bc_cover_url user meta key.
+	 * URL in the bndc_cover_url user meta key.
 	 */
 	public function handle_cover_upload(): void {
-		check_ajax_referer( 'bc_cover_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_cover_nonce', 'nonce' );
 
 		if ( ! is_user_logged_in() ) {
 			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'bandhan-community' ) ], 401 );
@@ -169,7 +169,7 @@ class AvatarHandler {
 		}
 
 		$user_id  = get_current_user_id();
-		$max_size = (int) get_option( 'bc_cover_max_size_kb', 4096 ) * 1024;
+		$max_size = (int) get_option( 'bndc_cover_max_size_kb', 4096 ) * 1024;
 
 		$file = $_FILES['cover']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 
@@ -205,13 +205,13 @@ class AvatarHandler {
 		$cover_url = wp_get_attachment_url( $attachment_id );
 
 		// Delete old cover attachment.
-		$old_id = (int) get_user_meta( $user_id, 'bc_cover_attachment_id', true );
+		$old_id = (int) get_user_meta( $user_id, 'bndc_cover_attachment_id', true );
 		if ( $old_id ) {
 			wp_delete_attachment( $old_id, true );
 		}
 
-		update_user_meta( $user_id, 'bc_cover_url',           $cover_url );
-		update_user_meta( $user_id, 'bc_cover_attachment_id', $attachment_id );
+		update_user_meta( $user_id, 'bndc_cover_url',           $cover_url );
+		update_user_meta( $user_id, 'bndc_cover_attachment_id', $attachment_id );
 
 		/**
 		 * Fires after a user's cover photo is updated.
@@ -220,7 +220,7 @@ class AvatarHandler {
 		 * @param int $user_id       The user ID.
 		 * @param int $attachment_id The new attachment ID.
 		 */
-		do_action( 'bc_profile_cover_updated', $user_id, $attachment_id );
+		do_action( 'bndc_profile_cover_updated', $user_id, $attachment_id );
 
 		wp_send_json_success( [
 			'cover_url' => esc_url( $cover_url ),
@@ -232,21 +232,21 @@ class AvatarHandler {
 	 * Handle AJAX cover photo removal.
 	 */
 	public function handle_cover_remove(): void {
-		check_ajax_referer( 'bc_cover_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_cover_nonce', 'nonce' );
 
 		if ( ! is_user_logged_in() ) {
 			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'bandhan-community' ) ], 401 );
 		}
 
 		$user_id = get_current_user_id();
-		$old_id  = (int) get_user_meta( $user_id, 'bc_cover_attachment_id', true );
+		$old_id  = (int) get_user_meta( $user_id, 'bndc_cover_attachment_id', true );
 
 		if ( $old_id ) {
 			wp_delete_attachment( $old_id, true );
 		}
 
-		delete_user_meta( $user_id, 'bc_cover_url' );
-		delete_user_meta( $user_id, 'bc_cover_attachment_id' );
+		delete_user_meta( $user_id, 'bndc_cover_url' );
+		delete_user_meta( $user_id, 'bndc_cover_attachment_id' );
 
 		wp_send_json_success( [ 'message' => __( 'Cover photo removed.', 'bandhan-community' ) ] );
 	}
@@ -288,7 +288,7 @@ class AvatarHandler {
 		 * @since 1.0.0
 		 * @param int $size Pixel dimension.
 		 */
-		$target = (int) apply_filters( 'bc_avatar_stored_size', 512 );
+		$target = (int) apply_filters( 'bndc_avatar_stored_size', 512 );
 		$target = max( 64, min( 2048, $target ) );
 
 		$size = $editor->get_size();
@@ -400,25 +400,25 @@ class AvatarHandler {
 	 * Handle AJAX avatar removal.
 	 */
 	public function handle_remove(): void {
-		check_ajax_referer( 'bc_avatar_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_avatar_nonce', 'nonce' );
 
 		if ( ! is_user_logged_in() ) {
 			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'bandhan-community' ) ], 401 );
 		}
 
 		$user_id         = get_current_user_id();
-		$attachment_id   = (int) get_user_meta( $user_id, 'bc_avatar_attachment_id', true );
+		$attachment_id   = (int) get_user_meta( $user_id, 'bndc_avatar_attachment_id', true );
 
 		// Retained rather than deleted, for the same reason as replacement: the
 		// activity announcing this photo still shows it. Removing the avatar
 		// stops it being used going forward, which is what the user asked for.
 		if ( $attachment_id ) {
 			/** This action is documented in includes/Modules/Profile/AvatarHandler.php */
-			do_action( 'bc_avatar_superseded', $attachment_id, $user_id );
+			do_action( 'bndc_avatar_superseded', $attachment_id, $user_id );
 		}
 
-		delete_user_meta( $user_id, 'bc_avatar_url' );
-		delete_user_meta( $user_id, 'bc_avatar_attachment_id' );
+		delete_user_meta( $user_id, 'bndc_avatar_url' );
+		delete_user_meta( $user_id, 'bndc_avatar_attachment_id' );
 
 		wp_send_json_success( [
 			'message' => __( 'Avatar removed.', 'bandhan-community' ),

@@ -4,19 +4,19 @@
  *
  * Renders at the bottom of the dashboard shell on every community page
  * (feed, groups, members, messages, profile, single group — standalone and
- * embedded modes alike) by hooking `bc_dashboard_after`, which
+ * embedded modes alike) by hooking `bndc_dashboard_after`, which
  * dashboard.php fires inside the shell right after the 3-column grid
  * closes. That single hook is why no per-page or per-template work is
  * needed, and why the footer can never leak onto non-community pages.
  *
  * Everything is edited from Settings → Footer (Admin::register_settings()):
- *  - bc_footer_enabled          master switch (default OFF — existing sites
+ *  - bndc_footer_enabled          master switch (default OFF — existing sites
  *                               look exactly the same until an admin opts in)
- *  - bc_footer_copyright        copyright line; supports a {year} placeholder,
+ *  - bndc_footer_copyright        copyright line; supports a {year} placeholder,
  *                               empty = auto "© {year} {site name}"
- *  - bc_footer_links            JSON array of {label, url} custom links
- *  - bc_footer_social           JSON array of {platform, url} social links
- *  - bc_footer_contact_email / _phone / _address
+ *  - bndc_footer_links            JSON array of {label, url} custom links
+ *  - bndc_footer_social           JSON array of {platform, url} social links
+ *  - bndc_footer_contact_email / _phone / _address
  *
  * The two JSON options are only ever written through their sanitize
  * callbacks (Admin::sanitize_footer_links()/sanitize_footer_social()), so
@@ -63,7 +63,7 @@ class FooterModule implements Module {
 	public function register( Loader $loader ): void {
 		// Priority 20: after any content other modules append at default 10,
 		// so the footer always sits last inside the shell.
-		$loader->add_action( 'bc_dashboard_after', $this, 'render_footer', 20 );
+		$loader->add_action( 'bndc_dashboard_after', $this, 'render_footer', 20 );
 	}
 
 	public function register_rest_routes(): void {
@@ -90,7 +90,7 @@ class FooterModule implements Module {
 	 * No-op when disabled or when every section is empty.
 	 */
 	public function render_footer(): void {
-		if ( ! (bool) get_option( 'bc_footer_enabled', false ) ) {
+		if ( ! (bool) get_option( 'bndc_footer_enabled', false ) ) {
 			return;
 		}
 
@@ -111,7 +111,7 @@ class FooterModule implements Module {
 		 * @param string|null          $html Null to render the default template.
 		 * @param array<string,mixed>  $data The assembled footer data.
 		 */
-		$html = apply_filters( 'bc_footer_html', null, $data );
+		$html = apply_filters( 'bndc_footer_html', null, $data );
 		if ( is_string( $html ) ) {
 			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- developer-supplied override.
 			return;
@@ -123,9 +123,9 @@ class FooterModule implements Module {
 		 * @since 1.9.0
 		 * @param array<string,mixed> $data The assembled footer data.
 		 */
-		do_action( 'bc_footer_before', $data );
+		do_action( 'bndc_footer_before', $data );
 
-		bc_get_template( 'partials/footer.php', [ 'bc_footer' => $data ] );
+		bndc_get_template( 'partials/footer.php', [ 'bndc_footer' => $data ] );
 
 		/**
 		 * Fires just after the footer template renders.
@@ -133,7 +133,7 @@ class FooterModule implements Module {
 		 * @since 1.9.0
 		 * @param array<string,mixed> $data The assembled footer data.
 		 */
-		do_action( 'bc_footer_after', $data );
+		do_action( 'bndc_footer_after', $data );
 	}
 
 	/**
@@ -147,7 +147,7 @@ class FooterModule implements Module {
 	 * }
 	 */
 	public function get_footer_data(): array {
-		$copyright = trim( (string) get_option( 'bc_footer_copyright', '' ) );
+		$copyright = trim( (string) get_option( 'bndc_footer_copyright', '' ) );
 		if ( '' === $copyright ) {
 			/* translators: 1: current year, 2: site name */
 			$copyright = sprintf( __( '© %1$s %2$s. All rights reserved.', 'bandhan-community' ), gmdate( 'Y' ), get_bloginfo( 'name' ) );
@@ -157,9 +157,9 @@ class FooterModule implements Module {
 			$copyright = str_ireplace( '{year}', gmdate( 'Y' ), $copyright );
 		}
 
-		$links  = $this->decode_list( (string) get_option( 'bc_footer_links', '' ), [ 'label', 'url' ] );
+		$links  = $this->decode_list( (string) get_option( 'bndc_footer_links', '' ), [ 'label', 'url' ] );
 		$social = [];
-		foreach ( $this->decode_list( (string) get_option( 'bc_footer_social', '' ), [ 'platform', 'url' ] ) as $row ) {
+		foreach ( $this->decode_list( (string) get_option( 'bndc_footer_social', '' ), [ 'platform', 'url' ] ) as $row ) {
 			$platform = (string) $row['platform'];
 			if ( ! isset( self::PLATFORMS[ $platform ] ) ) {
 				continue; // Unknown platform (stale row after a whitelist change) — skip, never fatal.
@@ -173,9 +173,9 @@ class FooterModule implements Module {
 		}
 
 		$contact = array_filter( [
-			'email'   => sanitize_email( (string) get_option( 'bc_footer_contact_email', '' ) ),
-			'phone'   => trim( (string) get_option( 'bc_footer_contact_phone', '' ) ),
-			'address' => trim( (string) get_option( 'bc_footer_contact_address', '' ) ),
+			'email'   => sanitize_email( (string) get_option( 'bndc_footer_contact_email', '' ) ),
+			'phone'   => trim( (string) get_option( 'bndc_footer_contact_phone', '' ) ),
+			'address' => trim( (string) get_option( 'bndc_footer_contact_address', '' ) ),
 		] );
 
 		return [

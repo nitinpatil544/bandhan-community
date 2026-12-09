@@ -163,12 +163,12 @@ RSYNC_EXCLUDES=(
 # delete it before release" is not a safeguard; the one time it is forgotten is
 # the time it matters.
 #
-# Set BC_TEST_BUILD=1 to include it when building a zip for a test site.
-if [ "${BC_TEST_BUILD:-0}" = "1" ]; then
+# Set BNDC_TEST_BUILD=1 to include it when building a zip for a test site.
+if [ "${BNDC_TEST_BUILD:-0}" = "1" ]; then
   if [ -f "$FREE_DIR/bc-temp-migration-lab.php" ]; then
     echo "  ⚠ TEST BUILD — including bc-temp-migration-lab.php. Do NOT publish this zip." >&2
   else
-    echo "  ⚠ BC_TEST_BUILD=1 but bc-temp-migration-lab.php is not present." >&2
+    echo "  ⚠ BNDC_TEST_BUILD=1 but bc-temp-migration-lab.php is not present." >&2
   fi
 else
   RSYNC_EXCLUDES+=( "--exclude=/bc-temp-migration-lab.php" )
@@ -221,9 +221,9 @@ node "$FREE_DIR/scripts/minify-assets.mjs" "$FREE_STAGING"
 echo_step "5. Strip PHP source (free plugin)"
 
 # The WordPress.org build keeps PHP human-readable: comments (including
-# translators: comments and phpcs notes) and formatting stay. Set BC_STRIP_PHP=1
+# translators: comments and phpcs notes) and formatting stay. Set BNDC_STRIP_PHP=1
 # only for a private build.
-if [ "${BC_STRIP_PHP:-0}" = "1" ]; then
+if [ "${BNDC_STRIP_PHP:-0}" = "1" ]; then
 
   FREE_PHP_COUNT=0
   while IFS= read -r -d '' phpfile; do
@@ -239,7 +239,7 @@ if [ "${BC_STRIP_PHP:-0}" = "1" ]; then
 
   echo_ok "Stripped $FREE_PHP_COUNT PHP files"
 else
-  echo_ok "Free plugin PHP left readable (set BC_STRIP_PHP=1 to strip)"
+  echo_ok "Free plugin PHP left readable (set BNDC_STRIP_PHP=1 to strip)"
 fi
 
 # ---------------------------------------------------------------------------

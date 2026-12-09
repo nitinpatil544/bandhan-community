@@ -4,7 +4,7 @@
  * Usage in PHP template:
  *   <div x-data="bcNotificationBell()" x-init="init()">...</div>
  *
- * Or via the [bc_notification_bell] shortcode.
+ * Or via the [bndc_notification_bell] shortcode.
  */
 
 import { api } from '../utils/api.js';

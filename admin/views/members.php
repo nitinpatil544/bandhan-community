@@ -61,29 +61,29 @@ $total_pages = (int) ceil( $total_users / $per_page );
 	</div>
 
 	<?php
-	$bc_done = isset( $_GET['bc_member_action'] ) ? sanitize_key( $_GET['bc_member_action'] ) : '';
-	if ( 'approved' === $bc_done ) : ?>
+	$bndc_done = isset( $_GET['bndc_member_action'] ) ? sanitize_key( $_GET['bndc_member_action'] ) : '';
+	if ( 'approved' === $bndc_done ) : ?>
 		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Member approved. They can now log in.', 'bandhan-community' ); ?></p></div>
-	<?php elseif ( 'rejected' === $bc_done ) : ?>
+	<?php elseif ( 'rejected' === $bndc_done ) : ?>
 		<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Member rejected. They are blocked from logging in.', 'bandhan-community' ); ?></p></div>
-	<?php elseif ( 'verified' === $bc_done ) : ?>
+	<?php elseif ( 'verified' === $bndc_done ) : ?>
 		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Member verified. Their badge is now visible across the community.', 'bandhan-community' ); ?></p></div>
-	<?php elseif ( 'unverified' === $bc_done ) : ?>
+	<?php elseif ( 'unverified' === $bndc_done ) : ?>
 		<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Verification removed. The record is kept for your audit history.', 'bandhan-community' ); ?></p></div>
 	<?php endif; ?>
 
 	<!-- Status filter -->
 	<?php
-	$bc_base_url   = admin_url( 'admin.php?page=bc-members' );
-	$bc_all_url    = $search ? add_query_arg( 's', $search, $bc_base_url ) : $bc_base_url;
-	$bc_pend_url   = add_query_arg( 'status', 'pending', $bc_all_url );
+	$bndc_base_url   = admin_url( 'admin.php?page=bc-members' );
+	$bndc_all_url    = $search ? add_query_arg( 's', $search, $bndc_base_url ) : $bndc_base_url;
+	$bndc_pend_url   = add_query_arg( 'status', 'pending', $bndc_all_url );
 	?>
 	<nav class="bc-filter-tabs bc-mb-16">
-		<a href="<?php echo esc_url( $bc_all_url ); ?>"
+		<a href="<?php echo esc_url( $bndc_all_url ); ?>"
 			class="bc-filter-tab <?php echo 'pending' !== $status ? 'bc-filter-tab--active' : ''; ?>">
 			<?php esc_html_e( 'All members', 'bandhan-community' ); ?>
 		</a>
-		<a href="<?php echo esc_url( $bc_pend_url ); ?>"
+		<a href="<?php echo esc_url( $bndc_pend_url ); ?>"
 			class="bc-filter-tab <?php echo 'pending' === $status ? 'bc-filter-tab--active' : ''; ?>">
 			<?php esc_html_e( 'Pending approval', 'bandhan-community' ); ?>
 			<?php if ( $pending_total > 0 ) : ?>
@@ -98,7 +98,7 @@ $total_pages = (int) ceil( $total_users / $per_page );
 		<input type="hidden" name="page" value="bc-members">
 		<div class="bc-search-row">
 			<div class="bc-search-bar">
-				<?php bc_icon( 'search', '', 16 ); ?>
+				<?php bndc_icon( 'search', '', 16 ); ?>
 				<input type="search"
 					name="s"
 					value="<?php echo esc_attr( $search ); ?>"
@@ -132,11 +132,11 @@ $total_pages = (int) ceil( $total_users / $per_page );
 			<?php if ( $users ) : ?>
 				<?php foreach ( $users as $user ) :
 					$post_count   = (int) $wpdb->get_var( $wpdb->prepare(
-						"SELECT COUNT(*) FROM {$wpdb->prefix}bc_activities WHERE user_id = %d AND status='published' AND deleted_at IS NULL",
+						"SELECT COUNT(*) FROM {$wpdb->prefix}bndc_activities WHERE user_id = %d AND status='published' AND deleted_at IS NULL",
 						$user->ID
 					) );
 					$friend_count = (int) $wpdb->get_var( $wpdb->prepare(
-						"SELECT COUNT(*) FROM {$wpdb->prefix}bc_friendships WHERE (initiator_id=%d OR friend_id=%d) AND status='accepted'",
+						"SELECT COUNT(*) FROM {$wpdb->prefix}bndc_friendships WHERE (initiator_id=%d OR friend_id=%d) AND status='accepted'",
 						$user->ID, $user->ID
 					) );
 					$avatar_url   = get_avatar_url( $user->ID, [ 'size' => 34 ] );
@@ -161,11 +161,11 @@ $total_pages = (int) ceil( $total_users / $per_page );
 					<td class="bc-text-faint bc-text-faint--sm bc-cell-nowrap">
 						<?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( $user->user_registered ) ) ); ?>
 					</td>
-					<?php $bc_status = AuthModule::user_status( $user->ID ); ?>
+					<?php $bndc_status = AuthModule::user_status( $user->ID ); ?>
 					<td>
-						<?php if ( AuthModule::STATUS_PENDING === $bc_status ) : ?>
+						<?php if ( AuthModule::STATUS_PENDING === $bndc_status ) : ?>
 							<span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Pending', 'bandhan-community' ); ?></span>
-						<?php elseif ( AuthModule::STATUS_REJECTED === $bc_status ) : ?>
+						<?php elseif ( AuthModule::STATUS_REJECTED === $bndc_status ) : ?>
 							<span class="bc-pill bc-pill--error"><?php esc_html_e( 'Rejected', 'bandhan-community' ); ?></span>
 						<?php else : ?>
 							<span class="bc-pill bc-pill--success"><?php esc_html_e( 'Approved', 'bandhan-community' ); ?></span>
@@ -173,13 +173,13 @@ $total_pages = (int) ceil( $total_users / $per_page );
 					</td>
 					<td>
 						<div class="bc-btn-group">
-							<?php if ( AuthModule::STATUS_APPROVED !== $bc_status ) : ?>
+							<?php if ( AuthModule::STATUS_APPROVED !== $bndc_status ) : ?>
 								<a href="<?php echo esc_url( AuthModule::action_url( 'approve', $user->ID ) ); ?>"
 									class="bc-action-btn bc-action-btn--primary">
 									<?php esc_html_e( 'Approve', 'bandhan-community' ); ?>
 								</a>
 							<?php endif; ?>
-							<?php if ( AuthModule::STATUS_PENDING === $bc_status ) : ?>
+							<?php if ( AuthModule::STATUS_PENDING === $bndc_status ) : ?>
 								<a href="<?php echo esc_url( AuthModule::action_url( 'reject', $user->ID ) ); ?>"
 									class="bc-action-btn bc-action-btn--ghost"
 									onclick="return confirm('<?php echo esc_js( __( 'Reject this registration? The user will be blocked from logging in.', 'bandhan-community' ) ); ?>');">
@@ -190,13 +190,13 @@ $total_pages = (int) ceil( $total_users / $per_page );
 							<?php
 							/**
 							 * Verification (Pro). Guarded on the class rather than only on
-							 * bc_is_pro() so the column degrades quietly if the module is
+							 * bndc_is_pro() so the column degrades quietly if the module is
 							 * switched off in Settings → Modules while the licence is active.
 							 */
 							if ( class_exists( '\BandhanCommunity\Modules\Verification\VerificationModule' ) ) :
-								$bc_verified = bc_is_user_verified( $user->ID );
+								$bndc_verified = bndc_is_user_verified( $user->ID );
 								?>
-								<?php if ( $bc_verified ) : ?>
+								<?php if ( $bndc_verified ) : ?>
 									<a href="<?php echo esc_url( \BandhanCommunity\Modules\Verification\VerificationModule::action_url( 'unverify', $user->ID ) ); ?>"
 										class="bc-action-btn bc-action-btn--ghost"
 										onclick="return confirm('<?php echo esc_js( __( 'Remove this member\'s verified badge?', 'bandhan-community' ) ); ?>');">
@@ -209,7 +209,7 @@ $total_pages = (int) ceil( $total_users / $per_page );
 									</a>
 								<?php endif; ?>
 							<?php endif; ?>
-							<a href="<?php echo esc_url( bc_member_url( $user->user_login ) ); ?>"
+							<a href="<?php echo esc_url( bndc_member_url( $user->user_login ) ); ?>"
 								target="_blank"
 								class="bc-action-btn bc-action-btn--ghost">
 								<?php esc_html_e( 'Profile', 'bandhan-community' ); ?>
@@ -239,13 +239,13 @@ $total_pages = (int) ceil( $total_users / $per_page );
 
 	<!-- Pagination -->
 	<?php if ( $total_pages > 1 ) : ?>
-	<?php bc_inline_start(); ?>
+	<?php bndc_inline_start(); ?>
 	.bc-admin-pagination{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:16px;flex-wrap:wrap}
 	.bc-admin-pagination .page-numbers{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:500;text-decoration:none;line-height:1;border:1px solid #ddd;background:#fff;color:#2271b1;transition:background .15s,color .15s}
 	.bc-admin-pagination .page-numbers:hover{background:#f0f6fc;border-color:#2271b1}
 	.bc-admin-pagination .page-numbers.current{background:#2271b1;color:#fff;border-color:#2271b1;cursor:default}
 	.bc-admin-pagination .page-numbers.dots{border:none;background:none;color:#666;min-width:auto;padding:0 4px}
-	<?php bc_inline_end( 'style' ); ?>
+	<?php bndc_inline_end( 'style' ); ?>
 	<div class="bc-admin-pagination">
 		<?php
 		echo wp_kses_post( paginate_links( [

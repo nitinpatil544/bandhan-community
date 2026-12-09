@@ -6,13 +6,13 @@
  * A card in the dashboard's right column shows whose birthday is today and
  * whose is coming up in the next few days, respecting each member's own
  * privacy choice (Everyone / Friends only / Only me). Also available as a
- * classic WP_Widget and the [bc_birthdays] shortcode — same three-surface
+ * classic WP_Widget and the [bndc_birthdays] shortcode — same three-surface
  * pattern as the Pro "Upcoming events" widget.
  *
  * No new REST routes: the birthday fields ride along on the existing
  * PUT /users/{id}/profile request (see the Edit Profile form in
  * public/views/profile/profile.php) and are persisted here via the
- * `bc_after_profile_update` action, so this module only ever writes the
+ * `bndc_after_profile_update` action, so this module only ever writes the
  * current user's own row. The widget itself is server-rendered (no
  * additional REST round-trip), same as the Events widget.
  *
@@ -46,16 +46,16 @@ class BirthdaysModule implements Module {
 		// Persist birthday_* fields whenever the Edit Profile form saves —
 		// see ProfileModule::rest_update_profile(). Runs after the main save
 		// so it never blocks or interferes with the rest of the profile update.
-		$loader->add_action( 'bc_after_profile_update', $this, 'persist_from_profile_update', 10, 2 );
+		$loader->add_action( 'bndc_after_profile_update', $this, 'persist_from_profile_update', 10, 2 );
 
 		// Sidebar card in the dashboard's right column. Explicit priority 30
 		// (after Trending's 20) — keeps a real tier below it for Pro widgets
 		// to slot between — see AdsModule::sidebar_priority().
-		$loader->add_action( 'bc_dashboard_widgets', $this, 'render_dashboard_widget', 30 );
+		$loader->add_action( 'bndc_dashboard_widgets', $this, 'render_dashboard_widget', 30 );
 
 		// Classic widget + shortcode (theme sidebars, manual placement).
 		$loader->add_action( 'widgets_init', $this, 'register_widget' );
-		add_shortcode( 'bc_birthdays', [ $this, 'render_shortcode' ] );
+		add_shortcode( 'bndc_birthdays', [ $this, 'render_shortcode' ] );
 	}
 
 	public function register_rest_routes(): void {
@@ -118,8 +118,8 @@ class BirthdaysModule implements Module {
 		$viewer_id = get_current_user_id();
 		// Defaults come from Settings → Modules → Birthdays ⚙; the existing
 		// filters still run last so code-level overrides keep working.
-		$days      = max( 1, (int) apply_filters( 'bc_birthday_upcoming_days', (int) get_option( 'bc_birthdays_upcoming_days', 7 ) ) );
-		$limit     = max( 1, (int) apply_filters( 'bc_birthday_widget_limit', (int) get_option( 'bc_birthdays_widget_limit', 6 ) ) );
+		$days      = max( 1, (int) apply_filters( 'bndc_birthday_upcoming_days', (int) get_option( 'bndc_birthdays_upcoming_days', 7 ) ) );
+		$limit     = max( 1, (int) apply_filters( 'bndc_birthday_widget_limit', (int) get_option( 'bndc_birthdays_widget_limit', 6 ) ) );
 
 		$today    = $this->repository->get_today( $viewer_id, $limit );
 		$upcoming = $this->repository->get_upcoming( $viewer_id, $days, $limit );
@@ -160,7 +160,7 @@ class BirthdaysModule implements Module {
 	 * @param array<string,mixed> $entry
 	 */
 	private function render_item( array $entry, bool $is_today ): void {
-		$url   = bc_member_url( (string) $entry['username'] );
+		$url   = bndc_member_url( (string) $entry['username'] );
 		$when  = $is_today ? $this->today_label( $entry ) : $this->upcoming_label( $entry );
 		$class = 'bc-bday__item' . ( $is_today ? ' bc-bday__item--today' : '' );
 
@@ -168,7 +168,7 @@ class BirthdaysModule implements Module {
 			'<li class="%1$s"><a class="bc-bday__link" href="%2$s"><img class="bc-bday__avatar" src="%3$s" alt="" width="36" height="36" loading="lazy"><span class="bc-bday__body"><span class="bc-bday__name">%4$s</span><span class="bc-bday__when">%5$s</span></span>%6$s</a></li>',
 			esc_attr( $class ),
 			esc_url( $url ),
-			bc_esc_avatar_url( (string) $entry['avatar_url'] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by bc_esc_avatar_url().
+			bndc_esc_avatar_url( (string) $entry['avatar_url'] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by bndc_esc_avatar_url().
 			esc_html( (string) $entry['name'] ),
 			esc_html( $when ),
 			$is_today ? '<span class="bc-bday__cake" aria-hidden="true">🎂</span>' : ''
@@ -234,7 +234,7 @@ class BirthdaysModule implements Module {
 			. '.bc-bday__cake{margin-left:auto;font-size:16px;flex:0 0 auto}'
 			
 			. '';
-		bc_inline_add( $css, 'style' );
+		bndc_inline_add( $css, 'style' );
 		return '';
 	}
 }

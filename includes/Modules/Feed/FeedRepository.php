@@ -17,7 +17,7 @@ use BandhanCommunity\Database\Repository;
 class FeedRepository extends Repository {
 
 	protected function get_table_name(): string {
-		return 'bc_activities';
+		return 'bndc_activities';
 	}
 
 	/**
@@ -37,20 +37,20 @@ class FeedRepository extends Repository {
 			"a.status = 'published'",
 			'a.deleted_at IS NULL',
 			// Exclude posts authored by pending or rejected users.
-			// Users with no bc_auth_status meta (admins, legacy accounts) are
+			// Users with no bndc_auth_status meta (admins, legacy accounts) are
 			// not in the subquery result and remain visible as expected.
 			"a.user_id NOT IN (
 				SELECT user_id FROM {$wpdb->usermeta}
-				WHERE meta_key = 'bc_auth_status'
+				WHERE meta_key = 'bndc_auth_status'
 				AND meta_value IN ('pending', 'rejected')
 			)",
 		];
 		$values      = [];
 
 		// Blocked (either direction) + muted authors are invisible to this
-		// viewer — see bc_excluded_author_ids(). IDs are already ints from the
+		// viewer — see bndc_excluded_author_ids(). IDs are already ints from the
 		// helper; re-cast anyway before interpolating into the IN() list.
-		$excluded_authors = bc_excluded_author_ids( $current_uid );
+		$excluded_authors = bndc_excluded_author_ids( $current_uid );
 		if ( $excluded_authors ) {
 			$where_parts[] = 'a.user_id NOT IN (' . implode( ',', array_map( 'intval', $excluded_authors ) ) . ')';
 		}
@@ -60,20 +60,20 @@ class FeedRepository extends Repository {
 		// they've chosen to look at it. Ungrouped posts (group_id NULL) are
 		// always unaffected.
 		if ( empty( $args['group_id'] ) ) {
-			$muted_groups = bc_get_muted_group_ids( $current_uid );
+			$muted_groups = bndc_get_muted_group_ids( $current_uid );
 			if ( $muted_groups ) {
 				$where_parts[] = '(a.group_id IS NULL OR a.group_id NOT IN (' . implode( ',', array_map( 'intval', $muted_groups ) ) . '))';
 			}
 		}
 
-		// Always LEFT JOIN bc_groups so that g.visibility is available in WHERE
+		// Always LEFT JOIN bndc_groups so that g.visibility is available in WHERE
 		// conditions without repeating the join for each code path below.
-		$join = "LEFT JOIN {$wpdb->prefix}bc_groups g ON g.id = a.group_id";
+		$join = "LEFT JOIN {$wpdb->prefix}bndc_groups g ON g.id = a.group_id";
 
 		// Hashtag filter — only posts linked to the given tag slug.
 		if ( ! empty( $args['hashtag'] ) ) {
-			$join         .= " INNER JOIN {$wpdb->prefix}bc_hashtag_activity ha ON ha.activity_id = a.id"
-				. " INNER JOIN {$wpdb->prefix}bc_hashtags h ON h.id = ha.hashtag_id";
+			$join         .= " INNER JOIN {$wpdb->prefix}bndc_hashtag_activity ha ON ha.activity_id = a.id"
+				. " INNER JOIN {$wpdb->prefix}bndc_hashtags h ON h.id = ha.hashtag_id";
 			$where_parts[] = 'h.slug = %s';
 			$values[]      = (string) $args['hashtag'];
 		}
@@ -83,7 +83,7 @@ class FeedRepository extends Repository {
 		// placeholder/value pairing used by the prepared statement below.
 		if ( ! empty( $args['bookmarked_by'] ) ) {
 			$bookmark_uid  = (int) $args['bookmarked_by'];
-			$join         .= " INNER JOIN {$wpdb->prefix}bc_bookmarks bm ON bm.activity_id = a.id AND bm.user_id = {$bookmark_uid}";
+			$join         .= " INNER JOIN {$wpdb->prefix}bndc_bookmarks bm ON bm.activity_id = a.id AND bm.user_id = {$bookmark_uid}";
 		}
 
 		// Feed filter tabs: following | trending | media ('' = All).
@@ -93,12 +93,12 @@ class FeedRepository extends Repository {
 		// Following — only posts authored by users the current user follows.
 		// The user id is cast to int and inlined (same reasoning as bookmarks above).
 		if ( 'following' === $filter && $current_uid > 0 ) {
-			$join .= " INNER JOIN {$wpdb->prefix}bc_follows fl ON fl.following_id = a.user_id AND fl.follower_id = {$current_uid}";
+			$join .= " INNER JOIN {$wpdb->prefix}bndc_follows fl ON fl.following_id = a.user_id AND fl.follower_id = {$current_uid}";
 		}
 
 		// Media — only posts with at least one visual attachment.
 		if ( 'media' === $filter ) {
-			$where_parts[] = "EXISTS ( SELECT 1 FROM {$wpdb->prefix}bc_media md
+			$where_parts[] = "EXISTS ( SELECT 1 FROM {$wpdb->prefix}bndc_media md
 				WHERE md.activity_id = a.id AND md.type IN ('photo','gif','video') )";
 		}
 
@@ -145,7 +145,7 @@ class FeedRepository extends Repository {
 			// before this check /feed?group_id={private group} returned that
 			// group's posts to an anonymous guest — the one place where asking
 			// for a narrower feed granted a wider audience. Confirmed live.
-			if ( ! bc_user_can_view_group( (int) $args['group_id'], $current_uid ) ) {
+			if ( ! bndc_user_can_view_group( (int) $args['group_id'], $current_uid ) ) {
 				return [ 'items' => [], 'next_cursor' => null ];
 			}
 
@@ -225,10 +225,10 @@ class FeedRepository extends Repository {
 	 */
 	private function get_member_group_ids( int $user_id ): array {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_group_members';
-		// 'active', not 'accepted'. bc_group_members.status is
+		$table = $wpdb->prefix . 'bndc_group_members';
+		// 'active', not 'accepted'. bndc_group_members.status is
 		// ENUM('active','banned','invited','pending') — 'accepted' belongs to
-		// bc_friendships and can never match here, so this returned an empty
+		// bndc_friendships and can never match here, so this returned an empty
 		// list for everybody and the private-group branch below was dead code.
 		// It failed closed, which is why nobody noticed: members simply never
 		// saw their private groups' posts in the main feed.
@@ -247,7 +247,7 @@ class FeedRepository extends Repository {
 	 */
 	private function get_friend_ids( int $user_id ): array {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_friendships';
+		$table = $wpdb->prefix . 'bndc_friendships';
 		$rows  = $wpdb->get_results( $wpdb->prepare(
 			"SELECT CASE WHEN initiator_id = %d THEN friend_id ELSE initiator_id END AS fid
 			 FROM {$table} WHERE (initiator_id = %d OR friend_id = %d) AND status = 'accepted'",
@@ -387,7 +387,7 @@ class FeedRepository extends Repository {
 	): void {
 		global $wpdb;
 
-		$table = $wpdb->prefix . 'bc_reactions';
+		$table = $wpdb->prefix . 'bndc_reactions';
 
 		$wpdb->replace(
 			$table,
@@ -417,7 +417,7 @@ class FeedRepository extends Repository {
 	 */
 	public function get_reactors( int $object_id, string $object_type = 'activity', int $limit = 100 ): array {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_reactions';
+		$table = $wpdb->prefix . 'bndc_reactions';
 		return $wpdb->get_results( $wpdb->prepare(
 			"SELECT user_id, reaction_type, created_at
 			 FROM {$table}
@@ -441,12 +441,12 @@ class FeedRepository extends Repository {
 	 */
 	public function get_comments( int $activity_id, int $limit = 50 ): array {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_comments';
+		$table = $wpdb->prefix . 'bndc_comments';
 
-		// Same blocked/muted exclusion the feed applies (bc_excluded_author_ids)
+		// Same blocked/muted exclusion the feed applies (bndc_excluded_author_ids)
 		// so a blocked/muted user's comments disappear along with their posts.
 		$exclude_sql      = '';
-		$excluded_authors = bc_excluded_author_ids( get_current_user_id() );
+		$excluded_authors = bndc_excluded_author_ids( get_current_user_id() );
 		if ( $excluded_authors ) {
 			$exclude_sql = ' AND user_id NOT IN (' . implode( ',', array_map( 'intval', $excluded_authors ) ) . ')';
 		}
@@ -462,7 +462,7 @@ class FeedRepository extends Repository {
 
 	public function get_comment( int $id ): ?object {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_comments';
+		$table = $wpdb->prefix . 'bndc_comments';
 		return $wpdb->get_row( $wpdb->prepare(
 			"SELECT * FROM {$table} WHERE id = %d AND deleted_at IS NULL LIMIT 1",
 			$id
@@ -474,7 +474,7 @@ class FeedRepository extends Repository {
 	 */
 	public function create_comment( int $activity_id, int $user_id, string $content, ?int $parent_id = null ): int|false {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_comments';
+		$table = $wpdb->prefix . 'bndc_comments';
 
 		$ok = $wpdb->insert( $table, [
 			'activity_id'  => $activity_id,
@@ -505,7 +505,7 @@ class FeedRepository extends Repository {
 	 */
 	public function delete_comment( int $comment_id ): void {
 		global $wpdb;
-		$table   = $wpdb->prefix . 'bc_comments';
+		$table   = $wpdb->prefix . 'bndc_comments';
 		$comment = $this->get_comment( $comment_id );
 		if ( ! $comment ) return;
 
@@ -530,7 +530,7 @@ class FeedRepository extends Repository {
 	public function remove_reaction( int $reaction_id, int $user_id ): void {
 		global $wpdb;
 
-		$table = $wpdb->prefix . 'bc_reactions';
+		$table = $wpdb->prefix . 'bndc_reactions';
 
 		$reaction = $wpdb->get_row( $wpdb->prepare(
 			"SELECT * FROM {$table} WHERE id = %d AND user_id = %d LIMIT 1",

@@ -44,7 +44,7 @@ class MessagingArchiveTest extends WP_UnitTestCase {
 
 	private function call( string $method, string $route, int $user, array $params = [] ): \WP_REST_Response {
 		wp_set_current_user( $user );
-		$req = new WP_REST_Request( $method, '/' . BC_REST_NS . $route );
+		$req = new WP_REST_Request( $method, '/' . BNDC_REST_NS . $route );
 		foreach ( $params as $k => $v ) {
 			$req->set_param( $k, $v );
 		}
@@ -94,7 +94,7 @@ class MessagingArchiveTest extends WP_UnitTestCase {
 		$this->repo->archive_conversation( $this->cid, $this->user_a );
 
 		wp_set_current_user( $this->user_b );
-		$req = new WP_REST_Request( 'POST', '/' . BC_REST_NS . '/messages' );
+		$req = new WP_REST_Request( 'POST', '/' . BNDC_REST_NS . '/messages' );
 		$req->set_header( 'content-type', 'application/json' );
 		$req->set_body( wp_json_encode( [ 'recipient_id' => $this->user_a, 'content' => 'ping' ] ) );
 		$this->assertLessThan( 300, $this->server->dispatch( $req )->get_status() );
@@ -104,12 +104,12 @@ class MessagingArchiveTest extends WP_UnitTestCase {
 
 	public function test_kill_switch_filter_restores_old_behaviour(): void {
 		$this->repo->archive_conversation( $this->cid, $this->user_a );
-		add_filter( 'bc_messages_archive_enabled', '__return_false' );
+		add_filter( 'bndc_messages_archive_enabled', '__return_false' );
 
 		$this->assertContains( $this->cid, $this->ids( $this->user_a ), 'Everything is listed when archiving is off.' );
 		$this->assertSame( 404, $this->call( 'PUT', "/messages/{$this->cid}/archive", $this->user_a )->get_status() );
 
-		remove_filter( 'bc_messages_archive_enabled', '__return_false' );
+		remove_filter( 'bndc_messages_archive_enabled', '__return_false' );
 	}
 
 	public function test_invalid_status_falls_back_to_inbox(): void {

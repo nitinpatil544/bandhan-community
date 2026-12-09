@@ -45,7 +45,7 @@ class Activator {
 		 *
 		 * @since 1.0.0
 		 */
-		do_action( 'bc_activated' );
+		do_action( 'bndc_activated' );
 	}
 
 	/**
@@ -65,7 +65,7 @@ class Activator {
 	 * Run all pending database migrations.
 	 */
 	private static function run_migrations(): void {
-		require_once BC_PLUGIN_DIR . 'includes/Database/MigrationRunner.php';
+		require_once BNDC_PLUGIN_DIR . 'includes/Database/MigrationRunner.php';
 		( new MigrationRunner() )->run();
 	}
 
@@ -75,38 +75,38 @@ class Activator {
 	private static function set_default_options(): void {
 		$defaults = [
 			// General.
-			'bc_version'                  => BC_VERSION,
-			'bc_db_version'               => BC_DB_VERSION,
-			'bc_remove_data_on_uninstall' => false,
+			'bndc_version'                  => BNDC_VERSION,
+			'bndc_db_version'               => BNDC_DB_VERSION,
+			'bndc_remove_data_on_uninstall' => false,
 
 			// Feed.
-			'bc_feed_posts_per_page'      => 20,
-			'bc_allow_video_uploads'      => false, // Pro.
-			'bc_max_post_length'          => 5000,
-			'bc_allow_gif_uploads'        => true,
+			'bndc_feed_posts_per_page'      => 20,
+			'bndc_allow_video_uploads'      => false, // Pro.
+			'bndc_max_post_length'          => 5000,
+			'bndc_allow_gif_uploads'        => true,
 
 			// Profile.
-			'bc_avatar_max_size_kb'       => 2048,
-			'bc_default_privacy'          => 'public',
+			'bndc_avatar_max_size_kb'       => 2048,
+			'bndc_default_privacy'          => 'public',
 
 			// Groups.
-			'bc_free_group_limit'         => 0,
+			'bndc_free_group_limit'         => 0,
 
 			// Moderation.
-			'bc_profanity_filter_enabled' => true,
-			'bc_profanity_list'           => [],
+			'bndc_profanity_filter_enabled' => true,
+			'bndc_profanity_list'           => [],
 
 			// Notifications.
-			'bc_email_notifications'      => true,
+			'bndc_email_notifications'      => true,
 
 			// Engagement.
-			'bc_registration_redirect'    => '',
-			'bc_enable_gamification'      => true,
+			'bndc_registration_redirect'    => '',
+			'bndc_enable_gamification'      => true,
 
 			// Auth (login / register popup).
-			'bc_auth_login_wall'          => true,
-			'bc_auth_require_approval'    => true,
-			'bc_auth_redirect'            => '',
+			'bndc_auth_login_wall'          => true,
+			'bndc_auth_require_approval'    => true,
+			'bndc_auth_redirect'            => '',
 		];
 
 		foreach ( $defaults as $key => $value ) {
@@ -118,16 +118,16 @@ class Activator {
 	 * Schedule recurring WP-Cron events.
 	 */
 	private static function schedule_cron_events(): void {
-		if ( ! wp_next_scheduled( 'bc_send_notification_digest' ) ) {
-			wp_schedule_event( time(), 'daily', 'bc_send_notification_digest' );
+		if ( ! wp_next_scheduled( 'bndc_send_notification_digest' ) ) {
+			wp_schedule_event( time(), 'daily', 'bndc_send_notification_digest' );
 		}
 
-		if ( ! wp_next_scheduled( 'bc_cleanup_expired_stories' ) ) {
-			wp_schedule_event( time(), 'hourly', 'bc_cleanup_expired_stories' );
+		if ( ! wp_next_scheduled( 'bndc_cleanup_expired_stories' ) ) {
+			wp_schedule_event( time(), 'hourly', 'bndc_cleanup_expired_stories' );
 		}
 
-		if ( ! wp_next_scheduled( 'bc_refresh_trending_hashtags' ) ) {
-			wp_schedule_event( time(), 'twicedaily', 'bc_refresh_trending_hashtags' );
+		if ( ! wp_next_scheduled( 'bndc_refresh_trending_hashtags' ) ) {
+			wp_schedule_event( time(), 'twicedaily', 'bndc_refresh_trending_hashtags' );
 		}
 	}
 
@@ -136,25 +136,25 @@ class Activator {
 	 */
 	private static function create_plugin_pages(): void {
 		$pages = [
-			'bc_page_feed'     => [
+			'bndc_page_feed'     => [
 				'title'   => __( 'Community Feed', 'bandhan-community' ),
 				'slug'    => 'community',
-				'content' => '[bc_feed]',
+				'content' => '[bndc_feed]',
 			],
-			'bc_page_members'  => [
+			'bndc_page_members'  => [
 				'title'   => __( 'Members', 'bandhan-community' ),
 				'slug'    => 'members',
-				'content' => '[bc_members]',
+				'content' => '[bndc_members]',
 			],
-			'bc_page_groups'   => [
+			'bndc_page_groups'   => [
 				'title'   => __( 'Groups', 'bandhan-community' ),
 				'slug'    => 'groups',
-				'content' => '[bc_groups]',
+				'content' => '[bndc_groups]',
 			],
-			'bc_page_messages' => [
+			'bndc_page_messages' => [
 				'title'   => __( 'Messages', 'bandhan-community' ),
 				'slug'    => 'messages',
-				'content' => '[bc_messages]',
+				'content' => '[bndc_messages]',
 			],
 		];
 
@@ -183,14 +183,14 @@ class Activator {
 	 * Set a transient flag so the plugin can show a welcome notice.
 	 */
 	private static function set_activation_flag(): void {
-		set_transient( 'bc_show_welcome_notice', true, HOUR_IN_SECONDS );
+		set_transient( 'bndc_show_welcome_notice', true, HOUR_IN_SECONDS );
 
 		// The modules add their rewrite rules on `init`, which has not run
 		// yet during activation, so flushing here would save rules without
 		// /members/ and /groups/ (and Deactivator removed them). Ask the
 		// next request to flush instead, once the rules are registered:
 		// see Plugin::maybe_flush_rewrite_rules().
-		update_option( 'bc_flush_rewrite_rules', 1 );
+		update_option( 'bndc_flush_rewrite_rules', 1 );
 
 		// Consumed once by SetupWizard::maybe_redirect(). Short-lived on
 		// purpose: if the admin never loads a page after activating, the

@@ -48,7 +48,7 @@ class NotificationsTest extends WP_UnitTestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_notification_created_on_friend_request(): void {
-		do_action( 'bc_friend_request_sent', $this->user_a, $this->user_b );
+		do_action( 'bndc_friend_request_sent', $this->user_a, $this->user_b );
 
 		$count = $this->repository->get_unread_count( $this->user_b );
 		$this->assertGreaterThan( 0, $count,
@@ -60,7 +60,7 @@ class NotificationsTest extends WP_UnitTestCase {
 	}
 
 	public function test_notification_created_on_friend_accepted(): void {
-		do_action( 'bc_friend_request_accepted', $this->user_b, $this->user_a );
+		do_action( 'bndc_friend_request_accepted', $this->user_b, $this->user_a );
 
 		$notifs = $this->repository->get_notifications( $this->user_a, 5 )['items'];
 		$types  = array_column( $notifs, 'type' );
@@ -72,7 +72,7 @@ class NotificationsTest extends WP_UnitTestCase {
 		// Simulate user_a liking their own activity.
 		$initial_count = $this->repository->get_unread_count( $this->user_a );
 
-		do_action( 'bc_activity_liked', 999, $this->user_a, 'like' );
+		do_action( 'bndc_activity_liked', 999, $this->user_a, 'like' );
 
 		// No new notification should be added for self-interaction.
 		$new_count = $this->repository->get_unread_count( $this->user_a );
@@ -82,8 +82,8 @@ class NotificationsTest extends WP_UnitTestCase {
 
 	public function test_duplicate_notification_is_not_created(): void {
 		// Send two identical friend requests.
-		do_action( 'bc_friend_request_sent', $this->user_a, $this->user_b );
-		do_action( 'bc_friend_request_sent', $this->user_a, $this->user_b );
+		do_action( 'bndc_friend_request_sent', $this->user_a, $this->user_b );
+		do_action( 'bndc_friend_request_sent', $this->user_a, $this->user_b );
 
 		$count = $this->repository->get_unread_count( $this->user_b );
 		$this->assertSame( 1, $count,
@@ -101,7 +101,7 @@ class NotificationsTest extends WP_UnitTestCase {
 	}
 
 	public function test_notifications_endpoint_returns_correct_data(): void {
-		do_action( 'bc_friend_request_sent', $this->user_a, $this->user_b );
+		do_action( 'bndc_friend_request_sent', $this->user_a, $this->user_b );
 		wp_set_current_user( $this->user_b );
 
 		$request  = new WP_REST_Request( 'GET', '/bandhan-community/v1/notifications' );
@@ -119,7 +119,7 @@ class NotificationsTest extends WP_UnitTestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_unread_count_returns_correct_count(): void {
-		do_action( 'bc_friend_request_sent', $this->user_a, $this->user_b );
+		do_action( 'bndc_friend_request_sent', $this->user_a, $this->user_b );
 		wp_set_current_user( $this->user_b );
 
 		$request  = new WP_REST_Request( 'GET', '/bandhan-community/v1/notifications/unread-count' );
@@ -135,7 +135,7 @@ class NotificationsTest extends WP_UnitTestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_mark_notification_as_read(): void {
-		do_action( 'bc_friend_request_sent', $this->user_a, $this->user_b );
+		do_action( 'bndc_friend_request_sent', $this->user_a, $this->user_b );
 		wp_set_current_user( $this->user_b );
 
 		// Get notification ID.
@@ -156,8 +156,8 @@ class NotificationsTest extends WP_UnitTestCase {
 
 	public function test_mark_all_notifications_as_read(): void {
 		// Create multiple notifications.
-		do_action( 'bc_friend_request_sent', $this->user_a, $this->user_b );
-		do_action( 'bc_friend_request_accepted', $this->user_a, $this->user_b );
+		do_action( 'bndc_friend_request_sent', $this->user_a, $this->user_b );
+		do_action( 'bndc_friend_request_accepted', $this->user_a, $this->user_b );
 
 		wp_set_current_user( $this->user_b );
 

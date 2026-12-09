@@ -3,7 +3,7 @@
  * FollowRepository — database access for the one-directional follow graph.
  *
  * A row (follower_id → following_id) means "follower_id follows following_id".
- * This is independent of the Friends graph (bc_friendships).
+ * This is independent of the Friends graph (bndc_friendships).
  *
  * @package BandhanCommunity\Modules\Follow
  */
@@ -17,7 +17,7 @@ use BandhanCommunity\Database\Repository;
 class FollowRepository extends Repository {
 
 	protected function get_table_name(): string {
-		return 'bc_follows';
+		return 'bndc_follows';
 	}
 
 	// -------------------------------------------------------------------------

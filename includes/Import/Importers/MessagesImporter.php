@@ -63,8 +63,8 @@ class MessagesImporter extends AbstractImporter {
 
 		$users = $this->existing_users( array_map( static fn( $r ) => (int) $r->sender_id, $rows ) );
 
-		$messages_dest      = $this->dest( 'bc_messages' );
-		$conversations_dest = $this->dest( 'bc_conversations' );
+		$messages_dest      = $this->dest( 'bndc_messages' );
+		$conversations_dest = $this->dest( 'bndc_conversations' );
 		$imported           = 0;
 
 		foreach ( $rows as $row ) {
@@ -176,7 +176,7 @@ class MessagesImporter extends AbstractImporter {
 		$is_group = count( $participant_ids ) > 2;
 		$subject  = $first ? trim( (string) $first->subject ) : '';
 
-		$conversations_dest = $this->dest( 'bc_conversations' );
+		$conversations_dest = $this->dest( 'bndc_conversations' );
 
 		$inserted = $wpdb->insert( $conversations_dest, [
 			'type'             => $is_group ? 'group' : 'direct',
@@ -194,7 +194,7 @@ class MessagesImporter extends AbstractImporter {
 		$conversation_id = (int) $wpdb->insert_id;
 		$this->map->record( 'conversations', $thread_id, $conversation_id );
 
-		$participants_dest = $this->dest( 'bc_conversation_participants' );
+		$participants_dest = $this->dest( 'bndc_conversation_participants' );
 
 		foreach ( $participant_ids as $user_id ) {
 			$wpdb->insert( $participants_dest, [

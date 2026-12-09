@@ -227,10 +227,10 @@ class DocumentLockTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_duration_is_clamped_to_something_usable(): void {
-		$this->options = [ 'bc_workspaces_lock_seconds' => 5 ];
+		$this->options = [ 'bndc_workspaces_lock_seconds' => 5 ];
 		$this->assertSame( 30, $this->lock()->duration(), 'Too short would make locks useless.' );
 
-		$this->options = [ 'bc_workspaces_lock_seconds' => 99999 ];
+		$this->options = [ 'bndc_workspaces_lock_seconds' => 99999 ];
 		$this->assertSame( 600, $this->lock()->duration(), 'Too long would block a document for hours.' );
 	}
 

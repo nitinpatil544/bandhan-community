@@ -24,7 +24,7 @@ class NotificationSender {
 	 * Send an email for a notification if the user has email notifications enabled.
 	 */
 	public function maybe_send_email( int $notification_id ): void {
-		if ( ! get_option( 'bc_email_notifications', true ) ) return;
+		if ( ! get_option( 'bndc_email_notifications', true ) ) return;
 
 		$repository = new NotificationRepository();
 		$notif      = $repository->get_notification( $notification_id );
@@ -34,10 +34,10 @@ class NotificationSender {
 		if ( ! $user ) return;
 
 		// Respect user-level opt-out.
-		$opted_out = get_user_meta( (int) $notif->user_id, 'bc_email_notifications_disabled', true );
+		$opted_out = get_user_meta( (int) $notif->user_id, 'bndc_email_notifications_disabled', true );
 		if ( $opted_out ) return;
 
-		$actor      = bc_get_user( (int) ( $notif->actor_id ?? 0 ) );
+		$actor      = bndc_get_user( (int) ( $notif->actor_id ?? 0 ) );
 		$actor_name = $actor ? $actor->display_name : __( 'Someone', 'bandhan-community' );
 
 		$subject = $this->build_subject( $notif->type, $actor_name );
@@ -51,7 +51,7 @@ class NotificationSender {
 		 * @param string $type    Notification type.
 		 * @param array  $data    Notification data.
 		 */
-		$subject = (string) apply_filters( 'bc_email_subject', $subject, $notif->type, (array) $notif );
+		$subject = (string) apply_filters( 'bndc_email_subject', $subject, $notif->type, (array) $notif );
 
 		/**
 		 * Filter the notification email body.
@@ -62,7 +62,7 @@ class NotificationSender {
 		 * @param array  $data         Notification data.
 		 * @param int    $recipient_id Recipient user ID.
 		 */
-		$body = (string) apply_filters( 'bc_email_body', $body, $notif->type, (array) $notif, (int) $notif->user_id );
+		$body = (string) apply_filters( 'bndc_email_body', $body, $notif->type, (array) $notif, (int) $notif->user_id );
 
 		$headers = [
 			'Content-Type: text/html; charset=UTF-8',
@@ -74,7 +74,7 @@ class NotificationSender {
 
 	/**
 	 * Send daily digest emails to all users with unread notifications.
-	 * Called by WP-Cron on bc_send_notification_digest.
+	 * Called by WP-Cron on bndc_send_notification_digest.
 	 */
 	public function send_digests(): void {
 		$repository = new NotificationRepository();
@@ -84,7 +84,7 @@ class NotificationSender {
 			$user = get_userdata( $user_id );
 			if ( ! $user ) continue;
 
-			$opted_out = get_user_meta( $user_id, 'bc_digest_disabled', true );
+			$opted_out = get_user_meta( $user_id, 'bndc_digest_disabled', true );
 			if ( $opted_out ) continue;
 
 			$summary = $repository->get_unread_summary( $user_id );
@@ -160,7 +160,7 @@ class NotificationSender {
 		 * @param array<string,int>  $summary Type => count map.
 		 * @param int                $user_id Recipient user ID.
 		 */
-		$subject = (string) apply_filters( 'bc_digest_email_subject', $subject, $summary, (int) $user->ID );
+		$subject = (string) apply_filters( 'bndc_digest_email_subject', $subject, $summary, (int) $user->ID );
 
 		/**
 		 * Filter the daily digest email body (HTML).
@@ -170,7 +170,7 @@ class NotificationSender {
 		 * @param array<string,int>  $summary Type => count map.
 		 * @param int                $user_id Recipient user ID.
 		 */
-		$body = (string) apply_filters( 'bc_digest_email_body', $body, $summary, (int) $user->ID );
+		$body = (string) apply_filters( 'bndc_digest_email_body', $body, $summary, (int) $user->ID );
 
 		$headers = [
 			'Content-Type: text/html; charset=UTF-8',

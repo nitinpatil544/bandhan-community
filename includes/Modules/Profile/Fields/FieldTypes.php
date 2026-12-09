@@ -3,7 +3,7 @@
  * FieldTypes — the extensible registry of profile field types.
  *
  * Each type is a plain definition array, so adding a new type (from core or a
- * third-party plugin via the `bc_profile_field_types` filter) never requires
+ * third-party plugin via the `bndc_profile_field_types` filter) never requires
  * touching the engine:
  *
  *   'label'       string  Admin-facing name.
@@ -74,7 +74,7 @@ class FieldTypes {
 					if ( '' === trim( (string) $v ) || is_numeric( $v ) ) {
 						return true;
 					}
-					return new \WP_Error( 'bc_pf_number', __( 'Please enter a number.', 'bandhan-community' ) );
+					return new \WP_Error( 'bndc_pf_number', __( 'Please enter a number.', 'bandhan-community' ) );
 				},
 			],
 			'email' => [
@@ -88,7 +88,7 @@ class FieldTypes {
 					if ( '' === trim( (string) $v ) || is_email( (string) $v ) ) {
 						return true;
 					}
-					return new \WP_Error( 'bc_pf_email', __( 'Please enter a valid email address.', 'bandhan-community' ) );
+					return new \WP_Error( 'bndc_pf_email', __( 'Please enter a valid email address.', 'bandhan-community' ) );
 				},
 			],
 			'url' => [
@@ -103,7 +103,7 @@ class FieldTypes {
 					if ( '' === $v || false !== filter_var( $v, FILTER_VALIDATE_URL ) ) {
 						return true;
 					}
-					return new \WP_Error( 'bc_pf_url', __( 'Please enter a valid URL (including https://).', 'bandhan-community' ) );
+					return new \WP_Error( 'bndc_pf_url', __( 'Please enter a valid URL (including https://).', 'bandhan-community' ) );
 				},
 			],
 			'phone' => [
@@ -118,7 +118,7 @@ class FieldTypes {
 					if ( '' === $v || preg_match( '/^[0-9+\-().\s]{5,30}$/', $v ) ) {
 						return true;
 					}
-					return new \WP_Error( 'bc_pf_phone', __( 'Please enter a valid phone number.', 'bandhan-community' ) );
+					return new \WP_Error( 'bndc_pf_phone', __( 'Please enter a valid phone number.', 'bandhan-community' ) );
 				},
 			],
 			'date' => [
@@ -137,7 +137,7 @@ class FieldTypes {
 					if ( $dt && $dt->format( 'Y-m-d' ) === $v ) {
 						return true;
 					}
-					return new \WP_Error( 'bc_pf_date', __( 'Please enter a valid date.', 'bandhan-community' ) );
+					return new \WP_Error( 'bndc_pf_date', __( 'Please enter a valid date.', 'bandhan-community' ) );
 				},
 			],
 			'select' => [
@@ -194,7 +194,7 @@ class FieldTypes {
 		 * @since 1.9.0
 		 * @param array $types type id => definition.
 		 */
-		self::$types = (array) apply_filters( 'bc_profile_field_types', $types );
+		self::$types = (array) apply_filters( 'bndc_profile_field_types', $types );
 
 		return self::$types;
 	}

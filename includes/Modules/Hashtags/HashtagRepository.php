@@ -3,8 +3,8 @@
  * HashtagRepository — parse, store and query post hashtags.
  *
  * Tables (created in migration 0003):
- *  - bc_hashtags          : id, name, slug, post_count, created_at
- *  - bc_hashtag_activity  : hashtag_id, activity_id (composite PK)
+ *  - bndc_hashtags          : id, name, slug, post_count, created_at
+ *  - bndc_hashtag_activity  : hashtag_id, activity_id (composite PK)
  *
  * @package BandhanCommunity\Modules\Hashtags
  */
@@ -21,12 +21,12 @@ use BandhanCommunity\Database\Repository;
 class HashtagRepository extends Repository {
 
 	protected function get_table_name(): string {
-		return 'bc_hashtags';
+		return 'bndc_hashtags';
 	}
 
 	private function link_table(): string {
 		global $wpdb;
-		return $wpdb->prefix . 'bc_hashtag_activity';
+		return $wpdb->prefix . 'bndc_hashtag_activity';
 	}
 
 	/**

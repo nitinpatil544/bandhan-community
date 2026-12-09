@@ -24,21 +24,21 @@ if ( ! current_user_can( 'manage_options' ) ) {
 	wp_die( esc_html__( 'Access denied.', 'bandhan-community' ) );
 }
 
-$bc_sections   = Dashboard::sections();
-$bc_vis_labels = NavMenu::visibility_labels();
-$bc_icons      = NavMenu::icons();
+$bndc_sections   = Dashboard::sections();
+$bndc_vis_labels = NavMenu::visibility_labels();
+$bndc_icons      = NavMenu::icons();
 
 // Validation problems from the last save, shown once.
-$bc_nav_errors = get_transient( 'bc_nav_menu_errors_' . get_current_user_id() );
-if ( $bc_nav_errors ) {
-	delete_transient( 'bc_nav_menu_errors_' . get_current_user_id() );
+$bndc_nav_errors = get_transient( 'bndc_nav_menu_errors_' . get_current_user_id() );
+if ( $bndc_nav_errors ) {
+	delete_transient( 'bndc_nav_menu_errors_' . get_current_user_id() );
 }
 
 wp_enqueue_script(
 	'bc-nav-menu',
-	BC_PLUGIN_URL . 'admin/assets/js/nav-menu.js',
+	BNDC_PLUGIN_URL . 'admin/assets/js/nav-menu.js',
 	[],
-	BC_VERSION,
+	BNDC_VERSION,
 	[ 'in_footer' => true ]
 );
 
@@ -66,10 +66,10 @@ wp_localize_script(
  * @param int|string $index  Row index (a placeholder in the template).
  * @param array  $entry    Entry from NavMenu::entries(), or a blank custom one.
  */
-$bc_render_row = static function ( string $location, $index, array $entry ) use ( $bc_sections, $bc_vis_labels, $bc_icons ): void {
+$bndc_render_row = static function ( string $location, $index, array $entry ) use ( $bndc_sections, $bndc_vis_labels, $bndc_icons ): void {
 	$is_custom = 'custom' === ( $entry['type'] ?? '' );
-	$name      = 'bc_nav[' . $location . '][' . $index . ']';
-	$label     = $is_custom ? (string) ( $entry['label'] ?? '' ) : (string) ( $bc_sections[ $entry['key'] ?? '' ]['label'] ?? '' );
+	$name      = 'bndc_nav[' . $location . '][' . $index . ']';
+	$label     = $is_custom ? (string) ( $entry['label'] ?? '' ) : (string) ( $bndc_sections[ $entry['key'] ?? '' ]['label'] ?? '' );
 	?>
 	<li class="bc-nav-row <?php echo $is_custom ? 'bc-nav-row--custom' : 'bc-nav-row--builtin'; ?><?php echo ! empty( $entry['hidden'] ) ? ' is-hidden' : ''; ?>" data-row>
 		<input type="hidden" name="<?php echo esc_attr( $name ); ?>[type]" value="<?php echo $is_custom ? 'custom' : 'section'; ?>">
@@ -105,9 +105,9 @@ $bc_render_row = static function ( string $location, $index, array $entry ) use 
 				<label class="bc-nav-field">
 					<span class="bc-nav-field__name"><?php esc_html_e( 'Icon', 'bandhan-community' ); ?></span>
 					<select name="<?php echo esc_attr( $name ); ?>[icon]">
-						<?php foreach ( $bc_icons as $bc_icon_key ) : ?>
-							<option value="<?php echo esc_attr( $bc_icon_key ); ?>" <?php selected( (string) ( $entry['icon'] ?? 'external' ), $bc_icon_key ); ?>>
-								<?php echo esc_html( ucwords( str_replace( '-', ' ', $bc_icon_key ) ) ); ?>
+						<?php foreach ( $bndc_icons as $bndc_icon_key ) : ?>
+							<option value="<?php echo esc_attr( $bndc_icon_key ); ?>" <?php selected( (string) ( $entry['icon'] ?? 'external' ), $bndc_icon_key ); ?>>
+								<?php echo esc_html( ucwords( str_replace( '-', ' ', $bndc_icon_key ) ) ); ?>
 							</option>
 						<?php endforeach; ?>
 					</select>
@@ -115,9 +115,9 @@ $bc_render_row = static function ( string $location, $index, array $entry ) use 
 				<label class="bc-nav-field">
 					<span class="bc-nav-field__name"><?php esc_html_e( 'Shown to', 'bandhan-community' ); ?></span>
 					<select name="<?php echo esc_attr( $name ); ?>[visibility]">
-						<?php foreach ( $bc_vis_labels as $bc_vis_key => $bc_vis_text ) : ?>
-							<option value="<?php echo esc_attr( $bc_vis_key ); ?>" <?php selected( (string) ( $entry['visibility'] ?? 'everyone' ), $bc_vis_key ); ?>>
-								<?php echo esc_html( $bc_vis_text ); ?>
+						<?php foreach ( $bndc_vis_labels as $bndc_vis_key => $bndc_vis_text ) : ?>
+							<option value="<?php echo esc_attr( $bndc_vis_key ); ?>" <?php selected( (string) ( $entry['visibility'] ?? 'everyone' ), $bndc_vis_key ); ?>>
+								<?php echo esc_html( $bndc_vis_text ); ?>
 							</option>
 						<?php endforeach; ?>
 					</select>
@@ -130,8 +130,8 @@ $bc_render_row = static function ( string $location, $index, array $entry ) use 
 		<?php else : ?>
 			<div class="bc-nav-row__fields bc-nav-row__fields--builtin">
 					<span class="bc-nav-row__icon" aria-hidden="true"><?php
-					if ( function_exists( 'bc_icon' ) && ! empty( $bc_sections[ $entry['key'] ?? '' ]['icon'] ) ) {
-						bc_icon( $bc_sections[ $entry['key'] ]['icon'], '', 18 );
+					if ( function_exists( 'bndc_icon' ) && ! empty( $bndc_sections[ $entry['key'] ?? '' ]['icon'] ) ) {
+						bndc_icon( $bndc_sections[ $entry['key'] ]['icon'], '', 18 );
 					}
 					?></span>
 					<strong class="bc-nav-row__title" data-label><?php echo esc_html( $label ); ?></strong>
@@ -155,9 +155,9 @@ $bc_render_row = static function ( string $location, $index, array $entry ) use 
 	<?php
 };
 
-$bc_blank_custom = [ 'type' => 'custom', 'id' => '', 'label' => '', 'url' => '', 'icon' => 'external', 'visibility' => 'everyone', 'new_tab' => false, 'hidden' => false ];
+$bndc_blank_custom = [ 'type' => 'custom', 'id' => '', 'label' => '', 'url' => '', 'icon' => 'external', 'visibility' => 'everyone', 'new_tab' => false, 'hidden' => false ];
 
-$bc_lists = [
+$bndc_lists = [
 	'header'  => [
 		'title' => __( 'Header menu', 'bandhan-community' ),
 		'help'  => sprintf(
@@ -179,13 +179,13 @@ $bc_lists = [
 ];
 ?>
 
-<?php if ( $bc_nav_errors ) : ?>
+<?php if ( $bndc_nav_errors ) : ?>
 	<div class="bc-admin-notice bc-admin-notice--warning" role="alert">
 		<div class="bc-admin-notice__body">
 			<strong><?php esc_html_e( 'Some items were not saved:', 'bandhan-community' ); ?></strong>
 			<ul class="bc-nav-errors">
-				<?php foreach ( (array) $bc_nav_errors as $bc_nav_error ) : ?>
-					<li><?php echo esc_html( (string) $bc_nav_error ); ?></li>
+				<?php foreach ( (array) $bndc_nav_errors as $bndc_nav_error ) : ?>
+					<li><?php echo esc_html( (string) $bndc_nav_error ); ?></li>
 				<?php endforeach; ?>
 			</ul>
 		</div>
@@ -193,19 +193,19 @@ $bc_lists = [
 <?php endif; ?>
 
 <form method="post" action="<?php echo esc_url( add_query_arg( [ 'page' => 'bc-settings', 'tab' => 'menus' ], admin_url( 'admin.php' ) ) ); ?>" id="bc-nav-menu-form">
-	<?php wp_nonce_field( 'bc_save_nav_menu' ); ?>
+	<?php wp_nonce_field( 'bndc_save_nav_menu' ); ?>
 
-	<?php foreach ( $bc_lists as $bc_location => $bc_list ) : ?>
-		<div class="bc-settings-section" data-list="<?php echo esc_attr( $bc_location ); ?>">
+	<?php foreach ( $bndc_lists as $bndc_location => $bndc_list ) : ?>
+		<div class="bc-settings-section" data-list="<?php echo esc_attr( $bndc_location ); ?>">
 			<h2 class="bc-settings-section__title">
-				<span class="dashicons <?php echo esc_attr( $bc_list['icon'] ); ?> bc-section-icon"></span>
-				<?php echo esc_html( $bc_list['title'] ); ?>
+				<span class="dashicons <?php echo esc_attr( $bndc_list['icon'] ); ?> bc-section-icon"></span>
+				<?php echo esc_html( $bndc_list['title'] ); ?>
 					<span class="bc-nav-count" data-count aria-live="polite"></span>
 				</h2>
 			<div class="bc-settings-section__body">
-				<p class="description"><?php echo esc_html( $bc_list['help'] ); ?></p>
+				<p class="description"><?php echo esc_html( $bndc_list['help'] ); ?></p>
 
-				<?php if ( 'header' === $bc_location ) : ?>
+				<?php if ( 'header' === $bndc_location ) : ?>
 						<div class="bc-nav-preview" aria-hidden="true">
 							<span class="bc-nav-preview__label"><?php esc_html_e( 'Preview', 'bandhan-community' ); ?></span>
 							<span class="bc-nav-preview__bar" data-preview></span>
@@ -213,29 +213,29 @@ $bc_lists = [
 					<?php endif; ?>
 
 					<ol class="bc-nav-list" data-rows>
-					<?php foreach ( NavMenu::entries( $bc_location, $bc_sections ) as $bc_i => $bc_entry ) : ?>
-						<?php $bc_render_row( $bc_location, $bc_i, $bc_entry ); ?>
+					<?php foreach ( NavMenu::entries( $bndc_location, $bndc_sections ) as $bndc_i => $bndc_entry ) : ?>
+						<?php $bndc_render_row( $bndc_location, $bndc_i, $bndc_entry ); ?>
 					<?php endforeach; ?>
 				</ol>
 
 				<p class="bc-nav-add">
-					<button type="button" class="button" data-add="<?php echo esc_attr( $bc_location ); ?>">
+					<button type="button" class="button" data-add="<?php echo esc_attr( $bndc_location ); ?>">
 						<span class="dashicons dashicons-plus-alt2 bc-nav-add-icon" aria-hidden="true"></span>
 						<?php esc_html_e( 'Add a link', 'bandhan-community' ); ?>
 					</button>
 				</p>
 
 				<?php // Blank row cloned by nav-menu.js. A <template> is inert, so its inputs are never submitted. ?>
-				<template data-template="<?php echo esc_attr( $bc_location ); ?>">
-					<?php $bc_render_row( $bc_location, '__INDEX__', $bc_blank_custom ); ?>
+				<template data-template="<?php echo esc_attr( $bndc_location ); ?>">
+					<?php $bndc_render_row( $bndc_location, '__INDEX__', $bndc_blank_custom ); ?>
 				</template>
 			</div>
 		</div>
 	<?php endforeach; ?>
 
 	<div class="bc-py-4 bc-nav-footer">
-		<?php submit_button( __( 'Save menus', 'bandhan-community' ), 'primary', 'bc_save_nav_menu', false ); ?>
-		<button type="submit" name="bc_reset_nav_menu" value="1" class="button button-link-delete bc-nav-reset"
+		<?php submit_button( __( 'Save menus', 'bandhan-community' ), 'primary', 'bndc_save_nav_menu', false ); ?>
+		<button type="submit" name="bndc_reset_nav_menu" value="1" class="button button-link-delete bc-nav-reset"
 			data-confirm="<?php esc_attr_e( 'Restore the default menus? Your custom links will be removed.', 'bandhan-community' ); ?>">
 			<?php esc_html_e( 'Reset to defaults', 'bandhan-community' ); ?>
 		</button>

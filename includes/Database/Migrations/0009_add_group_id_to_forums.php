@@ -1,10 +1,10 @@
 <?php
 /**
- * Migration 0009 — Add group_id to bc_forums for group-scoped forums (Pro).
+ * Migration 0009 — Add group_id to bndc_forums for group-scoped forums (Pro).
  *
  * A forum with a non-null group_id belongs to a specific community group and is
  * excluded from the site-wide forum directory. Uses a guarded ALTER so it is
- * safe on installs that already created bc_forums in migration 0008.
+ * safe on installs that already created bndc_forums in migration 0008.
  *
  * @package BandhanCommunity\Database\Migrations
  */
@@ -19,7 +19,7 @@ return new class() implements MigrationContract {
 
 	public function up(): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_forums';
+		$table = $wpdb->prefix . 'bndc_forums';
 
 		// Add the column only if it does not already exist.
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -37,7 +37,7 @@ return new class() implements MigrationContract {
 
 	public function down(): void {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_forums';
+		$table = $wpdb->prefix . 'bndc_forums';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$has_column = $wpdb->get_results( "SHOW COLUMNS FROM {$table} LIKE 'group_id'" );

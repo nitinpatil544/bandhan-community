@@ -12,7 +12,7 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-if ( ! function_exists( 'bc_member_url' ) ) {
+if ( ! function_exists( 'bndc_member_url' ) ) {
 	/**
 	 * Build a canonical member profile URL from the site root.
 	 *
@@ -25,7 +25,7 @@ if ( ! function_exists( 'bc_member_url' ) ) {
 	 *                         Omit or pass '' for the base profile URL.
 	 * @return string Absolute URL with trailing slash.
 	 */
-	function bc_member_url( string $username, string $tab = '' ): string {
+	function bndc_member_url( string $username, string $tab = '' ): string {
 		$path = '/members/' . rawurlencode( $username ) . '/';
 		if ( '' !== $tab ) {
 			$path .= sanitize_key( $tab ) . '/';
@@ -34,7 +34,7 @@ if ( ! function_exists( 'bc_member_url' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_group_url' ) ) {
+if ( ! function_exists( 'bndc_group_url' ) ) {
 	/**
 	 * Build a canonical group URL from the site root.
 	 *
@@ -42,12 +42,12 @@ if ( ! function_exists( 'bc_group_url' ) ) {
 	 * is never relative to the current page and cannot produce stacked path
 	 * segments such as /groups/my-group/media/members/media/.
 	 *
-	 * @param string $slug Group slug stored in bc_groups.slug.
+	 * @param string $slug Group slug stored in bndc_groups.slug.
 	 * @param string $tab  Optional tab slug (e.g. 'about', 'media', 'manage').
 	 *                     Omit or pass '' for the base group URL.
 	 * @return string Absolute URL with trailing slash.
 	 */
-	function bc_group_url( string $slug, string $tab = '' ): string {
+	function bndc_group_url( string $slug, string $tab = '' ): string {
 		$path = '/groups/' . rawurlencode( $slug ) . '/';
 		if ( '' !== $tab ) {
 			$path .= sanitize_key( $tab ) . '/';
@@ -56,7 +56,7 @@ if ( ! function_exists( 'bc_group_url' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_get_template' ) ) {
+if ( ! function_exists( 'bndc_get_template' ) ) {
 	/**
 	 * Load a plugin template, with theme override support.
 	 *
@@ -66,14 +66,14 @@ if ( ! function_exists( 'bc_get_template' ) ) {
 	 * @param string               $template Relative template path (e.g. 'feed/feed.php').
 	 * @param array<string, mixed> $args     Variables to extract into the template scope.
 	 */
-	function bc_get_template( string $template, array $args = [] ): void {
+	function bndc_get_template( string $template, array $args = [] ): void {
 		// Allow themes to override templates.
 		$theme_override = locate_template( 'bandhan-community/' . $template );
 
 		if ( $theme_override ) {
 			$file = $theme_override;
 		} else {
-			$file = BC_PLUGIN_DIR . 'public/views/' . $template;
+			$file = BNDC_PLUGIN_DIR . 'public/views/' . $template;
 		}
 
 		/**
@@ -84,7 +84,7 @@ if ( ! function_exists( 'bc_get_template' ) ) {
 		 * @param string               $template Relative template path.
 		 * @param array<string, mixed> $args     Template variables.
 		 */
-		$file = (string) apply_filters( 'bc_template_path', $file, $template, $args );
+		$file = (string) apply_filters( 'bndc_template_path', $file, $template, $args );
 
 		if ( ! file_exists( $file ) ) {
 			return;
@@ -101,54 +101,72 @@ if ( ! function_exists( 'bc_get_template' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_get_template_part' ) ) {
+if ( ! function_exists( 'bndc_get_template_part' ) ) {
 	/**
 	 * Load a partial template part (similar to get_template_part()).
 	 *
 	 * @param string               $slug Partial slug (e.g. 'feed/activity-item').
 	 * @param array<string, mixed> $args Variables for the template.
 	 */
-	function bc_get_template_part( string $slug, array $args = [] ): void {
-		bc_get_template( $slug . '.php', $args );
+	function bndc_get_template_part( string $slug, array $args = [] ): void {
+		bndc_get_template( $slug . '.php', $args );
 	}
 }
 
-if ( ! function_exists( 'bc_current_user_id' ) ) {
+if ( ! function_exists( 'bndc_current_user_id' ) ) {
 	/**
 	 * Typed alias for get_current_user_id().
 	 */
-	function bc_current_user_id(): int {
+	function bndc_current_user_id(): int {
 		return (int) get_current_user_id();
 	}
 }
 
-if ( ! function_exists( 'bc_pro_url' ) ) {
+if ( ! function_exists( 'bndc_pro_url' ) ) {
 	/**
 	 * URL of the page where the Bandhan Community Pro add-on is offered.
 	 * Empty by default, so no upgrade link is shown until a real page exists.
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_pro_url(): string {
-		return (string) apply_filters( 'bc_pro_url', '' );
+	function bndc_pro_url(): string {
+		return (string) apply_filters( 'bndc_pro_url', '' );
 	}
 }
 
-if ( ! function_exists( 'bc_brand_mark_url' ) ) {
+if ( ! function_exists( 'bndc_rest_public_permission' ) ) {
+	/**
+	 * REST permission callback for intentionally public routes (reads, plus the
+	 * rate-limited ad impression counter).
+	 *
+	 * Used instead of __return_true so every public route is easy to find and
+	 * audit. Routes using it expose only data the visitor may already see on the
+	 * public site; each handler still applies its own privacy checks (profile
+	 * field privacy, group visibility, blocked users, held content) before it
+	 * returns anything. Routes that create or change member content never use this callback.
+	 *
+	 * @return bool Always true.
+	 */
+	function bndc_rest_public_permission(): bool {
+		return true;
+	}
+}
+
+if ( ! function_exists( 'bndc_brand_mark_url' ) ) {
 	/**
 	 * URL of the Bandhan Community mark (two linked rings), or '' if missing.
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_brand_mark_url(): string {
-		$file = BC_PLUGIN_DIR . 'public/assets/images/menu-icon.svg';
+	function bndc_brand_mark_url(): string {
+		$file = BNDC_PLUGIN_DIR . 'public/assets/images/menu-icon.svg';
 		return file_exists( $file )
-			? BC_PLUGIN_URL . 'public/assets/images/menu-icon.svg?ver=' . filemtime( $file )
+			? BNDC_PLUGIN_URL . 'public/assets/images/menu-icon.svg?ver=' . filemtime( $file )
 			: '';
 	}
 }
 
-if ( ! function_exists( 'bc_admin_menu_icon' ) ) {
+if ( ! function_exists( 'bndc_admin_menu_icon' ) ) {
 	/**
 	 * Icon for the Bandhan Community item in the WordPress admin menu.
 	 *
@@ -157,8 +175,8 @@ if ( ! function_exists( 'bc_admin_menu_icon' ) ) {
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_admin_menu_icon(): string {
-		$icon = '' !== bc_brand_mark_url() ? bc_brand_mark_url() : 'dashicons-groups';
+	function bndc_admin_menu_icon(): string {
+		$icon = '' !== bndc_brand_mark_url() ? bndc_brand_mark_url() : 'dashicons-groups';
 
 		/**
 		 * Filters the admin menu icon (a dashicon class or an image URL).
@@ -166,22 +184,22 @@ if ( ! function_exists( 'bc_admin_menu_icon' ) ) {
 		 * @since 1.0.0
 		 * @param string $icon Icon value passed to add_menu_page().
 		 */
-		return (string) apply_filters( 'bc_admin_menu_icon', $icon );
+		return (string) apply_filters( 'bndc_admin_menu_icon', $icon );
 	}
 }
 
-if ( ! function_exists( 'bc_docs_url' ) ) {
+if ( ! function_exists( 'bndc_docs_url' ) ) {
 	/**
 	 * URL of the plugin documentation.
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_docs_url(): string {
-		return (string) apply_filters( 'bc_docs_url', 'https://github.com/nitinpatil544/bandhan-community' );
+	function bndc_docs_url(): string {
+		return (string) apply_filters( 'bndc_docs_url', 'https://github.com/nitinpatil544/bandhan-community' );
 	}
 }
 
-if ( ! function_exists( 'bc_is_pro' ) ) {
+if ( ! function_exists( 'bndc_is_pro' ) ) {
 	/**
 	 * Whether an add-on has unlocked its extra features.
 	 *
@@ -191,18 +209,18 @@ if ( ! function_exists( 'bc_is_pro' ) ) {
 	 * @since 1.0.0
 	 * @return bool True when an add-on reports itself as active.
 	 */
-	function bc_is_pro(): bool {
+	function bndc_is_pro(): bool {
 		/**
 		 * Filter whether an add-on has unlocked its extra features.
 		 *
 		 * @since 1.0.0
 		 * @param bool $is_pro Default false.
 		 */
-		return (bool) apply_filters( 'bc_is_pro', false );
+		return (bool) apply_filters( 'bndc_is_pro', false );
 	}
 }
 
-if ( ! function_exists( 'bc_media_document_types' ) ) {
+if ( ! function_exists( 'bndc_media_document_types' ) ) {
 	/**
 	 * Document types that members may attach (none by default).
 	 *
@@ -212,7 +230,7 @@ if ( ! function_exists( 'bc_media_document_types' ) ) {
 	 * @since 1.0.0
 	 * @return array{mimes: array<string,string>, extensions: string[]}
 	 */
-	function bc_media_document_types(): array {
+	function bndc_media_document_types(): array {
 		/**
 		 * Filter the document types that can be attached to posts.
 		 *
@@ -223,7 +241,7 @@ if ( ! function_exists( 'bc_media_document_types' ) ) {
 		 * }
 		 */
 		$types = (array) apply_filters(
-			'bc_media_document_types',
+			'bndc_media_document_types',
 			[
 				'mimes'      => [
 					'application/pdf'    => 'document',
@@ -247,24 +265,24 @@ if ( ! function_exists( 'bc_media_document_types' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_media_files_enabled' ) ) {
+if ( ! function_exists( 'bndc_media_files_enabled' ) ) {
 	/**
 	 * Whether file / document attachments are available on this site.
 	 */
-	function bc_media_files_enabled(): bool {
-		$types = bc_media_document_types();
+	function bndc_media_files_enabled(): bool {
+		$types = bndc_media_document_types();
 		return [] !== $types['mimes'] || [] !== $types['extensions'];
 	}
 }
 
-if ( ! function_exists( 'bc_context_media_enabled' ) ) {
+if ( ! function_exists( 'bndc_context_media_enabled' ) ) {
 	/**
 	 * Whether media can be attached to comments, forum topics/replies and
 	 * direct messages. On by default; a site can turn it off with the filter.
 	 *
 	 * @since 1.13.0
 	 */
-	function bc_context_media_enabled(): bool {
+	function bndc_context_media_enabled(): bool {
 		/**
 		 * Filter whether media attachments are allowed on comments, forum
 		 * posts and messages.
@@ -272,35 +290,35 @@ if ( ! function_exists( 'bc_context_media_enabled' ) ) {
 		 * @since 1.0.0
 		 * @param bool $enabled Default true.
 		 */
-		return (bool) apply_filters( 'bc_context_media_enabled', true );
+		return (bool) apply_filters( 'bndc_context_media_enabled', true );
 	}
 }
 
-if ( ! function_exists( 'bc_media_accept_attr' ) ) {
+if ( ! function_exists( 'bndc_media_accept_attr' ) ) {
 	/**
 	 * The value for a media upload input's `accept` attribute. Photos and videos
 	 * are always allowed; document types are appended when an add-on enables them.
 	 */
-	function bc_media_accept_attr(): string {
+	function bndc_media_accept_attr(): string {
 		$accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/ogg';
-		if ( bc_media_files_enabled() ) {
-			$types   = bc_media_document_types();
+		if ( bndc_media_files_enabled() ) {
+			$types   = bndc_media_document_types();
 			$accept .= ',' . implode( ',', array_merge( array_keys( $types['mimes'] ), array_map( static fn( $e ) => '.' . $e, $types['extensions'] ) ) );
 		}
 		return $accept;
 	}
 }
 
-if ( ! function_exists( 'bc_get_user_pref' ) ) {
+if ( ! function_exists( 'bndc_get_user_pref' ) ) {
 	/**
 	 * Get a member's self-service preference (see MemberSettingsModule).
 	 *
 	 * @param int    $user_id User ID.
-	 * @param string $key     Preference key (without the bc_pref_ prefix).
+	 * @param string $key     Preference key (without the bndc_pref_ prefix).
 	 * @param mixed  $default Fallback if the module is unavailable.
 	 * @return mixed
 	 */
-	function bc_get_user_pref( int $user_id, string $key, mixed $default = null ): mixed {
+	function bndc_get_user_pref( int $user_id, string $key, mixed $default = null ): mixed {
 		if ( class_exists( \BandhanCommunity\Modules\MemberSettings\MemberSettingsModule::class ) ) {
 			$prefs = \BandhanCommunity\Modules\MemberSettings\MemberSettingsModule::get( $user_id );
 			if ( array_key_exists( $key, $prefs ) ) {
@@ -311,22 +329,22 @@ if ( ! function_exists( 'bc_get_user_pref' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_is_user_online' ) ) {
+if ( ! function_exists( 'bndc_is_user_online' ) ) {
 	/**
 	 * Whether a user has been active within the online window.
 	 *
-	 * Presence is recorded in the `bc_last_active_ts` user meta on each
+	 * Presence is recorded in the `bndc_last_active_ts` user meta on each
 	 * authenticated page load (see Plugin::track_user_presence()). A user
 	 * with no recorded activity is considered offline.
 	 *
 	 * @param int $user_id User ID to check.
 	 */
-	function bc_is_user_online( int $user_id ): bool {
+	function bndc_is_user_online( int $user_id ): bool {
 		if ( $user_id <= 0 ) {
 			return false;
 		}
 
-		$last = (int) get_user_meta( $user_id, 'bc_last_active_ts', true );
+		$last = (int) get_user_meta( $user_id, 'bndc_last_active_ts', true );
 
 		if ( $last <= 0 ) {
 			return false;
@@ -339,38 +357,38 @@ if ( ! function_exists( 'bc_is_user_online' ) ) {
 		 * @since 1.1.0
 		 * @param int $seconds Default 5 minutes.
 		 */
-		$window = (int) apply_filters( 'bc_online_window_seconds', 5 * MINUTE_IN_SECONDS );
+		$window = (int) apply_filters( 'bndc_online_window_seconds', 5 * MINUTE_IN_SECONDS );
 
 		return ( time() - $last ) <= $window;
 	}
 }
 
-if ( ! function_exists( 'bc_nonce_field' ) ) {
+if ( ! function_exists( 'bndc_nonce_field' ) ) {
 	/**
 	 * Output a hidden nonce field for plugin forms.
 	 *
 	 * @param string $action Nonce action name.
 	 */
-	function bc_nonce_field( string $action ): void {
-		wp_nonce_field( $action, 'bc_nonce', false );
+	function bndc_nonce_field( string $action ): void {
+		wp_nonce_field( $action, 'bndc_nonce', false );
 	}
 }
 
-if ( ! function_exists( 'bc_verify_nonce' ) ) {
+if ( ! function_exists( 'bndc_verify_nonce' ) ) {
 	/**
 	 * Verify a plugin nonce and die on failure.
 	 *
 	 * @param string $action Nonce action name.
 	 */
-	function bc_verify_nonce( string $action ): void {
-		$nonce = sanitize_text_field( wp_unslash( $_REQUEST['bc_nonce'] ?? $_REQUEST['nonce'] ?? '' ) );
+	function bndc_verify_nonce( string $action ): void {
+		$nonce = sanitize_text_field( wp_unslash( $_REQUEST['bndc_nonce'] ?? $_REQUEST['nonce'] ?? '' ) );
 		if ( ! wp_verify_nonce( $nonce, $action ) ) {
 			wp_die( esc_html__( 'Security check failed.', 'bandhan-community' ), 403 );
 		}
 	}
 }
 
-if ( ! function_exists( 'bc_esc_avatar_url' ) ) {
+if ( ! function_exists( 'bndc_esc_avatar_url' ) ) {
 	/**
 	 * Escape an avatar URL.
 	 *
@@ -382,12 +400,12 @@ if ( ! function_exists( 'bc_esc_avatar_url' ) ) {
 	 *
 	 * @param string $url Avatar URL.
 	 */
-	function bc_esc_avatar_url( string $url ): string {
+	function bndc_esc_avatar_url( string $url ): string {
 		return esc_url( $url );
 	}
 }
 
-if ( ! function_exists( 'bc_get_user' ) ) {
+if ( ! function_exists( 'bndc_get_user' ) ) {
 	/**
 	 * A user, or null — never false.
 	 *
@@ -405,7 +423,7 @@ if ( ! function_exists( 'bc_get_user' ) ) {
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_get_user( int $user_id ): ?\WP_User {
+	function bndc_get_user( int $user_id ): ?\WP_User {
 		if ( $user_id < 1 ) {
 			return null;
 		}
@@ -416,7 +434,7 @@ if ( ! function_exists( 'bc_get_user' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_avatar' ) ) {
+if ( ! function_exists( 'bndc_avatar' ) ) {
 	/**
 	 * Output a user avatar img tag with fallback initials.
 	 *
@@ -424,7 +442,7 @@ if ( ! function_exists( 'bc_avatar' ) ) {
 	 * @param int    $size    Pixel size.
 	 * @param string $class   Extra CSS classes.
 	 */
-	function bc_avatar( int $user_id, int $size = 40, string $class = '' ): void {
+	function bndc_avatar( int $user_id, int $size = 40, string $class = '' ): void {
 		$url  = get_avatar_url( $user_id, [ 'size' => $size ] );
 		$user = get_userdata( $user_id );
 		$name = $user ? esc_attr( $user->display_name ) : '';
@@ -432,7 +450,7 @@ if ( ! function_exists( 'bc_avatar' ) ) {
 
 		printf(
 			'<img src="%s" alt="%s" width="%d" height="%d" class="%s" loading="lazy">',
-			bc_esc_avatar_url( $url ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by bc_esc_avatar_url().
+			bndc_esc_avatar_url( $url ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by bndc_esc_avatar_url().
 			esc_attr( $name ),
 			absint( $size ),
 			absint( $size ),
@@ -441,7 +459,7 @@ if ( ! function_exists( 'bc_avatar' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_rate_limit' ) ) {
+if ( ! function_exists( 'bndc_rate_limit' ) ) {
 	/**
 	 * Fixed-window rate limiter for write actions (posting, messaging,
 	 * registering, reporting, …). Returns true when the action may proceed,
@@ -460,14 +478,14 @@ if ( ! function_exists( 'bc_rate_limit' ) ) {
 	 * @param int    $window  Window length in seconds.
 	 * @return true|\WP_Error
 	 */
-	function bc_rate_limit( string $action, int $limit, int $window ) {
+	function bndc_rate_limit( string $action, int $limit, int $window ) {
 		/**
 		 * Master switch for Bandhan Community rate limiting.
 		 *
 		 * @since 1.0.0
 		 * @param bool $enabled Default true.
 		 */
-		if ( ! (bool) apply_filters( 'bc_rate_limiting_enabled', true ) ) {
+		if ( ! (bool) apply_filters( 'bndc_rate_limiting_enabled', true ) ) {
 			return true;
 		}
 
@@ -482,16 +500,16 @@ if ( ! function_exists( 'bc_rate_limit' ) ) {
 		 * @param array{limit:int, window:int} $config Current config.
 		 * @param string                       $action The action slug.
 		 */
-		$config = (array) apply_filters( 'bc_rate_limit_config', [ 'limit' => $limit, 'window' => $window ], $action );
+		$config = (array) apply_filters( 'bndc_rate_limit_config', [ 'limit' => $limit, 'window' => $window ], $action );
 		$limit  = max( 1, (int) ( $config['limit'] ?? $limit ) );
 		$window = max( 1, (int) ( $config['window'] ?? $window ) );
 
-		$key   = bc_rate_limit_key( $action );
+		$key   = bndc_rate_limit_key( $action );
 		$count = (int) get_transient( $key );
 
 		if ( $count >= $limit ) {
 			return new \WP_Error(
-				'bc_rate_limited',
+				'bndc_rate_limited',
 				__( 'You are doing that too often. Please wait a moment and try again.', 'bandhan-community' ),
 				[ 'status' => 429 ]
 			);
@@ -506,7 +524,7 @@ if ( ! function_exists( 'bc_rate_limit' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_rate_limit_key' ) ) {
+if ( ! function_exists( 'bndc_rate_limit_key' ) ) {
 	/**
 	 * Transient key identifying "who" for a rate-limited action: the
 	 * logged-in user ID, or a hash of the client IP for guests.
@@ -516,11 +534,11 @@ if ( ! function_exists( 'bc_rate_limit_key' ) ) {
 	 * (where REMOTE_ADDR is the proxy and all guests would otherwise share
 	 * one counter) should supply the real client IP:
 	 *
-	 *   add_filter( 'bc_rate_limit_identity', function () {
+	 *   add_filter( 'bndc_rate_limit_identity', function () {
 	 *       return $_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'];
 	 *   } );
 	 */
-	function bc_rate_limit_key( string $action ): string {
+	function bndc_rate_limit_key( string $action ): string {
 		$uid = get_current_user_id();
 
 		if ( $uid > 0 ) {
@@ -533,26 +551,26 @@ if ( ! function_exists( 'bc_rate_limit_key' ) ) {
 			 * @param string $identity Default: the REMOTE_ADDR client IP.
 			 */
 			$remote_addr = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-			$identity    = (string) apply_filters( 'bc_rate_limit_identity', $remote_addr );
+			$identity    = (string) apply_filters( 'bndc_rate_limit_identity', $remote_addr );
 			$who      = 'ip' . md5( $identity );
 		}
 
-		return 'bc_rl_' . sanitize_key( $action ) . '_' . $who;
+		return 'bndc_rl_' . sanitize_key( $action ) . '_' . $who;
 	}
 }
 
-if ( ! function_exists( 'bc_rate_limit_reset' ) ) {
+if ( ! function_exists( 'bndc_rate_limit_reset' ) ) {
 	/**
 	 * Clear the caller's counter for an action. Used after a SUCCESSFUL
 	 * login so only failed attempts accumulate — otherwise an office or
 	 * household sharing one IP could be locked out by normal logins.
 	 */
-	function bc_rate_limit_reset( string $action ): void {
-		delete_transient( bc_rate_limit_key( $action ) );
+	function bndc_rate_limit_reset( string $action ): void {
+		delete_transient( bndc_rate_limit_key( $action ) );
 	}
 }
 
-if ( ! function_exists( 'bc_get_muted_ids' ) ) {
+if ( ! function_exists( 'bndc_get_muted_ids' ) ) {
 	/**
 	 * IDs of users the given user has muted.
 	 *
@@ -563,21 +581,21 @@ if ( ! function_exists( 'bc_get_muted_ids' ) ) {
 	 * @param int $user_id The muter.
 	 * @return int[]
 	 */
-	function bc_get_muted_ids( int $user_id ): array {
+	function bndc_get_muted_ids( int $user_id ): array {
 		if ( $user_id <= 0 ) {
 			return [];
 		}
-		$ids = get_user_meta( $user_id, 'bc_muted_users', true );
+		$ids = get_user_meta( $user_id, 'bndc_muted_users', true );
 		return is_array( $ids ) ? array_values( array_filter( array_map( 'intval', $ids ) ) ) : [];
 	}
 }
 
-if ( ! function_exists( 'bc_is_muted' ) ) {
+if ( ! function_exists( 'bndc_is_muted' ) ) {
 	/**
 	 * Whether $user_id has muted $target_id.
 	 */
-	function bc_is_muted( int $user_id, int $target_id ): bool {
-		return in_array( $target_id, bc_get_muted_ids( $user_id ), true );
+	function bndc_is_muted( int $user_id, int $target_id ): bool {
+		return in_array( $target_id, bndc_get_muted_ids( $user_id ), true );
 	}
 }
 
@@ -595,7 +613,7 @@ if ( ! function_exists( 'bc_is_muted' ) ) {
 // always "may this person see it", never "may they change it".
 // -----------------------------------------------------------------------------
 
-if ( ! function_exists( 'bc_user_can_view_group' ) ) {
+if ( ! function_exists( 'bndc_user_can_view_group' ) ) {
 	/**
 	 * Whether a member may see a group at all.
 	 *
@@ -611,7 +629,7 @@ if ( ! function_exists( 'bc_user_can_view_group' ) ) {
 	 * @param object|int $group   Group row, or its id.
 	 * @param int|null   $user_id Viewer; defaults to the current user.
 	 */
-	function bc_user_can_view_group( $group, ?int $user_id = null ): bool {
+	function bndc_user_can_view_group( $group, ?int $user_id = null ): bool {
 		static $cache = [];
 
 		$user_id = null === $user_id ? get_current_user_id() : $user_id;
@@ -652,11 +670,11 @@ if ( ! function_exists( 'bc_user_can_view_group' ) ) {
 		 * @param object $group
 		 * @param int    $user_id
 		 */
-		return (bool) apply_filters( 'bc_user_can_view_group', $cache[ $key ], $group, $user_id );
+		return (bool) apply_filters( 'bndc_user_can_view_group', $cache[ $key ], $group, $user_id );
 	}
 }
 
-if ( ! function_exists( 'bc_user_can_view_activity' ) ) {
+if ( ! function_exists( 'bndc_user_can_view_activity' ) ) {
 	/**
 	 * Whether a member may see a single post.
 	 *
@@ -674,7 +692,7 @@ if ( ! function_exists( 'bc_user_can_view_activity' ) ) {
 	 * @param object   $activity Activity row.
 	 * @param int|null $user_id  Viewer; defaults to the current user.
 	 */
-	function bc_user_can_view_activity( $activity, ?int $user_id = null ): bool {
+	function bndc_user_can_view_activity( $activity, ?int $user_id = null ): bool {
 		$user_id = null === $user_id ? get_current_user_id() : $user_id;
 
 		if ( ! is_object( $activity ) || empty( $activity->id ) ) {
@@ -706,7 +724,7 @@ if ( ! function_exists( 'bc_user_can_view_activity' ) ) {
 		// have to pass: a "public" post inside a private group is public only to
 		// the people who can see that group.
 		if ( $can && ! empty( $activity->group_id ) ) {
-			$can = bc_user_can_view_group( (int) $activity->group_id, $user_id );
+			$can = bndc_user_can_view_group( (int) $activity->group_id, $user_id );
 		}
 
 		/**
@@ -717,11 +735,11 @@ if ( ! function_exists( 'bc_user_can_view_activity' ) ) {
 		 * @param object $activity
 		 * @param int    $user_id
 		 */
-		return (bool) apply_filters( 'bc_user_can_view_activity', $can, $activity, $user_id );
+		return (bool) apply_filters( 'bndc_user_can_view_activity', $can, $activity, $user_id );
 	}
 }
 
-if ( ! function_exists( 'bc_is_safe_remote_url' ) ) {
+if ( ! function_exists( 'bndc_is_safe_remote_url' ) ) {
 	/**
 	 * Whether a URL supplied by a member is safe for the server to request.
 	 *
@@ -745,7 +763,7 @@ if ( ! function_exists( 'bc_is_safe_remote_url' ) ) {
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_is_safe_remote_url( string $url ): bool {
+	function bndc_is_safe_remote_url( string $url ): bool {
 		$url = trim( $url );
 
 		if ( '' === $url || strlen( $url ) > 2000 ) {
@@ -789,11 +807,11 @@ if ( ! function_exists( 'bc_is_safe_remote_url' ) ) {
 		 * @param string $url
 		 * @param string $ip  Resolved address.
 		 */
-		return (bool) apply_filters( 'bc_is_safe_remote_url', false !== $public, $url, (string) $ip );
+		return (bool) apply_filters( 'bndc_is_safe_remote_url', false !== $public, $url, (string) $ip );
 	}
 }
 
-if ( ! function_exists( 'bc_forbidden_error' ) ) {
+if ( ! function_exists( 'bndc_forbidden_error' ) ) {
 	/**
 	 * The response for "you may not see this".
 	 *
@@ -804,7 +822,7 @@ if ( ! function_exists( 'bc_forbidden_error' ) ) {
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_forbidden_error( string $code = 'bc_not_found', string $message = '' ): \WP_Error {
+	function bndc_forbidden_error( string $code = 'bndc_not_found', string $message = '' ): \WP_Error {
 		return new \WP_Error(
 			$code,
 			'' !== $message ? $message : __( 'Not found.', 'bandhan-community' ),
@@ -813,20 +831,20 @@ if ( ! function_exists( 'bc_forbidden_error' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_mute_user' ) ) {
+if ( ! function_exists( 'bndc_mute_user' ) ) {
 	/**
 	 * Mute a user. Idempotent; refuses self-mutes.
 	 */
-	function bc_mute_user( int $user_id, int $target_id ): bool {
+	function bndc_mute_user( int $user_id, int $target_id ): bool {
 		if ( $user_id <= 0 || $target_id <= 0 || $user_id === $target_id ) {
 			return false;
 		}
-		$ids = bc_get_muted_ids( $user_id );
+		$ids = bndc_get_muted_ids( $user_id );
 		if ( in_array( $target_id, $ids, true ) ) {
 			return true;
 		}
 		$ids[] = $target_id;
-		update_user_meta( $user_id, 'bc_muted_users', $ids );
+		update_user_meta( $user_id, 'bndc_muted_users', $ids );
 
 		/**
 		 * Fires after a user mutes another user.
@@ -835,22 +853,22 @@ if ( ! function_exists( 'bc_mute_user' ) ) {
 		 * @param int $user_id   The muter.
 		 * @param int $target_id The muted user.
 		 */
-		do_action( 'bc_user_muted', $user_id, $target_id );
+		do_action( 'bndc_user_muted', $user_id, $target_id );
 		return true;
 	}
 }
 
-if ( ! function_exists( 'bc_unmute_user' ) ) {
+if ( ! function_exists( 'bndc_unmute_user' ) ) {
 	/**
 	 * Unmute a user. Idempotent.
 	 */
-	function bc_unmute_user( int $user_id, int $target_id ): bool {
-		$ids = bc_get_muted_ids( $user_id );
+	function bndc_unmute_user( int $user_id, int $target_id ): bool {
+		$ids = bndc_get_muted_ids( $user_id );
 		$new = array_values( array_diff( $ids, [ $target_id ] ) );
 		if ( count( $new ) === count( $ids ) ) {
 			return true;
 		}
-		update_user_meta( $user_id, 'bc_muted_users', $new );
+		update_user_meta( $user_id, 'bndc_muted_users', $new );
 
 		/**
 		 * Fires after a user unmutes another user.
@@ -859,53 +877,53 @@ if ( ! function_exists( 'bc_unmute_user' ) ) {
 		 * @param int $user_id   The muter.
 		 * @param int $target_id The unmuted user.
 		 */
-		do_action( 'bc_user_unmuted', $user_id, $target_id );
+		do_action( 'bndc_user_unmuted', $user_id, $target_id );
 		return true;
 	}
 }
 
-if ( ! function_exists( 'bc_get_muted_group_ids' ) ) {
+if ( ! function_exists( 'bndc_get_muted_group_ids' ) ) {
 	/**
 	 * IDs of groups the given user has muted. A muted group's posts are
 	 * hidden from the user's MAIN feed only — the group's own page still
 	 * shows everything (the user chose to visit it), and membership is
-	 * unaffected. Stored like bc_muted_users, as a user-meta array.
+	 * unaffected. Stored like bndc_muted_users, as a user-meta array.
 	 *
 	 * @param int $user_id The muter.
 	 * @return int[]
 	 */
-	function bc_get_muted_group_ids( int $user_id ): array {
+	function bndc_get_muted_group_ids( int $user_id ): array {
 		if ( $user_id <= 0 ) {
 			return [];
 		}
-		$ids = get_user_meta( $user_id, 'bc_muted_groups', true );
+		$ids = get_user_meta( $user_id, 'bndc_muted_groups', true );
 		return is_array( $ids ) ? array_values( array_filter( array_map( 'intval', $ids ) ) ) : [];
 	}
 }
 
-if ( ! function_exists( 'bc_is_group_muted' ) ) {
+if ( ! function_exists( 'bndc_is_group_muted' ) ) {
 	/**
 	 * Whether $user_id has muted group $group_id.
 	 */
-	function bc_is_group_muted( int $user_id, int $group_id ): bool {
-		return in_array( $group_id, bc_get_muted_group_ids( $user_id ), true );
+	function bndc_is_group_muted( int $user_id, int $group_id ): bool {
+		return in_array( $group_id, bndc_get_muted_group_ids( $user_id ), true );
 	}
 }
 
-if ( ! function_exists( 'bc_mute_group' ) ) {
+if ( ! function_exists( 'bndc_mute_group' ) ) {
 	/**
 	 * Mute a group for a user. Idempotent.
 	 */
-	function bc_mute_group( int $user_id, int $group_id ): bool {
+	function bndc_mute_group( int $user_id, int $group_id ): bool {
 		if ( $user_id <= 0 || $group_id <= 0 ) {
 			return false;
 		}
-		$ids = bc_get_muted_group_ids( $user_id );
+		$ids = bndc_get_muted_group_ids( $user_id );
 		if ( in_array( $group_id, $ids, true ) ) {
 			return true;
 		}
 		$ids[] = $group_id;
-		update_user_meta( $user_id, 'bc_muted_groups', $ids );
+		update_user_meta( $user_id, 'bndc_muted_groups', $ids );
 
 		/**
 		 * Fires after a user mutes a group.
@@ -914,22 +932,22 @@ if ( ! function_exists( 'bc_mute_group' ) ) {
 		 * @param int $user_id  The muter.
 		 * @param int $group_id The muted group.
 		 */
-		do_action( 'bc_group_muted', $user_id, $group_id );
+		do_action( 'bndc_group_muted', $user_id, $group_id );
 		return true;
 	}
 }
 
-if ( ! function_exists( 'bc_unmute_group' ) ) {
+if ( ! function_exists( 'bndc_unmute_group' ) ) {
 	/**
 	 * Unmute a group for a user. Idempotent.
 	 */
-	function bc_unmute_group( int $user_id, int $group_id ): bool {
-		$ids = bc_get_muted_group_ids( $user_id );
+	function bndc_unmute_group( int $user_id, int $group_id ): bool {
+		$ids = bndc_get_muted_group_ids( $user_id );
 		$new = array_values( array_diff( $ids, [ $group_id ] ) );
 		if ( count( $new ) === count( $ids ) ) {
 			return true;
 		}
-		update_user_meta( $user_id, 'bc_muted_groups', $new );
+		update_user_meta( $user_id, 'bndc_muted_groups', $new );
 
 		/**
 		 * Fires after a user unmutes a group.
@@ -938,12 +956,12 @@ if ( ! function_exists( 'bc_unmute_group' ) ) {
 		 * @param int $user_id  The muter.
 		 * @param int $group_id The unmuted group.
 		 */
-		do_action( 'bc_group_unmuted', $user_id, $group_id );
+		do_action( 'bndc_group_unmuted', $user_id, $group_id );
 		return true;
 	}
 }
 
-if ( ! function_exists( 'bc_get_blocked_pair_ids' ) ) {
+if ( ! function_exists( 'bndc_get_blocked_pair_ids' ) ) {
 	/**
 	 * IDs of every user with a block in EITHER direction relative to $user_id
 	 * (users they blocked + users who blocked them). Blocking is mutual
@@ -953,12 +971,12 @@ if ( ! function_exists( 'bc_get_blocked_pair_ids' ) ) {
 	 * @param int $user_id The viewer.
 	 * @return int[]
 	 */
-	function bc_get_blocked_pair_ids( int $user_id ): array {
+	function bndc_get_blocked_pair_ids( int $user_id ): array {
 		if ( $user_id <= 0 ) {
 			return [];
 		}
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_friendships';
+		$table = $wpdb->prefix . 'bndc_friendships';
 
 		$ids = $wpdb->get_col( $wpdb->prepare(
 			"SELECT CASE WHEN initiator_id = %d THEN friend_id ELSE initiator_id END
@@ -973,7 +991,7 @@ if ( ! function_exists( 'bc_get_blocked_pair_ids' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_excluded_author_ids' ) ) {
+if ( ! function_exists( 'bndc_excluded_author_ids' ) ) {
 	/**
 	 * All author IDs whose content the viewer should never see in feeds and
 	 * comment lists: blocked (both directions) plus muted. Central helper so
@@ -982,11 +1000,11 @@ if ( ! function_exists( 'bc_excluded_author_ids' ) ) {
 	 * @param int $viewer_id The viewer (0 = guest, nothing excluded).
 	 * @return int[]
 	 */
-	function bc_excluded_author_ids( int $viewer_id ): array {
+	function bndc_excluded_author_ids( int $viewer_id ): array {
 		if ( $viewer_id <= 0 ) {
 			return [];
 		}
-		$ids = array_merge( bc_get_blocked_pair_ids( $viewer_id ), bc_get_muted_ids( $viewer_id ) );
+		$ids = array_merge( bndc_get_blocked_pair_ids( $viewer_id ), bndc_get_muted_ids( $viewer_id ) );
 
 		/**
 		 * Filter the author IDs excluded from the viewer's feeds/comments.
@@ -995,12 +1013,12 @@ if ( ! function_exists( 'bc_excluded_author_ids' ) ) {
 		 * @param int[] $ids       Excluded author IDs.
 		 * @param int   $viewer_id The viewer.
 		 */
-		$ids = (array) apply_filters( 'bc_excluded_author_ids', $ids, $viewer_id );
+		$ids = (array) apply_filters( 'bndc_excluded_author_ids', $ids, $viewer_id );
 		return array_values( array_unique( array_map( 'intval', $ids ) ) );
 	}
 }
 
-if ( ! function_exists( 'bc_log' ) ) {
+if ( ! function_exists( 'bndc_log' ) ) {
 	/**
 	 * Log a debug message to the PHP error log — only when WP_DEBUG is on.
 	 *
@@ -1010,7 +1028,7 @@ if ( ! function_exists( 'bc_log' ) ) {
 	 *
 	 * @param string $message The message (the "[Bandhan Community]" prefix is added here).
 	 */
-	function bc_log( string $message ): void {
+	function bndc_log( string $message ): void {
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- intentionally gated behind WP_DEBUG.
 			error_log( '[Bandhan Community] ' . $message );
@@ -1018,7 +1036,7 @@ if ( ! function_exists( 'bc_log' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_icon' ) ) {
+if ( ! function_exists( 'bndc_icon' ) ) {
 	/**
 	 * Output an inline SVG icon from the plugin's sprite sheet.
 	 *
@@ -1026,7 +1044,7 @@ if ( ! function_exists( 'bc_icon' ) ) {
 	 * @param string $class Extra CSS classes appended to the <svg> element.
 	 * @param int    $size  Width and height in pixels (default 16).
 	 */
-	function bc_icon( string $name, string $class = '', int $size = 16 ): void {
+	function bndc_icon( string $name, string $class = '', int $size = 16 ): void {
 		$classes = trim( 'bc-icon bc-icon--' . $name . ( $class ? ' ' . $class : '' ) );
 		printf(
 			'<svg class="%s" width="%d" height="%d" aria-hidden="true" focusable="false"><use href="#bc-icon-%s"></use></svg>',
@@ -1038,18 +1056,18 @@ if ( ! function_exists( 'bc_icon' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_icon_html' ) ) {
+if ( ! function_exists( 'bndc_icon_html' ) ) {
 	/**
 	 * Return an icon SVG as a string (for use in PHP string concatenation).
 	 */
-	function bc_icon_html( string $name, string $class = '', int $size = 16 ): string {
+	function bndc_icon_html( string $name, string $class = '', int $size = 16 ): string {
 		ob_start();
-		bc_icon( $name, $class, $size );
+		bndc_icon( $name, $class, $size );
 		return (string) ob_get_clean();
 	}
 }
 
-if ( ! function_exists( 'bc_notif_live_enabled' ) ) {
+if ( ! function_exists( 'bndc_notif_live_enabled' ) ) {
 	/**
 	 * Whether the bell refreshes on a live cadence.
 	 *
@@ -1059,12 +1077,12 @@ if ( ! function_exists( 'bc_notif_live_enabled' ) ) {
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_notif_live_enabled(): bool {
-		return (bool) get_option( 'bc_notif_live', true );
+	function bndc_notif_live_enabled(): bool {
+		return (bool) get_option( 'bndc_notif_live', true );
 	}
 }
 
-if ( ! function_exists( 'bc_moderation_enabled' ) ) {
+if ( ! function_exists( 'bndc_moderation_enabled' ) ) {
 	/**
 	 * Whether restricted-word enforcement is on.
 	 *
@@ -1074,12 +1092,12 @@ if ( ! function_exists( 'bc_moderation_enabled' ) ) {
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_moderation_enabled(): bool {
-		return (bool) apply_filters( 'bc_moderation_enabled', (bool) get_option( 'bc_moderation_enabled', true ) );
+	function bndc_moderation_enabled(): bool {
+		return (bool) apply_filters( 'bndc_moderation_enabled', (bool) get_option( 'bndc_moderation_enabled', true ) );
 	}
 }
 
-if ( ! function_exists( 'bc_moderate_text' ) ) {
+if ( ! function_exists( 'bndc_moderate_text' ) ) {
 	/**
 	 * Check a string against the restricted-word list.
 	 *
@@ -1094,10 +1112,10 @@ if ( ! function_exists( 'bc_moderate_text' ) ) {
 	 * @return array{matched:bool,severity:string,term_id:int,excerpt:string}
 	 * @since 1.0.0
 	 */
-	function bc_moderate_text( string $text, string $context = '' ): array {
+	function bndc_moderate_text( string $text, string $context = '' ): array {
 		static $filter = null;
 
-		if ( ! bc_moderation_enabled() ) {
+		if ( ! bndc_moderation_enabled() ) {
 			return [ 'matched' => false, 'severity' => '', 'term_id' => 0, 'excerpt' => '' ];
 		}
 
@@ -1115,15 +1133,15 @@ if ( ! function_exists( 'bc_moderate_text' ) ) {
 		 * @param string $text
 		 * @param string $context
 		 */
-		return (array) apply_filters( 'bc_moderation_verdict', $result, $text, $context );
+		return (array) apply_filters( 'bndc_moderation_verdict', $result, $text, $context );
 	}
 }
 
-if ( ! function_exists( 'bc_ai_api_key' ) ) {
+if ( ! function_exists( 'bndc_ai_api_key' ) ) {
 	/**
 	 * The configured AI API key.
 	 *
-	 * Prefers the BC_AI_API_KEY constant, so an operator who can edit
+	 * Prefers the BNDC_AI_API_KEY constant, so an operator who can edit
 	 * wp-config.php can keep the key out of the database entirely — it then
 	 * never appears in a database dump, a migration, or a staging clone. That
 	 * is the posture worth recommending; the option exists because most site
@@ -1134,16 +1152,16 @@ if ( ! function_exists( 'bc_ai_api_key' ) ) {
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_ai_api_key(): string {
-		if ( defined( 'BC_AI_API_KEY' ) && is_string( BC_AI_API_KEY ) ) {
-			return trim( BC_AI_API_KEY );
+	function bndc_ai_api_key(): string {
+		if ( defined( 'BNDC_AI_API_KEY' ) && is_string( BNDC_AI_API_KEY ) ) {
+			return trim( BNDC_AI_API_KEY );
 		}
 
-		return trim( (string) get_option( 'bc_ai_api_key', '' ) );
+		return trim( (string) get_option( 'bndc_ai_api_key', '' ) );
 	}
 }
 
-if ( ! function_exists( 'bc_ai_enabled' ) ) {
+if ( ! function_exists( 'bndc_ai_enabled' ) ) {
 	/**
 	 * Whether AI features are switched on.
 	 *
@@ -1154,28 +1172,28 @@ if ( ! function_exists( 'bc_ai_enabled' ) ) {
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_ai_enabled(): bool {
-		return (bool) get_option( 'bc_ai_enabled', false );
+	function bndc_ai_enabled(): bool {
+		return (bool) get_option( 'bndc_ai_enabled', false );
 	}
 }
 
-if ( ! function_exists( 'bc_ai_feature_enabled' ) ) {
+if ( ! function_exists( 'bndc_ai_feature_enabled' ) ) {
 	/**
 	 * Whether one AI feature is on. Requires the master switch as well.
 	 *
 	 * @param string $feature moderation | triage | composer
 	 * @since 1.0.0
 	 */
-	function bc_ai_feature_enabled( string $feature ): bool {
-		if ( ! bc_ai_enabled() ) {
+	function bndc_ai_feature_enabled( string $feature ): bool {
+		if ( ! bndc_ai_enabled() ) {
 			return false;
 		}
 
-		return (bool) get_option( 'bc_ai_feature_' . sanitize_key( $feature ), true );
+		return (bool) get_option( 'bndc_ai_feature_' . sanitize_key( $feature ), true );
 	}
 }
 
-if ( ! function_exists( 'bc_ai_moderation_categories' ) ) {
+if ( ! function_exists( 'bndc_ai_moderation_categories' ) ) {
 	/**
 	 * Categories a model may return, and the only ones ever acted on.
 	 *
@@ -1186,8 +1204,8 @@ if ( ! function_exists( 'bc_ai_moderation_categories' ) ) {
 	 * @return string[]
 	 * @since 1.0.0
 	 */
-	function bc_ai_moderation_categories(): array {
-		return (array) apply_filters( 'bc_ai_moderation_categories', [
+	function bndc_ai_moderation_categories(): array {
+		return (array) apply_filters( 'bndc_ai_moderation_categories', [
 			'harassment',
 			'hate',
 			'sexual',
@@ -1198,7 +1216,7 @@ if ( ! function_exists( 'bc_ai_moderation_categories' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_generated_palette' ) ) {
+if ( ! function_exists( 'bndc_generated_palette' ) ) {
 	/**
 	 * Colours used wherever a cover or avatar has to be generated — groups and
 	 * members alike, so a group placeholder and a member placeholder sitting
@@ -1215,7 +1233,7 @@ if ( ! function_exists( 'bc_generated_palette' ) ) {
 	 * @return string[]
 	 * @since 1.0.0
 	 */
-	function bc_generated_palette(): array {
+	function bndc_generated_palette(): array {
 		return [
 			'#7C3AED', '#EC4899', '#059669', '#F59E0B', '#2563EB', '#0891B2',
 			'#DC2626', '#D946EF', '#0EA5A4', '#E11D48', '#6366F1', '#CA8A04',
@@ -1223,19 +1241,19 @@ if ( ! function_exists( 'bc_generated_palette' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_group_palette' ) ) {
+if ( ! function_exists( 'bndc_group_palette' ) ) {
 	/**
-	 * Group-facing spelling of bc_generated_palette().
+	 * Group-facing spelling of bndc_generated_palette().
 	 *
 	 * @return string[]
 	 * @since 1.0.0
 	 */
-	function bc_group_palette(): array {
-		return bc_generated_palette();
+	function bndc_group_palette(): array {
+		return bndc_generated_palette();
 	}
 }
 
-if ( ! function_exists( 'bc_generated_color' ) ) {
+if ( ! function_exists( 'bndc_generated_color' ) ) {
 	/**
 	 * Deterministic colour for a group or a member, from an id or a name.
 	 *
@@ -1253,8 +1271,8 @@ if ( ! function_exists( 'bc_generated_color' ) ) {
 	 * @param int|string $seed Numeric id, or a display name.
 	 * @since 1.0.0
 	 */
-	function bc_generated_color( int|string $seed ): string {
-		$palette = bc_generated_palette();
+	function bndc_generated_color( int|string $seed ): string {
+		$palette = bndc_generated_palette();
 
 		if ( is_int( $seed ) ) {
 			$n = $seed;
@@ -1287,19 +1305,19 @@ if ( ! function_exists( 'bc_generated_color' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_group_color' ) ) {
+if ( ! function_exists( 'bndc_group_color' ) ) {
 	/**
-	 * Group-facing spelling of bc_generated_color().
+	 * Group-facing spelling of bndc_generated_color().
 	 *
 	 * @param int|string $seed Group id, or group name.
 	 * @since 1.0.0
 	 */
-	function bc_group_color( int|string $seed ): string {
-		return bc_generated_color( $seed );
+	function bndc_group_color( int|string $seed ): string {
+		return bndc_generated_color( $seed );
 	}
 }
 
-if ( ! function_exists( 'bc_member_color' ) ) {
+if ( ! function_exists( 'bndc_member_color' ) ) {
 	/**
 	 * Colour generated for a member.
 	 *
@@ -1313,12 +1331,12 @@ if ( ! function_exists( 'bc_member_color' ) ) {
 	 * @param string $name Display name.
 	 * @since 1.0.0
 	 */
-	function bc_member_color( string $name ): string {
-		return bc_generated_color( $name );
+	function bndc_member_color( string $name ): string {
+		return bndc_generated_color( $name );
 	}
 }
 
-if ( ! function_exists( 'bc_notif_toast_categories' ) ) {
+if ( ! function_exists( 'bndc_notif_toast_categories' ) ) {
 	/**
 	 * Notification categories allowed to pop up as a toast.
 	 *
@@ -1330,9 +1348,9 @@ if ( ! function_exists( 'bc_notif_toast_categories' ) ) {
 	 * @return string[]
 	 * @since 1.0.0
 	 */
-	function bc_notif_toast_categories(): array {
-		$all   = array_keys( bc_notif_category_map() );
-		$saved = get_option( 'bc_notif_toast_categories', null );
+	function bndc_notif_toast_categories(): array {
+		$all   = array_keys( bndc_notif_category_map() );
+		$saved = get_option( 'bndc_notif_toast_categories', null );
 
 		// null means "never configured" — not the same as "all unticked",
 		// which must be respected as a deliberate choice to show none.
@@ -1344,7 +1362,7 @@ if ( ! function_exists( 'bc_notif_toast_categories' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_notif_toast_types' ) ) {
+if ( ! function_exists( 'bndc_notif_toast_types' ) ) {
 	/**
 	 * Notification types allowed to pop up, flattened from the enabled
 	 * categories. This is what the browser is given, so the type→category
@@ -1353,11 +1371,11 @@ if ( ! function_exists( 'bc_notif_toast_types' ) ) {
 	 * @return string[]
 	 * @since 1.0.0
 	 */
-	function bc_notif_toast_types(): array {
-		$map   = bc_notif_category_map();
+	function bndc_notif_toast_types(): array {
+		$map   = bndc_notif_category_map();
 		$types = [];
 
-		foreach ( bc_notif_toast_categories() as $category ) {
+		foreach ( bndc_notif_toast_categories() as $category ) {
 			foreach ( (array) ( $map[ $category ] ?? [] ) as $type ) {
 				$types[] = $type;
 			}
@@ -1367,16 +1385,16 @@ if ( ! function_exists( 'bc_notif_toast_types' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_notif_category_map' ) ) {
+if ( ! function_exists( 'bndc_notif_category_map' ) ) {
 	/**
 	 * category => notification types, read from the Notifications module so
 	 * the map has a single definition. Anything a module registers through
-	 * bc_notification_filter_categories is included automatically.
+	 * bndc_notification_filter_categories is included automatically.
 	 *
 	 * @return array<string,string[]>
 	 * @since 1.0.0
 	 */
-	function bc_notif_category_map(): array {
+	function bndc_notif_category_map(): array {
 		static $map = null;
 
 		if ( null !== $map ) {
@@ -1389,7 +1407,7 @@ if ( ! function_exists( 'bc_notif_category_map' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_notif_live_interval' ) ) {
+if ( ! function_exists( 'bndc_notif_live_interval' ) ) {
 	/**
 	 * Seconds between checks while the tab is focused.
 	 *
@@ -1399,12 +1417,12 @@ if ( ! function_exists( 'bc_notif_live_interval' ) ) {
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_notif_live_interval(): int {
-		return max( 5, min( 120, (int) get_option( 'bc_notif_live_interval', 10 ) ) );
+	function bndc_notif_live_interval(): int {
+		return max( 5, min( 120, (int) get_option( 'bndc_notif_live_interval', 10 ) ) );
 	}
 }
 
-if ( ! function_exists( 'bc_legal_links' ) ) {
+if ( ! function_exists( 'bndc_legal_links' ) ) {
 	/**
 	 * The Terms and Privacy destinations for the registration notice.
 	 *
@@ -1416,11 +1434,11 @@ if ( ! function_exists( 'bc_legal_links' ) ) {
 	 * @return array{terms:string,privacy:string}
 	 * @since 1.0.0
 	 */
-	function bc_legal_links(): array {
-		$terms_page = (int) get_option( 'bc_legal_terms_page', 0 );
-		$terms      = $terms_page ? (string) get_permalink( $terms_page ) : (string) get_option( 'bc_legal_terms_url', '' );
+	function bndc_legal_links(): array {
+		$terms_page = (int) get_option( 'bndc_legal_terms_page', 0 );
+		$terms      = $terms_page ? (string) get_permalink( $terms_page ) : (string) get_option( 'bndc_legal_terms_url', '' );
 
-		$privacy_page = (int) get_option( 'bc_legal_privacy_page', 0 );
+		$privacy_page = (int) get_option( 'bndc_legal_privacy_page', 0 );
 		if ( ! $privacy_page ) {
 			$privacy_page = (int) get_option( 'wp_page_for_privacy_policy', 0 );
 		}
@@ -1432,14 +1450,14 @@ if ( ! function_exists( 'bc_legal_links' ) ) {
 		 * @since 1.0.0
 		 * @param array{terms:string,privacy:string} $links
 		 */
-		return (array) apply_filters( 'bc_legal_links', [
+		return (array) apply_filters( 'bndc_legal_links', [
 			'terms'   => $terms ?: '',
 			'privacy' => $privacy,
 		] );
 	}
 }
 
-if ( ! function_exists( 'bc_legal_consent_required' ) ) {
+if ( ! function_exists( 'bndc_legal_consent_required' ) ) {
 	/**
 	 * Whether registration requires an explicit tick.
 	 *
@@ -1448,12 +1466,12 @@ if ( ! function_exists( 'bc_legal_consent_required' ) ) {
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_legal_consent_required(): bool {
-		return (bool) get_option( 'bc_legal_show', true ) && (bool) get_option( 'bc_legal_require', false );
+	function bndc_legal_consent_required(): bool {
+		return (bool) get_option( 'bndc_legal_show', true ) && (bool) get_option( 'bndc_legal_require', false );
 	}
 }
 
-if ( ! function_exists( 'bc_legal_notice' ) ) {
+if ( ! function_exists( 'bndc_legal_notice' ) ) {
 	/**
 	 * Print the terms notice for the registration form.
 	 *
@@ -1469,12 +1487,12 @@ if ( ! function_exists( 'bc_legal_notice' ) ) {
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_legal_notice(): void {
-		if ( ! get_option( 'bc_legal_show', true ) ) {
+	function bndc_legal_notice(): void {
+		if ( ! get_option( 'bndc_legal_show', true ) ) {
 			return;
 		}
 
-		$links = bc_legal_links();
+		$links = bndc_legal_links();
 		$parts = [];
 
 		if ( $links['terms'] ) {
@@ -1508,9 +1526,9 @@ if ( ! function_exists( 'bc_legal_notice' ) ) {
 			/* translators: %1$s: Terms link, %2$s: Privacy Policy link. */
 			: sprintf( __( '%1$s and %2$s', 'bandhan-community' ), $parts[0], $parts[1] );
 
-		if ( bc_legal_consent_required() ) {
+		if ( bndc_legal_consent_required() ) {
 			printf(
-				'<label class="bc-auth__consent"><input type="checkbox" name="bc_legal_consent" value="1" x-model="consent" required> <span>%s</span></label>',
+				'<label class="bc-auth__consent"><input type="checkbox" name="bndc_legal_consent" value="1" x-model="consent" required> <span>%s</span></label>',
 				/* translators: %s: one or two links to the Terms and Privacy Policy. */
 				wp_kses( sprintf( __( 'I agree to the %s.', 'bandhan-community' ), $joined ), [ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ] )
 			);
@@ -1525,7 +1543,7 @@ if ( ! function_exists( 'bc_legal_notice' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_is_user_verified' ) ) {
+if ( ! function_exists( 'bndc_is_user_verified' ) ) {
 	/**
 	 * Whether a member holds an approved verification.
 	 *
@@ -1535,7 +1553,7 @@ if ( ! function_exists( 'bc_is_user_verified' ) ) {
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_is_user_verified( int $user_id ): bool {
+	function bndc_is_user_verified( int $user_id ): bool {
 		if ( $user_id <= 0 ) {
 			return false;
 		}
@@ -1547,11 +1565,11 @@ if ( ! function_exists( 'bc_is_user_verified' ) ) {
 		 * @param bool $verified Default false.
 		 * @param int  $user_id  Member being checked.
 		 */
-		return (bool) apply_filters( 'bc_user_is_verified', false, $user_id );
+		return (bool) apply_filters( 'bndc_user_is_verified', false, $user_id );
 	}
 }
 
-if ( ! function_exists( 'bc_verified_badge' ) ) {
+if ( ! function_exists( 'bndc_verified_badge' ) ) {
 	/**
 	 * Print the verified badge for a member, or nothing.
 	 *
@@ -1565,27 +1583,27 @@ if ( ! function_exists( 'bc_verified_badge' ) ) {
 	 *
 	 * @since 1.0.0
 	 */
-	function bc_verified_badge( int $user_id, int $size = 16 ): void {
-		if ( ! get_option( 'bc_verification_show_badges', true ) || ! bc_is_user_verified( $user_id ) ) {
+	function bndc_verified_badge( int $user_id, int $size = 16 ): void {
+		if ( ! get_option( 'bndc_verification_show_badges', true ) || ! bndc_is_user_verified( $user_id ) ) {
 			return;
 		}
 
-		$icon = (string) get_option( 'bc_verification_icon', 'check-circle' );
+		$icon = (string) get_option( 'bndc_verification_icon', 'check-circle' );
 
 		printf(
 			'<span class="bc-verified" title="%s" aria-label="%s">%s</span>',
 			esc_attr__( 'Verified', 'bandhan-community' ),
 			esc_attr__( 'Verified member', 'bandhan-community' ),
-			bc_icon_html( $icon, 'bc-verified__icon', $size ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bc_icon_html escapes its own attributes.
+			bndc_icon_html( $icon, 'bc-verified__icon', $size ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bndc_icon_html escapes its own attributes.
 		);
 	}
 }
 
-if ( ! function_exists( 'bc_verified_badge_alpine' ) ) {
+if ( ! function_exists( 'bndc_verified_badge_alpine' ) ) {
 	/**
 	 * Print a verified badge bound to an Alpine expression.
 	 *
-	 * The companion to bc_verified_badge() for lists rendered client-side,
+	 * The companion to bndc_verified_badge() for lists rendered client-side,
 	 * where the member is not known at PHP render time. Both emit the same
 	 * markup so a badge looks identical whichever path drew it — the whole
 	 * point of routing every placement through a helper.
@@ -1597,8 +1615,8 @@ if ( ! function_exists( 'bc_verified_badge_alpine' ) ) {
 	 *                     e.g. "activity.author_verified".
 	 * @since 1.0.0
 	 */
-	function bc_verified_badge_alpine( string $expr, int $size = 15 ): void {
-		if ( ! get_option( 'bc_verification_show_badges', true ) ) {
+	function bndc_verified_badge_alpine( string $expr, int $size = 15 ): void {
+		if ( ! get_option( 'bndc_verification_show_badges', true ) ) {
 			return;
 		}
 
@@ -1609,7 +1627,7 @@ if ( ! function_exists( 'bc_verified_badge_alpine' ) ) {
 		 * @since 1.0.0
 		 * @param bool $enabled Default false.
 		 */
-		if ( ! apply_filters( 'bc_verified_badges_enabled', false ) ) {
+		if ( ! apply_filters( 'bndc_verified_badges_enabled', false ) ) {
 			return;
 		}
 
@@ -1618,22 +1636,22 @@ if ( ! function_exists( 'bc_verified_badge_alpine' ) ) {
 			esc_attr( $expr ),
 			esc_attr__( 'Verified', 'bandhan-community' ),
 			esc_attr__( 'Verified member', 'bandhan-community' ),
-			bc_icon_html( (string) get_option( 'bc_verification_icon', 'check-circle' ), 'bc-verified__icon', $size ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bc_icon_html escapes its own attributes.
+			bndc_icon_html( (string) get_option( 'bndc_verification_icon', 'check-circle' ), 'bc-verified__icon', $size ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bndc_icon_html escapes its own attributes.
 		);
 	}
 }
 
-if ( ! function_exists( 'bc_output_icon_sprite' ) ) {
+if ( ! function_exists( 'bndc_output_icon_sprite' ) ) {
 	/**
 	 * Output the inline SVG sprite into the page (hooked onto wp_footer).
 	 * Called once; subsequent calls are no-ops.
 	 */
-	function bc_output_icon_sprite(): void {
+	function bndc_output_icon_sprite(): void {
 		static $done = false;
 		if ( $done ) return;
 		$done = true;
 
-		$file = BC_PLUGIN_DIR . 'public/assets/icons/sprite.svg';
+		$file = BNDC_PLUGIN_DIR . 'public/assets/icons/sprite.svg';
 		if ( file_exists( $file ) ) {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 			echo file_get_contents( $file ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -1641,13 +1659,13 @@ if ( ! function_exists( 'bc_output_icon_sprite' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_time_ago' ) ) {
+if ( ! function_exists( 'bndc_time_ago' ) ) {
 	/**
 	 * Return a human-readable time-ago string (e.g. "3 minutes ago").
 	 *
 	 * @param string $datetime MySQL datetime string.
 	 */
-	function bc_time_ago( string $datetime ): string {
+	function bndc_time_ago( string $datetime ): string {
 		$timestamp = strtotime( $datetime );
 		if ( ! $timestamp ) {
 			return '';
@@ -1663,7 +1681,7 @@ if ( ! function_exists( 'bc_time_ago' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_post_backgrounds' ) ) {
+if ( ! function_exists( 'bndc_post_backgrounds' ) ) {
 	/**
 	 * Background presets for "status card" text posts. Key => CSS background value.
 	 * Only the KEY is ever stored on a post; the CSS is resolved here at render
@@ -1671,7 +1689,7 @@ if ( ! function_exists( 'bc_post_backgrounds' ) ) {
 	 *
 	 * @return array<string,string>
 	 */
-	function bc_post_backgrounds(): array {
+	function bndc_post_backgrounds(): array {
 		$presets = [
 			'c-purple' => '#7c3aed',
 			'c-red'    => '#e11d48',
@@ -1693,28 +1711,28 @@ if ( ! function_exists( 'bc_post_backgrounds' ) ) {
 		 * @since 1.8.0
 		 * @param array<string,string> $presets Key => CSS background.
 		 */
-		return (array) apply_filters( 'bc_post_backgrounds', $presets );
+		return (array) apply_filters( 'bndc_post_backgrounds', $presets );
 	}
 }
 
-if ( ! function_exists( 'bc_post_background_css' ) ) {
+if ( ! function_exists( 'bndc_post_background_css' ) ) {
 	/**
 	 * Resolve a stored background key to its CSS value, or '' if unknown/empty.
 	 */
-	function bc_post_background_css( string $key ): string {
+	function bndc_post_background_css( string $key ): string {
 		if ( '' === $key ) {
 			return '';
 		}
-		$map = bc_post_backgrounds();
+		$map = bndc_post_backgrounds();
 		return $map[ $key ] ?? '';
 	}
 }
 
-if ( ! function_exists( 'bc_get_activity_meta' ) ) {
+if ( ! function_exists( 'bndc_get_activity_meta' ) ) {
 	/** Read a single activity meta value (empty string if not set). */
-	function bc_get_activity_meta( int $activity_id, string $key ): string {
+	function bndc_get_activity_meta( int $activity_id, string $key ): string {
 		global $wpdb;
-		$table = $wpdb->prefix . 'bc_activity_meta';
+		$table = $wpdb->prefix . 'bndc_activity_meta';
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$val = $wpdb->get_var( $wpdb->prepare(
 			"SELECT meta_value FROM {$table} WHERE activity_id = %d AND meta_key = %s LIMIT 1",
@@ -1725,12 +1743,12 @@ if ( ! function_exists( 'bc_get_activity_meta' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_set_activity_meta' ) ) {
+if ( ! function_exists( 'bndc_set_activity_meta' ) ) {
 	/** Insert or update a single activity meta value. */
-	function bc_set_activity_meta( int $activity_id, string $key, string $value ): void {
+	function bndc_set_activity_meta( int $activity_id, string $key, string $value ): void {
 		global $wpdb;
-		$table    = $wpdb->prefix . 'bc_activity_meta';
-		$existing = bc_get_activity_meta( $activity_id, $key );
+		$table    = $wpdb->prefix . 'bndc_activity_meta';
+		$existing = bndc_get_activity_meta( $activity_id, $key );
 		if ( '' === $existing && '' === $value ) {
 			return;
 		}
@@ -1748,7 +1766,7 @@ if ( ! function_exists( 'bc_set_activity_meta' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_render_rich_text' ) ) {
+if ( ! function_exists( 'bndc_render_rich_text' ) ) {
 	/**
 	 * Convert lightweight inline formatting markers to HTML (render time only).
 	 *
@@ -1769,12 +1787,12 @@ if ( ! function_exists( 'bc_render_rich_text' ) ) {
 	 * @param bool   $escape_code Escape fenced-block contents (```) with
 	 *                            htmlspecialchars. TRUE for raw feed content
 	 *                            (fences may legitimately contain HTML tags
-	 *                            preserved by bc_sanitize_post_content);
+	 *                            preserved by bndc_sanitize_post_content);
 	 *                            FALSE when the whole string was already
 	 *                            escaped (quote cards) to avoid double-escaping.
 	 * @return string Content with formatting markers converted to HTML.
 	 */
-	function bc_render_rich_text( string $text, bool $escape_code = true ): string {
+	function bndc_render_rich_text( string $text, bool $escape_code = true ): string {
 		if (
 			'' === $text
 			|| ( ! preg_match( '/[*`~]/', $text ) && ! preg_match( '/^(?:- |\d+\. )/m', $text ) )
@@ -1801,7 +1819,7 @@ if ( ! function_exists( 'bc_render_rich_text' ) ) {
 
 		// 1) Extract inline `code` spans into placeholders so their contents
 		//    are protected from the emphasis passes below. \x1A (substitute
-		//    char) is removed from input by bc_sanitize_post_content().
+		//    char) is removed from input by bndc_sanitize_post_content().
 		$text = (string) preg_replace_callback(
 			'/`([^`\n]+)`/u',
 			static function ( array $m ) use ( &$placeholders, $escape_code ): string {
@@ -1884,31 +1902,31 @@ if ( ! function_exists( 'bc_render_rich_text' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_rich_text_enabled' ) ) {
+if ( ! function_exists( 'bndc_rich_text_enabled' ) ) {
 	/** Whether composer rich-text formatting is enabled (Settings → Feed). */
-	function bc_rich_text_enabled(): bool {
-		return (bool) get_option( 'bc_rich_text_enabled', true );
+	function bndc_rich_text_enabled(): bool {
+		return (bool) get_option( 'bndc_rich_text_enabled', true );
 	}
 }
 
-if ( ! function_exists( 'bc_sanitize_post_content' ) ) {
+if ( ! function_exists( 'bndc_sanitize_post_content' ) ) {
 	/**
 	 * Sanitize incoming post content (create + edit).
 	 *
 	 * Behaves exactly like the previous trim(wp_strip_all_tags()) EXCEPT that
 	 * text inside ``` fenced code blocks keeps its HTML tags, so members can
-	 * share code snippets. This is safe because bc_render_rich_text() escapes
+	 * share code snippets. This is safe because bndc_render_rich_text() escapes
 	 * fence contents at render time — the tags are only ever DISPLAYED as
 	 * text, never parsed as markup.
 	 *
 	 * @param string $raw Raw content from the request body.
 	 * @return string Sanitized plain-text content (fences preserved verbatim).
 	 */
-	function bc_sanitize_post_content( string $raw ): string {
+	function bndc_sanitize_post_content( string $raw ): string {
 		// \x1A is our internal placeholder delimiter — never allow it in input.
 		$raw = str_replace( "\x1A", '', $raw );
 
-		if ( ! str_contains( $raw, '```' ) || ! bc_rich_text_enabled() ) {
+		if ( ! str_contains( $raw, '```' ) || ! bndc_rich_text_enabled() ) {
 			return trim( wp_strip_all_tags( $raw ) );
 		}
 
@@ -1930,7 +1948,7 @@ if ( ! function_exists( 'bc_sanitize_post_content' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_toggleable_modules' ) ) {
+if ( ! function_exists( 'bndc_toggleable_modules' ) ) {
 	/**
 	 * The optional feature modules that can be switched on/off from
 	 * Settings → Modules. Core modules (feed, profile, auth, notifications,
@@ -1938,7 +1956,7 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 	 *
 	 * @return array<string,array{label:string,desc:string,pro:bool,icon:string}>
 	 */
-	function bc_toggleable_modules(): array {
+	function bndc_toggleable_modules(): array {
 		$modules = [
 			'groups'     => [ 'label' => __( 'Groups', 'bandhan-community' ),            'desc' => __( 'Member-created groups with their own feeds.', 'bandhan-community' ),            'pro' => false, 'icon' => '👥' ],
 			'forum'      => [ 'label' => __( 'Forum', 'bandhan-community' ),             'desc' => __( 'Discussion forums, topics and replies.', 'bandhan-community' ),                  'pro' => false, 'icon' => '💬' ],
@@ -1961,11 +1979,11 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 			'profile_views' => [ 'label' => __( 'Profile Views', 'bandhan-community' ), 'desc' => __( 'Track and show members who viewed their profile, with stats and a trend chart.', 'bandhan-community' ), 'pro' => true, 'icon' => '👁️' ],
 			'birthdays'  => [ 'label' => __( 'Birthdays', 'bandhan-community' ),         'desc' => __( 'A sidebar widget showing today\'s and upcoming member birthdays.', 'bandhan-community' ), 'pro' => false, 'icon' => '🎂' ],
 			// Pin Posts and Membership MUST be listed here statically (like every
-			// other Pro module) rather than added via the bc_toggleable_modules
+			// other Pro module) rather than added via the bndc_toggleable_modules
 			// filter from their module classes: a disabled module doesn't load,
 			// so a filter-registered card would vanish from the Modules grid the
 			// moment it's switched off — making it impossible to re-enable, and
-			// causing the next "Save modules" (which recomputes bc_disabled_modules
+			// causing the next "Save modules" (which recomputes bndc_disabled_modules
 			// from the visible cards) to silently re-enable it.
 			'pin_posts'  => [ 'label' => __( 'Pin Posts', 'bandhan-community' ),         'desc' => __( 'Let admins and group admins pin posts to the top of their feeds.', 'bandhan-community' ), 'pro' => true, 'icon' => '📌' ],
 			'workspaces' => [ 'label' => __( 'Workspaces', 'bandhan-community' ),        'desc' => __( 'Shared workspaces with collaborative documents and task boards.', 'bandhan-community' ), 'pro' => true, 'icon' => '🗂️' ],
@@ -1982,26 +2000,26 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 		 * @since 1.8.0
 		 * @param array $modules id => { label, desc, pro, icon }.
 		 */
-		return (array) apply_filters( 'bc_toggleable_modules', $modules );
+		return (array) apply_filters( 'bndc_toggleable_modules', $modules );
 	}
 }
 
-if ( ! function_exists( 'bc_module_settings_panels' ) ) {
+if ( ! function_exists( 'bndc_module_settings_panels' ) ) {
 	/**
 	 * Registry of per-module settings panels reachable from Settings → Modules
 	 * (the gear button on a module card). A module has a panel iff its id —
-	 * which must match a {@see bc_toggleable_modules()} id — is listed here.
+	 * which must match a {@see bndc_toggleable_modules()} id — is listed here.
 	 *
 	 * Everything else is derived from the id by convention, so registering a
 	 * panel never requires wiring a bespoke tab:
 	 *
-	 *   option group   bc_settings_module_{id}
+	 *   option group   bndc_settings_module_{id}
 	 *   settings page  bc-settings-module-{id}   (do_settings_sections)
 	 *   panel URL      admin.php?page=bc-settings&tab=modules&module={id}
 	 *
 	 * Free modules are registered directly below; Pro modules append their own
-	 * entry via the `bc_module_settings_panels` filter from their module class
-	 * (same pattern as `bc_toggleable_modules`), so a panel only exists while
+	 * entry via the `bndc_module_settings_panels` filter from their module class
+	 * (same pattern as `bndc_toggleable_modules`), so a panel only exists while
 	 * the module that owns it is actually loaded.
 	 *
 	 * A module that already has its own full admin screen (e.g. Reactions,
@@ -2011,7 +2029,7 @@ if ( ! function_exists( 'bc_module_settings_panels' ) ) {
 	 *
 	 * @return array<string,array{dashicon:string,intro:string,url?:string}>
 	 */
-	function bc_module_settings_panels(): array {
+	function bndc_module_settings_panels(): array {
 		$panels = [
 			'groups'    => [
 				'dashicon' => 'groups',
@@ -2031,7 +2049,7 @@ if ( ! function_exists( 'bc_module_settings_panels' ) ) {
 			],
 			'birthdays' => [
 				'dashicon' => 'buddicons-community',
-				'intro'    => __( 'The birthdays sidebar widget and [bc_birthdays] shortcode.', 'bandhan-community' ),
+				'intro'    => __( 'The birthdays sidebar widget and [bndc_birthdays] shortcode.', 'bandhan-community' ),
 			],
 		];
 
@@ -2041,15 +2059,15 @@ if ( ! function_exists( 'bc_module_settings_panels' ) ) {
 		 * @since 1.15.0
 		 * @param array $panels id => { dashicon, intro }.
 		 */
-		return (array) apply_filters( 'bc_module_settings_panels', $panels );
+		return (array) apply_filters( 'bndc_module_settings_panels', $panels );
 	}
 }
 
-if ( ! function_exists( 'bc_module_settings_url' ) ) {
+if ( ! function_exists( 'bndc_module_settings_url' ) ) {
 	/**
 	 * Admin URL of a module's settings panel on Settings → Modules.
 	 */
-	function bc_module_settings_url( string $module_id ): string {
+	function bndc_module_settings_url( string $module_id ): string {
 		return add_query_arg(
 			[ 'page' => 'bc-settings', 'tab' => 'modules', 'module' => $module_id ],
 			admin_url( 'admin.php' )
@@ -2057,11 +2075,11 @@ if ( ! function_exists( 'bc_module_settings_url' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_community_pages' ) ) {
+if ( ! function_exists( 'bndc_community_pages' ) ) {
 	/**
 	 * Catalogue of "community pages" managed on Settings → Pages: each entry
 	 * is a WordPress page auto-creatable from that screen and assignable to a
-	 * front-end shortcode, tracked via a `bc_page_{id}` option holding the
+	 * front-end shortcode, tracked via a `bndc_page_{id}` option holding the
 	 * page ID.
 	 *
 	 * This is the SINGLE SOURCE OF TRUTH for that list — Admin::handle_settings_forms()
@@ -2070,22 +2088,22 @@ if ( ! function_exists( 'bc_community_pages' ) ) {
 	 * copy, specifically so a module that needs a dedicated page doesn't have
 	 * to be wired into three different places to show up consistently.
 	 *
-	 * Pro modules add their own page here via the `bc_community_pages` filter
-	 * (e.g. the Membership module registers a `bc_page_membership` entry) so
+	 * Pro modules add their own page here via the `bndc_community_pages` filter
+	 * (e.g. the Membership module registers a `bndc_page_membership` entry) so
 	 * their page appears in "Create all pages automatically" and the
 	 * assignment table the moment the module is active — no separate manual
 	 * setup step, per this project's "automatic backend configuration" rule.
 	 *
 	 * @return array<string,array{title:string,shortcode:string}> option_name => { title, shortcode }.
 	 */
-	function bc_community_pages(): array {
+	function bndc_community_pages(): array {
 		$pages = [
-			'bc_page_feed'          => [ 'title' => __( 'Community Feed',   'bandhan-community' ), 'shortcode' => '[bc_feed]' ],
-			'bc_page_members'       => [ 'title' => __( 'Members',          'bandhan-community' ), 'shortcode' => '[bc_members]' ],
-			'bc_page_groups'        => [ 'title' => __( 'Groups',           'bandhan-community' ), 'shortcode' => '[bc_groups]' ],
-			'bc_page_messages'      => [ 'title' => __( 'Messages',         'bandhan-community' ), 'shortcode' => '[bc_messages]' ],
-			'bc_page_notifications' => [ 'title' => __( 'Notifications',    'bandhan-community' ), 'shortcode' => '[bc_notifications]' ],
-			'bc_page_search'        => [ 'title' => __( 'Community Search', 'bandhan-community' ), 'shortcode' => '[bc_search]' ],
+			'bndc_page_feed'          => [ 'title' => __( 'Community Feed',   'bandhan-community' ), 'shortcode' => '[bndc_feed]' ],
+			'bndc_page_members'       => [ 'title' => __( 'Members',          'bandhan-community' ), 'shortcode' => '[bndc_members]' ],
+			'bndc_page_groups'        => [ 'title' => __( 'Groups',           'bandhan-community' ), 'shortcode' => '[bndc_groups]' ],
+			'bndc_page_messages'      => [ 'title' => __( 'Messages',         'bandhan-community' ), 'shortcode' => '[bndc_messages]' ],
+			'bndc_page_notifications' => [ 'title' => __( 'Notifications',    'bandhan-community' ), 'shortcode' => '[bndc_notifications]' ],
+			'bndc_page_search'        => [ 'title' => __( 'Community Search', 'bandhan-community' ), 'shortcode' => '[bndc_search]' ],
 		];
 
 		/**
@@ -2094,43 +2112,43 @@ if ( ! function_exists( 'bc_community_pages' ) ) {
 		 * @since 1.14.0
 		 * @param array $pages option_name => { title, shortcode }.
 		 */
-		return (array) apply_filters( 'bc_community_pages', $pages );
+		return (array) apply_filters( 'bndc_community_pages', $pages );
 	}
 }
 
-if ( ! function_exists( 'bc_get_page_id' ) ) {
+if ( ! function_exists( 'bndc_get_page_id' ) ) {
 	/**
 	 * ID of one of Bandhan Community's pages, in the current language.
 	 *
 	 * Resolves through WPML / Polylang when either is active. Existing code
-	 * that reads get_option( 'bc_page_members' ) keeps working; this is the
+	 * that reads get_option( 'bndc_page_members' ) keeps working; this is the
 	 * translation-aware way to ask.
 	 *
-	 * @param string $key 'members' or 'bc_page_members'.
+	 * @param string $key 'members' or 'bndc_page_members'.
 	 * @return int Page ID, or 0 when none is assigned.
 	 */
-	function bc_get_page_id( string $key ): int {
+	function bndc_get_page_id( string $key ): int {
 		return \BandhanCommunity\Core\PageManager::get_page_id( $key );
 	}
 }
 
-if ( ! function_exists( 'bc_get_page_url' ) ) {
+if ( ! function_exists( 'bndc_get_page_url' ) ) {
 	/**
 	 * URL of one of Bandhan Community's pages.
 	 *
 	 * An empty string means the page cannot be visited (not set, trashed,
 	 * deleted or unpublished) — leave the link out rather than print it.
 	 *
-	 * @param string $key 'members' or 'bc_page_members'.
+	 * @param string $key 'members' or 'bndc_page_members'.
 	 */
-	function bc_get_page_url( string $key ): string {
+	function bndc_get_page_url( string $key ): string {
 		return \BandhanCommunity\Core\PageManager::get_url( $key );
 	}
 }
 
-if ( ! function_exists( 'bc_modules_disabled_from_request' ) ) {
+if ( ! function_exists( 'bndc_modules_disabled_from_request' ) ) {
 	/**
-	 * Build the `bc_disabled_modules` list from the ids a form submitted as on.
+	 * Build the `bndc_disabled_modules` list from the ids a form submitted as on.
 	 *
 	 * Pro modules keep their current state while Pro is not active: their
 	 * switches are locked in the UI, and this makes sure a crafted request
@@ -2139,10 +2157,10 @@ if ( ! function_exists( 'bc_modules_disabled_from_request' ) ) {
 	 * @param string[] $enabled Module ids submitted as enabled (already sanitized).
 	 * @return string[] Module ids to store as disabled.
 	 */
-	function bc_modules_disabled_from_request( array $enabled ): array {
-		$catalogue = function_exists( 'bc_toggleable_modules' ) ? bc_toggleable_modules() : [];
-		$is_pro    = bc_is_pro();
-		$current   = (array) get_option( 'bc_disabled_modules', [] );
+	function bndc_modules_disabled_from_request( array $enabled ): array {
+		$catalogue = function_exists( 'bndc_toggleable_modules' ) ? bndc_toggleable_modules() : [];
+		$is_pro    = bndc_is_pro();
+		$current   = (array) get_option( 'bndc_disabled_modules', [] );
 		$disabled  = [];
 
 		foreach ( $catalogue as $id => $meta ) {
@@ -2162,7 +2180,7 @@ if ( ! function_exists( 'bc_modules_disabled_from_request' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_demo_data_categories' ) ) {
+if ( ! function_exists( 'bndc_demo_data_categories' ) ) {
 	/**
 	 * Catalogue of demo-data import categories offered on Settings → Demo Data.
 	 *
@@ -2171,12 +2189,12 @@ if ( ! function_exists( 'bc_demo_data_categories' ) ) {
 	 * other category needs demo member accounts to attribute content to.
 	 *
 	 * Add-ons (such as the Pro plugin) add their own categories through the
-	 * `bc_demo_data_categories` filter and seed them through
-	 * `bc_demo_data_install_state`. Their entries set `pro` to true for the badge.
+	 * `bndc_demo_data_categories` filter and seed them through
+	 * `bndc_demo_data_install_state`. Their entries set `pro` to true for the badge.
 	 *
 	 * @return array<string,array{label:string,desc:string,pro:bool,required:bool,icon:string}>
 	 */
-	function bc_demo_data_categories(): array {
+	function bndc_demo_data_categories(): array {
 		$categories = [
 			'members'    => [
 				'label'    => __( 'Members & Friendships', 'bandhan-community' ),
@@ -2263,11 +2281,11 @@ if ( ! function_exists( 'bc_demo_data_categories' ) ) {
 		 * @since 1.13.0
 		 * @param array $categories id => { label, desc, pro, required, icon }.
 		 */
-		return (array) apply_filters( 'bc_demo_data_categories', $categories );
+		return (array) apply_filters( 'bndc_demo_data_categories', $categories );
 	}
 }
 
-if ( ! function_exists( 'bc_uninstall_table_list' ) ) {
+if ( ! function_exists( 'bndc_uninstall_table_list' ) ) {
 	/**
 	 * The full list of database tables (without the WordPress prefix) that
 	 * Bandhan Community creates across all of its migrations, and which
@@ -2286,116 +2304,116 @@ if ( ! function_exists( 'bc_uninstall_table_list' ) ) {
 	 *
 	 * @return string[] Table names without the $wpdb->prefix.
 	 */
-	function bc_uninstall_table_list(): array {
+	function bndc_uninstall_table_list(): array {
 		return [
 			// 0001 — activities.
-			'bc_activities',
-			'bc_activity_meta',
+			'bndc_activities',
+			'bndc_activity_meta',
 			// 0002 — friendships, reactions, comments.
-			'bc_friendships',
-			'bc_reactions',
-			'bc_comments',
+			'bndc_friendships',
+			'bndc_reactions',
+			'bndc_comments',
 			// 0003 — groups, messages, notifications, hashtags, profile fields, reports.
-			'bc_groups',
-			'bc_group_members',
-			'bc_messages',
-			'bc_conversations',
-			'bc_conversation_participants',
-			'bc_notifications',
-			'bc_profile_fields',
-			'bc_profile_field_values',
-			'bc_hashtags',
-			'bc_hashtag_activity',
-			'bc_reports',
+			'bndc_groups',
+			'bndc_group_members',
+			'bndc_messages',
+			'bndc_conversations',
+			'bndc_conversation_participants',
+			'bndc_notifications',
+			'bndc_profile_fields',
+			'bndc_profile_field_values',
+			'bndc_hashtags',
+			'bndc_hashtag_activity',
+			'bndc_reports',
 			// 0004 — Pro-tier tables (schema is created by the free plugin; the
-			// features themselves stay gated behind bc_is_pro()).
-			'bc_badges',
-			'bc_badge_awards',
-			'bc_points',
-			'bc_point_totals',
-			'bc_media',
-			'bc_polls',
-			'bc_poll_options',
-			'bc_poll_votes',
-			'bc_stories',
-			'bc_story_views',
-			'bc_woo_community_products',
+			// features themselves stay gated behind bndc_is_pro()).
+			'bndc_badges',
+			'bndc_badge_awards',
+			'bndc_points',
+			'bndc_point_totals',
+			'bndc_media',
+			'bndc_polls',
+			'bndc_poll_options',
+			'bndc_poll_votes',
+			'bndc_stories',
+			'bndc_story_views',
+			'bndc_woo_community_products',
 			// 0005 — follows.
-			'bc_follows',
+			'bndc_follows',
 			// 0008 — forum.
-			'bc_forums',
-			'bc_topics',
-			'bc_replies',
-			'bc_topic_tags',
-			'bc_topic_subscriptions',
+			'bndc_forums',
+			'bndc_topics',
+			'bndc_replies',
+			'bndc_topic_tags',
+			'bndc_topic_subscriptions',
 			// 0010 — reaction types.
-			'bc_reaction_types',
+			'bndc_reaction_types',
 			// 0011 — events.
-			'bc_events',
-			'bc_event_rsvps',
+			'bndc_events',
+			'bndc_event_rsvps',
 			// 0012 — member/group types.
-			'bc_member_types',
-			'bc_group_types',
-			'bc_user_member_types',
+			'bndc_member_types',
+			'bndc_group_types',
+			'bndc_user_member_types',
 			// 0014 — bookmarks.
-			'bc_bookmarks',
+			'bndc_bookmarks',
 			// 0015 — activity tags (mentions).
-			'bc_activity_tags',
+			'bndc_activity_tags',
 			// 0022 — profile views.
-			'bc_profile_views',
+			'bndc_profile_views',
 			// 0025 — advertising.
-			'bc_ads',
-			'bc_ad_stats',
+			'bndc_ads',
+			'bndc_ad_stats',
 			// 0027 — membership coupons.
-			'bc_membership_coupons',
-			'bc_coupon_redemptions',
+			'bndc_membership_coupons',
+			'bndc_coupon_redemptions',
 			// 0013 — birthdays.
-			'bc_member_birthdays',
+			'bndc_member_birthdays',
 			// 0016/0017 — membership plans and access rules.
-			'bc_membership_plans',
-			'bc_membership_members',
-			'bc_membership_log',
-			'bc_membership_restrictions',
+			'bndc_membership_plans',
+			'bndc_membership_members',
+			'bndc_membership_log',
+			'bndc_membership_restrictions',
 			// 0018 — paid group tiers.
-			'bc_group_membership_tiers',
-			'bc_group_membership_subscriptions',
+			'bndc_group_membership_tiers',
+			'bndc_group_membership_subscriptions',
 			// 0023 — push notifications.
-			'bc_push_subscriptions',
-			'bc_push_campaigns',
-			'bc_push_notification_log',
+			'bndc_push_subscriptions',
+			'bndc_push_campaigns',
+			'bndc_push_notification_log',
 			// 0029 — importer id map.
-			'bc_import_map',
+			'bndc_import_map',
 			// 0030 — workspaces. Declared in that migration's tables() method
 			// rather than as inline CREATE TABLE statements, which is why they
 			// were missed here originally — see the guard test in
 			// tests/Unit/UninstallTableListTest.php.
-			'bc_workspaces',
-			'bc_workspace_members',
-			'bc_workspace_documents',
-			'bc_workspace_document_versions',
-			'bc_workspace_boards',
-			'bc_workspace_board_columns',
-			'bc_workspace_tasks',
-			'bc_workspace_task_comments',
-			'bc_workspace_activity',
-			'bc_workspace_templates',
+			'bndc_workspaces',
+			'bndc_workspace_members',
+			'bndc_workspace_documents',
+			'bndc_workspace_document_versions',
+			'bndc_workspace_boards',
+			'bndc_workspace_board_columns',
+			'bndc_workspace_tasks',
+			'bndc_workspace_task_comments',
+			'bndc_workspace_activity',
+			'bndc_workspace_templates',
 			// 0031 — member verification.
-			'bc_member_verification',
+			'bndc_member_verification',
 			// 0032 — AI support.
-			'bc_ai_verdicts',
-			'bc_ai_queue',
+			'bndc_ai_verdicts',
+			'bndc_ai_queue',
 			// 0034 — restricted words and the moderation log.
-			'bc_moderation_terms',
-			'bc_moderation_log',
+			'bndc_moderation_terms',
+			'bndc_moderation_log',
 			// 0035 — app access tokens.
-			'bc_app_tokens',
+			'bndc_app_tokens',
 			// Migration tracking table itself.
-			'bc_migrations',
+			'bndc_migrations',
 		];
 	}
 }
 
-if ( ! function_exists( 'bc_pro_features' ) ) {
+if ( ! function_exists( 'bndc_pro_features' ) ) {
 	/**
 	 * Canonical catalogue of Pro features — the single source of truth for the
 	 * "Pro Features" card on the Pro License screen (and anywhere else a Pro
@@ -2409,7 +2427,7 @@ if ( ! function_exists( 'bc_pro_features' ) ) {
 	 *
 	 * @return array<string,array{label:string,desc:string,icon:string}>
 	 */
-	function bc_pro_features(): array {
+	function bndc_pro_features(): array {
 		$features = [
 			'gamification' => [ 'label' => __( 'Gamification', 'bandhan-community' ),       'desc' => __( 'Points, badges, levels & leaderboard.', 'bandhan-community' ),          'icon' => '🏆' ],
 			'media_files'  => [ 'label' => __( 'File attachments', 'bandhan-community' ),    'desc' => __( 'Attach PDFs and Office documents to posts (photos & videos are free).', 'bandhan-community' ), 'icon' => '📎' ],
@@ -2441,36 +2459,36 @@ if ( ! function_exists( 'bc_pro_features' ) ) {
 		 * @since 1.9.1
 		 * @param array $features id => { label, desc, icon }.
 		 */
-		return (array) apply_filters( 'bc_pro_features', $features );
+		return (array) apply_filters( 'bndc_pro_features', $features );
 	}
 }
 
-if ( ! function_exists( 'bc_is_module_enabled' ) ) {
+if ( ! function_exists( 'bndc_is_module_enabled' ) ) {
 	/**
 	 * Whether a feature module is enabled. Defaults to true (opt-out model);
-	 * only ids stored in the `bc_disabled_modules` option are off.
+	 * only ids stored in the `bndc_disabled_modules` option are off.
 	 */
-	function bc_is_module_enabled( string $id ): bool {
-		$disabled = (array) get_option( 'bc_disabled_modules', [] );
+	function bndc_is_module_enabled( string $id ): bool {
+		$disabled = (array) get_option( 'bndc_disabled_modules', [] );
 		return ! in_array( $id, $disabled, true );
 	}
 }
 
-if ( ! function_exists( 'bc_filter_enabled_modules' ) ) {
+if ( ! function_exists( 'bndc_filter_enabled_modules' ) ) {
 	/**
 	 * Remove disabled modules from a registration list. Hooked onto both the
-	 * free (`bc_registered_modules`) and Pro (`bc_pro_modules`) module filters,
+	 * free (`bndc_registered_modules`) and Pro (`bndc_pro_modules`) module filters,
 	 * so a toggle fully prevents a feature from loading.
 	 *
 	 * @param mixed $modules Array of Module instances.
 	 * @return array<int,object>
 	 */
-	function bc_filter_enabled_modules( $modules ): array {
+	function bndc_filter_enabled_modules( $modules ): array {
 		if ( ! is_array( $modules ) ) {
 			return [];
 		}
 
-		$disabled = (array) get_option( 'bc_disabled_modules', [] );
+		$disabled = (array) get_option( 'bndc_disabled_modules', [] );
 		if ( empty( $disabled ) ) {
 			return $modules;
 		}
@@ -2492,40 +2510,40 @@ if ( ! function_exists( 'bc_filter_enabled_modules' ) ) {
 		} ) );
 	}
 
-	add_filter( 'bc_registered_modules', 'bc_filter_enabled_modules', 5 );
-	add_filter( 'bc_pro_modules',        'bc_filter_enabled_modules', 5 );
+	add_filter( 'bndc_registered_modules', 'bndc_filter_enabled_modules', 5 );
+	add_filter( 'bndc_pro_modules',        'bndc_filter_enabled_modules', 5 );
 }
 
-if ( ! function_exists( 'bc_reshare_active' ) ) {
+if ( ! function_exists( 'bndc_reshare_active' ) ) {
 	/**
 	 * Whether resharing is available on this site. Off by default: an add-on
 	 * that provides the reshare endpoint turns it on through the
-	 * `bc_reshare_active` filter. Existing reshares are always displayed.
+	 * `bndc_reshare_active` filter. Existing reshares are always displayed.
 	 */
-	function bc_reshare_active(): bool {
-		return (bool) apply_filters( 'bc_reshare_active', false );
+	function bndc_reshare_active(): bool {
+		return (bool) apply_filters( 'bndc_reshare_active', false );
 	}
 
 	// Hide the Share button (data-can-reshare) everywhere it is rendered
 	// unless resharing is available.
-	add_filter( 'bc_reshare_enabled', static function ( $enabled ) {
-		return $enabled && bc_reshare_active();
+	add_filter( 'bndc_reshare_enabled', static function ( $enabled ) {
+		return $enabled && bndc_reshare_active();
 	}, 5 );
 }
 
-if ( ! function_exists( 'bc_pin_active' ) ) {
+if ( ! function_exists( 'bndc_pin_active' ) ) {
 	/**
 	 * Whether the Pin Posts feature is available. Off by default; an add-on
-	 * that provides pinning turns it on through the `bc_pin_active` filter.
+	 * that provides pinning turns it on through the `bndc_pin_active` filter.
 	 */
-	function bc_pin_active(): bool {
-		return (bool) apply_filters( 'bc_pin_active', false );
+	function bndc_pin_active(): bool {
+		return (bool) apply_filters( 'bndc_pin_active', false );
 	}
 
 	// Controls the data-can-pin attribute on the feed component. The Pro
 	// PinModule may add additional checks (e.g. user role) on top of this.
-	add_filter( 'bc_pin_enabled', static function ( bool $enabled ): bool {
-		return $enabled && bc_pin_active();
+	add_filter( 'bndc_pin_enabled', static function ( bool $enabled ): bool {
+		return $enabled && bndc_pin_active();
 	}, 5 );
 }
 
@@ -2538,30 +2556,30 @@ if ( ! function_exists( 'bc_pin_active' ) ) {
 // Bandhan Community can change its repositories without breaking them.
 //
 // The pattern for a plugin is:
-//   1. bc_add_activity()     — record the event, with meta that links it back
+//   1. bndc_add_activity()     — record the event, with meta that links it back
 //                              to the plugin's own object.
-//   2. bc_activity_formatted — mark it is_stream and attach a stream_card at
+//   2. bndc_activity_formatted — mark it is_stream and attach a stream_card at
 //                              render time, so the phrase stays translatable
 //                              and the card always shows current data. The
 //                              'link' card kind is meant for this.
-//   3. bc_delete_activities_by_meta() — clean up when that object is deleted.
+//   3. bndc_delete_activities_by_meta() — clean up when that object is deleted.
 // -----------------------------------------------------------------------------
 
-if ( ! function_exists( 'bc_reserved_activity_types' ) ) {
+if ( ! function_exists( 'bndc_reserved_activity_types' ) ) {
 	/**
-	 * Activity types Bandhan Community itself writes. bc_add_activity() refuses
+	 * Activity types Bandhan Community itself writes. bndc_add_activity() refuses
 	 * them, so another plugin cannot create rows that Bandhan Community's own
 	 * modules would then misread.
 	 *
 	 * @since 1.0.0
 	 * @return string[]
 	 */
-	function bc_reserved_activity_types(): array {
+	function bndc_reserved_activity_types(): array {
 		return [ 'status', 'share', 'profile_photo', 'cover_photo', 'group_join', 'group_create', 'friendship', 'wp_post' ];
 	}
 }
 
-if ( ! function_exists( 'bc_add_activity' ) ) {
+if ( ! function_exists( 'bndc_add_activity' ) ) {
 	/**
 	 * Record a feed activity on behalf of another plugin.
 	 *
@@ -2573,10 +2591,10 @@ if ( ! function_exists( 'bc_add_activity' ) ) {
 	 * @param array{user_id: int, type: string, content: string, privacy?: string, meta?: array<string, scalar>} $args Activity data.
 	 *        - type should carry the plugin's prefix, e.g. 'myplugin_course_completed'.
 	 *        - privacy is 'public' (default), 'friends' or 'private'.
-	 *        - meta is stored in bc_activity_meta, e.g. [ 'myplugin_course' => 12 ].
+	 *        - meta is stored in bndc_activity_meta, e.g. [ 'myplugin_course' => 12 ].
 	 * @return int New activity ID, or 0 when the activity was not recorded.
 	 */
-	function bc_add_activity( array $args ): int {
+	function bndc_add_activity( array $args ): int {
 		$user_id = isset( $args['user_id'] ) ? (int) $args['user_id'] : 0;
 		$type    = isset( $args['type'] ) ? sanitize_key( (string) $args['type'] ) : '';
 		$content = isset( $args['content'] ) ? (string) $args['content'] : '';
@@ -2587,7 +2605,7 @@ if ( ! function_exists( 'bc_add_activity' ) ) {
 			return 0;
 		}
 
-		if ( in_array( $type, bc_reserved_activity_types(), true ) || ! bc_is_module_enabled( 'feed' ) ) {
+		if ( in_array( $type, bndc_reserved_activity_types(), true ) || ! bndc_is_module_enabled( 'feed' ) ) {
 			return 0;
 		}
 
@@ -2611,7 +2629,7 @@ if ( ! function_exists( 'bc_add_activity' ) ) {
 		 * @param bool                $record Whether to record (default true).
 		 * @param array<string,mixed> $args   The activity data.
 		 */
-		if ( ! apply_filters( 'bc_add_activity_enabled', true, $args ) ) {
+		if ( ! apply_filters( 'bndc_add_activity_enabled', true, $args ) ) {
 			return 0;
 		}
 
@@ -2630,7 +2648,7 @@ if ( ! function_exists( 'bc_add_activity' ) ) {
 			$meta_key = sanitize_key( (string) $meta_key );
 
 			if ( '' !== $meta_key && is_scalar( $meta_value ) ) {
-				bc_set_activity_meta( (int) $activity_id, $meta_key, (string) $meta_value );
+				bndc_set_activity_meta( (int) $activity_id, $meta_key, (string) $meta_value );
 			}
 		}
 
@@ -2641,13 +2659,13 @@ if ( ! function_exists( 'bc_add_activity' ) ) {
 		 * @param int                 $activity_id New activity ID.
 		 * @param array<string,mixed> $args        The activity data.
 		 */
-		do_action( 'bc_activity_added', (int) $activity_id, $args );
+		do_action( 'bndc_activity_added', (int) $activity_id, $args );
 
 		return (int) $activity_id;
 	}
 }
 
-if ( ! function_exists( 'bc_find_activity' ) ) {
+if ( ! function_exists( 'bndc_find_activity' ) ) {
 	/**
 	 * Find a member's live activity of one type linked to a meta value.
 	 *
@@ -2663,15 +2681,15 @@ if ( ! function_exists( 'bc_find_activity' ) ) {
 	 * @param string $meta_value Meta value.
 	 * @return int Activity ID, or 0.
 	 */
-	function bc_find_activity( int $user_id, string $type, string $meta_key, string $meta_value ): int {
+	function bndc_find_activity( int $user_id, string $type, string $meta_key, string $meta_value ): int {
 		global $wpdb;
 
 		if ( $user_id <= 0 || '' === $type || '' === $meta_key ) {
 			return 0;
 		}
 
-		$activities = $wpdb->prefix . 'bc_activities';
-		$meta       = $wpdb->prefix . 'bc_activity_meta';
+		$activities = $wpdb->prefix . 'bndc_activities';
+		$meta       = $wpdb->prefix . 'bndc_activity_meta';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$id = $wpdb->get_var( $wpdb->prepare(
@@ -2690,7 +2708,7 @@ if ( ! function_exists( 'bc_find_activity' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_delete_activity' ) ) {
+if ( ! function_exists( 'bndc_delete_activity' ) ) {
 	/**
 	 * Remove an activity from the feed (soft delete, like a member deleting
 	 * their own post).
@@ -2700,14 +2718,14 @@ if ( ! function_exists( 'bc_delete_activity' ) ) {
 	 * @param int $activity_id Activity ID.
 	 * @return void
 	 */
-	function bc_delete_activity( int $activity_id ): void {
+	function bndc_delete_activity( int $activity_id ): void {
 		if ( $activity_id > 0 ) {
 			( new \BandhanCommunity\Modules\Feed\FeedRepository() )->delete_activity( $activity_id );
 		}
 	}
 }
 
-if ( ! function_exists( 'bc_delete_activities_by_meta' ) ) {
+if ( ! function_exists( 'bndc_delete_activities_by_meta' ) ) {
 	/**
 	 * Remove every live activity linked to a meta value, e.g. all activities
 	 * about a course that has been deleted.
@@ -2718,15 +2736,15 @@ if ( ! function_exists( 'bc_delete_activities_by_meta' ) ) {
 	 * @param string $meta_value Meta value.
 	 * @return int Number of activities removed.
 	 */
-	function bc_delete_activities_by_meta( string $meta_key, string $meta_value ): int {
+	function bndc_delete_activities_by_meta( string $meta_key, string $meta_value ): int {
 		global $wpdb;
 
 		if ( '' === $meta_key ) {
 			return 0;
 		}
 
-		$activities = $wpdb->prefix . 'bc_activities';
-		$meta       = $wpdb->prefix . 'bc_activity_meta';
+		$activities = $wpdb->prefix . 'bndc_activities';
+		$meta       = $wpdb->prefix . 'bndc_activity_meta';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$ids = $wpdb->get_col( $wpdb->prepare(
@@ -2738,7 +2756,7 @@ if ( ! function_exists( 'bc_delete_activities_by_meta' ) ) {
 		) );
 
 		foreach ( $ids as $id ) {
-			bc_delete_activity( (int) $id );
+			bndc_delete_activity( (int) $id );
 		}
 
 		return count( $ids );
@@ -2758,7 +2776,7 @@ if ( ! function_exists( 'bc_delete_activities_by_meta' ) ) {
 // decides who may be added. They do respect bans and never remove the owner.
 // -----------------------------------------------------------------------------
 
-if ( ! function_exists( 'bc_get_group' ) ) {
+if ( ! function_exists( 'bndc_get_group' ) ) {
 	/**
 	 * Get a live group (not deleted).
 	 *
@@ -2767,7 +2785,7 @@ if ( ! function_exists( 'bc_get_group' ) ) {
 	 * @param int $group_id Group ID.
 	 * @return object|null Group row, or null.
 	 */
-	function bc_get_group( int $group_id ): ?object {
+	function bndc_get_group( int $group_id ): ?object {
 		if ( $group_id <= 0 ) {
 			return null;
 		}
@@ -2778,7 +2796,7 @@ if ( ! function_exists( 'bc_get_group' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_get_groups_list' ) ) {
+if ( ! function_exists( 'bndc_get_groups_list' ) ) {
 	/**
 	 * Live groups of every visibility, as id => name, sorted by name.
 	 *
@@ -2790,10 +2808,10 @@ if ( ! function_exists( 'bc_get_groups_list' ) ) {
 	 * @param int $limit Maximum groups (1–500).
 	 * @return array<int, string>
 	 */
-	function bc_get_groups_list( int $limit = 200 ): array {
+	function bndc_get_groups_list( int $limit = 200 ): array {
 		global $wpdb;
 
-		$table = $wpdb->prefix . 'bc_groups';
+		$table = $wpdb->prefix . 'bndc_groups';
 		$limit = max( 1, min( $limit, 500 ) );
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -2811,7 +2829,7 @@ if ( ! function_exists( 'bc_get_groups_list' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_get_group_membership' ) ) {
+if ( ! function_exists( 'bndc_get_group_membership' ) ) {
 	/**
 	 * A member's row in a group: role and status, or null when there is none.
 	 *
@@ -2821,14 +2839,14 @@ if ( ! function_exists( 'bc_get_group_membership' ) ) {
 	 * @param int $user_id  User ID.
 	 * @return object|null Object with role and status, or null.
 	 */
-	function bc_get_group_membership( int $group_id, int $user_id ): ?object {
+	function bndc_get_group_membership( int $group_id, int $user_id ): ?object {
 		global $wpdb;
 
 		if ( $group_id <= 0 || $user_id <= 0 ) {
 			return null;
 		}
 
-		$table = $wpdb->prefix . 'bc_group_members';
+		$table = $wpdb->prefix . 'bndc_group_members';
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$row = $wpdb->get_row( $wpdb->prepare(
@@ -2841,7 +2859,7 @@ if ( ! function_exists( 'bc_get_group_membership' ) ) {
 	}
 }
 
-if ( ! function_exists( 'bc_is_group_member' ) ) {
+if ( ! function_exists( 'bndc_is_group_member' ) ) {
 	/**
 	 * Whether a user is an active member of a group.
 	 *
@@ -2851,14 +2869,14 @@ if ( ! function_exists( 'bc_is_group_member' ) ) {
 	 * @param int $user_id  User ID.
 	 * @return bool
 	 */
-	function bc_is_group_member( int $group_id, int $user_id ): bool {
-		$row = bc_get_group_membership( $group_id, $user_id );
+	function bndc_is_group_member( int $group_id, int $user_id ): bool {
+		$row = bndc_get_group_membership( $group_id, $user_id );
 
 		return $row && 'active' === (string) $row->status;
 	}
 }
 
-if ( ! function_exists( 'bc_get_group_member_role' ) ) {
+if ( ! function_exists( 'bndc_get_group_member_role' ) ) {
 	/**
 	 * An active member's role: 'admin', 'moderator', 'member', or '' when not a member.
 	 *
@@ -2868,14 +2886,14 @@ if ( ! function_exists( 'bc_get_group_member_role' ) ) {
 	 * @param int $user_id  User ID.
 	 * @return string
 	 */
-	function bc_get_group_member_role( int $group_id, int $user_id ): string {
-		$row = bc_get_group_membership( $group_id, $user_id );
+	function bndc_get_group_member_role( int $group_id, int $user_id ): string {
+		$row = bndc_get_group_membership( $group_id, $user_id );
 
 		return ( $row && 'active' === (string) $row->status ) ? (string) $row->role : '';
 	}
 }
 
-if ( ! function_exists( 'bc_add_group_member' ) ) {
+if ( ! function_exists( 'bndc_add_group_member' ) ) {
 	/**
 	 * Add a user to a group as a member, on behalf of another plugin.
 	 *
@@ -2890,32 +2908,32 @@ if ( ! function_exists( 'bc_add_group_member' ) ) {
 	 * @return bool True when the user was added; false when the group or user
 	 *              does not exist, the user is banned, or already a member.
 	 */
-	function bc_add_group_member( int $group_id, int $user_id ): bool {
-		if ( ! bc_get_group( $group_id ) || $user_id <= 0 || ! get_userdata( $user_id ) ) {
+	function bndc_add_group_member( int $group_id, int $user_id ): bool {
+		if ( ! bndc_get_group( $group_id ) || $user_id <= 0 || ! get_userdata( $user_id ) ) {
 			return false;
 		}
 
-		$row = bc_get_group_membership( $group_id, $user_id );
+		$row = bndc_get_group_membership( $group_id, $user_id );
 
 		if ( $row && in_array( (string) $row->status, [ 'active', 'banned' ], true ) ) {
 			return false;
 		}
 
 		/** This filter is documented in includes/Modules/Groups/GroupsModule.php */
-		if ( ! apply_filters( 'bc_user_can_join_group', true, $user_id, $group_id ) ) {
+		if ( ! apply_filters( 'bndc_user_can_join_group', true, $user_id, $group_id ) ) {
 			return false;
 		}
 
 		( new \BandhanCommunity\Modules\Groups\GroupRepository() )->add_member( $group_id, $user_id, 'member' );
 
 		/** This action is documented in includes/Modules/Groups/GroupsModule.php */
-		do_action( 'bc_member_joined_group', $user_id, $group_id, 'member' );
+		do_action( 'bndc_member_joined_group', $user_id, $group_id, 'member' );
 
 		return true;
 	}
 }
 
-if ( ! function_exists( 'bc_remove_group_member' ) ) {
+if ( ! function_exists( 'bndc_remove_group_member' ) ) {
 	/**
 	 * Remove a member from a group, on behalf of another plugin.
 	 *
@@ -2927,8 +2945,8 @@ if ( ! function_exists( 'bc_remove_group_member' ) ) {
 	 * @param int $user_id  User ID.
 	 * @return bool True when the user was removed.
 	 */
-	function bc_remove_group_member( int $group_id, int $user_id ): bool {
-		$role = bc_get_group_member_role( $group_id, $user_id );
+	function bndc_remove_group_member( int $group_id, int $user_id ): bool {
+		$role = bndc_get_group_member_role( $group_id, $user_id );
 
 		if ( '' === $role || 'admin' === $role ) {
 			return false;
@@ -2937,30 +2955,30 @@ if ( ! function_exists( 'bc_remove_group_member' ) ) {
 		( new \BandhanCommunity\Modules\Groups\GroupRepository() )->remove_member( $group_id, $user_id );
 
 		/** This action is documented in includes/Modules/Groups/GroupsModule.php */
-		do_action( 'bc_member_left_group', $user_id, $group_id );
+		do_action( 'bndc_member_left_group', $user_id, $group_id );
 
 		return true;
 	}
 }
 
-if ( ! function_exists( 'bc_inline_start' ) ) {
+if ( ! function_exists( 'bndc_inline_start' ) ) {
 	/**
 	 * Start capturing a template's inline JS/CSS so it can be attached to an
 	 * enqueued handle with wp_add_inline_script() / wp_add_inline_style().
 	 */
-	function bc_inline_start(): void {
+	function bndc_inline_start(): void {
 		ob_start();
 	}
 }
 
-if ( ! function_exists( 'bc_inline_add' ) ) {
+if ( ! function_exists( 'bndc_inline_add' ) ) {
 	/**
 	 * Attach inline code to the plugin's inline handle.
 	 *
 	 * @param string $code Raw JS or CSS (no wrapping tags).
 	 * @param string $type 'script' or 'style'.
 	 */
-	function bc_inline_add( string $code, string $type = 'script' ): void {
+	function bndc_inline_add( string $code, string $type = 'script' ): void {
 		$code = trim( $code );
 		if ( '' === $code ) {
 			return;
@@ -2968,7 +2986,7 @@ if ( ! function_exists( 'bc_inline_add' ) ) {
 
 		if ( 'style' === $type ) {
 			if ( ! wp_style_is( 'bc-inline', 'registered' ) ) {
-				wp_register_style( 'bc-inline', false, [], BC_VERSION );
+				wp_register_style( 'bc-inline', false, [], BNDC_VERSION );
 			}
 			wp_enqueue_style( 'bc-inline' );
 			wp_add_inline_style( 'bc-inline', $code );
@@ -2976,37 +2994,37 @@ if ( ! function_exists( 'bc_inline_add' ) ) {
 		}
 
 		if ( ! wp_script_is( 'bc-inline', 'registered' ) ) {
-			wp_register_script( 'bc-inline', false, [], BC_VERSION, true );
+			wp_register_script( 'bc-inline', false, [], BNDC_VERSION, true );
 		}
 		wp_enqueue_script( 'bc-inline' );
 		wp_add_inline_script( 'bc-inline', $code );
 	}
 }
 
-if ( ! function_exists( 'bc_inline_end' ) ) {
+if ( ! function_exists( 'bndc_inline_end' ) ) {
 	/**
 	 * Stop capturing and attach the captured code to the plugin's inline handle.
 	 *
 	 * @param string $type 'script' or 'style'.
 	 */
-	function bc_inline_end( string $type = 'script' ): void {
-		bc_inline_add( (string) ob_get_clean(), $type );
+	function bndc_inline_end( string $type = 'script' ): void {
+		bndc_inline_add( (string) ob_get_clean(), $type );
 	}
 }
 
-if ( ! function_exists( 'bc_enqueue_emoji_picker' ) ) {
+if ( ! function_exists( 'bndc_enqueue_emoji_picker' ) ) {
 	/**
 	 * Enqueue the locally bundled emoji-picker web component (ES module).
 	 */
-	function bc_enqueue_emoji_picker(): void {
+	function bndc_enqueue_emoji_picker(): void {
 		if ( ! wp_script_is( 'bc-emoji-picker', 'registered' ) ) {
-			wp_register_script( 'bc-emoji-picker', BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/index.js', [], BC_VERSION, true );
+			wp_register_script( 'bc-emoji-picker', BNDC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/index.js', [], BNDC_VERSION, true );
 		}
 		wp_enqueue_script( 'bc-emoji-picker' );
 	}
 }
 
-if ( ! function_exists( 'bc_user_can_view_friend_list' ) ) {
+if ( ! function_exists( 'bndc_user_can_view_friend_list' ) ) {
 	/**
 	 * Whether the current viewer may see a member's friend list.
 	 *
@@ -3016,7 +3034,7 @@ if ( ! function_exists( 'bc_user_can_view_friend_list' ) ) {
 	 *
 	 * @param int $owner_id The member whose friends are listed.
 	 */
-	function bc_user_can_view_friend_list( int $owner_id ): bool {
+	function bndc_user_can_view_friend_list( int $owner_id ): bool {
 		$viewer = get_current_user_id();
 		if ( $viewer < 1 ) {
 			return false;
@@ -3024,14 +3042,14 @@ if ( ! function_exists( 'bc_user_can_view_friend_list' ) ) {
 		if ( $viewer === $owner_id || current_user_can( 'manage_options' ) ) {
 			return true;
 		}
-		if ( 'friends' === get_option( 'bc_default_privacy', 'public' ) ) {
+		if ( 'friends' === get_option( 'bndc_default_privacy', 'public' ) ) {
 			return ( new \BandhanCommunity\Modules\Friends\FriendRepository() )->are_friends( $viewer, $owner_id );
 		}
 		return true;
 	}
 }
 
-if ( ! function_exists( 'bc_escape_code_fences' ) ) {
+if ( ! function_exists( 'bndc_escape_code_fences' ) ) {
 	/**
 	 * Escape the HTML kept inside ``` fenced blocks.
 	 *
@@ -3041,7 +3059,7 @@ if ( ! function_exists( 'bc_escape_code_fences' ) ) {
 	 *
 	 * @param string $text Stored post content.
 	 */
-	function bc_escape_code_fences( string $text ): string {
+	function bndc_escape_code_fences( string $text ): string {
 		if ( ! str_contains( $text, '```' ) ) {
 			return $text;
 		}

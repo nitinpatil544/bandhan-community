@@ -5,7 +5,7 @@
  *
  * Data migration (no schema change). Guarantees MembershipGate never has to
  * special-case "user has no plan row" — every user, old and new, always has
- * exactly one row in bc_membership_members. Idempotent: safe to re-run.
+ * exactly one row in bndc_membership_members. Idempotent: safe to re-run.
  *
  * @package BandhanCommunity\Database\Migrations
  */
@@ -21,8 +21,8 @@ return new class() implements MigrationContract {
 	public function up(): void {
 		global $wpdb;
 
-		$plans   = $wpdb->prefix . 'bc_membership_plans';
-		$members = $wpdb->prefix . 'bc_membership_members';
+		$plans   = $wpdb->prefix . 'bndc_membership_plans';
+		$members = $wpdb->prefix . 'bndc_membership_members';
 
 		// 1) Ensure exactly one default ("Free") plan exists.
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -55,7 +55,7 @@ return new class() implements MigrationContract {
 			return; // Should not happen, but never backfill against a missing plan id.
 		}
 
-		// 2) Backfill: every WordPress user without a bc_membership_members row
+		// 2) Backfill: every WordPress user without a bndc_membership_members row
 		// gets one, on the default plan, sourced as 'default'. Single
 		// INSERT ... SELECT so it scales to large user tables without loading
 		// them into PHP memory, and is naturally idempotent on re-run.
@@ -74,8 +74,8 @@ return new class() implements MigrationContract {
 		// Only remove default-sourced membership rows and the Free plan itself —
 		// never touch rows created by manual assignment or purchase.
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$wpdb->query( "DELETE FROM {$wpdb->prefix}bc_membership_members WHERE source = 'default'" );
-		$wpdb->query( "DELETE FROM {$wpdb->prefix}bc_membership_plans WHERE slug = 'free' AND is_default = 1" );
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_membership_members WHERE source = 'default'" );
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_membership_plans WHERE slug = 'free' AND is_default = 1" );
 		// phpcs:enable
 	}
 };

@@ -30,7 +30,7 @@ export default defineConfig( {
 		navigationTimeout: 30_000,
 
 		// Store auth state so login is done once per worker.
-		storageState: process.env.BC_AUTH_STATE || undefined,
+		storageState: process.env.BNDC_AUTH_STATE || undefined,
 	},
 
 	projects: [

@@ -17,8 +17,8 @@ value and help text; live form preview; import/export of definitions as
 portable JSON (slug-keyed, so exports move between sites).
 
 Feature settings on the same screen: default visibility for new fields and
-the global member-privacy-override switch (`bc_pf_default_privacy`,
-`bc_pf_member_privacy_enabled`).
+the global member-privacy-override switch (`bndc_pf_default_privacy`,
+`bndc_pf_member_privacy_enabled`).
 
 ## Field types
 
@@ -29,9 +29,9 @@ a future release (registry/renderer/storage are already shaped for it).
 ## Where values flow
 
 - Registration: fields placed on "register" render inside the auth popup via
-  the `bc_auth_register_fields` action; `bc-auth.js` serialises them into the
-  `bc_register` payload; `bc_register_pre_insert_error` validates BEFORE the
-  account is created; values are stored on `bc_auth_user_registered`.
+  the `bndc_auth_register_fields` action; `bc-auth.js` serialises them into the
+  `bndc_register` payload; `bndc_register_pre_insert_error` validates BEFORE the
+  account is created; values are stored on `bndc_auth_user_registered`.
 - Profile edit: fields placed on "edit" render into the Edit Profile tab and
   save through the existing `PUT /users/{id}/profile` call (`fields` map,
   plus `fields_privacy` for member overrides). Validation errors return the
@@ -44,8 +44,8 @@ a future release (registry/renderer/storage are already shaped for it).
 
 ## Storage
 
-`bc_profile_fields` (definitions; JSON `settings`/`placements` columns added
-by migration 0024) and `bc_profile_field_values` (one row per user+field;
+`bndc_profile_fields` (definitions; JSON `settings`/`placements` columns added
+by migration 0024) and `bndc_profile_field_values` (one row per user+field;
 multi-value types stored as a JSON array in the existing `value` column; a
 `privacy` column holds member overrides). Definitions are cached (object
 cache + version option); a user's values load with a single query.
@@ -56,7 +56,7 @@ Add a field type (one filter entry — label, sanitizer, validator, renderer
 template key):
 
 ```php
-add_filter( 'bc_profile_field_types', function ( array $types ): array {
+add_filter( 'bndc_profile_field_types', function ( array $types ): array {
 	$types['color'] = [
 		'label'       => __( 'Colour', 'my-plugin' ),
 		'has_options' => false,
@@ -70,12 +70,12 @@ add_filter( 'bc_profile_field_types', function ( array $types ): array {
 } );
 ```
 
-Hooks: `bc_profile_field_types`, `bc_profile_fields` (loaded definitions),
-`bc_profile_field_can_view` (per-view decision — e.g. implement a custom
-relationship level), `bc_profile_field_saved`, `bc_profile_field_deleted`,
-`bc_profile_fields_registered_values_saved`, `bc_auth_register_fields`
-(render into the register form), `bc_register_pre_insert_error` (abort
-registration), `bc_search_members_results` (directory rows).
+Hooks: `bndc_profile_field_types`, `bndc_profile_fields` (loaded definitions),
+`bndc_profile_field_can_view` (per-view decision — e.g. implement a custom
+relationship level), `bndc_profile_field_saved`, `bndc_profile_field_deleted`,
+`bndc_profile_fields_registered_values_saved`, `bndc_auth_register_fields`
+(render into the register form), `bndc_register_pre_insert_error` (abort
+registration), `bndc_search_members_results` (directory rows).
 
 ## Backward compatibility
 

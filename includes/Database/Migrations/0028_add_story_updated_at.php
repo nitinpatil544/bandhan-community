@@ -10,7 +10,7 @@
  * moment it was posted". Defaulting to created_at would make every existing
  * story look like it had been edited.
  *
- * bc_stories is created by the Pro plugin (migration 0004), so this migration
+ * bndc_stories is created by the Pro plugin (migration 0004), so this migration
  * is a no-op on sites running the free plugin alone.
  *
  * @package BandhanCommunity\Database\Migrations
@@ -27,7 +27,7 @@ return new class() implements MigrationContract {
 	public function up(): void {
 		global $wpdb;
 
-		$stories = $wpdb->prefix . 'bc_stories';
+		$stories = $wpdb->prefix . 'bndc_stories';
 
 		if ( ! $this->table_exists( $stories ) ) {
 			return;
@@ -42,7 +42,7 @@ return new class() implements MigrationContract {
 	public function down(): void {
 		global $wpdb;
 
-		$stories = $wpdb->prefix . 'bc_stories';
+		$stories = $wpdb->prefix . 'bndc_stories';
 
 		if ( $this->table_exists( $stories ) && $this->column_exists( $stories, 'updated_at' ) ) {
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared

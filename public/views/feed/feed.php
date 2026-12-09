@@ -11,9 +11,9 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-$current_user_id = bc_current_user_id();
-$bc_current_uid  = $current_user_id; // Alias used in inline x-show expressions below.
-$bc_is_admin     = current_user_can( 'manage_options' ) ? 'true' : 'false';
+$current_user_id = bndc_current_user_id();
+$bndc_current_uid  = $current_user_id; // Alias used in inline x-show expressions below.
+$bndc_is_admin     = current_user_can( 'manage_options' ) ? 'true' : 'false';
 $nonce           = wp_create_nonce( 'wp_rest' );
 
 /**
@@ -23,7 +23,7 @@ $nonce           = wp_create_nonce( 'wp_rest' );
  * @since 1.6.0
  * @param array<int,array{slug:string,label:string,emoji:string,color:string}> $reactions
  */
-$bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
+$bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 	[ 'slug' => 'like', 'label' => __( 'Like', 'bandhan-community' ), 'emoji' => '', 'color' => '' ],
 ] );
 ?>
@@ -31,20 +31,20 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 	class="bc-feed-container"
 	data-user-id="<?php echo esc_attr( $current_user_id ); ?>"
 	data-nonce="<?php echo esc_attr( $nonce ); ?>"
-	data-rest-url="<?php echo esc_url( rest_url( BC_REST_NS ) ); ?>"
-	data-reactions="<?php echo esc_attr( wp_json_encode( array_values( $bc_reaction_types ) ) ); ?>"
-	data-backgrounds="<?php echo esc_attr( wp_json_encode( bc_post_backgrounds() ) ); ?>"
-	data-can-reshare="<?php echo apply_filters( 'bc_reshare_enabled', is_user_logged_in() ) ? '1' : '0'; ?>"
-	data-can-schedule="<?php echo apply_filters( 'bc_can_schedule_posts', false ) ? '1' : '0'; ?>"
-	data-can-feeling="<?php echo apply_filters( 'bc_can_feeling', false ) ? '1' : '0'; ?>"
-	data-feelings="<?php echo esc_attr( wp_json_encode( (object) apply_filters( 'bc_composer_feelings', [] ) ) ); ?>"
-	data-activities="<?php echo esc_attr( wp_json_encode( (object) apply_filters( 'bc_composer_activities', [] ) ) ); ?>"
+	data-rest-url="<?php echo esc_url( rest_url( BNDC_REST_NS ) ); ?>"
+	data-reactions="<?php echo esc_attr( wp_json_encode( array_values( $bndc_reaction_types ) ) ); ?>"
+	data-backgrounds="<?php echo esc_attr( wp_json_encode( bndc_post_backgrounds() ) ); ?>"
+	data-can-reshare="<?php echo apply_filters( 'bndc_reshare_enabled', is_user_logged_in() ) ? '1' : '0'; ?>"
+	data-can-schedule="<?php echo apply_filters( 'bndc_can_schedule_posts', false ) ? '1' : '0'; ?>"
+	data-can-feeling="<?php echo apply_filters( 'bndc_can_feeling', false ) ? '1' : '0'; ?>"
+	data-feelings="<?php echo esc_attr( wp_json_encode( (object) apply_filters( 'bndc_composer_feelings', [] ) ) ); ?>"
+	data-activities="<?php echo esc_attr( wp_json_encode( (object) apply_filters( 'bndc_composer_activities', [] ) ) ); ?>"
 	<?php // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only filter. ?>
 	data-hashtag="<?php echo esc_attr( isset( $_GET['hashtag'] ) ? sanitize_title( wp_unslash( $_GET['hashtag'] ) ) : '' ); ?>"
-	data-bookmarks="<?php echo apply_filters( 'bc_feed_bookmarks_view', false ) ? '1' : '0'; ?>"
-	data-can-pin="<?php echo apply_filters( 'bc_pin_enabled', false ) ? '1' : '0'; ?>"
-	<?php // Base URL used to build single-post permalinks (?bc_post=ID). Strips any existing bc_post. ?>
-	data-base="<?php echo esc_url( remove_query_arg( array( 'bc_post' ) ) ); ?>"
+	data-bookmarks="<?php echo apply_filters( 'bndc_feed_bookmarks_view', false ) ? '1' : '0'; ?>"
+	data-can-pin="<?php echo apply_filters( 'bndc_pin_enabled', false ) ? '1' : '0'; ?>"
+	<?php // Base URL used to build single-post permalinks (?bndc_post=ID). Strips any existing bndc_post. ?>
+	data-base="<?php echo esc_url( remove_query_arg( array( 'bndc_post' ) ) ); ?>"
 	x-data="bcFeed()"
 	x-init="init()">
 
@@ -55,7 +55,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 	 * @since 1.0.0
 	 * @param int $user_id Current user ID.
 	 */
-	do_action( 'bc_before_feed', $current_user_id, 'global' );
+	do_action( 'bndc_before_feed', $current_user_id, 'global' );
 	?>
 
 	<!-- Saved view banner (Pro Bookmarks). -->
@@ -78,7 +78,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 	<?php if ( is_user_logged_in() ) : ?>
 	<!-- Composer trigger — opens the create-post modal (Facebook style). Hidden in the Saved and single-post views. -->
 	<div class="bc-composer-trigger bc-card" x-show="! bookmarksView && ! singlePostId">
-		<?php bc_avatar( $current_user_id, 44, 'bc-composer-trigger__avatar' ); ?>
+		<?php bndc_avatar( $current_user_id, 44, 'bc-composer-trigger__avatar' ); ?>
 		<button type="button" class="bc-composer-trigger__input" x-on:click="openComposer()">
 			<?php esc_html_e( "What's on your mind?", 'bandhan-community' ); ?>
 		</button>
@@ -100,15 +100,15 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 			<div class="bc-modal bc-composer-modal">
 				<div class="bc-modal__header">
 					<h3 class="bc-modal__title" id="bc-composer-title"><?php esc_html_e( 'Create post', 'bandhan-community' ); ?></h3>
-					<button class="bc-modal__close" x-on:click="closeComposer()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+					<button class="bc-modal__close" x-on:click="closeComposer()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 18 ); ?></button>
 				</div>
 
 				<div class="bc-modal__body">
-					<?php do_action( 'bc_composer_before_content', 'feed' ); ?>
+					<?php do_action( 'bndc_composer_before_content', 'feed' ); ?>
 
 					<!-- Author + privacy -->
 					<div class="bc-composer__author">
-						<?php bc_avatar( $current_user_id, 44, 'bc-composer__avatar' ); ?>
+						<?php bndc_avatar( $current_user_id, 44, 'bc-composer__avatar' ); ?>
 						<div class="bc-composer__author-meta">
 							<span class="bc-composer__author-name">
 								<?php echo esc_html( wp_get_current_user()->display_name ); ?><template x-if="selectedFeeling"><span class="bc-feeling-inline"><span x-text="feelingText(selectedFeeling)"></span> <span class="bc-feeling-inline__emoji" x-text="selectedFeeling.emoji"></span> <button type="button" class="bc-feeling-inline__clear" x-on:click="clearFeeling()" aria-label="<?php esc_attr_e( 'Remove feeling', 'bandhan-community' ); ?>">&times;</button></span></template>
@@ -121,7 +121,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						</div>
 					</div>
 
-					<?php if ( bc_rich_text_enabled() ) : ?>
+					<?php if ( bndc_rich_text_enabled() ) : ?>
 					<!-- Rich-text formatting toolbar -->
 					<div class="bc-rt-toolbar" role="toolbar" aria-label="<?php esc_attr_e( 'Text formatting', 'bandhan-community' ); ?>">
 						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Bold (Ctrl+B)', 'bandhan-community' ); ?>" x-on:click="rtWrap('**')"><strong>B</strong></button>
@@ -141,8 +141,8 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						x-model="newPostContent"
 						placeholder="<?php esc_attr_e( "What's on your mind?", 'bandhan-community' ); ?>"
 						rows="5"
-						maxlength="<?php echo esc_attr( get_option( 'bc_max_post_length', 5000 ) ); ?>"
-						<?php if ( bc_rich_text_enabled() ) : ?>x-on:keydown="rtKeydown($event)"<?php endif; ?>
+						maxlength="<?php echo esc_attr( get_option( 'bndc_max_post_length', 5000 ) ); ?>"
+						<?php if ( bndc_rich_text_enabled() ) : ?>x-on:keydown="rtKeydown($event)"<?php endif; ?>
 							x-on:input="moderationNotice = ''"></textarea>
 
 					<?php
@@ -156,7 +156,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						:class="moderationSeverity === 'warn' ? 'bc-composer__notice--warn' : 'bc-composer__notice--block'"
 						x-show="moderationNotice" x-cloak role="alert" aria-live="polite">
 						<span class="bc-composer__notice-icon" aria-hidden="true">
-							<?php bc_icon( 'alert-circle', '', 16 ); ?>
+							<?php bndc_icon( 'alert-circle', '', 16 ); ?>
 						</span>
 						<span x-text="moderationNotice"></span>
 					</div>
@@ -187,7 +187,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						x-ref="mediaInput"
 						class="bc-sr-only"
 						multiple
-						accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>"
+						accept="<?php echo esc_attr( bndc_media_accept_attr() ); ?>"
 						x-on:change="handleMediaSelect($event)">
 
 					<!-- Facebook-style photo/video grid preview -->
@@ -245,7 +245,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								</span>
 								<button type="button" class="bc-composer__media-remove"
 									x-on:click="removeMedia(attachedMedia.indexOf(media))"
-									:aria-label="removeLabel + ' ' + media.name"><?php bc_icon( 'x', '', 14 ); ?></button>
+									:aria-label="removeLabel + ' ' + media.name"><?php bndc_icon( 'x', '', 14 ); ?></button>
 							</div>
 						</template>
 					</div>
@@ -313,7 +313,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						<template x-for="(opt, i) in pollOptions" :key="i">
 							<div style="display:flex;gap:var(--bc-space-2);margin-bottom:var(--bc-space-2)">
 								<input type="text" class="bc-input" :placeholder="'<?php echo esc_js( __( 'Option', 'bandhan-community' ) ); ?> ' + (i+1)" x-model="pollOptions[i]" maxlength="100">
-								<button type="button" class="bc-btn bc-btn--ghost bc-btn--icon" x-on:click="pollOptions.splice(i,1)" x-show="pollOptions.length > 2" :aria-label="'<?php echo esc_js( __( 'Remove option', 'bandhan-community' ) ); ?>'"><?php bc_icon( 'x', '', 14 ); ?></button>
+								<button type="button" class="bc-btn bc-btn--ghost bc-btn--icon" x-on:click="pollOptions.splice(i,1)" x-show="pollOptions.length > 2" :aria-label="'<?php echo esc_js( __( 'Remove option', 'bandhan-community' ) ); ?>'"><?php bndc_icon( 'x', '', 14 ); ?></button>
 							</div>
 						</template>
 						<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-show="pollOptions.length < 10" x-on:click="pollOptions.push('')" style="margin-bottom:var(--bc-space-3)">
@@ -330,14 +330,14 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					</div>
 
 					<!-- Attach toolbar (Photo / Poll / GIF / Location, added by modules) -->
-					<div class="bc-composer__toolbar bc-composer__toolbar--modal <?php echo 'icon_text' === get_option( 'bc_composer_toolbar_style', 'icon' ) ? 'bc-composer__toolbar--labels' : ''; ?>"
+					<div class="bc-composer__toolbar bc-composer__toolbar--modal <?php echo 'icon_text' === get_option( 'bndc_composer_toolbar_style', 'icon' ) ? 'bc-composer__toolbar--labels' : ''; ?>"
 						x-on:click.capture="
 							$event.target.closest('#bc-poll-btn')     && (togglePollComposer(), $event.stopPropagation());
 							$event.target.closest('#bc-feeling-btn')  && (openFeelingModal(),   $event.stopPropagation());
 							$event.target.closest('#bc-gif-btn')      && (toggleGif(),          $event.stopPropagation());
 							$event.target.closest('#bc-location-btn') && (toggleLocation(),     $event.stopPropagation())
 						">
-						<?php do_action( 'bc_composer_toolbar_buttons', 'feed' ); ?>
+						<?php do_action( 'bndc_composer_toolbar_buttons', 'feed' ); ?>
 
 						<!-- Emoji picker -->
 						<div class="bc-emoji-wrap" x-on:click.outside="showEmoji = false">
@@ -348,7 +348,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								<span class="bc-composer__tool-label"><?php esc_html_e( 'Emoji', 'bandhan-community' ); ?></span>
 							</button>
 							<div class="bc-emoji-pop" x-show="showEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'bandhan-community' ); ?>">
-								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="insertEmoji($event.detail.unicode)"></emoji-picker>
+								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BNDC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="insertEmoji($event.detail.unicode)"></emoji-picker>
 							</div>
 						</div>
 
@@ -383,15 +383,15 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 					<?php
 					/**
-					 * bc_composer_panels — Pro modules inject their UI panels here
+					 * bndc_composer_panels — Pro modules inject their UI panels here
 					 * (GIF picker, location search, mention dropdown, etc.).
 					 * Only fires when the relevant Pro module is active, which ensures
 					 * no Alpine expressions reference undefined state.
 					 */
-					do_action( 'bc_composer_panels', 'feed' );
+					do_action( 'bndc_composer_panels', 'feed' );
 					?>
 
-					<?php do_action( 'bc_composer_after_content', 'feed' ); ?>
+					<?php do_action( 'bndc_composer_after_content', 'feed' ); ?>
 				</div>
 
 				<div class="bc-modal__footer bc-composer-modal__footer">
@@ -504,7 +504,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							</div>
 
 							<div class="bc-feeling-search">
-								<?php bc_icon( 'search', 'bc-feeling-search__icon', 16 ); ?>
+								<?php bndc_icon( 'search', 'bc-feeling-search__icon', 16 ); ?>
 								<input type="search" class="bc-feeling-search__input" x-model="feelingSearch"
 									placeholder="<?php esc_attr_e( 'Search', 'bandhan-community' ); ?>">
 							</div>
@@ -526,7 +526,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									<button type="button" class="bc-feeling-row" x-on:click="startActivity(a)">
 										<span class="bc-feeling-row__emoji" x-text="a.emoji"></span>
 										<span class="bc-feeling-row__label" x-text="a.label"></span>
-										<span class="bc-feeling-row__chev"><?php bc_icon( 'chevron-right', '', 14 ); ?></span>
+										<span class="bc-feeling-row__chev"><?php bndc_icon( 'chevron-right', '', 14 ); ?></span>
 									</button>
 								</template>
 								<p class="bc-feeling-empty" x-show="filteredActivities.length === 0"><?php esc_html_e( 'No matches.', 'bandhan-community' ); ?></p>
@@ -554,31 +554,31 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 	<?php
 	// Feed filter tabs (Settings → Feed). Hidden in Saved and single-post views.
-	$bc_tabs_enabled = (bool) get_option( 'bc_feed_filter_tabs', true );
-	$bc_tabs         = [];
-	if ( $bc_tabs_enabled ) {
-		if ( get_option( 'bc_feed_tab_following', true ) && is_user_logged_in() && get_option( 'bc_enable_follow', true ) ) {
-			$bc_tabs['following'] = __( 'Following', 'bandhan-community' );
+	$bndc_tabs_enabled = (bool) get_option( 'bndc_feed_filter_tabs', true );
+	$bndc_tabs         = [];
+	if ( $bndc_tabs_enabled ) {
+		if ( get_option( 'bndc_feed_tab_following', true ) && is_user_logged_in() && get_option( 'bndc_enable_follow', true ) ) {
+			$bndc_tabs['following'] = __( 'Following', 'bandhan-community' );
 		}
-		if ( get_option( 'bc_feed_tab_trending', true ) ) {
-			$bc_tabs['trending'] = __( 'Trending', 'bandhan-community' );
+		if ( get_option( 'bndc_feed_tab_trending', true ) ) {
+			$bndc_tabs['trending'] = __( 'Trending', 'bandhan-community' );
 		}
-		if ( get_option( 'bc_feed_tab_media', true ) ) {
-			$bc_tabs['media'] = __( 'Media', 'bandhan-community' );
+		if ( get_option( 'bndc_feed_tab_media', true ) ) {
+			$bndc_tabs['media'] = __( 'Media', 'bandhan-community' );
 		}
 	}
 	?>
-	<?php if ( $bc_tabs ) : ?>
+	<?php if ( $bndc_tabs ) : ?>
 	<div class="bc-feed-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter feed', 'bandhan-community' ); ?>"
 		x-show="! bookmarksView && ! singlePostId && ! hashtag" x-cloak>
 		<button type="button" class="bc-feed-tabs__tab" role="tab"
 			:class="{ 'is-active': ! feedFilter }" :aria-selected="! feedFilter"
 			x-on:click="setFeedFilter('')"><?php esc_html_e( 'All', 'bandhan-community' ); ?></button>
-		<?php foreach ( $bc_tabs as $bc_tab_key => $bc_tab_label ) : ?>
+		<?php foreach ( $bndc_tabs as $bndc_tab_key => $bndc_tab_label ) : ?>
 		<button type="button" class="bc-feed-tabs__tab" role="tab"
-			:class="{ 'is-active': feedFilter === '<?php echo esc_js( $bc_tab_key ); ?>' }"
-			:aria-selected="feedFilter === '<?php echo esc_js( $bc_tab_key ); ?>'"
-			x-on:click="setFeedFilter('<?php echo esc_js( $bc_tab_key ); ?>')"><?php echo esc_html( $bc_tab_label ); ?></button>
+			:class="{ 'is-active': feedFilter === '<?php echo esc_js( $bndc_tab_key ); ?>' }"
+			:aria-selected="feedFilter === '<?php echo esc_js( $bndc_tab_key ); ?>'"
+			x-on:click="setFeedFilter('<?php echo esc_js( $bndc_tab_key ); ?>')"><?php echo esc_html( $bndc_tab_label ); ?></button>
 		<?php endforeach; ?>
 	</div>
 	<?php endif; ?>
@@ -605,7 +605,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 		<!-- New posts banner (auto-polled) -->
 		<div class="bc-newposts" x-show="newPosts.length > 0" x-transition x-cloak>
 			<button type="button" class="bc-newposts__btn" x-on:click="showNewPosts()">
-				<?php bc_icon( 'arrow-right', 'bc-newposts__icon', 16 ); ?>
+				<?php bndc_icon( 'arrow-right', 'bc-newposts__icon', 16 ); ?>
 				<span x-text="newPosts.length === 1
 					? '<?php echo esc_js( __( 'Show 1 new post', 'bandhan-community' ) ); ?>'
 					: '<?php echo esc_js( __( 'Show', 'bandhan-community' ) ); ?> ' + newPosts.length + ' <?php echo esc_js( __( 'new posts', 'bandhan-community' ) ); ?>'"></span>
@@ -614,7 +614,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 		<!-- Activity items. display:contents wrapper: x-for needs one root, but
 		     an item renders as EITHER a normal activity article OR a sponsored
-		     card (Pro Ads module injects is_ad pseudo-items via bc_feed_response). -->
+		     card (Pro Ads module injects is_ad pseudo-items via bndc_feed_response). -->
 		<template x-for="activity in activities" :key="activity.id">
 			<div style="display:contents">
 
@@ -646,7 +646,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 			<template x-if="!activity.is_ad">
 			<article class="bc-card bc-activity-item" :data-id="activity.id">
 
-				<?php do_action( 'bc_before_activity_item', null ); ?>
+				<?php do_action( 'bndc_before_activity_item', null ); ?>
 
 				<!-- Pinned badge (Pro) — shown when the post has been pinned by an admin or group admin -->
 				<template x-if="activity.is_pinned">
@@ -695,7 +695,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 											x-on:click.stop="mapOpen = !mapOpen"
 											:aria-expanded="mapOpen"
 											:title="activity.location.name">
-											<?php bc_icon( 'map-pin', '', 14 ); ?> <span x-text="activity.location.short || activity.location.name"></span>
+											<?php bndc_icon( 'map-pin', '', 14 ); ?> <span x-text="activity.location.short || activity.location.name"></span>
 										</button>
 										<div class="bc-location-map-popup" x-show="mapOpen" x-cloak
 											x-transition:enter="bc-popup-enter" x-transition:enter-start="bc-popup-enter-start" x-transition:enter-end="bc-popup-enter-end"
@@ -737,19 +737,19 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								x-show="(activity.privacy || 'public') === 'public'"
 								title="<?php esc_attr_e( 'Public', 'bandhan-community' ); ?>"
 								aria-label="<?php esc_attr_e( 'Public', 'bandhan-community' ); ?>" role="img">
-								<?php bc_icon( 'globe', '', 12 ); ?>
+								<?php bndc_icon( 'globe', '', 12 ); ?>
 							</span>
 							<span class="bc-activity-item__privacy" x-cloak
 								x-show="activity.privacy === 'friends'"
 								title="<?php esc_attr_e( 'Friends', 'bandhan-community' ); ?>"
 								aria-label="<?php esc_attr_e( 'Friends', 'bandhan-community' ); ?>" role="img">
-								<?php bc_icon( 'users', '', 12 ); ?>
+								<?php bndc_icon( 'users', '', 12 ); ?>
 							</span>
 							<span class="bc-activity-item__privacy" x-cloak
 								x-show="activity.privacy === 'private'"
 								title="<?php esc_attr_e( 'Only me', 'bandhan-community' ); ?>"
 								aria-label="<?php esc_attr_e( 'Only me', 'bandhan-community' ); ?>" role="img">
-								<?php bc_icon( 'lock', '', 12 ); ?>
+								<?php bndc_icon( 'lock', '', 12 ); ?>
 							</span>
 						</div>
 					</div>
@@ -759,28 +759,28 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							:aria-label="'<?php esc_attr_e( 'Options', 'bandhan-community' ); ?>'"
 							:aria-expanded="activity.showMenu ? 'true' : 'false'"
 							x-on:click="toggleMenu(activity)">
-							<?php bc_icon( 'dots' ); ?>
+							<?php bndc_icon( 'dots' ); ?>
 						</button>
 						<div class="bc-dropdown__menu" x-show="activity.showMenu" x-transition x-cloak
 							x-on:click.outside="activity.showMenu = false">
 							<button type="button" class="bc-dropdown__item"
 								x-show="canManage(activity) && ! activity.is_stream"
 								x-on:click="startEdit(activity)">
-								<?php bc_icon( 'pencil', '', 15 ); ?> <?php esc_html_e( 'Edit post', 'bandhan-community' ); ?>
+								<?php bndc_icon( 'pencil', '', 15 ); ?> <?php esc_html_e( 'Edit post', 'bandhan-community' ); ?>
 							</button>
 							<button type="button" class="bc-dropdown__item bc-dropdown__item--danger"
 								x-show="canManage(activity)"
 								x-on:click="deletePost(activity)">
-								<?php bc_icon( 'trash', '', 15 ); ?> <?php esc_html_e( 'Delete post', 'bandhan-community' ); ?>
+								<?php bndc_icon( 'trash', '', 15 ); ?> <?php esc_html_e( 'Delete post', 'bandhan-community' ); ?>
 							</button>
 							<button type="button" class="bc-dropdown__item"
 								x-show="activity.user_id !== currentUserId"
 								x-on:click="reportPost(activity)">
-								<?php bc_icon( 'flag', '', 15 ); ?> <?php esc_html_e( 'Report post', 'bandhan-community' ); ?>
+								<?php bndc_icon( 'flag', '', 15 ); ?> <?php esc_html_e( 'Report post', 'bandhan-community' ); ?>
 							</button>
-							<!-- Pin/Unpin (Pro) — shown only when bc_pin_enabled filter returns true
+							<!-- Pin/Unpin (Pro) — shown only when bndc_pin_enabled filter returns true
 							     and the current user has permission to pin this specific post.
-							     activity.can_pin is set per-post by PinModule via bc_activity_formatted. -->
+							     activity.can_pin is set per-post by PinModule via bndc_activity_formatted. -->
 							<button type="button" class="bc-dropdown__item"
 								x-show="canPin && activity.can_pin && ! activity.is_pinned && ! activity.is_stream"
 								x-on:click="pinPost(activity)">
@@ -873,7 +873,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				<template x-if="activity.location && activity.location.embed_url">
 					<div class="bc-activity-map-card" x-data="{ mapLoaded: false }">
 						<div class="bc-activity-map-card__placeholder" x-show="! mapLoaded" x-on:click="mapLoaded = true" role="button" tabindex="0" x-on:keydown.enter="mapLoaded = true">
-							<?php bc_icon( 'map-pin', 'bc-activity-map-card__pin', 20 ); ?>
+							<?php bndc_icon( 'map-pin', 'bc-activity-map-card__pin', 20 ); ?>
 							<div class="bc-activity-map-card__info">
 								<span class="bc-activity-map-card__label" x-text="activity.location.short || activity.location.name"></span>
 								<span class="bc-activity-map-card__hint"><?php esc_html_e( 'Tap to view map', 'bandhan-community' ); ?></span>
@@ -929,7 +929,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 											<div class="bc-groupcard__meta">
 												<a class="bc-groupcard__name" :href="activity.shared.stream_card.url" x-text="activity.shared.stream_card.name"></a>
 												<span class="bc-groupcard__sub">
-													<?php bc_icon( 'globe', '', 12 ); ?>
+													<?php bndc_icon( 'globe', '', 12 ); ?>
 													<span x-text="(activity.shared.stream_card.members || 0) + ' <?php echo esc_js( __( 'members', 'bandhan-community' ) ); ?>'"></span>
 												</span>
 											</div>
@@ -954,13 +954,13 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									<a class="bc-postcard" style="margin-top:8px" :href="activity.shared.stream_card.url">
 										<div class="bc-postcard__cover" x-show="activity.shared.stream_card.cover" :style="activity.shared.stream_card.cover ? ('background-image:url(' + activity.shared.stream_card.cover + ')') : ''"></div>
 										<div class="bc-postcard__body">
-											<span class="bc-postcard__badge"><?php bc_icon( 'pencil', '', 12 ); ?> <?php esc_html_e( 'Blog Post', 'bandhan-community' ); ?></span>
+											<span class="bc-postcard__badge"><?php bndc_icon( 'pencil', '', 12 ); ?> <?php esc_html_e( 'Blog Post', 'bandhan-community' ); ?></span>
 											<span class="bc-postcard__title" x-text="activity.shared.stream_card.name"></span>
 											<span class="bc-postcard__excerpt" x-show="activity.shared.stream_card.excerpt" x-text="activity.shared.stream_card.excerpt"></span>
 										</div>
 									</a>
 								</template>
-								<!-- Plugin card (bc_add_activity): any plugin's object, badge text supplied by the plugin -->
+								<!-- Plugin card (bndc_add_activity): any plugin's object, badge text supplied by the plugin -->
 								<template x-if="activity.shared.is_stream && activity.shared.stream_card && activity.shared.stream_card.kind === 'link'">
 									<a class="bc-postcard bc-postcard--link" style="margin-top:8px" :href="activity.shared.stream_card.url">
 										<div class="bc-postcard__cover" x-show="activity.shared.stream_card.cover" :style="activity.shared.stream_card.cover ? ('background-image:url(' + activity.shared.stream_card.cover + ')') : ''"></div>
@@ -975,7 +975,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						</template>
 						<template x-if="! activity.shared.available">
 							<div class="bc-reshare__unavailable">
-								<?php bc_icon( 'eye', '', 18 ); ?>
+								<?php bndc_icon( 'eye', '', 18 ); ?>
 								<span><?php esc_html_e( 'This post is no longer available.', 'bandhan-community' ); ?></span>
 							</div>
 						</template>
@@ -1021,7 +1021,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							<div class="bc-groupcard__meta">
 								<a class="bc-groupcard__name" :href="activity.stream_card.url" x-text="activity.stream_card.name"></a>
 								<span class="bc-groupcard__sub">
-									<?php bc_icon( 'globe', '', 12 ); ?>
+									<?php bndc_icon( 'globe', '', 12 ); ?>
 									<span x-text="(activity.stream_card.members || 0) + ' <?php echo esc_js( __( 'members', 'bandhan-community' ) ); ?>'"></span>
 								</span>
 							</div>
@@ -1035,13 +1035,13 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					<a class="bc-postcard" :href="activity.stream_card.url">
 						<div class="bc-postcard__cover" x-show="activity.stream_card.cover" :style="activity.stream_card.cover ? ('background-image:url(' + activity.stream_card.cover + ')') : ''"></div>
 						<div class="bc-postcard__body">
-							<span class="bc-postcard__badge"><?php bc_icon( 'pencil', '', 12 ); ?> <?php esc_html_e( 'Blog Post', 'bandhan-community' ); ?></span>
+							<span class="bc-postcard__badge"><?php bndc_icon( 'pencil', '', 12 ); ?> <?php esc_html_e( 'Blog Post', 'bandhan-community' ); ?></span>
 							<span class="bc-postcard__title" x-text="activity.stream_card.name"></span>
 							<span class="bc-postcard__excerpt" x-show="activity.stream_card.excerpt" x-text="activity.stream_card.excerpt"></span>
 						</div>
 					</a>
 				</template>
-				<!-- Plugin card (bc_add_activity): any plugin's object, badge text supplied by the plugin -->
+				<!-- Plugin card (bndc_add_activity): any plugin's object, badge text supplied by the plugin -->
 				<template x-if="activity.is_stream && activity.stream_card && activity.stream_card.kind === 'link'">
 					<a class="bc-postcard bc-postcard--link" :href="activity.stream_card.url">
 						<div class="bc-postcard__cover" x-show="activity.stream_card.cover" :style="activity.stream_card.cover ? ('background-image:url(' + activity.stream_card.cover + ')') : ''"></div>
@@ -1062,7 +1062,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									<span class="bc-wc-stars" :aria-label="activity.stream_card.rating + ' / 5'"><span class="bc-wc-stars__on" :style="'width:' + (activity.stream_card.rating * 20) + '%'">★★★★★</span><span class="bc-wc-stars__off">★★★★★</span></span>
 								</template>
 								<template x-if="! (activity.stream_card.rating > 0)">
-									<span><?php bc_icon( 'bookmark', '', 12 ); ?> <?php esc_html_e( 'Purchased', 'bandhan-community' ); ?></span>
+									<span><?php bndc_icon( 'bookmark', '', 12 ); ?> <?php esc_html_e( 'Purchased', 'bandhan-community' ); ?></span>
 								</template>
 							</span>
 							<span class="bc-postcard__title" x-text="activity.stream_card.name"></span>
@@ -1073,7 +1073,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 				<!-- Content (edit mode) -->
 				<div class="bc-activity-item__edit" x-show="activity.editing" x-cloak style="margin-bottom:var(--bc-space-4)">
-					<?php if ( bc_rich_text_enabled() ) : ?>
+					<?php if ( bndc_rich_text_enabled() ) : ?>
 					<div class="bc-rt-toolbar" role="toolbar" aria-label="<?php esc_attr_e( 'Text formatting', 'bandhan-community' ); ?>">
 						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Bold', 'bandhan-community' ); ?>" x-on:click="rtWrapEdit(activity, $event, '**')"><strong>B</strong></button>
 						<button type="button" class="bc-rt-btn" title="<?php esc_attr_e( 'Italic', 'bandhan-community' ); ?>" x-on:click="rtWrapEdit(activity, $event, '*')"><em>I</em></button>
@@ -1084,7 +1084,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					</div>
 					<?php endif; ?>
 					<textarea class="bc-textarea" x-model="activity.editContent" rows="3"
-						maxlength="<?php echo (int) get_option( 'bc_max_post_length', 5000 ); ?>"></textarea>
+						maxlength="<?php echo (int) get_option( 'bndc_max_post_length', 5000 ); ?>"></textarea>
 					<div style="display:flex;gap:var(--bc-space-2);justify-content:flex-end;margin-top:var(--bc-space-2)">
 						<button class="bc-btn bc-btn--ghost bc-btn--sm" x-on:click="cancelEdit(activity)">
 							<?php esc_html_e( 'Cancel', 'bandhan-community' ); ?>
@@ -1105,7 +1105,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						role="button" tabindex="0"
 						x-on:keydown.enter="showReactors(activity)"
 						title="<?php esc_attr_e( 'See who reacted', 'bandhan-community' ); ?>">
-						<?php bc_icon( 'heart' ); ?>
+						<?php bndc_icon( 'heart' ); ?>
 						<span x-text="activity.reaction_count"></span>
 					</span>
 					<div class="bc-reactions-right">
@@ -1119,7 +1119,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 				<!-- Action buttons -->
 				<div class="bc-activity-item__actions">
-					<?php do_action( 'bc_activity_item_actions', null ); ?>
+					<?php do_action( 'bndc_activity_item_actions', null ); ?>
 
 					<!-- Hover opens the picker with a mouse. A touch screen has no
 					     hover, so it needs a long press — the same gesture the
@@ -1154,7 +1154,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							x-on:click="primaryReaction(activity)"
 							:aria-pressed="activity.user_reacted"
 							:aria-label="reactionLabel(activity)">
-							<span x-show="! activity.user_reacted"><?php bc_icon( 'heart' ); ?></span>
+							<span x-show="! activity.user_reacted"><?php bndc_icon( 'heart' ); ?></span>
 
 							<!-- Reacted state needs its own icon.
 							     The outline heart above is hidden once a member has
@@ -1172,7 +1172,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						x-on:click="activity.showComments = ! activity.showComments; if(activity.showComments) loadComments(activity)"
 						:aria-expanded="String(activity.showComments)"
 						aria-label="<?php esc_attr_e( 'Comment', 'bandhan-community' ); ?>">
-						<?php bc_icon( 'comment' ); ?>
+						<?php bndc_icon( 'comment' ); ?>
 						<span class="bc-btn__label"><?php esc_html_e( 'Comment', 'bandhan-community' ); ?></span>
 					</button>
 
@@ -1184,7 +1184,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						x-on:click="openShare(activity)"
 						:aria-pressed="activity.user_shared"
 						aria-label="<?php esc_attr_e( 'Share', 'bandhan-community' ); ?>">
-						<?php bc_icon( 'share' ); ?>
+						<?php bndc_icon( 'share' ); ?>
 						<span class="bc-btn__label"><?php esc_html_e( 'Share', 'bandhan-community' ); ?></span>
 					</button>
 					<?php endif; ?>
@@ -1200,7 +1200,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					 * @since 1.9.1
 					 * @param string $alpine_var The Alpine x-for loop variable name.
 					 */
-					do_action( 'bc_activity_item_actions_end', 'activity' );
+					do_action( 'bndc_activity_item_actions_end', 'activity' );
 					?>
 				</div>
 
@@ -1228,7 +1228,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 											<div class="bc-comment__meta">
 												<a :href="'/members/' + comment.author_username + '/'"
 													class="bc-comment__author"
-													x-text="comment.author_name"></a><?php bc_verified_badge_alpine( 'comment.author_verified', 13 ); ?>
+													x-text="comment.author_name"></a><?php bndc_verified_badge_alpine( 'comment.author_verified', 13 ); ?>
 												<span class="bc-comment__time"
 													x-text="timeAgo(comment.created_at)"></span>
 											</div>
@@ -1253,7 +1253,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 											</button>
 											<?php endif; ?>
 											<button class="bc-comment__action bc-comment__action--delete"
-												x-show="comment.user_id === <?php echo (int) $bc_current_uid; ?> || <?php echo current_user_can( 'manage_options' ) ? 'true' : 'false'; ?>"
+												x-show="comment.user_id === <?php echo (int) $bndc_current_uid; ?> || <?php echo current_user_can( 'manage_options' ) ? 'true' : 'false'; ?>"
 												x-on:click="deleteComment(activity, comment)"
 												aria-label="<?php esc_attr_e( 'Delete', 'bandhan-community' ); ?>">
 												<?php esc_html_e( 'Delete', 'bandhan-community' ); ?>
@@ -1263,7 +1263,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 										<!-- Inline reply composer -->
 										<?php if ( is_user_logged_in() ) : ?>
 										<div class="bc-comment-composer bc-comment-composer--reply" x-show="comment.showReplyBox" x-transition>
-											<?php bc_avatar( $current_user_id, 24, 'bc-avatar--xs' ); ?>
+											<?php bndc_avatar( $current_user_id, 24, 'bc-avatar--xs' ); ?>
 											<input type="text" class="bc-input bc-input--sm"
 												x-model="comment.replyText"
 												placeholder="<?php echo esc_attr( sprintf( /* translators: %s: placeholder replaced at runtime. */ __( 'Reply to %s…', 'bandhan-community' ), '' ) ); ?>"
@@ -1298,7 +1298,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 														<div class="bc-comment__meta">
 															<a :href="'/members/' + reply.author_username + '/'"
 																class="bc-comment__author"
-																x-text="reply.author_name"></a><?php bc_verified_badge_alpine( 'reply.author_verified', 13 ); ?>
+																x-text="reply.author_name"></a><?php bndc_verified_badge_alpine( 'reply.author_verified', 13 ); ?>
 															<span class="bc-comment__time"
 																x-text="timeAgo(reply.created_at)"></span>
 														</div>
@@ -1317,7 +1317,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 													</div>
 													<div class="bc-comment__actions">
 														<button class="bc-comment__action bc-comment__action--delete"
-															x-show="reply.user_id === <?php echo (int) $bc_current_uid; ?> || <?php echo current_user_can( 'manage_options' ) ? 'true' : 'false'; ?>"
+															x-show="reply.user_id === <?php echo (int) $bndc_current_uid; ?> || <?php echo current_user_can( 'manage_options' ) ? 'true' : 'false'; ?>"
 															x-on:click="deleteComment(activity, reply)"
 															aria-label="<?php esc_attr_e( 'Delete', 'bandhan-community' ); ?>">
 															<?php esc_html_e( 'Delete', 'bandhan-community' ); ?>
@@ -1355,14 +1355,14 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							</div>
 						</template>
 						<div class="bc-comment-composer">
-							<?php bc_avatar( $current_user_id, 32, 'bc-avatar--sm' ); ?>
+							<?php bndc_avatar( $current_user_id, 32, 'bc-avatar--sm' ); ?>
 							<label class="bc-comment-composer__attach"
 								:class="{ 'is-disabled': (activity.newCommentMedia || []).length >= 4 }"
 								title="<?php esc_attr_e( 'Attach a photo, video, or file', 'bandhan-community' ); ?>"
 								aria-label="<?php esc_attr_e( 'Attach media', 'bandhan-community' ); ?>">
-								<?php bc_icon( 'paperclip', '', 18 ); ?>
+								<?php bndc_icon( 'paperclip', '', 18 ); ?>
 								<input type="file" class="bc-sr-only"
-									accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>"
+									accept="<?php echo esc_attr( bndc_media_accept_attr() ); ?>"
 									:disabled="(activity.newCommentMedia || []).length >= 4"
 									x-on:change="addCommentMedia(activity, $event)">
 							</label>
@@ -1377,7 +1377,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								<?php // x-if (not x-show): pickers render per activity, so only mount the heavy web component while open. ?>
 								<template x-if="activity._showEmoji">
 									<div class="bc-emoji-pop" aria-label="<?php esc_attr_e( 'Emoji', 'bandhan-community' ); ?>">
-										<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="activity.newComment = ( activity.newComment || '' ) + $event.detail.unicode"></emoji-picker>
+										<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BNDC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="activity.newComment = ( activity.newComment || '' ) + $event.detail.unicode"></emoji-picker>
 									</div>
 								</template>
 							</div>
@@ -1399,7 +1399,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					<?php endif; ?>
 				</div>
 
-				<?php do_action( 'bc_after_activity_item', null ); ?>
+				<?php do_action( 'bndc_after_activity_item', null ); ?>
 
 			</article>
 			</template><!-- /x-if !activity.is_ad -->
@@ -1433,7 +1433,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 		</template>
 
 		<!-- Load more (admin setting: infinite scroll or button) -->
-		<?php if ( 'button' === get_option( 'bc_feed_pagination', 'infinite' ) ) : ?>
+		<?php if ( 'button' === get_option( 'bndc_feed_pagination', 'infinite' ) ) : ?>
 		<div class="bc-load-more bc-load-more--button" x-show="nextCursor && ! loading">
 			<button type="button" class="bc-btn bc-btn--secondary" x-on:click="loadMore()"><?php esc_html_e( 'Load more posts', 'bandhan-community' ); ?></button>
 		</div>
@@ -1447,7 +1447,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 		</div>
 	</div>
 
-	<?php do_action( 'bc_after_feed', $current_user_id, 'global' ); ?>
+	<?php do_action( 'bndc_after_feed', $current_user_id, 'global' ); ?>
 
 	<!-- Reshare modal -->
 	<template x-if="shareOpen">
@@ -1456,13 +1456,13 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 			<div class="bc-modal bc-composer-modal">
 				<div class="bc-modal__header">
 					<h3 class="bc-modal__title" id="bc-share-title"><?php esc_html_e( 'Reshare post', 'bandhan-community' ); ?></h3>
-					<button class="bc-modal__close" x-on:click="closeShare()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+					<button class="bc-modal__close" x-on:click="closeShare()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 18 ); ?></button>
 				</div>
 
 				<div class="bc-modal__body">
 					<!-- Author + privacy -->
 					<div class="bc-composer__author">
-						<?php bc_avatar( $current_user_id, 44, 'bc-composer__avatar' ); ?>
+						<?php bndc_avatar( $current_user_id, 44, 'bc-composer__avatar' ); ?>
 						<div class="bc-composer__author-meta">
 							<span class="bc-composer__author-name"><?php echo esc_html( wp_get_current_user()->display_name ); ?></span>
 							<select x-model="sharePrivacy" class="bc-select bc-select--sm" aria-label="<?php esc_attr_e( 'Post privacy', 'bandhan-community' ); ?>">
@@ -1479,7 +1479,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						x-model="shareComment"
 						placeholder="<?php esc_attr_e( 'Say something about this… (optional)', 'bandhan-community' ); ?>"
 						rows="3"
-						maxlength="<?php echo esc_attr( get_option( 'bc_max_post_length', 5000 ) ); ?>"></textarea>
+						maxlength="<?php echo esc_attr( get_option( 'bndc_max_post_length', 5000 ) ); ?>"></textarea>
 
 					<!-- Preview of the original being reshared -->
 					<template x-if="sharePreview">
@@ -1554,10 +1554,10 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 			<div class="bc-modal bc-card bc-reactors">
 				<div class="bc-reactors__head">
 					<h3 class="bc-reactors__title">
-						<span class="bc-reactors__title-icon" aria-hidden="true"><?php bc_icon( 'heart', '', 15 ); ?></span>
+						<span class="bc-reactors__title-icon" aria-hidden="true"><?php bndc_icon( 'heart', '', 15 ); ?></span>
 						<span x-text="reactors.length"></span> <?php esc_html_e( 'Reactions', 'bandhan-community' ); ?>
 					</h3>
-					<button type="button" class="bc-btn bc-btn--ghost bc-btn--icon" x-on:click="closeReactors()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x' ); ?></button>
+					<button type="button" class="bc-btn bc-btn--ghost bc-btn--icon" x-on:click="closeReactors()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x' ); ?></button>
 				</div>
 				<div class="bc-reactors__list">
 					<template x-if="reactorsLoading">
@@ -1593,8 +1593,8 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 			<!-- Left: dark media stage (click backdrop to close) -->
 			<div class="bc-media-lightbox__stage-area" style="height:100%" x-on:click.self="closeFeedLb()">
-				<button type="button" class="bc-media-lightbox__close" x-on:click="closeFeedLb()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 20 ); ?></button>
-				<button type="button" class="bc-media-lightbox__nav bc-media-lightbox__nav--prev" x-show="feedLb.items.length > 1" x-on:click.stop="prevFeedLb()" aria-label="<?php esc_attr_e( 'Previous', 'bandhan-community' ); ?>"><?php bc_icon( 'chevron-left', '', 24 ); ?></button>
+				<button type="button" class="bc-media-lightbox__close" x-on:click="closeFeedLb()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 20 ); ?></button>
+				<button type="button" class="bc-media-lightbox__nav bc-media-lightbox__nav--prev" x-show="feedLb.items.length > 1" x-on:click.stop="prevFeedLb()" aria-label="<?php esc_attr_e( 'Previous', 'bandhan-community' ); ?>"><?php bndc_icon( 'chevron-left', '', 24 ); ?></button>
 				<div class="bc-media-lightbox__stage">
 					<template x-if="feedLbItem && feedLbItem.type === 'video'">
 						<video :src="feedLbItem.url" controls autoplay playsinline style="max-width:100%;max-height:100%;display:block"></video>
@@ -1603,7 +1603,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						<img :src="feedLbItem.url" :alt="feedLbItem.alt || ''" style="max-width:100%;max-height:100%;object-fit:contain;display:block">
 					</template>
 				</div>
-				<button type="button" class="bc-media-lightbox__nav bc-media-lightbox__nav--next" x-show="feedLb.items.length > 1" x-on:click.stop="nextFeedLb()" aria-label="<?php esc_attr_e( 'Next', 'bandhan-community' ); ?>"><?php bc_icon( 'chevron-right', '', 24 ); ?></button>
+				<button type="button" class="bc-media-lightbox__nav bc-media-lightbox__nav--next" x-show="feedLb.items.length > 1" x-on:click.stop="nextFeedLb()" aria-label="<?php esc_attr_e( 'Next', 'bandhan-community' ); ?>"><?php bndc_icon( 'chevron-right', '', 24 ); ?></button>
 				<span class="bc-media-lightbox__counter" x-show="feedLb.items.length > 1" x-text="(feedLb.index + 1) + ' / ' + feedLb.items.length"></span>
 			</div>
 
@@ -1619,7 +1619,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								<a :href="'/members/' + feedLbActivity.author_username + '/'" class="bc-lb-author__name" x-text="feedLbActivity.author_name"></a>
 								<div class="bc-lb-author__time" x-text="timeAgo(feedLbActivity.created_at)"></div>
 							</div>
-							<button type="button" class="bc-lb-panel-close" x-on:click="closeFeedLb()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+							<button type="button" class="bc-lb-panel-close" x-on:click="closeFeedLb()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 18 ); ?></button>
 						</div>
 					</template>
 				</div>
@@ -1634,7 +1634,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									<div class="bc-lb-comment">
 										<img :src="comment.author_avatar" :alt="comment.author_name" class="bc-lb-comment__avatar" width="32" height="32">
 										<div class="bc-lb-comment__bubble">
-											<span class="bc-lb-comment__name" x-text="comment.author_name"></span><?php bc_verified_badge_alpine( 'comment.author_verified', 13 ); ?>
+											<span class="bc-lb-comment__name" x-text="comment.author_name"></span><?php bndc_verified_badge_alpine( 'comment.author_verified', 13 ); ?>
 											<span x-html="comment.content_html" x-show="comment.content_html"></span><span x-text="comment.content" x-show="! comment.content_html"></span>
 										</div>
 									</div>
@@ -1645,7 +1645,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 												<div class="bc-lb-comment bc-lb-comment--reply">
 													<img :src="reply.author_avatar" :alt="reply.author_name" class="bc-lb-comment__avatar bc-lb-comment__avatar--sm" width="24" height="24">
 													<div class="bc-lb-comment__bubble">
-														<span class="bc-lb-comment__name" x-text="reply.author_name"></span><?php bc_verified_badge_alpine( 'reply.author_verified', 13 ); ?>
+														<span class="bc-lb-comment__name" x-text="reply.author_name"></span><?php bndc_verified_badge_alpine( 'reply.author_verified', 13 ); ?>
 														<span x-html="reply.content_html" x-show="reply.content_html"></span><span x-text="reply.content" x-show="! reply.content_html"></span>
 													</div>
 												</div>
@@ -1698,7 +1698,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 											:style="feedLbActivity.user_reacted && feedLbActivity.user_reaction ? 'color:' + ((reactionBySlug(feedLbActivity.user_reaction)||{}).color||'') : ''"
 											x-on:click="primaryReaction(feedLbActivity)"
 											:aria-pressed="feedLbActivity.user_reacted">
-										<span x-show="! feedLbActivity.user_reacted"><?php bc_icon( 'heart', '', 16 ); ?></span>
+										<span x-show="! feedLbActivity.user_reacted"><?php bndc_icon( 'heart', '', 16 ); ?></span>
 										<span x-show="feedLbActivity.user_reacted" x-cloak x-text="reactionEmoji(feedLbActivity.user_reaction)"></span>
 										<span x-text="reactionLabel(feedLbActivity)"></span>
 									</button>
@@ -1722,7 +1722,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									</button>
 									<template x-if="feedLbActivity._showEmoji">
 										<div class="bc-emoji-pop" aria-label="<?php esc_attr_e( 'Emoji', 'bandhan-community' ); ?>">
-											<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="feedLbActivity.newComment = ( feedLbActivity.newComment || '' ) + $event.detail.unicode"></emoji-picker>
+											<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BNDC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="feedLbActivity.newComment = ( feedLbActivity.newComment || '' ) + $event.detail.unicode"></emoji-picker>
 										</div>
 									</template>
 								</div>
@@ -1749,9 +1749,9 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 // matching <emoji-picker> tags set data-source to the bundled data.json so
 // the component never falls back to its default jsDelivr data URL either.
 ?>
-<?php bc_enqueue_emoji_picker(); ?>
+<?php bndc_enqueue_emoji_picker(); ?>
 
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 	/**
 	 * A shared-video card in the feed.
 	 *
@@ -1839,7 +1839,7 @@ function bcFeed() {
 		nextCursor:      0,
 		hashtag:         '',
 		bookmarksView:   false,   // "Saved" view (Pro Bookmarks module).
-		singlePostId:    0,       // Single-post (permalink) view: ?bc_post=ID.
+		singlePostId:    0,       // Single-post (permalink) view: ?bndc_post=ID.
 		singleNotFound:  false,   // True when the requested single post is missing.
 		baseUrl:         '',      // Base URL for building single-post permalinks.
 		newPostContent:  '',
@@ -1852,7 +1852,7 @@ function bcFeed() {
 		// rather than a toast so it stays visible while the member edits.
 		moderationNotice:   '',
 		moderationSeverity: '',
-		maxLength:       <?php echo (int) get_option( 'bc_max_post_length', 5000 ); ?>,
+		maxLength:       <?php echo (int) get_option( 'bndc_max_post_length', 5000 ); ?>,
 
 		// Status-card backgrounds (key => CSS), parsed from data-backgrounds.
 		backgrounds:  {},
@@ -1909,16 +1909,16 @@ function bcFeed() {
 		shareComment: '',
 		sharePrivacy: 'public',
 		sharing:      false,
-		restUrl:         '<?php echo esc_url( rest_url( BC_REST_NS ) ); ?>',
+		restUrl:         '<?php echo esc_url( rest_url( BNDC_REST_NS ) ); ?>',
 		nonce:           '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
-		currentUserId:   <?php echo (int) $bc_current_uid; ?>,
-		isAdmin:         <?php echo esc_js( $bc_is_admin ); ?>,
+		currentUserId:   <?php echo (int) $bndc_current_uid; ?>,
+		isAdmin:         <?php echo esc_js( $bndc_is_admin ); ?>,
 
 		// Media attachments (handled by the Media module when active).
 		attachedMedia:     [],
 		mediaEditIndex:    null,  // index into attachedMedia being edited in the modal
 		mediaEditAlt:      '',
-		maxMediaFiles:     <?php echo (int) apply_filters( 'bc_max_media_per_post', 10 ); ?>,
+		maxMediaFiles:     <?php echo (int) apply_filters( 'bndc_max_media_per_post', 10 ); ?>,
 		maxImageBytes:     8 * 1024 * 1024,
 		maxGifBytes:       5 * 1024 * 1024,
 		maxVideoBytes:     100 * 1024 * 1024,
@@ -1926,7 +1926,7 @@ function bcFeed() {
 		allowedMediaTypes: ['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/ogg'],
 		// Document extensions accepted in addition to the MIME list above (Office
 		// files like .docx are ZIP containers, so their browser MIME is unreliable).
-		allowedDocExts:    <?php echo wp_json_encode( bc_media_document_types()['extensions'] ); ?>,
+		allowedDocExts:    <?php echo wp_json_encode( bndc_media_document_types()['extensions'] ); ?>,
 		removeLabel:       '<?php echo esc_js( __( 'Remove media', 'bandhan-community' ) ); ?>',
 
 		// Feed media lightbox (Facebook-style gallery viewer).
@@ -1944,8 +1944,8 @@ function bcFeed() {
 
 		// Pro module state — injected directly from PHP so Alpine never evaluates
 		// a template expression referencing an undefined reactive property.
-		// Each active Pro module adds its defaults via the bc_feed_component_state filter.
-		...<?php echo wp_json_encode( (object) apply_filters( 'bc_feed_component_state', [] ) ); ?>,
+		// Each active Pro module adds its defaults via the bndc_feed_component_state filter.
+		...<?php echo wp_json_encode( (object) apply_filters( 'bndc_feed_component_state', [] ) ); ?>,
 
 		// Pro module methods — each active module outputs its JS methods here via PHP.
 		// This guarantees methods exist before Alpine initialises any expression referencing them.
@@ -1974,7 +1974,7 @@ function bcFeed() {
 			this.closeMediaEdit();
 		},
 
-		<?php do_action( 'bc_feed_component_methods' ); ?>
+		<?php do_action( 'bndc_feed_component_methods' ); ?>
 
 		async init() {
 			// Load admin-defined reactions from the root element.
@@ -2000,9 +2000,9 @@ function bcFeed() {
 				try { this.activitiesList = this._mapEntries( JSON.parse( this.$el.dataset.activities || '{}' ) ); } catch (e) { this.activitiesList = []; }
 			}
 
-			// Single-post (permalink) view: ?bc_post=ID shows just one post.
+			// Single-post (permalink) view: ?bndc_post=ID shows just one post.
 			const urlParams = new URLSearchParams( window.location.search );
-			this.singlePostId = parseInt( urlParams.get( 'bc_post' ) || '0', 10 ) || 0;
+			this.singlePostId = parseInt( urlParams.get( 'bndc_post' ) || '0', 10 ) || 0;
 
 			// Filter tab from the URL (?filter=), validated against known values.
 			const urlFilter = urlParams.get( 'filter' ) || '';
@@ -2016,20 +2016,20 @@ function bcFeed() {
 
 			await this.loadFeed();
 			this._initPollVoting();
-			<?php $bc_poll_interval = max( 0, min( 600, (int) get_option( 'bc_feed_poll_interval', 20 ) ) ); ?>
-			<?php if ( $bc_poll_interval > 0 ) : ?>
+			<?php $bndc_poll_interval = max( 0, min( 600, (int) get_option( 'bndc_feed_poll_interval', 20 ) ) ); ?>
+			<?php if ( $bndc_poll_interval > 0 ) : ?>
 			// Auto-check for new activity (admin-configurable; paused when tab hidden).
-			setInterval( () => this.pollNew(), <?php echo (int) $bc_poll_interval * 1000; ?> );
+			setInterval( () => this.pollNew(), <?php echo (int) $bndc_poll_interval * 1000; ?> );
 			<?php endif; ?>
 
 			// Pro module init hooks (e.g. register bc-post-created listeners, bind events).
-			<?php do_action( 'bc_feed_init_tail' ); ?>
+			<?php do_action( 'bndc_feed_init_tail' ); ?>
 		},
 
 		// Build the permalink URL for a single post.
 		postUrl( id ) {
 			const b = this.baseUrl || window.location.pathname;
-			return b + ( b.indexOf( '?' ) === -1 ? '?' : '&' ) + 'bc_post=' + id;
+			return b + ( b.indexOf( '?' ) === -1 ? '?' : '&' ) + 'bndc_post=' + id;
 		},
 
 		// Load one post by id for the single-post (permalink) view.
@@ -2405,7 +2405,7 @@ function bcFeed() {
 		},
 
 		// Poll vote delegation — handles clicks on poll option buttons injected
-		// via bc_activity_content filter (server-side HTML inside x-html="activity.content").
+		// via bndc_activity_content filter (server-side HTML inside x-html="activity.content").
 		_initPollVoting() {
 			document.getElementById('bc-feed-app')?.addEventListener('click', async (e) => {
 				const btn = e.target.closest('.bc-poll__vote-btn');
@@ -2658,8 +2658,8 @@ function bcFeed() {
 					// Note the response shape: WP_Error from the REST guard has
 					// no `success` key at all, so this branch catches it, and
 					// json.code is what distinguishes it from a genuine failure.
-					if ( json.code === 'bc_content_blocked' || json.code === 'bc_content_warned' ) {
-						this.moderationSeverity = ( json.code === 'bc_content_warned' ) ? 'warn' : 'block';
+					if ( json.code === 'bndc_content_blocked' || json.code === 'bndc_content_warned' ) {
+						this.moderationSeverity = ( json.code === 'bndc_content_warned' ) ? 'warn' : 'block';
 						this.moderationNotice   = json.message || '';
 						this.$nextTick( () => { this.$refs.composerText && this.$refs.composerText.focus(); } );
 						return;
@@ -2676,11 +2676,11 @@ function bcFeed() {
 
 				// Allow Pro modules (GIF, location, etc.) to attach their metadata
 				// inline — awaited — before the activity appears in the feed.
-				// Each module outputs its JS here via the bc_feed_after_post_create action.
+				// Each module outputs its JS here via the bndc_feed_after_post_create action.
 				// A module sets _proNeedsRefresh = true only when it cannot patch
 				// `activity` directly (i.e. when it needs a full server re-fetch).
 				let _proNeedsRefresh = false;
-				<?php do_action( 'bc_feed_after_post_create' ); ?>
+				<?php do_action( 'bndc_feed_after_post_create' ); ?>
 
 				// Attach a feeling / activity if one was chosen.
 				if ( this.canFeeling && this.selectedFeeling ) {
@@ -2922,7 +2922,7 @@ function bcFeed() {
 			this.activityDraft    = null;
 			this.activityDetail   = '';
 			// Pro module reset hooks (clear attachedGif, attachedLocation, mentionOpen, etc.).
-			<?php do_action( 'bc_feed_reset_tail' ); ?>
+			<?php do_action( 'bndc_feed_reset_tail' ); ?>
 		},
 
 		// Open / close the create-post modal.
@@ -3355,4 +3355,4 @@ function bcFeed() {
 		},
 	};
 }
-<?php bc_inline_end( 'script' ); ?>
+<?php bndc_inline_end( 'script' ); ?>

@@ -30,47 +30,47 @@ class FeedModule implements Module {
 
 	public function register( Loader $loader ): void {
 		// Shortcode for embedding the feed.
-		add_shortcode( 'bc_feed', [ $this, 'render_feed_shortcode' ] );
+		add_shortcode( 'bndc_feed', [ $this, 'render_feed_shortcode' ] );
 
 		// AJAX handlers for logged-in and guest users.
-		$loader->add_action( 'wp_ajax_bc_create_post',        $this, 'ajax_create_post' );
-		$loader->add_action( 'wp_ajax_bc_delete_post',        $this, 'ajax_delete_post' );
-		$loader->add_action( 'wp_ajax_bc_react_to_post',      $this, 'ajax_react' );
-		$loader->add_action( 'wp_ajax_bc_add_comment',        $this, 'ajax_add_comment' );
-		$loader->add_action( 'wp_ajax_bc_delete_comment',     $this, 'ajax_delete_comment' );
-		$loader->add_action( 'wp_ajax_nopriv_bc_react_to_post', $this, 'ajax_not_logged_in' );
+		$loader->add_action( 'wp_ajax_bndc_create_post',        $this, 'ajax_create_post' );
+		$loader->add_action( 'wp_ajax_bndc_delete_post',        $this, 'ajax_delete_post' );
+		$loader->add_action( 'wp_ajax_bndc_react_to_post',      $this, 'ajax_react' );
+		$loader->add_action( 'wp_ajax_bndc_add_comment',        $this, 'ajax_add_comment' );
+		$loader->add_action( 'wp_ajax_bndc_delete_comment',     $this, 'ajax_delete_comment' );
+		$loader->add_action( 'wp_ajax_nopriv_bndc_react_to_post', $this, 'ajax_not_logged_in' );
 
 		/**
 		 * Expose the full format_activity() pipeline to Pro modules via a filter.
 		 *
 		 * Usage (from any module, e.g. PinModule):
-		 *   $formatted = (array) apply_filters( 'bc_format_single_activity', $raw_row );
+		 *   $formatted = (array) apply_filters( 'bndc_format_single_activity', $raw_row );
 		 *
 		 * The filter passes the raw activity DB row as both the filterable value
 		 * and the first argument, so external callers never need a FeedModule ref.
 		 * Returns the full array produced by format_activity() — identical to what
 		 * every post in the regular feed receives.
 		 */
-		add_filter( 'bc_format_single_activity', [ $this, 'format_activity_public' ] );
+		add_filter( 'bndc_format_single_activity', [ $this, 'format_activity_public' ] );
 
 		// Rich-text markers → HTML at render time. Priority 6: after the
 		// profanity filter (5), before hashtag anchors are inserted (7).
 		// Gated at runtime by the Settings → Feed "Text formatting" toggle.
-		$loader->add_filter( 'bc_activity_content', $this, 'render_rich_text', 6, 1 );
+		$loader->add_filter( 'bndc_activity_content', $this, 'render_rich_text', 6, 1 );
 	}
 
 	/**
-	 * bc_activity_content callback: convert formatting markers to HTML.
+	 * bndc_activity_content callback: convert formatting markers to HTML.
 	 */
 	public function render_rich_text( string $content ): string {
-		return bc_rich_text_enabled() ? bc_render_rich_text( $content ) : bc_escape_code_fences( $content );
+		return bndc_rich_text_enabled() ? bndc_render_rich_text( $content ) : bndc_escape_code_fences( $content );
 	}
 
 	/**
 	 * Public wrapper so external code (Pro modules) can invoke the full
 	 * format_activity() pipeline without holding a FeedModule reference.
 	 *
-	 * Called exclusively via the `bc_format_single_activity` filter.
+	 * Called exclusively via the `bndc_format_single_activity` filter.
 	 *
 	 * @param object $activity Raw activity DB row.
 	 * @return array<string,mixed> Fully formatted activity array.
@@ -81,11 +81,11 @@ class FeedModule implements Module {
 
 	public function register_rest_routes(): void {
 		// Feed list.
-		register_rest_route( BC_REST_NS, '/feed', [
+		register_rest_route( BNDC_REST_NS, '/feed', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_get_feed' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 				'args'                => $this->get_feed_args(),
 			],
 			[
@@ -96,11 +96,11 @@ class FeedModule implements Module {
 		] );
 
 		// Single activity.
-		register_rest_route( BC_REST_NS, '/feed/(?P<id>\d+)', [
+		register_rest_route( BNDC_REST_NS, '/feed/(?P<id>\d+)', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_get_activity' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 			],
 			[
 				'methods'             => \WP_REST_Server::EDITABLE,
@@ -115,11 +115,11 @@ class FeedModule implements Module {
 		] );
 
 		// Comments.
-		register_rest_route( BC_REST_NS, '/feed/(?P<id>\d+)/comments', [
+		register_rest_route( BNDC_REST_NS, '/feed/(?P<id>\d+)/comments', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_get_comments' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 			],
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
@@ -128,7 +128,7 @@ class FeedModule implements Module {
 			],
 		] );
 
-		register_rest_route( BC_REST_NS, '/comments/(?P<id>\d+)', [
+		register_rest_route( BNDC_REST_NS, '/comments/(?P<id>\d+)', [
 			[
 				'methods'             => \WP_REST_Server::DELETABLE,
 				'callback'            => [ $this, 'rest_delete_comment' ],
@@ -137,7 +137,7 @@ class FeedModule implements Module {
 		] );
 
 		// Reactions.
-		register_rest_route( BC_REST_NS, '/reactions', [
+		register_rest_route( BNDC_REST_NS, '/reactions', [
 			[
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => [ $this, 'rest_add_reaction' ],
@@ -145,7 +145,7 @@ class FeedModule implements Module {
 			],
 		] );
 
-		register_rest_route( BC_REST_NS, '/reactions/(?P<id>\d+)', [
+		register_rest_route( BNDC_REST_NS, '/reactions/(?P<id>\d+)', [
 			[
 				'methods'             => \WP_REST_Server::DELETABLE,
 				'callback'            => [ $this, 'rest_remove_reaction' ],
@@ -154,11 +154,11 @@ class FeedModule implements Module {
 		] );
 
 		// Who reacted to an object (for the "people who liked this" list).
-		register_rest_route( BC_REST_NS, '/reactions/(?P<id>\d+)/users', [
+		register_rest_route( BNDC_REST_NS, '/reactions/(?P<id>\d+)/users', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_reaction_users' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 				'args'                => [
 					'object_type' => [ 'default' => 'activity', 'sanitize_callback' => 'sanitize_key' ],
 				],
@@ -187,7 +187,7 @@ class FeedModule implements Module {
 			$activity = $comment ? $this->repository->get_activity( (int) $comment->activity_id ) : null;
 		}
 
-		if ( ! $activity || ! bc_user_can_view_activity( $activity ) ) {
+		if ( ! $activity || ! bndc_user_can_view_activity( $activity ) ) {
 			return rest_ensure_response( [ 'success' => true, 'data' => [] ] );
 		}
 
@@ -215,13 +215,13 @@ class FeedModule implements Module {
 		try {
 			return $this->build_feed_response( $request );
 		} catch ( \Throwable $e ) {
-			bc_log( 'feed read error: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine() );
+			bndc_log( 'feed read error: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine() );
 			return rest_ensure_response( [
 				'success' => false,
 				'data'    => [],
 				'meta'    => [ 'next_cursor' => null ],
 				'message' => current_user_can( 'manage_options' )
-					? 'Feed error: ' . $e->getMessage() . ' @ ' . str_replace( BC_PLUGIN_DIR, '', $e->getFile() ) . ':' . $e->getLine()
+					? 'Feed error: ' . $e->getMessage() . ' @ ' . str_replace( BNDC_PLUGIN_DIR, '', $e->getFile() ) . ':' . $e->getLine()
 					: __( 'Could not load the feed.', 'bandhan-community' ),
 			] );
 		}
@@ -262,7 +262,7 @@ class FeedModule implements Module {
 		 * @param int             $user_id Currently logged-in user ID (0 if guest).
 		 * @param string          $context Request context.
 		 */
-		$filtered = apply_filters( 'bc_feed_query_args', $args, get_current_user_id(), 'rest' );
+		$filtered = apply_filters( 'bndc_feed_query_args', $args, get_current_user_id(), 'rest' );
 		$args = is_array( $filtered ) ? $filtered : $args;
 
 		$result = $this->repository->get_feed( $args );
@@ -274,7 +274,7 @@ class FeedModule implements Module {
 		 * @param object[] $items   Array of activity objects.
 		 * @param int      $user_id Currently logged-in user ID.
 		 */
-		$result['items'] = apply_filters( 'bc_feed_items', $result['items'], get_current_user_id() );
+		$result['items'] = apply_filters( 'bndc_feed_items', $result['items'], get_current_user_id() );
 
 		// Format each item defensively: a single post that errors while being
 		// formatted (e.g. a misbehaving content filter) must never blank the
@@ -284,7 +284,7 @@ class FeedModule implements Module {
 			try {
 				$data[] = $this->format_activity( $item );
 			} catch ( \Throwable $e ) {
-				bc_log( 'feed item format error (id ' . ( $item->id ?? '?' ) . '): ' . $e->getMessage() );
+				bndc_log( 'feed item format error (id ' . ( $item->id ?? '?' ) . '): ' . $e->getMessage() );
 			}
 		}
 
@@ -300,7 +300,7 @@ class FeedModule implements Module {
 		 * @param array{success:bool,data:array,meta:array} $response The assembled response.
 		 * @param array                                      $args     The feed query args (per_page, cursor, user_id, group_id, …).
 		 */
-		$response = (array) apply_filters( 'bc_feed_response', [
+		$response = (array) apply_filters( 'bndc_feed_response', [
 			'success' => true,
 			'data'    => $data,
 			'meta'    => [ 'next_cursor' => $result['next_cursor'] ],
@@ -313,14 +313,14 @@ class FeedModule implements Module {
 		$user_id = get_current_user_id();
 		$data    = $request->get_json_params();
 
-		// Anti-flood: 15 posts / 5 minutes (tunable via bc_rate_limit_config).
-		$limited = bc_rate_limit( 'post_create', 15, 5 * MINUTE_IN_SECONDS );
+		// Anti-flood: 15 posts / 5 minutes (tunable via bndc_rate_limit_config).
+		$limited = bndc_rate_limit( 'post_create', 15, 5 * MINUTE_IN_SECONDS );
 		if ( is_wp_error( $limited ) ) {
 			return $limited;
 		}
 
 		// Strips all tags except inside ``` code fences (displayed escaped).
-		$content = bc_sanitize_post_content( (string) ( $data['content'] ?? '' ) );
+		$content = bndc_sanitize_post_content( (string) ( $data['content'] ?? '' ) );
 
 		// A post may contain only media (no text). The client sets has_media when
 		// files are attached; the media itself is uploaded and linked to this
@@ -328,12 +328,12 @@ class FeedModule implements Module {
 		$has_media = ! empty( $data['has_media'] );
 
 		if ( '' === $content && ! $has_media ) {
-			return new \WP_Error( 'bc_empty_post', __( 'Post content cannot be empty.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_empty_post', __( 'Post content cannot be empty.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
-		$max_length = (int) get_option( 'bc_max_post_length', 5000 );
+		$max_length = (int) get_option( 'bndc_max_post_length', 5000 );
 		if ( mb_strlen( $content ) > $max_length ) {
-			return new \WP_Error( 'bc_post_too_long', __( 'Post content is too long.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_post_too_long', __( 'Post content is too long.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		$activity_data = [
@@ -364,7 +364,7 @@ class FeedModule implements Module {
 		 * @param array<string,mixed>            $request_data  The raw JSON request body.
 		 * @param int                            $user_id       The posting user's ID.
 		 */
-		$activity_data = apply_filters( 'bc_activity_create_data', $activity_data, $data, $user_id );
+		$activity_data = apply_filters( 'bndc_activity_create_data', $activity_data, $data, $user_id );
 
 		if ( is_wp_error( $activity_data ) ) {
 			return $activity_data;
@@ -377,16 +377,16 @@ class FeedModule implements Module {
 		 * @param array $activity_data Data to be inserted.
 		 * @param int   $user_id       The posting user's ID.
 		 */
-		do_action( 'bc_before_activity_posted', $activity_data, $user_id );
+		do_action( 'bndc_before_activity_posted', $activity_data, $user_id );
 
 		$activity_id = $this->repository->create_activity( $activity_data );
 
 		if ( ! $activity_id ) {
 			global $wpdb;
 			if ( $wpdb->last_error ) {
-				bc_log( 'Post insert failed: ' . $wpdb->last_error );
+				bndc_log( 'Post insert failed: ' . $wpdb->last_error );
 			}
-			return new \WP_Error( 'bc_post_failed', __( 'Failed to create post. Please try again.', 'bandhan-community' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bndc_post_failed', __( 'Failed to create post. Please try again.', 'bandhan-community' ), [ 'status' => 500 ] );
 		}
 
 		/**
@@ -396,7 +396,7 @@ class FeedModule implements Module {
 		 * @param int   $activity_id   The new activity ID.
 		 * @param array $activity_data The data that was inserted.
 		 */
-		do_action( 'bc_after_activity_posted', $activity_id, $activity_data );
+		do_action( 'bndc_after_activity_posted', $activity_id, $activity_data );
 
 		// Background ("status card") — only for short, text-only posts. Store the
 		// validated preset key; the CSS is resolved at render time.
@@ -405,10 +405,10 @@ class FeedModule implements Module {
 			'' !== $bg_key
 			&& ! $has_media
 			&& '' !== $content
-			&& mb_strlen( $content ) <= (int) apply_filters( 'bc_post_background_max_chars', 280 )
-			&& '' !== bc_post_background_css( $bg_key )
+			&& mb_strlen( $content ) <= (int) apply_filters( 'bndc_post_background_max_chars', 280 )
+			&& '' !== bndc_post_background_css( $bg_key )
 		) {
-			bc_set_activity_meta( $activity_id, 'bc_post_bg', $bg_key );
+			bndc_set_activity_meta( $activity_id, 'bndc_post_bg', $bg_key );
 		}
 
 		$activity = $this->repository->get_activity( $activity_id );
@@ -428,15 +428,15 @@ class FeedModule implements Module {
 		$activity = $this->repository->get_activity( (int) $request->get_param( 'id' ) );
 
 		if ( ! $activity ) {
-			return new \WP_Error( 'bc_not_found', __( 'Activity not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Activity not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		// The feed list has filtered by privacy since day one; this by-id path
 		// never did, so a friends-only or private post was hidden from the feed
 		// and then served in full to a guest who simply asked for its id.
 		// Verified against a live site before and after this line.
-		if ( ! bc_user_can_view_activity( $activity ) ) {
-			return bc_forbidden_error();
+		if ( ! bndc_user_can_view_activity( $activity ) ) {
+			return bndc_forbidden_error();
 		}
 
 		return rest_ensure_response( [ 'success' => true, 'data' => $this->format_activity( $activity ) ] );
@@ -447,11 +447,11 @@ class FeedModule implements Module {
 		$data        = $request->get_json_params();
 		// Same sanitizer as post creation so ``` code fences (which may keep
 		// HTML tags for display) survive an edit round-trip.
-		$content     = bc_sanitize_post_content( (string) ( $data['content'] ?? '' ) );
+		$content     = bndc_sanitize_post_content( (string) ( $data['content'] ?? '' ) );
 
 		$activity = $this->repository->get_activity( $activity_id );
 		if ( ! $activity ) {
-			return new \WP_Error( 'bc_not_found', __( 'Post not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Post not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		// Only user-authored posts (normal posts and reshares) may be edited.
@@ -467,8 +467,8 @@ class FeedModule implements Module {
 		 * @param bool   $editable Whether the post is editable.
 		 * @param object $activity The activity row.
 		 */
-		if ( ! apply_filters( 'bc_activity_editable', $editable, $activity ) ) {
-			return new \WP_Error( 'bc_not_editable', __( 'This post can’t be edited.', 'bandhan-community' ), [ 'status' => 403 ] );
+		if ( ! apply_filters( 'bndc_activity_editable', $editable, $activity ) ) {
+			return new \WP_Error( 'bndc_not_editable', __( 'This post can’t be edited.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$this->repository->update_activity( $activity_id, [ 'content' => $content ] );
@@ -478,10 +478,10 @@ class FeedModule implements Module {
 		// updated_at column can't be used for this: it also moves on
 		// reaction/comment count updates.
 		if ( (string) $activity->content !== $content ) {
-			bc_set_activity_meta( $activity_id, 'edited_at', gmdate( 'Y-m-d H:i:s' ) );
+			bndc_set_activity_meta( $activity_id, 'edited_at', gmdate( 'Y-m-d H:i:s' ) );
 		}
 
-		do_action( 'bc_activity_updated', $activity_id, get_current_user_id() );
+		do_action( 'bndc_activity_updated', $activity_id, get_current_user_id() );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -504,7 +504,7 @@ class FeedModule implements Module {
 		 * @param int $activity_id The deleted activity ID.
 		 * @param int $user_id     The user who deleted it.
 		 */
-		do_action( 'bc_activity_deleted', $activity_id, get_current_user_id() );
+		do_action( 'bndc_activity_deleted', $activity_id, get_current_user_id() );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -517,7 +517,7 @@ class FeedModule implements Module {
 		$reaction     = sanitize_key( $data['reaction'] ?? 'like' );
 
 		if ( ! $object_id || ! in_array( $object_type, [ 'activity', 'comment' ], true ) ) {
-			return new \WP_Error( 'bc_invalid', __( 'Invalid object.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'Invalid object.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		// Reactions only on content the user is allowed to see.
@@ -529,10 +529,10 @@ class FeedModule implements Module {
 			$target_activity = $target_comment ? $this->repository->get_activity( (int) $target_comment->activity_id ) : null;
 		}
 		if ( ! $target_activity ) {
-			return new \WP_Error( 'bc_not_found', __( 'Content not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Content not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
-		if ( ! bc_user_can_view_activity( $target_activity ) ) {
-			return bc_forbidden_error();
+		if ( ! bndc_user_can_view_activity( $target_activity ) ) {
+			return bndc_forbidden_error();
 		}
 
 		$this->repository->add_reaction( $user_id, $object_type, $object_id, $reaction );
@@ -545,7 +545,7 @@ class FeedModule implements Module {
 		 * @param int    $user_id       The reacting user.
 		 * @param string $reaction_type The reaction type (like, love, etc).
 		 */
-		do_action( 'bc_activity_liked', $object_id, $user_id, $reaction );
+		do_action( 'bndc_activity_liked', $object_id, $user_id, $reaction );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -556,7 +556,7 @@ class FeedModule implements Module {
 
 		$this->repository->remove_reaction( $reaction_id, $user_id );
 
-		do_action( 'bc_activity_unliked', $reaction_id, $user_id );
+		do_action( 'bndc_activity_unliked', $reaction_id, $user_id );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -567,24 +567,24 @@ class FeedModule implements Module {
 
 	public function rest_require_login(): bool|\WP_Error {
 		if ( ! is_user_logged_in() ) {
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		}
 		return true;
 	}
 
 	public function rest_can_edit_activity( \WP_REST_Request $request ): bool|\WP_Error {
 		if ( ! is_user_logged_in() ) {
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		}
 
 		$activity = $this->repository->get_activity( (int) $request->get_param( 'id' ) );
 
 		if ( ! $activity ) {
-			return new \WP_Error( 'bc_not_found', __( 'Activity not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Activity not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		if ( (int) $activity->user_id !== get_current_user_id() && ! current_user_can( 'manage_options' ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot edit this post.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'You cannot edit this post.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		return true;
@@ -605,13 +605,13 @@ class FeedModule implements Module {
 		$user        = get_userdata( (int) $activity->user_id );
 		$current_uid = get_current_user_id();
 
-		$bg_key   = bc_get_activity_meta( (int) $activity->id, 'bc_post_bg' );
-		$bg_image = bc_get_activity_meta( (int) $activity->id, 'bc_post_bg_image' );
+		$bg_key   = bndc_get_activity_meta( (int) $activity->id, 'bndc_post_bg' );
+		$bg_image = bndc_get_activity_meta( (int) $activity->id, 'bndc_post_bg_image' );
 		$content  = $this->rendered_content( $activity, $bg_key );
 
 		$user_reacted = false;
 		if ( $current_uid ) {
-			$reactions_table = $wpdb->prefix . 'bc_reactions';
+			$reactions_table = $wpdb->prefix . 'bndc_reactions';
 			$user_reacted    = (bool) $wpdb->get_var( $wpdb->prepare(
 				"SELECT 1 FROM {$reactions_table} WHERE object_type='activity' AND object_id=%d AND user_id=%d LIMIT 1",
 				(int) $activity->id,
@@ -639,9 +639,9 @@ class FeedModule implements Module {
 			'created_at'      => $activity->created_at,
 			// True when the author changed the text after publishing (edited_at
 			// meta is only written by rest_update_activity on a real change).
-			'is_edited'       => '' !== bc_get_activity_meta( (int) $activity->id, 'edited_at' ),
+			'is_edited'       => '' !== bndc_get_activity_meta( (int) $activity->id, 'edited_at' ),
 			// Pin state — is_pinned comes from the DB column; can_pin is overridden
-			// by the Pro PinModule via the bc_activity_formatted filter based on
+			// by the Pro PinModule via the bndc_activity_formatted filter based on
 			// the current user's role and the activity's context.
 			'is_pinned'       => (bool) ( $activity->is_pinned ?? false ),
 			'can_pin'         => false,
@@ -668,7 +668,7 @@ class FeedModule implements Module {
 			if ( $group ) {
 				$formatted['group_id']   = $gid;
 				$formatted['group_name'] = $group->name;
-				$formatted['group_url']  = bc_group_url( $group->slug );
+				$formatted['group_url']  = bndc_group_url( $group->slug );
 			}
 		}
 
@@ -688,7 +688,7 @@ class FeedModule implements Module {
 		 * @param array<string,mixed> $formatted The formatted activity.
 		 * @param object              $activity  The raw activity row.
 		 */
-		return (array) apply_filters( 'bc_activity_formatted', $formatted, $activity );
+		return (array) apply_filters( 'bndc_activity_formatted', $formatted, $activity );
 	}
 
 	/**
@@ -708,22 +708,22 @@ class FeedModule implements Module {
 		 * @param int    $activity_id The activity ID.
 		 * @param int    $user_id     The author's user ID.
 		 */
-		$content = apply_filters( 'bc_activity_content', (string) $activity->content, (int) $activity->id, (int) $activity->user_id );
+		$content = apply_filters( 'bndc_activity_content', (string) $activity->content, (int) $activity->id, (int) $activity->user_id );
 
 		// Quote-card text: escaped first (XSS-safe), then formatting markers
 		// converted, then newlines. Shared by both card branches below.
 		$quote_text = static function ( string $raw ): string {
 			$safe = esc_html( $raw );
-			if ( bc_rich_text_enabled() ) {
+			if ( bndc_rich_text_enabled() ) {
 				// escape_code=false: the whole string is already esc_html'd,
 				// so fence contents must not be escaped a second time.
-				$safe = bc_render_rich_text( $safe, false );
+				$safe = bndc_render_rich_text( $safe, false );
 			}
 			return nl2br( $safe );
 		};
 
 		// Image background card — takes priority over colour presets.
-		$bg_image = bc_get_activity_meta( (int) $activity->id, 'bc_post_bg_image' );
+		$bg_image = bndc_get_activity_meta( (int) $activity->id, 'bndc_post_bg_image' );
 		if ( '' !== $bg_image ) {
 			$content = sprintf(
 				'<div class="bc-post-quote bc-post-quote--image" style="background-image:url(%s)"><p class="bc-post-quote__text">%s</p></div>',
@@ -734,7 +734,7 @@ class FeedModule implements Module {
 		}
 
 		// Colour / gradient "status card" background.
-		$bg_css = bc_post_background_css( $bg_key );
+		$bg_css = bndc_post_background_css( $bg_key );
 		if ( '' !== $bg_css ) {
 			$content = sprintf(
 				'<div class="bc-post-quote" style="background:%s"><p class="bc-post-quote__text">%s</p></div>',
@@ -760,7 +760,7 @@ class FeedModule implements Module {
 		}
 
 		$user   = get_userdata( (int) $original->user_id );
-		$bg_key = bc_get_activity_meta( (int) $original->id, 'bc_post_bg' );
+		$bg_key = bndc_get_activity_meta( (int) $original->id, 'bndc_post_bg' );
 
 		$payload = [
 			'available'       => true,
@@ -772,13 +772,13 @@ class FeedModule implements Module {
 			'type'            => $original->type,
 			'content'         => $this->rendered_content( $original, $bg_key ),
 			'created_at'      => $original->created_at,
-			'url'             => $user ? bc_member_url( $user->user_login ) : '',
+			'url'             => $user ? bndc_member_url( $user->user_login ) : '',
 		];
 
 		// Apply the same filter chain as format_activity() so that stream
 		// activities (group_join, group_create, friendship …) have their
 		// ::bcimg:: marker stripped from content and get is_stream/stream_card.
-		$payload = (array) apply_filters( 'bc_activity_formatted', $payload, $original );
+		$payload = (array) apply_filters( 'bndc_activity_formatted', $payload, $original );
 
 		// Keep only the fields the embed needs — prevents leaking reaction counts
 		// or other viewer-specific data from the full activity payload.
@@ -808,17 +808,17 @@ class FeedModule implements Module {
 	// -------------------------------------------------------------------------
 
 	public function ajax_create_post(): void {
-		check_ajax_referer( 'bc_feed_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_feed_nonce', 'nonce' );
 		wp_send_json_success( [ 'message' => __( 'Use REST API for post creation.', 'bandhan-community' ) ] );
 	}
 
 	public function ajax_delete_post(): void {
-		check_ajax_referer( 'bc_feed_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_feed_nonce', 'nonce' );
 		wp_send_json_success();
 	}
 
 	public function ajax_react(): void {
-		check_ajax_referer( 'bc_feed_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_feed_nonce', 'nonce' );
 		wp_send_json_success();
 	}
 
@@ -831,14 +831,14 @@ class FeedModule implements Module {
 		$activity    = $this->repository->get_activity( $activity_id );
 
 		if ( ! $activity ) {
-			return new \WP_Error( 'bc_not_found', __( 'Activity not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Activity not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		// Comments inherit the post's audience. Checking only that the post
 		// exists would hand back the whole discussion under a private post —
 		// the replies are often more revealing than the post itself.
-		if ( ! bc_user_can_view_activity( $activity ) ) {
-			return bc_forbidden_error();
+		if ( ! bndc_user_can_view_activity( $activity ) ) {
+			return bndc_forbidden_error();
 		}
 
 		$comments = $this->repository->get_comments( $activity_id );
@@ -853,8 +853,8 @@ class FeedModule implements Module {
 		$user_id     = get_current_user_id();
 		$data        = $request->get_json_params();
 
-		// Anti-flood: 30 comments / 5 minutes (tunable via bc_rate_limit_config).
-		$limited = bc_rate_limit( 'comment_create', 30, 5 * MINUTE_IN_SECONDS );
+		// Anti-flood: 30 comments / 5 minutes (tunable via bndc_rate_limit_config).
+		$limited = bndc_rate_limit( 'comment_create', 30, 5 * MINUTE_IN_SECONDS );
 		if ( is_wp_error( $limited ) ) {
 			return $limited;
 		}
@@ -867,22 +867,22 @@ class FeedModule implements Module {
 		$has_media = ! empty( $data['has_media'] );
 
 		if ( empty( $content ) && ! $has_media ) {
-			return new \WP_Error( 'bc_invalid', __( 'Comment cannot be empty.', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_invalid', __( 'Comment cannot be empty.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		if ( mb_strlen( $content ) > 2000 ) {
-			return new \WP_Error( 'bc_too_long', __( 'Comment is too long (max 2000 characters).', 'bandhan-community' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bndc_too_long', __( 'Comment is too long (max 2000 characters).', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		if ( ! $this->repository->get_activity( $activity_id ) ) {
-			return new \WP_Error( 'bc_not_found', __( 'Activity not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Activity not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		$parent_id  = ! empty( $data['parent_id'] ) ? (int) $data['parent_id'] : null;
 		$comment_id = $this->repository->create_comment( $activity_id, $user_id, $content, $parent_id );
 
 		if ( ! $comment_id ) {
-			return new \WP_Error( 'bc_failed', __( 'Failed to post comment.', 'bandhan-community' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bndc_failed', __( 'Failed to post comment.', 'bandhan-community' ), [ 'status' => 500 ] );
 		}
 
 		/**
@@ -893,7 +893,7 @@ class FeedModule implements Module {
 		 * @param int $activity_id Parent activity ID.
 		 * @param int $user_id     Author user ID.
 		 */
-		do_action( 'bc_comment_added', $comment_id, $activity_id, $user_id );
+		do_action( 'bndc_comment_added', $comment_id, $activity_id, $user_id );
 
 		$comment = $this->repository->get_comment( $comment_id );
 		return rest_ensure_response( [
@@ -908,11 +908,11 @@ class FeedModule implements Module {
 		$comment    = $this->repository->get_comment( $comment_id );
 
 		if ( ! $comment ) {
-			return new \WP_Error( 'bc_not_found', __( 'Comment not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bndc_not_found', __( 'Comment not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		if ( (int) $comment->user_id !== $user_id && ! current_user_can( 'manage_options' ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot delete this comment.', 'bandhan-community' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bndc_forbidden', __( 'You cannot delete this comment.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$this->repository->delete_comment( $comment_id );
@@ -925,7 +925,7 @@ class FeedModule implements Module {
 		 * @param int $comment_id  Deleted comment ID.
 		 * @param int $activity_id Parent activity ID.
 		 */
-		do_action( 'bc_comment_deleted', $comment_id, (int) $comment->activity_id );
+		do_action( 'bndc_comment_deleted', $comment_id, (int) $comment->activity_id );
 
 		return rest_ensure_response( [ 'success' => true ] );
 	}
@@ -958,16 +958,16 @@ class FeedModule implements Module {
 		 * @param array  $payload Formatted comment payload.
 		 * @param object $comment Raw comment row.
 		 */
-		return (array) apply_filters( 'bc_comment_formatted', $payload, $comment );
+		return (array) apply_filters( 'bndc_comment_formatted', $payload, $comment );
 	}
 
 	public function ajax_add_comment(): void {
-		check_ajax_referer( 'bc_feed_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_feed_nonce', 'nonce' );
 		wp_send_json_success();
 	}
 
 	public function ajax_delete_comment(): void {
-		check_ajax_referer( 'bc_feed_nonce', 'nonce' );
+		check_ajax_referer( 'bndc_feed_nonce', 'nonce' );
 		wp_send_json_success();
 	}
 
@@ -990,7 +990,7 @@ class FeedModule implements Module {
 		}
 
 		ob_start();
-		bc_get_template( 'feed/feed.php', [ 'atts' => $atts ] );
+		bndc_get_template( 'feed/feed.php', [ 'atts' => $atts ] );
 		return (string) ob_get_clean();
 	}
 }

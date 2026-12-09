@@ -24,7 +24,7 @@ use BandhanCommunity\Modules\Feed\FeedRepository;
  */
 class HashtagsModule implements Module {
 
-	public const CRON_HOOK = 'bc_refresh_trending_hashtags';
+	public const CRON_HOOK = 'bndc_refresh_trending_hashtags';
 
 	private HashtagRepository $repository;
 
@@ -38,14 +38,14 @@ class HashtagsModule implements Module {
 
 	public function register( Loader $loader ): void {
 		// Keep the hashtag index in sync with post lifecycle.
-		$loader->add_action( 'bc_after_activity_posted', $this, 'on_post_saved',    20, 2 );
-		$loader->add_action( 'bc_activity_updated',      $this, 'on_post_updated',  20, 2 );
-		$loader->add_action( 'bc_activity_deleted',      $this, 'on_post_deleted',  20, 2 );
+		$loader->add_action( 'bndc_after_activity_posted', $this, 'on_post_saved',    20, 2 );
+		$loader->add_action( 'bndc_activity_updated',      $this, 'on_post_updated',  20, 2 );
+		$loader->add_action( 'bndc_activity_deleted',      $this, 'on_post_deleted',  20, 2 );
 
 		// Turn #tags into links in rendered post content. Priority 7 runs after
 		// the profanity filter (5) but before the media/poll/event card HTML
 		// (10/20/30), so only the text — never injected markup — is linkified.
-		$loader->add_filter( 'bc_activity_content', $this, 'linkify', 7, 3 );
+		$loader->add_filter( 'bndc_activity_content', $this, 'linkify', 7, 3 );
 
 		// Periodic cleanup of orphaned tags (event scheduled by the Activator;
 		// re-ensured here for already-active installs).
@@ -55,16 +55,16 @@ class HashtagsModule implements Module {
 		// Trending sidebar widget + shortcode. Explicit priority 20 (after
 		// the priority-10 profile completion widget) so Pro widgets have
 		// real tiers to slot between — see AdsModule::sidebar_priority().
-		$loader->add_action( 'bc_dashboard_widgets', $this, 'render_dashboard_widget', 20 );
-		add_shortcode( 'bc_trending_hashtags', [ $this, 'render_trending_shortcode' ] );
+		$loader->add_action( 'bndc_dashboard_widgets', $this, 'render_dashboard_widget', 20 );
+		add_shortcode( 'bndc_trending_hashtags', [ $this, 'render_trending_shortcode' ] );
 	}
 
 	public function register_rest_routes(): void {
-		register_rest_route( BC_REST_NS, '/hashtags/trending', [
+		register_rest_route( BNDC_REST_NS, '/hashtags/trending', [
 			[
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => [ $this, 'rest_trending' ],
-				'permission_callback' => '__return_true',
+				'permission_callback' => 'bndc_rest_public_permission',
 			],
 		] );
 	}
@@ -130,7 +130,7 @@ class HashtagsModule implements Module {
 
 			return is_string( $out ) ? $out : $content;
 		} catch ( \Throwable $e ) {
-			bc_log( 'hashtag linkify error: ' . $e->getMessage() );
+			bndc_log( 'hashtag linkify error: ' . $e->getMessage() );
 			return $content;
 		}
 	}
@@ -151,8 +151,8 @@ class HashtagsModule implements Module {
 		 * @param bool $can_browse Whether trending/hashtag feeds are visible.
 		 * @param int  $user_id    The current viewer, 0 if logged out.
 		 */
-		if ( ! (bool) apply_filters( 'bc_user_can_browse_hashtags', true, get_current_user_id() ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include hashtag feeds.', 'bandhan-community' ), [ 'status' => 403 ] );
+		if ( ! (bool) apply_filters( 'bndc_user_can_browse_hashtags', true, get_current_user_id() ) ) {
+			return new \WP_Error( 'bndc_forbidden', __( 'Your plan does not include hashtag feeds.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$limit = (int) ( $request->get_param( 'limit' ) ?: 8 );
@@ -174,7 +174,7 @@ class HashtagsModule implements Module {
 	// -------------------------------------------------------------------------
 
 	public function render_dashboard_widget( string $section = '' ): void {
-		$count = (int) apply_filters( 'bc_dashboard_trending_count', 8 );
+		$count = (int) apply_filters( 'bndc_dashboard_trending_count', 8 );
 		$tags  = $this->repository->get_trending( $count );
 		if ( empty( $tags ) ) {
 			return; // No empty card.
@@ -191,7 +191,7 @@ class HashtagsModule implements Module {
 	 * @param array<string,mixed>|string $atts
 	 */
 	public function render_trending_shortcode( $atts ): string {
-		$atts = shortcode_atts( [ 'count' => 10 ], (array) $atts, 'bc_trending_hashtags' );
+		$atts = shortcode_atts( [ 'count' => 10 ], (array) $atts, 'bndc_trending_hashtags' );
 		$tags = $this->repository->get_trending( (int) $atts['count'] );
 
 		if ( empty( $tags ) ) {
@@ -242,7 +242,7 @@ class HashtagsModule implements Module {
 			. '.bc-ht-empty{color:var(--bc-text-muted,#6b7280);margin:0}'
 			
 			. '';
-		bc_inline_add( $css, 'style' );
+		bndc_inline_add( $css, 'style' );
 		return '';
 	}
 }

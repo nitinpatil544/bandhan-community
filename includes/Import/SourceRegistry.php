@@ -13,7 +13,7 @@ namespace BandhanCommunity\Import;
 class SourceRegistry {
 
 	/** Option holding the operator's explicit choice, when they made one. */
-	public const CHOICE_OPTION = 'bc_migration_source';
+	public const CHOICE_OPTION = 'bndc_migration_source';
 
 	/** @var array<string,SourceAdapter>|null */
 	private static ?array $adapters = null;
@@ -37,7 +37,7 @@ class SourceRegistry {
 		 * @since 1.0.0
 		 * @param array<int|string,SourceAdapter> $adapters
 		 */
-		$registered = (array) apply_filters( 'bc_migration_sources', [] );
+		$registered = (array) apply_filters( 'bndc_migration_sources', [] );
 
 		$valid = [];
 
@@ -88,7 +88,7 @@ class SourceRegistry {
 				$info = $adapter->detect();
 			} catch ( \Throwable $e ) {
 				// One adapter's bad day must not hide every other source.
-				bc_log( 'migration source detect failed (' . $id . '): ' . $e->getMessage() );
+				bndc_log( 'migration source detect failed (' . $id . '): ' . $e->getMessage() );
 				continue;
 			}
 

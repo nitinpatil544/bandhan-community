@@ -7,8 +7,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const BASE_URL   = process.env.WP_BASE_URL || 'http://astro.local';
-const TEST_USER  = process.env.BC_TEST_USER || 'testuser';
-const TEST_PASS  = process.env.BC_TEST_PASS || 'testpass';
+const TEST_USER  = process.env.BNDC_TEST_USER || 'testuser';
+const TEST_PASS  = process.env.BNDC_TEST_PASS || 'testpass';
 
 async function login( page: Page ): Promise<void> {
 	await page.goto( `${BASE_URL}/wp-login.php` );

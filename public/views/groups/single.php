@@ -9,18 +9,18 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-$bc_slug      = sanitize_title( get_query_var( 'bc_group' ) );
-$bc_group_tab = sanitize_key( get_query_var( 'bc_group_tab', 'feed' ) );
+$bndc_slug      = sanitize_title( get_query_var( 'bndc_group' ) );
+$bndc_group_tab = sanitize_key( get_query_var( 'bndc_group_tab', 'feed' ) );
 
-$bc_repo  = new \BandhanCommunity\Modules\Groups\GroupRepository();
-$bc_group = $bc_repo->get_group_by_slug( $bc_slug );
+$bndc_repo  = new \BandhanCommunity\Modules\Groups\GroupRepository();
+$bndc_group = $bndc_repo->get_group_by_slug( $bndc_slug );
 
-if ( ! $bc_group ) {
+if ( ! $bndc_group ) {
 	global $wp_query;
 	$wp_query->set_404();
 	status_header( 404 );
 	echo '<div class="bc-wrap"><div class="bc-empty-state">';
-	echo '<div class="bc-empty-state__icon">' . bc_icon_html( 'users', '', 48 ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted inline SVG markup.
+	echo '<div class="bc-empty-state__icon">' . bndc_icon_html( 'users', '', 48 ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted inline SVG markup.
 	echo '<h3>' . esc_html__( 'Group not found', 'bandhan-community' ) . '</h3>';
 	echo '<p>' . esc_html__( 'This group does not exist or has been removed.', 'bandhan-community' ) . '</p>';
 	echo '<a href="' . esc_url( home_url( '/groups/' ) ) . '" class="bc-btn bc-btn--primary">' . esc_html__( 'Browse Groups', 'bandhan-community' ) . '</a>';
@@ -28,85 +28,85 @@ if ( ! $bc_group ) {
 	return;
 }
 
-$bc_group_id    = (int) $bc_group->id;
-$bc_current_uid = bc_current_user_id();
-$bc_is_member   = $bc_current_uid ? $bc_repo->is_member( $bc_group_id, $bc_current_uid ) : false;
-$bc_is_invited  = ( $bc_current_uid && ! $bc_is_member ) ? $bc_repo->is_invited( $bc_group_id, $bc_current_uid ) : false;
+$bndc_group_id    = (int) $bndc_group->id;
+$bndc_current_uid = bndc_current_user_id();
+$bndc_is_member   = $bndc_current_uid ? $bndc_repo->is_member( $bndc_group_id, $bndc_current_uid ) : false;
+$bndc_is_invited  = ( $bndc_current_uid && ! $bndc_is_member ) ? $bndc_repo->is_invited( $bndc_group_id, $bndc_current_uid ) : false;
 // Private/hidden groups are invite-only — matches the server-side gate in
 // GroupsModule::rest_join_group(). Without this the button would submit and
 // simply 403.
-$bc_join_gated  = ! $bc_is_member && in_array( $bc_group->visibility ?? 'public', [ 'private', 'hidden' ], true ) && ! $bc_is_invited;
-$bc_role        = $bc_current_uid ? $bc_repo->get_member_role( $bc_group_id, $bc_current_uid ) : '';
-$bc_is_admin    = in_array( $bc_role, [ 'admin', 'moderator' ], true ) || current_user_can( 'manage_options' );
+$bndc_join_gated  = ! $bndc_is_member && in_array( $bndc_group->visibility ?? 'public', [ 'private', 'hidden' ], true ) && ! $bndc_is_invited;
+$bndc_role        = $bndc_current_uid ? $bndc_repo->get_member_role( $bndc_group_id, $bndc_current_uid ) : '';
+$bndc_is_admin    = in_array( $bndc_role, [ 'admin', 'moderator' ], true ) || current_user_can( 'manage_options' );
 // Group-level moderation menu state (Mute group / Report group).
-$bc_group_muted = $bc_current_uid ? bc_is_group_muted( $bc_current_uid, $bc_group_id ) : false;
-$bc_rest_url    = esc_url( rest_url( BC_REST_NS ) );
-$bc_nonce       = wp_create_nonce( 'wp_rest' );
-$bc_avatar_url        = $bc_group->avatar_url ?? '';
-$bc_cover_url         = $bc_group->cover_url ?? '';
-$bc_group_image_nonce = wp_create_nonce( 'bc_group_image_nonce' );
-$bc_ajax_url          = admin_url( 'admin-ajax.php' );
+$bndc_group_muted = $bndc_current_uid ? bndc_is_group_muted( $bndc_current_uid, $bndc_group_id ) : false;
+$bndc_rest_url    = esc_url( rest_url( BNDC_REST_NS ) );
+$bndc_nonce       = wp_create_nonce( 'wp_rest' );
+$bndc_avatar_url        = $bndc_group->avatar_url ?? '';
+$bndc_cover_url         = $bndc_group->cover_url ?? '';
+$bndc_group_image_nonce = wp_create_nonce( 'bndc_group_image_nonce' );
+$bndc_ajax_url          = admin_url( 'admin-ajax.php' );
 
 // Generated colours, seeded exactly as the groups directory seeds them — cover
 // from the id, avatar from the name — so a group without uploaded artwork looks
 // the same here as it does in the list. Previously this page used its own
 // six-colour palette and its own hash, and drew no per-group cover at all, so
 // every group shared one gradient and each one changed colour when you opened it.
-$bc_cover_color    = bc_group_color( (int) $bc_group_id );
-$bc_fallback_color = bc_group_color( (string) ( $bc_group->name ?? 'G' ) );
-$bc_initial        = mb_strtoupper( mb_substr( $bc_group->name ?? 'G', 0, 1 ) );
+$bndc_cover_color    = bndc_group_color( (int) $bndc_group_id );
+$bndc_fallback_color = bndc_group_color( (string) ( $bndc_group->name ?? 'G' ) );
+$bndc_initial        = mb_strtoupper( mb_substr( $bndc_group->name ?? 'G', 0, 1 ) );
 
-$bc_vis_icon = match( $bc_group->visibility ) {
-	'private' => bc_icon_html( 'lock',  '', 14 ),
-	'hidden'  => bc_icon_html( 'eye',   '', 14 ),
-	default   => bc_icon_html( 'globe', '', 14 ),
+$bndc_vis_icon = match( $bndc_group->visibility ) {
+	'private' => bndc_icon_html( 'lock',  '', 14 ),
+	'hidden'  => bndc_icon_html( 'eye',   '', 14 ),
+	default   => bndc_icon_html( 'globe', '', 14 ),
 };
-$bc_vis_labels = [
+$bndc_vis_labels = [
 	'public'  => __( 'Public group', 'bandhan-community' ),
 	'private' => __( 'Private group', 'bandhan-community' ),
 	'hidden'  => __( 'Hidden group', 'bandhan-community' ),
 ];
 
-$bc_tabs = [
+$bndc_tabs = [
 	'feed'    => __( 'Feed', 'bandhan-community' ),
 	'members' => __( 'Members', 'bandhan-community' ),
 ];
 
 // Media tab requires the Pro Media module.
-if ( function_exists( 'bc_is_pro' ) && bc_is_pro() ) {
-	$bc_tabs['media'] = __( 'Media', 'bandhan-community' );
+if ( function_exists( 'bndc_is_pro' ) && bndc_is_pro() ) {
+	$bndc_tabs['media'] = __( 'Media', 'bandhan-community' );
 }
 
-$bc_tabs['about'] = __( 'About', 'bandhan-community' );
+$bndc_tabs['about'] = __( 'About', 'bandhan-community' );
 
 // Group admins / moderators get a Settings tab.
-$bc_can_manage = in_array( $bc_role, [ 'admin', 'moderator' ], true ) || current_user_can( 'manage_options' );
-if ( $bc_can_manage ) {
-	$bc_tabs['manage'] = __( 'Settings', 'bandhan-community' );
+$bndc_can_manage = in_array( $bndc_role, [ 'admin', 'moderator' ], true ) || current_user_can( 'manage_options' );
+if ( $bndc_can_manage ) {
+	$bndc_tabs['manage'] = __( 'Settings', 'bandhan-community' );
 }
 
-$bc_tabs = apply_filters( 'bc_group_tabs', $bc_tabs, $bc_group_id );
+$bndc_tabs = apply_filters( 'bndc_group_tabs', $bndc_tabs, $bndc_group_id );
 
 // Reaction types (shared with the feed, so reactions behave identically).
-$bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
+$bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 	[ 'slug' => 'like', 'label' => __( 'Like', 'bandhan-community' ), 'emoji' => '', 'color' => '' ],
 ] );
 ?>
 <div class="bc-wrap"
 	id="bc-group-app"
-	data-group-id="<?php echo esc_attr( $bc_group_id ); ?>"
-	data-nonce="<?php echo esc_attr( $bc_nonce ); ?>"
-	data-rest-url="<?php echo esc_attr( $bc_rest_url ); ?>"
-	data-reactions="<?php echo esc_attr( wp_json_encode( array_values( $bc_reaction_types ) ) ); ?>"
-	data-can-reshare="<?php echo apply_filters( 'bc_reshare_enabled', is_user_logged_in() ) ? '1' : '0'; ?>"
-	data-can-pin="<?php echo apply_filters( 'bc_pin_enabled', false ) ? '1' : '0'; ?>"
+	data-group-id="<?php echo esc_attr( $bndc_group_id ); ?>"
+	data-nonce="<?php echo esc_attr( $bndc_nonce ); ?>"
+	data-rest-url="<?php echo esc_attr( $bndc_rest_url ); ?>"
+	data-reactions="<?php echo esc_attr( wp_json_encode( array_values( $bndc_reaction_types ) ) ); ?>"
+	data-can-reshare="<?php echo apply_filters( 'bndc_reshare_enabled', is_user_logged_in() ) ? '1' : '0'; ?>"
+	data-can-pin="<?php echo apply_filters( 'bndc_pin_enabled', false ) ? '1' : '0'; ?>"
 	x-data="bcGroupSingle()"
 	x-init="init()"
 	x-on:bc-post-created.window="onComposerPost($event.detail)">
 
 	<a class="bc-skip-link" href="#bc-group-content"><?php esc_html_e( 'Skip to group content', 'bandhan-community' ); ?></a>
 
-	<?php do_action( 'bc_before_group', $bc_group_id ); ?>
+	<?php do_action( 'bndc_before_group', $bndc_group_id ); ?>
 
 	<?php
 	// The only inline styling on this page, and it carries no styling rules —
@@ -117,7 +117,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 	// deleted from the avatar below.
 	?>
 	<div class="bc-profile bc-profile--side bc-profile--group"
-		style="--bc-group-cover:<?php echo esc_attr( $bc_cover_color ); ?>;--bc-group-avatar:<?php echo esc_attr( $bc_fallback_color ); ?>">
+		style="--bc-group-cover:<?php echo esc_attr( $bndc_cover_color ); ?>;--bc-group-avatar:<?php echo esc_attr( $bndc_fallback_color ); ?>">
 
 		<!-- Cover -->
 		<div class="bc-profile__cover" role="img" aria-label="<?php esc_attr_e( 'Group cover', 'bandhan-community' ); ?>">
@@ -130,14 +130,14 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 			 * image fell back to inline.
 			 */
 			?>
-			<img src="<?php echo esc_url( $bc_cover_url ); ?>"
+			<img src="<?php echo esc_url( $bndc_cover_url ); ?>"
 				:src="coverUrl || ''"
 				x-show="coverUrl"
 				alt=""
 				class="bc-group-cover__img"
 				decoding="async"
-				<?php echo '' === $bc_cover_url ? 'style="display:none"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
-			<?php if ( $bc_is_admin ) : ?>
+				<?php echo '' === $bndc_cover_url ? 'style="display:none"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+			<?php if ( $bndc_is_admin ) : ?>
 				<div class="bc-profile__cover-edit">
 					<!-- Upload button -->
 					<label for="bc-group-cover-upload"
@@ -163,7 +163,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					<button
 						x-show="coverUrl"
 						class="bc-btn bc-btn--sm bc-profile__cover-btn"
-						style="background:rgba(0,0,0,.45);color:#fff;border-color:transparent<?php echo '' === $bc_cover_url ? ';display:none' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
+						style="background:rgba(0,0,0,.45);color:#fff;border-color:transparent<?php echo '' === $bndc_cover_url ? ';display:none' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
 						x-on:click="removeGroupCover()"
 						:disabled="coverUploading"
 						type="button">
@@ -198,22 +198,22 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						 * server decides which one is visible.
 						 */
 						?>
-						<img src="<?php echo esc_url( $bc_avatar_url ); ?>"
+						<img src="<?php echo esc_url( $bndc_avatar_url ); ?>"
 							:src="avatarUrl"
 							x-show="avatarUrl"
-							alt="<?php echo esc_attr( $bc_group->name ); ?>"
+							alt="<?php echo esc_attr( $bndc_group->name ); ?>"
 							class="bc-avatar bc-avatar--2xl"
 							decoding="async" fetchpriority="high" width="120" height="120"
-							<?php echo '' === $bc_avatar_url ? 'style="display:none"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+							<?php echo '' === $bndc_avatar_url ? 'style="display:none"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 						<div class="bc-avatar bc-avatar--2xl bc-avatar--generated"
 							x-show="! avatarUrl"
 							role="img"
-							aria-label="<?php echo esc_attr( $bc_group->name ); ?>"
-							<?php echo '' === $bc_avatar_url ? '' : 'style="display:none"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
-							<span><?php echo esc_html( $bc_initial ); ?></span>
+							aria-label="<?php echo esc_attr( $bndc_group->name ); ?>"
+							<?php echo '' === $bndc_avatar_url ? '' : 'style="display:none"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+							<span><?php echo esc_html( $bndc_initial ); ?></span>
 						</div>
 
-						<?php if ( $bc_is_admin ) : ?>
+						<?php if ( $bndc_is_admin ) : ?>
 						<label class="bc-profile__avatar-edit-btn" title="<?php esc_attr_e( 'Change group photo', 'bandhan-community' ); ?>">
 							<span x-show="! avatarUploading">
 								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -231,28 +231,28 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				<!-- Name + privacy, beside the avatar -->
 				<div class="bc-profile__heading">
 					<h1 class="bc-profile__name">
-						<?php echo esc_html( $bc_group->name ); ?>
+						<?php echo esc_html( $bndc_group->name ); ?>
 					</h1>
 
 					<p class="bc-profile__username">
-						<?php echo $bc_vis_icon; // phpcs:ignore WordPress.Security.EscapeOutput ?>
-						<?php echo esc_html( $bc_vis_labels[ $bc_group->visibility ] ?? ucfirst( $bc_group->visibility ) ); ?>
+						<?php echo $bndc_vis_icon; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						<?php echo esc_html( $bndc_vis_labels[ $bndc_group->visibility ] ?? ucfirst( $bndc_group->visibility ) ); ?>
 					</p>
 
 					<!-- Group type badge (Pro, shown when enabled in Settings) -->
 					<?php
-					if ( get_option( 'bc_show_group_types', true )
-						&& function_exists( 'bc_is_pro' ) && bc_is_pro()
-						&& ! empty( $bc_group->type_id )
+					if ( get_option( 'bndc_show_group_types', true )
+						&& function_exists( 'bndc_is_pro' ) && bndc_is_pro()
+						&& ! empty( $bndc_group->type_id )
 					) {
-						$bc_gt_repo = new \BandhanCommunity\Modules\GroupTypes\GroupTypeRepository();
-						$bc_gt      = $bc_gt_repo->get( (int) $bc_group->type_id );
-						if ( $bc_gt ) {
-							$bc_gt_color = esc_attr( $bc_gt->color );
+						$bndc_gt_repo = new \BandhanCommunity\Modules\GroupTypes\GroupTypeRepository();
+						$bndc_gt      = $bndc_gt_repo->get( (int) $bndc_group->type_id );
+						if ( $bndc_gt ) {
+							$bndc_gt_color = esc_attr( $bndc_gt->color );
 							echo '<div style="margin-top:6px">';
-							echo '<span class="bc-type-badge" style="background:' . $bc_gt_color . '20;color:' . $bc_gt_color . ';border-color:' . $bc_gt_color . '60;border:1px solid">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- colour escaped with esc_attr() above.
-							if ( $bc_gt->icon ) echo esc_html( $bc_gt->icon ) . ' ';
-							echo esc_html( $bc_gt->name );
+							echo '<span class="bc-type-badge" style="background:' . $bndc_gt_color . '20;color:' . $bndc_gt_color . ';border-color:' . $bndc_gt_color . '60;border:1px solid">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- colour escaped with esc_attr() above.
+							if ( $bndc_gt->icon ) echo esc_html( $bndc_gt->icon ) . ' ';
+							echo esc_html( $bndc_gt->name );
 							echo '</span>';
 							echo '</div>';
 						}
@@ -264,17 +264,17 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 			<div class="bc-profile__info">
 				<div class="bc-profile__info-main">
 
-					<?php if ( ! empty( $bc_group->description ) ) : ?>
-					<p class="bc-profile__bio"><?php echo esc_html( $bc_group->description ); ?></p>
+					<?php if ( ! empty( $bndc_group->description ) ) : ?>
+					<p class="bc-profile__bio"><?php echo esc_html( $bndc_group->description ); ?></p>
 					<?php endif; ?>
 
 					<div class="bc-profile__stats" role="list">
 						<div class="bc-profile__stat" role="listitem" x-on:click="switchTab('members')" style="cursor:pointer">
-							<span class="bc-profile__stat-value"><?php echo esc_html( number_format_i18n( (int) $bc_group->member_count ) ); ?></span>
+							<span class="bc-profile__stat-value"><?php echo esc_html( number_format_i18n( (int) $bndc_group->member_count ) ); ?></span>
 							<span class="bc-profile__stat-label"><?php esc_html_e( 'Members', 'bandhan-community' ); ?></span>
 						</div>
 						<div class="bc-profile__stat" role="listitem" x-on:click="switchTab('feed')" style="cursor:pointer">
-							<span class="bc-profile__stat-value"><?php echo esc_html( number_format_i18n( (int) ( $bc_group->post_count ?? 0 ) ) ); ?></span>
+							<span class="bc-profile__stat-value"><?php echo esc_html( number_format_i18n( (int) ( $bndc_group->post_count ?? 0 ) ) ); ?></span>
 							<span class="bc-profile__stat-label"><?php esc_html_e( 'Posts', 'bandhan-community' ); ?></span>
 						</div>
 					</div>
@@ -283,43 +283,43 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				<!-- Action buttons -->
 				<div class="bc-profile__actions">
 					<?php if ( is_user_logged_in() ) : ?>
-						<?php if ( $bc_can_manage ) : ?>
+						<?php if ( $bndc_can_manage ) : ?>
 							<button class="bc-btn bc-btn--secondary bc-btn--sm"
 								x-on:click="switchTab('manage')">
-								<?php bc_icon( 'settings', '', 14 ); ?> <?php esc_html_e( 'Settings', 'bandhan-community' ); ?>
+								<?php bndc_icon( 'settings', '', 14 ); ?> <?php esc_html_e( 'Settings', 'bandhan-community' ); ?>
 							</button>
 							<button class="bc-btn bc-btn--secondary bc-btn--sm"
 								x-on:click="openInvite()">
-								<?php bc_icon( 'plus', '', 14 ); ?> <?php esc_html_e( 'Invite', 'bandhan-community' ); ?>
+								<?php bndc_icon( 'plus', '', 14 ); ?> <?php esc_html_e( 'Invite', 'bandhan-community' ); ?>
 							</button>
 						<?php endif; ?>
-						<?php if ( $bc_join_gated ) : ?>
+						<?php if ( $bndc_join_gated ) : ?>
 							<span class="bc-btn bc-btn--secondary bc-btn--sm" style="pointer-events:none" title="<?php esc_attr_e( 'A group admin needs to invite you before you can join.', 'bandhan-community' ); ?>">
-								<?php bc_icon( 'lock', '', 14 ); ?> <?php esc_html_e( 'Invite only', 'bandhan-community' ); ?>
+								<?php bndc_icon( 'lock', '', 14 ); ?> <?php esc_html_e( 'Invite only', 'bandhan-community' ); ?>
 							</span>
-						<?php elseif ( ! $bc_is_member ) : ?>
+						<?php elseif ( ! $bndc_is_member ) : ?>
 							<button class="bc-btn bc-btn--primary bc-btn--sm"
 								:disabled="joining"
 								x-on:click="joinGroup()">
-								<span x-show="! joining">+ <?php echo $bc_is_invited ? esc_html__( 'Accept Invite', 'bandhan-community' ) : esc_html__( 'Join Group', 'bandhan-community' ); ?></span>
+								<span x-show="! joining">+ <?php echo $bndc_is_invited ? esc_html__( 'Accept Invite', 'bandhan-community' ) : esc_html__( 'Join Group', 'bandhan-community' ); ?></span>
 								<?php // Never true on first paint; hidden so both labels do not show at once. ?>
 							<span x-show="joining" style="display:none"><?php esc_html_e( 'Joining…', 'bandhan-community' ); ?></span>
 							</button>
-						<?php elseif ( $bc_role !== 'admin' ) : ?>
+						<?php elseif ( $bndc_role !== 'admin' ) : ?>
 							<button class="bc-btn bc-btn--secondary bc-btn--sm"
 								:disabled="leaving"
 								x-on:click="leaveGroup()">
-								<span x-show="! leaving"><?php bc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Joined', 'bandhan-community' ); ?></span>
+								<span x-show="! leaving"><?php bndc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Joined', 'bandhan-community' ); ?></span>
 								<span x-show="leaving" style="display:none"><?php esc_html_e( 'Leaving…', 'bandhan-community' ); ?></span>
 							</button>
 						<?php else : ?>
 							<span class="bc-btn bc-btn--secondary bc-btn--sm" style="pointer-events:none">
-								<?php bc_icon( 'shield', '', 14 ); ?> <?php esc_html_e( 'Admin', 'bandhan-community' ); ?>
+								<?php bndc_icon( 'shield', '', 14 ); ?> <?php esc_html_e( 'Admin', 'bandhan-community' ); ?>
 							</span>
 						<?php endif; ?>
-					<?php elseif ( in_array( $bc_group->visibility ?? 'public', [ 'private', 'hidden' ], true ) ) : ?>
+					<?php elseif ( in_array( $bndc_group->visibility ?? 'public', [ 'private', 'hidden' ], true ) ) : ?>
 						<span class="bc-btn bc-btn--secondary bc-btn--sm" style="pointer-events:none">
-							<?php bc_icon( 'lock', '', 14 ); ?> <?php esc_html_e( 'Invite only', 'bandhan-community' ); ?>
+							<?php bndc_icon( 'lock', '', 14 ); ?> <?php esc_html_e( 'Invite only', 'bandhan-community' ); ?>
 						</span>
 					<?php else : ?>
 						<a href="<?php echo esc_url( wp_login_url( get_permalink() ) ); ?>"
@@ -328,7 +328,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						</a>
 					<?php endif; ?>
 
-					<?php if ( $bc_current_uid ) : ?>
+					<?php if ( $bndc_current_uid ) : ?>
 						<!-- Group options: Mute (everyone) / Report (hidden for this
 						     group's own managers, who manage instead of reporting). -->
 						<div class="bc-dropdown" style="position:relative" x-on:click.outside="groupMenuOpen = false">
@@ -336,13 +336,13 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								:aria-expanded="groupMenuOpen ? 'true' : 'false'"
 								aria-label="<?php esc_attr_e( 'Group options', 'bandhan-community' ); ?>"
 								x-on:click="groupMenuOpen = ! groupMenuOpen">
-								<?php bc_icon( 'dots', '', 16 ); ?>
+								<?php bndc_icon( 'dots', '', 16 ); ?>
 							</button>
 							<div class="bc-dropdown__menu" x-show="groupMenuOpen" x-transition x-cloak style="right:0;left:auto;top:calc(100% + 6px)">
 								<button type="button" class="bc-dropdown__item"
 									x-on:click="groupMenuOpen = false; toggleGroupMute()"
 									x-text="groupMuted ? '<?php echo esc_js( __( 'Unmute group', 'bandhan-community' ) ); ?>' : '<?php echo esc_js( __( 'Mute group', 'bandhan-community' ) ); ?>'"></button>
-								<?php if ( ! $bc_is_admin ) : ?>
+								<?php if ( ! $bndc_is_admin ) : ?>
 								<button type="button" class="bc-dropdown__item bc-dropdown__item--danger"
 									x-on:click="groupMenuOpen = false; reportGroup()">
 									<?php esc_html_e( 'Report group', 'bandhan-community' ); ?>
@@ -352,21 +352,21 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						</div>
 					<?php endif; ?>
 
-					<?php do_action( 'bc_group_action_buttons', $bc_group_id ); ?>
+					<?php do_action( 'bndc_group_action_buttons', $bndc_group_id ); ?>
 				</div>
 			</div>
 		</div>
 
 		<!-- Tabs -->
 		<nav class="bc-profile__tabs" role="tablist" aria-label="<?php esc_attr_e( 'Group sections', 'bandhan-community' ); ?>">
-			<?php foreach ( $bc_tabs as $bc_tab_slug => $bc_tab_label ) : ?>
+			<?php foreach ( $bndc_tabs as $bndc_tab_slug => $bndc_tab_label ) : ?>
 			<button
 				class="bc-profile__tab"
-				:class="{ active: currentTab === '<?php echo esc_attr( $bc_tab_slug ); ?>' }"
+				:class="{ active: currentTab === '<?php echo esc_attr( $bndc_tab_slug ); ?>' }"
 				role="tab"
-				:aria-selected="currentTab === '<?php echo esc_attr( $bc_tab_slug ); ?>'"
-				x-on:click="switchTab('<?php echo esc_attr( $bc_tab_slug ); ?>')">
-				<?php echo esc_html( $bc_tab_label ); ?>
+				:aria-selected="currentTab === '<?php echo esc_attr( $bndc_tab_slug ); ?>'"
+				x-on:click="switchTab('<?php echo esc_attr( $bndc_tab_slug ); ?>')">
+				<?php echo esc_html( $bndc_tab_label ); ?>
 			</button>
 			<?php endforeach; ?>
 		</nav>
@@ -377,10 +377,10 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 			<!-- Feed tab -->
 			<div x-show="currentTab === 'feed'">
 
-				<?php if ( $bc_is_member ) : ?>
+				<?php if ( $bndc_is_member ) : ?>
 				<!-- Composer trigger — opens the shared composer (media/poll/feeling/emoji). -->
 				<div class="bc-composer-trigger bc-card">
-					<?php bc_avatar( $bc_current_uid, 44, 'bc-composer-trigger__avatar' ); ?>
+					<?php bndc_avatar( $bndc_current_uid, 44, 'bc-composer-trigger__avatar' ); ?>
 					<button type="button" class="bc-composer-trigger__input"
 						x-on:click="window.dispatchEvent( new CustomEvent('bc-open-composer') )">
 						<?php esc_html_e( 'Share something with the group…', 'bandhan-community' ); ?>
@@ -390,15 +390,15 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				<?php
 				// Shared "Create post" composer (full toolbar). Posts into this group
 				// and emits bc-post-created, which the group feed listens for below.
-				bc_get_template( 'partials/composer.php', [
-					'bc_ctx'      => 'group',
-					'bc_group_id' => $bc_group_id,
-					'bc_uid'      => $bc_current_uid,
+				bndc_get_template( 'partials/composer.php', [
+					'bndc_ctx'      => 'group',
+					'bndc_group_id' => $bndc_group_id,
+					'bndc_uid'      => $bndc_current_uid,
 				] );
 				?>
 				<?php endif; ?>
 
-				<?php if ( get_option( 'bc_feed_filter_tabs', true ) && get_option( 'bc_feed_tab_media', true ) ) : ?>
+				<?php if ( get_option( 'bndc_feed_filter_tabs', true ) && get_option( 'bndc_feed_tab_media', true ) ) : ?>
 				<!-- Feed filter tabs (parity with the main feed; group scope: All / Media) -->
 				<div class="bc-feed-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter posts', 'bandhan-community' ); ?>">
 					<button type="button" class="bc-feed-tabs__tab" role="tab"
@@ -455,9 +455,9 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 										</span>
 									</template>
 										<span class="bc-activity-item__dot" aria-hidden="true">·</span>
-										<span class="bc-activity-item__privacy" x-cloak x-show="(item.privacy || 'public') === 'public'" title="<?php esc_attr_e( 'Public', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Public', 'bandhan-community' ); ?>" role="img"><?php bc_icon( 'globe', '', 12 ); ?></span>
-										<span class="bc-activity-item__privacy" x-cloak x-show="item.privacy === 'friends'" title="<?php esc_attr_e( 'Friends', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Friends', 'bandhan-community' ); ?>" role="img"><?php bc_icon( 'users', '', 12 ); ?></span>
-										<span class="bc-activity-item__privacy" x-cloak x-show="item.privacy === 'private'" title="<?php esc_attr_e( 'Only me', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Only me', 'bandhan-community' ); ?>" role="img"><?php bc_icon( 'lock', '', 12 ); ?></span>
+										<span class="bc-activity-item__privacy" x-cloak x-show="(item.privacy || 'public') === 'public'" title="<?php esc_attr_e( 'Public', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Public', 'bandhan-community' ); ?>" role="img"><?php bndc_icon( 'globe', '', 12 ); ?></span>
+										<span class="bc-activity-item__privacy" x-cloak x-show="item.privacy === 'friends'" title="<?php esc_attr_e( 'Friends', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Friends', 'bandhan-community' ); ?>" role="img"><?php bndc_icon( 'users', '', 12 ); ?></span>
+										<span class="bc-activity-item__privacy" x-cloak x-show="item.privacy === 'private'" title="<?php esc_attr_e( 'Only me', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Only me', 'bandhan-community' ); ?>" role="img"><?php bndc_icon( 'lock', '', 12 ); ?></span>
 										<!-- Location badge (Pro) — click to open map popup -->
 										<template x-if="item.location && item.location.name">
 											<span>
@@ -467,7 +467,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 														x-on:click.stop="mapOpen = !mapOpen"
 														:aria-expanded="mapOpen"
 														:title="item.location.name">
-														<?php bc_icon( 'map-pin', '', 14 ); ?> <span x-text="item.location.short || item.location.name"></span>
+														<?php bndc_icon( 'map-pin', '', 14 ); ?> <span x-text="item.location.short || item.location.name"></span>
 													</button>
 													<div class="bc-location-map-popup" x-show="mapOpen" x-cloak
 														x-on:click.outside="mapOpen = false"
@@ -495,11 +495,11 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								</div>
 								<?php if ( is_user_logged_in() ) : ?>
 								<div class="bc-activity-item__menu bc-dropdown">
-									<button class="bc-btn bc-btn--ghost bc-btn--icon" :aria-expanded="item.showMenu ? 'true' : 'false'" x-on:click="toggleMenu(item)" aria-label="<?php esc_attr_e( 'Options', 'bandhan-community' ); ?>"><?php bc_icon( 'dots' ); ?></button>
+									<button class="bc-btn bc-btn--ghost bc-btn--icon" :aria-expanded="item.showMenu ? 'true' : 'false'" x-on:click="toggleMenu(item)" aria-label="<?php esc_attr_e( 'Options', 'bandhan-community' ); ?>"><?php bndc_icon( 'dots' ); ?></button>
 									<div class="bc-dropdown__menu" x-show="item.showMenu" x-transition x-cloak x-on:click.outside="item.showMenu = false">
-										<button type="button" class="bc-dropdown__item" x-show="canManage(item) && ! item.is_stream" x-on:click="startEdit(item)"><?php bc_icon( 'pencil', '', 15 ); ?> <?php esc_html_e( 'Edit post', 'bandhan-community' ); ?></button>
-										<button type="button" class="bc-dropdown__item bc-dropdown__item--danger" x-show="canManage(item)" x-on:click="deletePost(item)"><?php bc_icon( 'trash', '', 15 ); ?> <?php esc_html_e( 'Delete post', 'bandhan-community' ); ?></button>
-										<button type="button" class="bc-dropdown__item" x-show="! canManage(item)" x-on:click="reportPost(item)"><?php bc_icon( 'flag', '', 15 ); ?> <?php esc_html_e( 'Report post', 'bandhan-community' ); ?></button>
+										<button type="button" class="bc-dropdown__item" x-show="canManage(item) && ! item.is_stream" x-on:click="startEdit(item)"><?php bndc_icon( 'pencil', '', 15 ); ?> <?php esc_html_e( 'Edit post', 'bandhan-community' ); ?></button>
+										<button type="button" class="bc-dropdown__item bc-dropdown__item--danger" x-show="canManage(item)" x-on:click="deletePost(item)"><?php bndc_icon( 'trash', '', 15 ); ?> <?php esc_html_e( 'Delete post', 'bandhan-community' ); ?></button>
+										<button type="button" class="bc-dropdown__item" x-show="! canManage(item)" x-on:click="reportPost(item)"><?php bndc_icon( 'flag', '', 15 ); ?> <?php esc_html_e( 'Report post', 'bandhan-community' ); ?></button>
 										<button type="button" class="bc-dropdown__item" x-show="canPin && item.can_pin && ! item.is_pinned && ! item.is_stream" x-on:click="pinPost(item)">
 											<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
 											<?php esc_html_e( 'Pin post', 'bandhan-community' ); ?>
@@ -553,7 +553,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 										<div class="bc-groupcard__meta">
 											<a class="bc-groupcard__name" :href="item.stream_card.url" x-text="item.stream_card.name"></a>
 											<span class="bc-groupcard__sub">
-												<?php bc_icon( 'globe', '', 12 ); ?>
+												<?php bndc_icon( 'globe', '', 12 ); ?>
 												<span x-text="(item.stream_card.members || 0) + ' <?php echo esc_js( __( 'members', 'bandhan-community' ) ); ?>'"></span>
 											</span>
 										</div>
@@ -591,7 +591,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							<template x-if="item.location && item.location.embed_url">
 								<div class="bc-activity-map-card" x-data="{ mapLoaded: false }">
 									<div class="bc-activity-map-card__placeholder" x-show="! mapLoaded" x-on:click="mapLoaded = true" role="button" tabindex="0" x-on:keydown.enter="mapLoaded = true">
-										<?php bc_icon( 'map-pin', 'bc-activity-map-card__pin', 20 ); ?>
+										<?php bndc_icon( 'map-pin', 'bc-activity-map-card__pin', 20 ); ?>
 										<div class="bc-activity-map-card__info">
 											<span class="bc-activity-map-card__label" x-text="item.location.short || item.location.name"></span>
 											<span class="bc-activity-map-card__hint"><?php esc_html_e( 'Tap to view map', 'bandhan-community' ); ?></span>
@@ -635,7 +635,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									</template>
 									<template x-if="! item.shared.available">
 										<div class="bc-reshare__unavailable">
-											<?php bc_icon( 'eye', '', 18 ); ?>
+											<?php bndc_icon( 'eye', '', 18 ); ?>
 											<span><?php esc_html_e( 'This post is no longer available.', 'bandhan-community' ); ?></span>
 										</div>
 									</template>
@@ -643,7 +643,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 							</template>
 
 							<div class="bc-activity-item__edit" x-show="item.editing" x-cloak style="margin-bottom:var(--bc-space-4)">
-								<textarea class="bc-textarea" x-model="item.editContent" rows="3" maxlength="<?php echo (int) get_option( 'bc_max_post_length', 5000 ); ?>"></textarea>
+								<textarea class="bc-textarea" x-model="item.editContent" rows="3" maxlength="<?php echo (int) get_option( 'bndc_max_post_length', 5000 ); ?>"></textarea>
 								<div style="display:flex;gap:var(--bc-space-2);justify-content:flex-end;margin-top:var(--bc-space-2)">
 									<button class="bc-btn bc-btn--ghost bc-btn--sm" x-on:click="cancelEdit(item)"><?php esc_html_e( 'Cancel', 'bandhan-community' ); ?></button>
 									<button class="bc-btn bc-btn--primary bc-btn--sm" x-on:click="saveEdit(item)"><?php esc_html_e( 'Save', 'bandhan-community' ); ?></button>
@@ -655,7 +655,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									role="button" tabindex="0"
 									x-on:keydown.enter="showReactors(item)"
 									title="<?php esc_attr_e( 'See who reacted', 'bandhan-community' ); ?>">
-									<?php bc_icon( 'heart' ); ?>
+									<?php bndc_icon( 'heart' ); ?>
 									<span x-text="item.reaction_count"></span>
 								</span>
 								<div class="bc-reactions-right">
@@ -693,7 +693,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 										x-on:click="primaryReaction(item)"
 										:aria-pressed="String(item.user_reacted)"
 										:aria-label="reactionLabel(item)">
-										<span x-show="! item.user_reacted"><?php bc_icon( 'heart' ); ?></span>
+										<span x-show="! item.user_reacted"><?php bndc_icon( 'heart' ); ?></span>
 
 										<!-- Reacted state needs its own icon — the outline
 										     heart above is hidden once reacted, and under
@@ -708,18 +708,18 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									x-on:click="item.showComments = ! item.showComments; if(item.showComments) loadComments(item)"
 									:aria-expanded="String(item.showComments)"
 									aria-label="<?php esc_attr_e( 'Comment', 'bandhan-community' ); ?>">
-									<?php bc_icon( 'comment' ); ?>
+									<?php bndc_icon( 'comment' ); ?>
 									<span class="bc-btn__label"><?php esc_html_e( 'Comment', 'bandhan-community' ); ?></span>
 								</button>
 
-								<?php if ( is_user_logged_in() && $bc_is_member ) : ?>
+								<?php if ( is_user_logged_in() && $bndc_is_member ) : ?>
 								<button class="bc-btn bc-btn--ghost bc-share-btn"
 									x-show="canReshare"
 									:class="{ 'bc-btn--reacted': item.user_shared }"
 									x-on:click="openShare(item)"
 									:aria-pressed="String(item.user_shared)"
 									aria-label="<?php esc_attr_e( 'Share', 'bandhan-community' ); ?>">
-									<?php bc_icon( 'share' ); ?>
+									<?php bndc_icon( 'share' ); ?>
 									<span class="bc-btn__label"><?php esc_html_e( 'Share', 'bandhan-community' ); ?></span>
 								</button>
 								<?php endif; ?>
@@ -732,7 +732,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								 * @since 1.9.1
 								 * @param string $alpine_var Alpine loop variable name.
 								 */
-								do_action( 'bc_activity_item_actions_end', 'item' );
+								do_action( 'bndc_activity_item_actions_end', 'item' );
 								?>
 							</div>
 
@@ -745,7 +745,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 											<div class="bc-comment__bubble">
 												<div style="display:flex;align-items:baseline;gap:var(--bc-space-2);margin-bottom:2px">
 													<a :href="'/members/' + comment.author_username + '/'"
-														class="bc-comment__author" x-text="comment.author_name"></a><?php bc_verified_badge_alpine( 'comment.author_verified', 13 ); ?>
+														class="bc-comment__author" x-text="comment.author_name"></a><?php bndc_verified_badge_alpine( 'comment.author_verified', 13 ); ?>
 													<span style="font-size:var(--bc-text-xs);color:var(--bc-text-muted)"
 														x-text="timeAgo(comment.created_at)"></span>
 												</div>
@@ -756,7 +756,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								</div>
 								<?php if ( is_user_logged_in() ) : ?>
 								<div class="bc-comment-composer">
-									<?php bc_avatar( $bc_current_uid, 32, 'bc-avatar--sm' ); ?>
+									<?php bndc_avatar( $bndc_current_uid, 32, 'bc-avatar--sm' ); ?>
 									<div class="bc-emoji-wrap" x-on:click.outside="item._showEmoji = false">
 										<button type="button" class="bc-comment-composer__attach"
 											x-on:click="item._showEmoji = ! item._showEmoji"
@@ -767,7 +767,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 										</button>
 										<template x-if="item._showEmoji">
 											<div class="bc-emoji-pop" aria-label="<?php esc_attr_e( 'Emoji', 'bandhan-community' ); ?>">
-												<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="item.newComment = ( item.newComment || '' ) + $event.detail.unicode"></emoji-picker>
+												<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BNDC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="item.newComment = ( item.newComment || '' ) + $event.detail.unicode"></emoji-picker>
 											</div>
 										</template>
 									</div>
@@ -794,13 +794,13 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 								<path d="M16 32h32M16 40h24M16 24h16" stroke="var(--bc-primary)" stroke-width="2.5" stroke-linecap="round"/>
 							</svg>
 							<h3><?php esc_html_e( 'No posts yet', 'bandhan-community' ); ?></h3>
-							<p><?php echo $bc_is_member
+							<p><?php echo $bndc_is_member
 								? esc_html__( 'Be the first to post something!', 'bandhan-community' )
 								: esc_html__( 'Join this group to start posting.', 'bandhan-community' ); ?></p>
 						</div>
 					</template>
 
-					<?php if ( 'button' === get_option( 'bc_feed_pagination', 'infinite' ) ) : ?>
+					<?php if ( 'button' === get_option( 'bndc_feed_pagination', 'infinite' ) ) : ?>
 					<div class="bc-load-more bc-load-more--button" x-show="feedCursor && ! loadingFeed">
 						<button type="button" class="bc-btn bc-btn--secondary" x-on:click="loadMoreFeed()"><?php esc_html_e( 'Load more posts', 'bandhan-community' ); ?></button>
 					</div>
@@ -840,7 +840,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 
 					<template x-if="! loadingMembers && members.length === 0">
 						<div class="bc-empty-state bc-empty-state--flat">
-							<div class="bc-empty-state__icon"><?php bc_icon( 'users', '', 40 ); ?></div>
+							<div class="bc-empty-state__icon"><?php bndc_icon( 'users', '', 40 ); ?></div>
 							<h3><?php esc_html_e( 'No members yet', 'bandhan-community' ); ?></h3>
 						</div>
 					</template>
@@ -878,7 +878,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				</div>
 				<template x-if="! loadingMedia && media.length === 0">
 					<div class="bc-empty-state">
-						<div class="bc-empty-state__icon"><?php bc_icon( 'image', '', 40 ); ?></div>
+						<div class="bc-empty-state__icon"><?php bndc_icon( 'image', '', 40 ); ?></div>
 						<h3><?php esc_html_e( 'No media yet', 'bandhan-community' ); ?></h3>
 					</div>
 				</template>
@@ -896,18 +896,18 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					<h2 style="font-size:var(--bc-text-base);font-weight:600;margin:0 0 var(--bc-space-4)"><?php esc_html_e( 'About this group', 'bandhan-community' ); ?></h2>
 					<div style="display:flex;flex-direction:column;gap:var(--bc-space-4)">
 
-						<?php if ( ! empty( $bc_group->description ) ) : ?>
+						<?php if ( ! empty( $bndc_group->description ) ) : ?>
 						<div style="display:flex;align-items:flex-start;gap:var(--bc-space-3)">
-							<?php bc_icon( 'comment', 'bc-icon--lg', 18 ); ?>
+							<?php bndc_icon( 'comment', 'bc-icon--lg', 18 ); ?>
 							<p style="font-size:var(--bc-text-sm);color:var(--bc-text-secondary);margin:0;line-height:1.6">
-								<?php echo esc_html( $bc_group->description ); ?>
+								<?php echo esc_html( $bndc_group->description ); ?>
 							</p>
 						</div>
 						<?php endif; ?>
 
 						<div style="display:flex;align-items:center;gap:var(--bc-space-3)">
 							<span style="font-size:18px;flex-shrink:0" aria-hidden="true">
-								<?php echo $bc_vis_icon; // phpcs:ignore WordPress.Security.EscapeOutput ?>
+								<?php echo $bndc_vis_icon; // phpcs:ignore WordPress.Security.EscapeOutput ?>
 							</span>
 							<span style="font-size:var(--bc-text-sm);color:var(--bc-text-secondary)">
 								<?php
@@ -916,18 +916,18 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 									'private' => __( 'Private — invite only', 'bandhan-community' ),
 									'hidden'  => __( 'Hidden — not listed publicly', 'bandhan-community' ),
 								];
-								echo esc_html( $vis_full[ $bc_group->visibility ] ?? ucfirst( $bc_group->visibility ) );
+								echo esc_html( $vis_full[ $bndc_group->visibility ] ?? ucfirst( $bndc_group->visibility ) );
 								?>
 							</span>
 						</div>
 
 						<div style="display:flex;align-items:center;gap:var(--bc-space-3)">
-							<?php bc_icon( 'calendar', 'bc-icon--lg', 18 ); ?>
+							<?php bndc_icon( 'calendar', 'bc-icon--lg', 18 ); ?>
 							<span style="font-size:var(--bc-text-sm);color:var(--bc-text-secondary)">
 								<?php
 								printf(
 									/* translators: %s: placeholder replaced at runtime. */ esc_html__( 'Created %s', 'bandhan-community' ),
-									esc_html( date_i18n( get_option( 'date_format' ), strtotime( (string) $bc_group->created_at ) ) )
+									esc_html( date_i18n( get_option( 'date_format' ), strtotime( (string) $bndc_group->created_at ) ) )
 								);
 								?>
 							</span>
@@ -937,9 +937,9 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				</div>
 			</div>
 
-			<?php if ( $bc_can_manage ) : ?>
+			<?php if ( $bndc_can_manage ) : ?>
 			<!-- Settings tab (group admins / moderators) -->
-			<?php bc_inline_start(); ?>
+			<?php bndc_inline_start(); ?>
 				.bc-member-remove {
 					display:inline-flex; align-items:center; justify-content:center;
 					width:38px; height:38px; flex:0 0 38px; box-sizing:border-box; padding:0;
@@ -949,7 +949,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				}
 				.bc-member-remove:hover { background:var(--bc-error-faint, #fdecec); color:var(--bc-error); }
 				.bc-member-remove:disabled { opacity:.5; cursor:default; }
-			<?php bc_inline_end( 'style' ); ?>
+			<?php bndc_inline_end( 'style' ); ?>
 			<div x-show="currentTab === 'manage'" x-cloak style="display:flex;flex-direction:column;gap:var(--bc-space-4)">
 
 				<div class="bc-card">
@@ -980,7 +980,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 				<div class="bc-card">
 					<div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 var(--bc-space-4)">
 						<h2 style="font-size:var(--bc-text-base);font-weight:600;margin:0"><?php esc_html_e( 'Members', 'bandhan-community' ); ?></h2>
-						<button class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="openInvite()"><?php bc_icon( 'plus', '', 14 ); ?> <?php esc_html_e( 'Invite people', 'bandhan-community' ); ?></button>
+						<button class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="openInvite()"><?php bndc_icon( 'plus', '', 14 ); ?> <?php esc_html_e( 'Invite people', 'bandhan-community' ); ?></button>
 					</div>
 					<template x-if="loadingMembers"><p style="color:var(--bc-text-muted);font-size:var(--bc-text-sm)"><?php esc_html_e( 'Loading…', 'bandhan-community' ); ?></p></template>
 					<div style="display:flex;flex-direction:column">
@@ -998,7 +998,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 											<option value="moderator" :selected="m.role === 'moderator'"><?php esc_html_e( 'Moderator', 'bandhan-community' ); ?></option>
 											<option value="admin" :selected="m.role === 'admin'"><?php esc_html_e( 'Admin', 'bandhan-community' ); ?></option>
 										</select>
-										<button type="button" class="bc-member-remove" :disabled="memberBusy === m.user_id" x-on:click="removeMember(m)" :aria-label="'<?php echo esc_js( __( 'Remove', 'bandhan-community' ) ); ?> ' + m.name" title="<?php esc_attr_e( 'Remove member', 'bandhan-community' ); ?>"><?php bc_icon( 'trash', '', 16 ); ?></button>
+										<button type="button" class="bc-member-remove" :disabled="memberBusy === m.user_id" x-on:click="removeMember(m)" :aria-label="'<?php echo esc_js( __( 'Remove', 'bandhan-community' ) ); ?> ' + m.name" title="<?php esc_attr_e( 'Remove member', 'bandhan-community' ); ?>"><?php bndc_icon( 'trash', '', 16 ); ?></button>
 									</div>
 								</template>
 								<template x-if="m.user_id === creatorId">
@@ -1013,7 +1013,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					<h2 class="bc-card__danger-title"><?php esc_html_e( 'Danger zone', 'bandhan-community' ); ?></h2>
 					<p style="font-size:var(--bc-text-sm);color:var(--bc-text-secondary);margin:0 0 var(--bc-space-4)"><?php esc_html_e( 'Deleting a group permanently removes it and all of its posts. This cannot be undone.', 'bandhan-community' ); ?></p>
 					<button class="bc-btn bc-btn--danger bc-btn--sm" :disabled="deleting" x-on:click="deleteGroup()">
-						<span x-show="! deleting"><?php bc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete group', 'bandhan-community' ); ?></span>
+						<span x-show="! deleting"><?php bndc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete group', 'bandhan-community' ); ?></span>
 						<span x-show="deleting"><?php esc_html_e( 'Deleting…', 'bandhan-community' ); ?></span>
 					</button>
 				</div>
@@ -1025,13 +1025,13 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 	</div>
 
 	<!-- Invite people modal -->
-	<?php if ( $bc_can_manage ) : ?>
+	<?php if ( $bndc_can_manage ) : ?>
 	<template x-if="inviteOpen">
 		<div class="bc-overlay" x-on:click.self="inviteOpen = false" x-on:keydown.escape.window="inviteOpen = false" role="dialog" aria-modal="true" aria-labelledby="bc-invite-title">
 			<div class="bc-modal">
 				<div class="bc-modal__header">
 					<h3 class="bc-modal__title" id="bc-invite-title"><?php esc_html_e( 'Invite people', 'bandhan-community' ); ?></h3>
-					<button class="bc-modal__close" x-on:click="inviteOpen = false" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+					<button class="bc-modal__close" x-on:click="inviteOpen = false" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 18 ); ?></button>
 				</div>
 				<div class="bc-modal__body">
 					<input type="search" class="bc-input" placeholder="<?php esc_attr_e( 'Search members…', 'bandhan-community' ); ?>" x-model.debounce.300ms="inviteSearch" x-on:input="searchCandidates()">
@@ -1062,7 +1062,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 	<?php endif; ?>
 
 	<!-- Edit group modal (admin only) -->
-	<?php if ( $bc_is_admin ) : ?>
+	<?php if ( $bndc_is_admin ) : ?>
 	<template x-if="showEdit">
 		<div class="bc-modal-overlay" x-on:click.self="showEdit = false" role="dialog" aria-modal="true" aria-labelledby="bc-edit-group-title">
 			<div class="bc-modal bc-card">
@@ -1101,7 +1101,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 	</template>
 	<?php endif; ?>
 
-	<?php do_action( 'bc_after_group', $bc_group_id ); ?>
+	<?php do_action( 'bndc_after_group', $bndc_group_id ); ?>
 
 	<!-- People who reacted modal -->
 	<template x-if="reactorsOpen">
@@ -1110,10 +1110,10 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 			<div class="bc-modal bc-card bc-reactors">
 				<div class="bc-reactors__head">
 					<h3 class="bc-reactors__title">
-						<span class="bc-reactors__title-icon" aria-hidden="true"><?php bc_icon( 'heart', '', 15 ); ?></span>
+						<span class="bc-reactors__title-icon" aria-hidden="true"><?php bndc_icon( 'heart', '', 15 ); ?></span>
 						<span x-text="reactors.length"></span> <?php esc_html_e( 'Reactions', 'bandhan-community' ); ?>
 					</h3>
-					<button type="button" class="bc-btn bc-btn--ghost bc-btn--icon" x-on:click="closeReactors()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x' ); ?></button>
+					<button type="button" class="bc-btn bc-btn--ghost bc-btn--icon" x-on:click="closeReactors()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x' ); ?></button>
 				</div>
 				<div class="bc-reactors__list">
 					<template x-if="reactorsLoading">
@@ -1144,8 +1144,8 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 		<div class="bc-media-lightbox" x-on:click.self="closeLightbox()" x-on:keydown.escape.window="closeLightbox()"
 			x-on:keydown.arrow-left.window="prevMedia()" x-on:keydown.arrow-right.window="nextMedia()"
 			role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'Media viewer', 'bandhan-community' ); ?>">
-			<button type="button" class="bc-media-lightbox__close" x-on:click="closeLightbox()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 22 ); ?></button>
-			<button type="button" class="bc-media-lightbox__nav bc-media-lightbox__nav--prev" x-show="media.length > 1" x-on:click="prevMedia()" aria-label="<?php esc_attr_e( 'Previous', 'bandhan-community' ); ?>"><?php bc_icon( 'chevron-left', '', 24 ); ?></button>
+			<button type="button" class="bc-media-lightbox__close" x-on:click="closeLightbox()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 22 ); ?></button>
+			<button type="button" class="bc-media-lightbox__nav bc-media-lightbox__nav--prev" x-show="media.length > 1" x-on:click="prevMedia()" aria-label="<?php esc_attr_e( 'Previous', 'bandhan-community' ); ?>"><?php bndc_icon( 'chevron-left', '', 24 ); ?></button>
 			<div class="bc-media-lightbox__stage">
 				<template x-if="lightboxItem && lightboxItem.type === 'video'">
 					<video :src="lightboxItem.url" controls autoplay playsinline></video>
@@ -1161,7 +1161,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					<img :src="lightboxItem.url" :alt="lightboxItem.alt_text || ''">
 				</template>
 			</div>
-			<button type="button" class="bc-media-lightbox__nav bc-media-lightbox__nav--next" x-show="media.length > 1" x-on:click="nextMedia()" aria-label="<?php esc_attr_e( 'Next', 'bandhan-community' ); ?>"><?php bc_icon( 'chevron-right', '', 24 ); ?></button>
+			<button type="button" class="bc-media-lightbox__nav bc-media-lightbox__nav--next" x-show="media.length > 1" x-on:click="nextMedia()" aria-label="<?php esc_attr_e( 'Next', 'bandhan-community' ); ?>"><?php bndc_icon( 'chevron-right', '', 24 ); ?></button>
 		</div>
 	</template>
 
@@ -1172,19 +1172,19 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 			<div class="bc-modal bc-composer-modal">
 				<div class="bc-modal__header">
 					<h3 class="bc-modal__title" id="bc-group-share-title"><?php esc_html_e( 'Reshare post', 'bandhan-community' ); ?></h3>
-					<button class="bc-modal__close" x-on:click="closeShare()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+					<button class="bc-modal__close" x-on:click="closeShare()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bndc_icon( 'x', '', 18 ); ?></button>
 				</div>
 				<div class="bc-modal__body">
 					<div class="bc-composer__author">
-						<?php bc_avatar( $bc_current_uid, 44, 'bc-composer__avatar' ); ?>
+						<?php bndc_avatar( $bndc_current_uid, 44, 'bc-composer__avatar' ); ?>
 						<div class="bc-composer__author-meta">
 							<span class="bc-composer__author-name"><?php echo esc_html( wp_get_current_user()->display_name ); ?></span>
-							<span class="bc-reshare-scope"><?php bc_icon( 'users', '', 12 ); ?> <?php esc_html_e( 'Sharing in this group', 'bandhan-community' ); ?></span>
+							<span class="bc-reshare-scope"><?php bndc_icon( 'users', '', 12 ); ?> <?php esc_html_e( 'Sharing in this group', 'bandhan-community' ); ?></span>
 						</div>
 					</div>
 					<textarea class="bc-composer__input bc-composer__input--modal" x-ref="shareText" x-model="shareComment"
 						placeholder="<?php esc_attr_e( 'Say something about this… (optional)', 'bandhan-community' ); ?>"
-						rows="3" maxlength="<?php echo esc_attr( get_option( 'bc_max_post_length', 5000 ) ); ?>"></textarea>
+						rows="3" maxlength="<?php echo esc_attr( get_option( 'bndc_max_post_length', 5000 ) ); ?>"></textarea>
 					<template x-if="sharePreview">
 						<div class="bc-reshare bc-reshare--preview">
 							<div class="bc-reshare__inner">
@@ -1211,16 +1211,16 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 	</template>
 </div>
 
-<?php bc_inline_start(); ?>
+<?php bndc_inline_start(); ?>
 .bc-type-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid transparent;line-height:1.6;white-space:nowrap}
-<?php bc_inline_end( 'style' ); ?>
-<?php bc_inline_start(); ?>
+<?php bndc_inline_end( 'style' ); ?>
+<?php bndc_inline_start(); ?>
 function bcGroupSingle() {
 	return {
-		groupId:        <?php echo (int) $bc_group_id; ?>,
-		currentTab:     '<?php echo esc_js( $bc_group_tab ); ?>',
+		groupId:        <?php echo (int) $bndc_group_id; ?>,
+		currentTab:     '<?php echo esc_js( $bndc_group_tab ); ?>',
 		// Fixed base path for this group, e.g. "/groups/family-group-1/".
-		groupBase:      '<?php echo esc_js( trailingslashit( (string) wp_parse_url( home_url( '/groups/' . $bc_slug . '/' ), PHP_URL_PATH ) ) ); ?>',
+		groupBase:      '<?php echo esc_js( trailingslashit( (string) wp_parse_url( home_url( '/groups/' . $bndc_slug . '/' ), PHP_URL_PATH ) ) ); ?>',
 		feed:           [],
 		members:        [],
 		media:            [],
@@ -1240,19 +1240,19 @@ function bcGroupSingle() {
 
 		// Group moderation menu (Mute / Report) — seeded server-side.
 		groupMenuOpen:  false,
-		groupMuted:     <?php echo $bc_group_muted ? 'true' : 'false'; ?>,
+		groupMuted:     <?php echo $bndc_group_muted ? 'true' : 'false'; ?>,
 		showEdit:       false,
 		saving:         false,
 		editError:      '',
 		editGroup:      {
-			name:        '<?php echo esc_js( $bc_group->name ); ?>',
-			description: '<?php echo esc_js( $bc_group->description ?? '' ); ?>',
-			visibility:  '<?php echo esc_js( $bc_group->visibility ); ?>',
+			name:        '<?php echo esc_js( $bndc_group->name ); ?>',
+			description: '<?php echo esc_js( $bndc_group->description ?? '' ); ?>',
+			visibility:  '<?php echo esc_js( $bndc_group->visibility ); ?>',
 		},
-		restUrl:        '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
-		nonce:          '<?php echo esc_js( $bc_nonce ); ?>',
-		currentUserId:  <?php echo (int) $bc_current_uid; ?>,
-		isAdmin:        <?php echo $bc_is_admin ? 'true' : 'false'; ?>,
+		restUrl:        '<?php echo esc_js( rest_url( BNDC_REST_NS ) ); ?>',
+		nonce:          '<?php echo esc_js( $bndc_nonce ); ?>',
+		currentUserId:  <?php echo (int) $bndc_current_uid; ?>,
+		isAdmin:        <?php echo $bndc_is_admin ? 'true' : 'false'; ?>,
 		reactorsOpen:    false,
 		reactors:        [],
 		reactorsLoading: false,
@@ -1272,18 +1272,18 @@ function bcGroupSingle() {
 		// Pin Posts (Pro).
 		canPin: false,
 
-		ajaxUrl:        '<?php echo esc_js( $bc_ajax_url ); ?>',
-		imageNonce:     '<?php echo esc_js( $bc_group_image_nonce ); ?>',
-		avatarUrl:      '<?php echo esc_js( $bc_avatar_url ); ?>',
-		coverUrl:       '<?php echo esc_js( $bc_cover_url ); ?>',
+		ajaxUrl:        '<?php echo esc_js( $bndc_ajax_url ); ?>',
+		imageNonce:     '<?php echo esc_js( $bndc_group_image_nonce ); ?>',
+		avatarUrl:      '<?php echo esc_js( $bndc_avatar_url ); ?>',
+		coverUrl:       '<?php echo esc_js( $bndc_cover_url ); ?>',
 		avatarUploading: false,
 		avatarError:     '',
 		coverUploading:  false,
 		coverError:      '',
 
 		// Management + invites.
-		canManage:        <?php echo $bc_can_manage ? 'true' : 'false'; ?>,
-		creatorId:        <?php echo (int) ( $bc_group->creator_id ?? 0 ); ?>,
+		canManage:        <?php echo $bndc_can_manage ? 'true' : 'false'; ?>,
+		creatorId:        <?php echo (int) ( $bndc_group->creator_id ?? 0 ); ?>,
 		deleting:         false,
 		memberBusy:       null,
 		inviteOpen:       false,
@@ -1405,7 +1405,7 @@ function bcGroupSingle() {
 			if ( ! confirm( '<?php esc_html_e( 'Are you sure you want to leave this group?', 'bandhan-community' ); ?>' ) ) return;
 			this.leaving = true;
 			try {
-				const r    = await fetch( `${this.restUrl}/groups/${this.groupId}/members/<?php echo (int) $bc_current_uid; ?>`, { method: 'DELETE', headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( `${this.restUrl}/groups/${this.groupId}/members/<?php echo (int) $bndc_current_uid; ?>`, { method: 'DELETE', headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) window.location.reload();
 			} catch(e) {} finally { this.leaving = false; }
@@ -1869,7 +1869,7 @@ function bcGroupSingle() {
 			this.avatarUploading = true;
 			const form = new FormData();
 			form.append( 'avatar', file );
-			form.append( 'action', 'bc_upload_group_avatar' );
+			form.append( 'action', 'bndc_upload_group_avatar' );
 			form.append( 'nonce', this.imageNonce );
 			form.append( 'group_id', this.groupId );
 			try {
@@ -1891,7 +1891,7 @@ function bcGroupSingle() {
 		async removeGroupAvatar() {
 			if ( ! confirm( '<?php esc_html_e( 'Remove group photo?', 'bandhan-community' ); ?>' ) ) return;
 			const form = new FormData();
-			form.append( 'action', 'bc_remove_group_avatar' );
+			form.append( 'action', 'bndc_remove_group_avatar' );
 			form.append( 'nonce', this.imageNonce );
 			form.append( 'group_id', this.groupId );
 			try {
@@ -1913,7 +1913,7 @@ function bcGroupSingle() {
 			this.coverUploading = true;
 			const form = new FormData();
 			form.append( 'cover', file );
-			form.append( 'action', 'bc_upload_group_cover' );
+			form.append( 'action', 'bndc_upload_group_cover' );
 			form.append( 'nonce', this.imageNonce );
 			form.append( 'group_id', this.groupId );
 			try {
@@ -1935,7 +1935,7 @@ function bcGroupSingle() {
 		async removeGroupCover() {
 			if ( ! confirm( '<?php esc_html_e( 'Remove cover photo?', 'bandhan-community' ); ?>' ) ) return;
 			const form = new FormData();
-			form.append( 'action', 'bc_remove_group_cover' );
+			form.append( 'action', 'bndc_remove_group_cover' );
 			form.append( 'nonce', this.imageNonce );
 			form.append( 'group_id', this.groupId );
 			try {
@@ -1946,6 +1946,6 @@ function bcGroupSingle() {
 		},
 	};
 }
-<?php bc_inline_end( 'script' ); ?>
+<?php bndc_inline_end( 'script' ); ?>
 <?php // Emoji-picker web component — same locally-bundled copy the feed uses (no CDN, per WP.org guideline 8). ?>
-<?php bc_enqueue_emoji_picker(); ?>
+<?php bndc_enqueue_emoji_picker(); ?>
