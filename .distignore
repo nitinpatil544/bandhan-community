@@ -25,7 +25,6 @@
 /vite.config.js
 /package.json
 /package-lock.json
-/composer.json
 /composer.lock
 /README.md
 /SECURITY.md
