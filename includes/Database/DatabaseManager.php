@@ -22,7 +22,7 @@ class DatabaseManager {
 	}
 
 	/**
-	 * Return the full prefixed table name for a BuddyCommunity table.
+	 * Return the full prefixed table name for a Bandhan Community table.
 	 *
 	 * @param string $name Table name without WordPress prefix (e.g. 'bc_activities').
 	 */

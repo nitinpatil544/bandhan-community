@@ -85,7 +85,7 @@ class NotificationsModule implements Module {
 		$ids     = array_values( array_filter( array_map( 'absint', (array) $request->get_param( 'ids' ) ) ) );
 
 		if ( empty( $ids ) ) {
-			return new \WP_Error( 'bc_invalid', __( 'No notifications selected.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_invalid', __( 'No notifications selected.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		if ( 'delete' === $action ) {
@@ -93,7 +93,7 @@ class NotificationsModule implements Module {
 		} elseif ( 'read' === $action ) {
 			$affected = $this->repository->mark_read_for_user( $ids, $user_id );
 		} else {
-			return new \WP_Error( 'bc_invalid', __( 'Invalid bulk action.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_invalid', __( 'Invalid bulk action.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		/**
@@ -200,7 +200,7 @@ class NotificationsModule implements Module {
 
 		$notification = $this->repository->get_notification( $id );
 		if ( ! $notification || (int) $notification->user_id !== $user_id ) {
-			return new \WP_Error( 'bc_not_found', __( 'Notification not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'Notification not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		$this->repository->mark_read( $id );
@@ -539,28 +539,28 @@ class NotificationsModule implements Module {
 	// stay in sync from one source of truth.
 
 	private function build_message( string $type, ?\WP_User $actor, array $data ): string {
-		$name = $actor ? esc_html( $actor->display_name ) : __( 'Someone', 'buddycommunity' );
+		$name = $actor ? esc_html( $actor->display_name ) : __( 'Someone', 'bandhan-community' );
 
 		$messages = [
-			'activity_liked'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s liked your post.', 'buddycommunity' ), $name ),
-			'comment_added'    => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s commented on your post.', 'buddycommunity' ), $name ),
-			'activity_reshared'=> sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s reshared your post.', 'buddycommunity' ), $name ),
-			'friend_request'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s sent you a friend request.', 'buddycommunity' ), $name ),
-			'friend_accepted'  => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s accepted your friend request.', 'buddycommunity' ), $name ),
-			'new_follower'     => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s started following you.', 'buddycommunity' ), $name ),
-			'group_new_member' => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s joined your group.', 'buddycommunity' ), $name ),
-			'group_invite'     => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s invited you to a group.', 'buddycommunity' ), $name ),
-			'new_message'      => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s sent you a message.', 'buddycommunity' ), $name ),
+			'activity_liked'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s liked your post.', 'bandhan-community' ), $name ),
+			'comment_added'    => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s commented on your post.', 'bandhan-community' ), $name ),
+			'activity_reshared'=> sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s reshared your post.', 'bandhan-community' ), $name ),
+			'friend_request'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s sent you a friend request.', 'bandhan-community' ), $name ),
+			'friend_accepted'  => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s accepted your friend request.', 'bandhan-community' ), $name ),
+			'new_follower'     => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s started following you.', 'bandhan-community' ), $name ),
+			'group_new_member' => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s joined your group.', 'bandhan-community' ), $name ),
+			'group_invite'     => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s invited you to a group.', 'bandhan-community' ), $name ),
+			'new_message'      => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s sent you a message.', 'bandhan-community' ), $name ),
 			'group_deleted'    => sprintf(
 				/* translators: %s = group name */
-				__( 'The group “%s” was deleted.', 'buddycommunity' ),
-				! empty( $data['group_name'] ) ? esc_html( $data['group_name'] ) : __( 'you were a member of', 'buddycommunity' )
+				__( 'The group “%s” was deleted.', 'bandhan-community' ),
+				! empty( $data['group_name'] ) ? esc_html( $data['group_name'] ) : __( 'you were a member of', 'bandhan-community' )
 			),
-			'group_removed'    => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s removed you from a group.', 'buddycommunity' ), $name ),
-			'post_removed'     => __( 'Your post was removed by a moderator.', 'buddycommunity' ),
+			'group_removed'    => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s removed you from a group.', 'bandhan-community' ), $name ),
+			'post_removed'     => __( 'Your post was removed by a moderator.', 'bandhan-community' ),
 		];
 
-		return $messages[ $type ] ?? __( 'You have a new notification.', 'buddycommunity' );
+		return $messages[ $type ] ?? __( 'You have a new notification.', 'bandhan-community' );
 	}
 
 	private function build_link( object $n ): string {
@@ -610,7 +610,7 @@ class NotificationsModule implements Module {
 	}
 
 	public function rest_require_login(): bool|\WP_Error {
-		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		return true;
 	}
 
@@ -635,7 +635,7 @@ class NotificationsModule implements Module {
 			<button class="bc-notif-bell__btn"
 				x-on:click="toggle()"
 				:aria-expanded="String(open)"
-				aria-label="<?php esc_attr_e( 'Notifications', 'buddycommunity' ); ?>">
+				aria-label="<?php esc_attr_e( 'Notifications', 'bandhan-community' ); ?>">
 				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
 				<span class="bc-notif-bell__badge" x-show="count > 0" x-text="count > 99 ? '99+' : count" aria-hidden="true"></span>
 			</button>
@@ -645,14 +645,14 @@ class NotificationsModule implements Module {
 				x-on:click.outside="open = false"
 				x-transition:enter="bc-anim-fade-in"
 				role="dialog"
-				aria-label="<?php esc_attr_e( 'Notifications panel', 'buddycommunity' ); ?>">
+				aria-label="<?php esc_attr_e( 'Notifications panel', 'bandhan-community' ); ?>">
 
 				<div class="bc-notif-bell__header">
-					<span><?php esc_html_e( 'Notifications', 'buddycommunity' ); ?></span>
+					<span><?php esc_html_e( 'Notifications', 'bandhan-community' ); ?></span>
 					<button x-show="count > 0"
 						x-on:click="markAllRead()"
 						style="background:none;border:none;color:var(--bc-primary);font-size:var(--bc-text-xs);cursor:pointer;font-weight:500;padding:0">
-						<?php esc_html_e( 'Mark all read', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Mark all read', 'bandhan-community' ); ?>
 					</button>
 				</div>
 
@@ -660,7 +660,7 @@ class NotificationsModule implements Module {
 					<template x-if="loading">
 						<div style="padding:var(--bc-space-4);text-align:center">
 							<div class="bc-spinner bc-spinner--sm" role="status">
-								<span class="bc-sr-only"><?php esc_html_e( 'Loading…', 'buddycommunity' ); ?></span>
+								<span class="bc-sr-only"><?php esc_html_e( 'Loading…', 'bandhan-community' ); ?></span>
 							</div>
 						</div>
 					</template>
@@ -674,7 +674,7 @@ class NotificationsModule implements Module {
 							:aria-label="notif.message">
 							<div style="display:flex;align-items:center;gap:6px">
 								<div class="bc-notif-bell__item-text" x-text="notif.message" style="flex:1"></div>
-								<span class="bc-dot" x-show="notif.priority === 'high' && ! notif.is_read" aria-label="<?php esc_attr_e( 'Important', 'buddycommunity' ); ?>"></span>
+								<span class="bc-dot" x-show="notif.priority === 'high' && ! notif.is_read" aria-label="<?php esc_attr_e( 'Important', 'bandhan-community' ); ?>"></span>
 							</div>
 							<div class="bc-notif-bell__item-preview" x-show="notif.preview" x-text="notif.preview"></div>
 							<div class="bc-notif-bell__item-time" x-text="timeAgo(notif.created_at)"></div>
@@ -683,7 +683,7 @@ class NotificationsModule implements Module {
 
 					<template x-if="! loading && items.length === 0">
 						<div style="padding:var(--bc-space-5);text-align:center;color:var(--bc-text-muted);font-size:var(--bc-text-sm)">
-							<?php esc_html_e( 'No notifications yet.', 'buddycommunity' ); ?>
+							<?php esc_html_e( 'No notifications yet.', 'bandhan-community' ); ?>
 						</div>
 					</template>
 				</div>
@@ -691,12 +691,12 @@ class NotificationsModule implements Module {
 				<div style="padding:var(--bc-space-2) var(--bc-space-4);border-top:1px solid var(--bc-border);text-align:center">
 					<a href="<?php echo esc_url( get_option( 'bc_page_notifications' ) ? get_permalink( (int) get_option( 'bc_page_notifications' ) ) : home_url( '/notifications/' ) ); ?>"
 						style="font-size:var(--bc-text-xs);color:var(--bc-primary)">
-						<?php esc_html_e( 'View all notifications', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'View all notifications', 'bandhan-community' ); ?>
 					</a>
 				</div>
 			</div>
 		</div>
-		<script>
+		<?php bc_inline_start(); ?>
 		// bcNotificationBell is registered by the main bundle.
 		// Extend timeAgo here as a local fallback if bundle hasn't loaded.
 		if (typeof window.bcNotificationBell === 'undefined') {
@@ -829,15 +829,15 @@ class NotificationsModule implements Module {
 					timeAgo(d) {
 						if (!d) return '';
 						const s = Math.floor((Date.now() - new Date(d)) / 1000);
-						if (s < 60) return '<?php esc_html_e( 'now', 'buddycommunity' ); ?>';
-						if (s < 3600) return Math.floor(s/60) + '<?php esc_html_e( 'm', 'buddycommunity' ); ?>';
-						if (s < 86400) return Math.floor(s/3600) + '<?php esc_html_e( 'h', 'buddycommunity' ); ?>';
-						return Math.floor(s/86400) + '<?php esc_html_e( 'd', 'buddycommunity' ); ?>';
+						if (s < 60) return '<?php esc_html_e( 'now', 'bandhan-community' ); ?>';
+						if (s < 3600) return Math.floor(s/60) + '<?php esc_html_e( 'm', 'bandhan-community' ); ?>';
+						if (s < 86400) return Math.floor(s/3600) + '<?php esc_html_e( 'h', 'bandhan-community' ); ?>';
+						return Math.floor(s/86400) + '<?php esc_html_e( 'd', 'bandhan-community' ); ?>';
 					},
 				};
 			};
 		}
-		</script>
+		<?php bc_inline_end( 'script' ); ?>
 		<?php
 		return (string) ob_get_clean();
 	}

@@ -2,7 +2,7 @@
 /**
  * Privacy Module — GDPR integration via WordPress core's privacy tools.
  *
- * Registers BuddyCommunity's personal data with the exporters and erasers
+ * Registers Bandhan Community's personal data with the exporters and erasers
  * WordPress ships under Tools → Export/Erase Personal Data, and suggests
  * privacy-policy text under Settings → Privacy. This is what lets a site
  * owner honour a member's GDPR/CCPA data request without touching the
@@ -69,14 +69,14 @@ class PrivacyModule implements Module {
 	 * @return array<string, array{exporter_friendly_name:string, callback:callable}>
 	 */
 	public function register_exporters( array $exporters ): array {
-		$exporters['buddycommunity-profile']     = [ 'exporter_friendly_name' => __( 'Community Profile', 'buddycommunity' ), 'callback' => [ $this, 'export_profile' ] ];
-		$exporters['buddycommunity-activities']  = [ 'exporter_friendly_name' => __( 'Community Posts', 'buddycommunity' ), 'callback' => [ $this, 'export_activities' ] ];
-		$exporters['buddycommunity-comments']    = [ 'exporter_friendly_name' => __( 'Community Comments', 'buddycommunity' ), 'callback' => [ $this, 'export_comments' ] ];
-		$exporters['buddycommunity-messages']    = [ 'exporter_friendly_name' => __( 'Community Messages', 'buddycommunity' ), 'callback' => [ $this, 'export_messages' ] ];
-		$exporters['buddycommunity-connections'] = [ 'exporter_friendly_name' => __( 'Community Connections', 'buddycommunity' ), 'callback' => [ $this, 'export_connections' ] ];
-		$exporters['buddycommunity-groups']      = [ 'exporter_friendly_name' => __( 'Community Group Memberships', 'buddycommunity' ), 'callback' => [ $this, 'export_group_memberships' ] ];
-		$exporters['buddycommunity-forum']       = [ 'exporter_friendly_name' => __( 'Community Forum Contributions', 'buddycommunity' ), 'callback' => [ $this, 'export_forum' ] ];
-		$exporters['buddycommunity-reports']     = [ 'exporter_friendly_name' => __( 'Community Reports Filed', 'buddycommunity' ), 'callback' => [ $this, 'export_reports' ] ];
+		$exporters['buddycommunity-profile']     = [ 'exporter_friendly_name' => __( 'Community Profile', 'bandhan-community' ), 'callback' => [ $this, 'export_profile' ] ];
+		$exporters['buddycommunity-activities']  = [ 'exporter_friendly_name' => __( 'Community Posts', 'bandhan-community' ), 'callback' => [ $this, 'export_activities' ] ];
+		$exporters['buddycommunity-comments']    = [ 'exporter_friendly_name' => __( 'Community Comments', 'bandhan-community' ), 'callback' => [ $this, 'export_comments' ] ];
+		$exporters['buddycommunity-messages']    = [ 'exporter_friendly_name' => __( 'Community Messages', 'bandhan-community' ), 'callback' => [ $this, 'export_messages' ] ];
+		$exporters['buddycommunity-connections'] = [ 'exporter_friendly_name' => __( 'Community Connections', 'bandhan-community' ), 'callback' => [ $this, 'export_connections' ] ];
+		$exporters['buddycommunity-groups']      = [ 'exporter_friendly_name' => __( 'Community Group Memberships', 'bandhan-community' ), 'callback' => [ $this, 'export_group_memberships' ] ];
+		$exporters['buddycommunity-forum']       = [ 'exporter_friendly_name' => __( 'Community Forum Contributions', 'bandhan-community' ), 'callback' => [ $this, 'export_forum' ] ];
+		$exporters['buddycommunity-reports']     = [ 'exporter_friendly_name' => __( 'Community Reports Filed', 'bandhan-community' ), 'callback' => [ $this, 'export_reports' ] ];
 		return $exporters;
 	}
 
@@ -85,14 +85,14 @@ class PrivacyModule implements Module {
 	 * @return array<string, array{eraser_friendly_name:string, callback:callable}>
 	 */
 	public function register_erasers( array $erasers ): array {
-		$erasers['buddycommunity-profile']     = [ 'eraser_friendly_name' => __( 'Community Profile', 'buddycommunity' ), 'callback' => [ $this, 'erase_profile' ] ];
-		$erasers['buddycommunity-activities']  = [ 'eraser_friendly_name' => __( 'Community Posts', 'buddycommunity' ), 'callback' => [ $this, 'erase_activities' ] ];
-		$erasers['buddycommunity-comments']    = [ 'eraser_friendly_name' => __( 'Community Comments', 'buddycommunity' ), 'callback' => [ $this, 'erase_comments' ] ];
-		$erasers['buddycommunity-messages']    = [ 'eraser_friendly_name' => __( 'Community Messages', 'buddycommunity' ), 'callback' => [ $this, 'erase_messages' ] ];
-		$erasers['buddycommunity-connections'] = [ 'eraser_friendly_name' => __( 'Community Connections', 'buddycommunity' ), 'callback' => [ $this, 'erase_connections' ] ];
-		$erasers['buddycommunity-groups']      = [ 'eraser_friendly_name' => __( 'Community Group Memberships', 'buddycommunity' ), 'callback' => [ $this, 'erase_group_memberships' ] ];
-		$erasers['buddycommunity-forum']       = [ 'eraser_friendly_name' => __( 'Community Forum Contributions', 'buddycommunity' ), 'callback' => [ $this, 'erase_forum' ] ];
-		$erasers['buddycommunity-engagement']  = [ 'eraser_friendly_name' => __( 'Community Engagement Data', 'buddycommunity' ), 'callback' => [ $this, 'erase_engagement' ] ];
+		$erasers['buddycommunity-profile']     = [ 'eraser_friendly_name' => __( 'Community Profile', 'bandhan-community' ), 'callback' => [ $this, 'erase_profile' ] ];
+		$erasers['buddycommunity-activities']  = [ 'eraser_friendly_name' => __( 'Community Posts', 'bandhan-community' ), 'callback' => [ $this, 'erase_activities' ] ];
+		$erasers['buddycommunity-comments']    = [ 'eraser_friendly_name' => __( 'Community Comments', 'bandhan-community' ), 'callback' => [ $this, 'erase_comments' ] ];
+		$erasers['buddycommunity-messages']    = [ 'eraser_friendly_name' => __( 'Community Messages', 'bandhan-community' ), 'callback' => [ $this, 'erase_messages' ] ];
+		$erasers['buddycommunity-connections'] = [ 'eraser_friendly_name' => __( 'Community Connections', 'bandhan-community' ), 'callback' => [ $this, 'erase_connections' ] ];
+		$erasers['buddycommunity-groups']      = [ 'eraser_friendly_name' => __( 'Community Group Memberships', 'bandhan-community' ), 'callback' => [ $this, 'erase_group_memberships' ] ];
+		$erasers['buddycommunity-forum']       = [ 'eraser_friendly_name' => __( 'Community Forum Contributions', 'bandhan-community' ), 'callback' => [ $this, 'erase_forum' ] ];
+		$erasers['buddycommunity-engagement']  = [ 'eraser_friendly_name' => __( 'Community Engagement Data', 'bandhan-community' ), 'callback' => [ $this, 'erase_engagement' ] ];
 		return $erasers;
 	}
 
@@ -104,10 +104,10 @@ class PrivacyModule implements Module {
 			return;
 		}
 
-		$content  = '<p>' . __( 'This site runs the BuddyCommunity plugin, which stores the community data you create: your profile (biography, profile fields, avatar and cover images, optional birthday), posts, comments, reactions, private messages, friend/follow connections, group memberships, forum topics and replies, notifications, and any content reports you file.', 'buddycommunity' ) . '</p>';
-		$content .= '<p>' . __( 'This data is stored in this site\'s own database and is not sent to any external service. Your profile and posts are visible to other members according to the privacy settings you choose. Private messages are visible only to their participants. When you request erasure of your data, your posts, comments, connections, and profile data are deleted; your private messages and forum contributions are anonymised so that other members\' conversations remain intact.', 'buddycommunity' ) . '</p>';
+		$content  = '<p>' . __( 'This site runs the Bandhan Community plugin, which stores the community data you create: your profile (biography, profile fields, avatar and cover images, optional birthday), posts, comments, reactions, private messages, friend/follow connections, group memberships, forum topics and replies, notifications, and any content reports you file.', 'bandhan-community' ) . '</p>';
+		$content .= '<p>' . __( 'This data is stored in this site\'s own database and is not sent to any external service. Your profile and posts are visible to other members according to the privacy settings you choose. Private messages are visible only to their participants. When you request erasure of your data, your posts, comments, connections, and profile data are deleted; your private messages and forum contributions are anonymised so that other members\' conversations remain intact.', 'bandhan-community' ) . '</p>';
 
-		wp_add_privacy_policy_content( __( 'BuddyCommunity', 'buddycommunity' ), wp_kses_post( $content ) );
+		wp_add_privacy_policy_content( __( 'Bandhan Community', 'bandhan-community' ), wp_kses_post( $content ) );
 	}
 
 	// -------------------------------------------------------------------------
@@ -135,9 +135,9 @@ class PrivacyModule implements Module {
 		$data = [];
 
 		$fields = [
-			[ 'name' => __( 'Biography', 'buddycommunity' ), 'value' => (string) get_user_meta( $uid, 'bc_bio', true ) ],
-			[ 'name' => __( 'Avatar URL', 'buddycommunity' ), 'value' => (string) get_user_meta( $uid, 'bc_avatar_url', true ) ],
-			[ 'name' => __( 'Cover image URL', 'buddycommunity' ), 'value' => (string) get_user_meta( $uid, 'bc_cover_url', true ) ],
+			[ 'name' => __( 'Biography', 'bandhan-community' ), 'value' => (string) get_user_meta( $uid, 'bc_bio', true ) ],
+			[ 'name' => __( 'Avatar URL', 'bandhan-community' ), 'value' => (string) get_user_meta( $uid, 'bc_avatar_url', true ) ],
+			[ 'name' => __( 'Cover image URL', 'bandhan-community' ), 'value' => (string) get_user_meta( $uid, 'bc_cover_url', true ) ],
 		];
 
 		// Custom profile field values (joined to their labels).
@@ -157,7 +157,7 @@ class PrivacyModule implements Module {
 			$uid
 		) );
 		if ( $bday ) {
-			$fields[] = [ 'name' => __( 'Birthday', 'buddycommunity' ), 'value' => trim( ( $bday->birth_month ?? '' ) . '/' . ( $bday->birth_day ?? '' ) . ( ! empty( $bday->birth_year ) ? '/' . $bday->birth_year : '' ), '/' ) ];
+			$fields[] = [ 'name' => __( 'Birthday', 'bandhan-community' ), 'value' => trim( ( $bday->birth_month ?? '' ) . '/' . ( $bday->birth_day ?? '' ) . ( ! empty( $bday->birth_year ) ? '/' . $bday->birth_year : '' ), '/' ) ];
 		}
 
 		$fields = array_values( array_filter( $fields, static fn( $f ) => '' !== $f['value'] ) );
@@ -165,7 +165,7 @@ class PrivacyModule implements Module {
 		if ( $fields ) {
 			$data[] = [
 				'group_id'    => 'bc-profile',
-				'group_label' => __( 'Community Profile', 'buddycommunity' ),
+				'group_label' => __( 'Community Profile', 'bandhan-community' ),
 				'item_id'     => 'bc-profile-' . $uid,
 				'data'        => $fields,
 			];
@@ -180,9 +180,9 @@ class PrivacyModule implements Module {
 			$page,
 			'bc_activities',
 			'user_id',
-			[ 'content' => __( 'Post content', 'buddycommunity' ), 'privacy' => __( 'Privacy', 'buddycommunity' ), 'created_at' => __( 'Date', 'buddycommunity' ) ],
+			[ 'content' => __( 'Post content', 'bandhan-community' ), 'privacy' => __( 'Privacy', 'bandhan-community' ), 'created_at' => __( 'Date', 'bandhan-community' ) ],
 			'bc-activities',
-			__( 'Community Posts', 'buddycommunity' )
+			__( 'Community Posts', 'bandhan-community' )
 		);
 	}
 
@@ -192,9 +192,9 @@ class PrivacyModule implements Module {
 			$page,
 			'bc_comments',
 			'user_id',
-			[ 'content' => __( 'Comment', 'buddycommunity' ), 'created_at' => __( 'Date', 'buddycommunity' ) ],
+			[ 'content' => __( 'Comment', 'bandhan-community' ), 'created_at' => __( 'Date', 'bandhan-community' ) ],
 			'bc-comments',
-			__( 'Community Comments', 'buddycommunity' )
+			__( 'Community Comments', 'bandhan-community' )
 		);
 	}
 
@@ -204,9 +204,9 @@ class PrivacyModule implements Module {
 			$page,
 			'bc_messages',
 			'sender_id',
-			[ 'content' => __( 'Message', 'buddycommunity' ), 'created_at' => __( 'Sent', 'buddycommunity' ) ],
+			[ 'content' => __( 'Message', 'bandhan-community' ), 'created_at' => __( 'Sent', 'bandhan-community' ) ],
 			'bc-messages',
-			__( 'Community Messages (sent)', 'buddycommunity' )
+			__( 'Community Messages (sent)', 'bandhan-community' )
 		);
 	}
 
@@ -232,11 +232,11 @@ class PrivacyModule implements Module {
 			$who   = get_userdata( $other );
 			$data[] = [
 				'group_id'    => 'bc-connections',
-				'group_label' => __( 'Community Connections', 'buddycommunity' ),
+				'group_label' => __( 'Community Connections', 'bandhan-community' ),
 				'item_id'     => 'bc-friendship-' . (int) $row->id,
 				'data'        => [
-					[ 'name' => __( 'Member', 'buddycommunity' ), 'value' => $who ? $who->user_login : ( '#' . $other ) ],
-					[ 'name' => __( 'Status', 'buddycommunity' ), 'value' => (string) $row->status ],
+					[ 'name' => __( 'Member', 'bandhan-community' ), 'value' => $who ? $who->user_login : ( '#' . $other ) ],
+					[ 'name' => __( 'Status', 'bandhan-community' ), 'value' => (string) $row->status ],
 				],
 			];
 		}
@@ -263,12 +263,12 @@ class PrivacyModule implements Module {
 		foreach ( $rows as $row ) {
 			$data[] = [
 				'group_id'    => 'bc-group-memberships',
-				'group_label' => __( 'Community Group Memberships', 'buddycommunity' ),
+				'group_label' => __( 'Community Group Memberships', 'bandhan-community' ),
 				'item_id'     => 'bc-group-member-' . (int) $row->group_id,
 				'data'        => [
-					[ 'name' => __( 'Group', 'buddycommunity' ), 'value' => (string) ( $row->name ?: '#' . $row->group_id ) ],
-					[ 'name' => __( 'Role', 'buddycommunity' ), 'value' => (string) $row->role ],
-					[ 'name' => __( 'Status', 'buddycommunity' ), 'value' => (string) $row->status ],
+					[ 'name' => __( 'Group', 'bandhan-community' ), 'value' => (string) ( $row->name ?: '#' . $row->group_id ) ],
+					[ 'name' => __( 'Role', 'bandhan-community' ), 'value' => (string) $row->role ],
+					[ 'name' => __( 'Status', 'bandhan-community' ), 'value' => (string) $row->status ],
 				],
 			];
 		}
@@ -295,12 +295,12 @@ class PrivacyModule implements Module {
 		foreach ( $topics as $t ) {
 			$data[] = [
 				'group_id'    => 'bc-forum',
-				'group_label' => __( 'Community Forum Contributions', 'buddycommunity' ),
+				'group_label' => __( 'Community Forum Contributions', 'bandhan-community' ),
 				'item_id'     => 'bc-topic-' . (int) $t->id,
 				'data'        => [
-					[ 'name' => __( 'Topic title', 'buddycommunity' ), 'value' => (string) $t->title ],
-					[ 'name' => __( 'Content', 'buddycommunity' ), 'value' => (string) $t->content ],
-					[ 'name' => __( 'Date', 'buddycommunity' ), 'value' => (string) $t->created_at ],
+					[ 'name' => __( 'Topic title', 'bandhan-community' ), 'value' => (string) $t->title ],
+					[ 'name' => __( 'Content', 'bandhan-community' ), 'value' => (string) $t->content ],
+					[ 'name' => __( 'Date', 'bandhan-community' ), 'value' => (string) $t->created_at ],
 				],
 			];
 		}
@@ -317,11 +317,11 @@ class PrivacyModule implements Module {
 			foreach ( $replies as $r ) {
 				$data[] = [
 					'group_id'    => 'bc-forum',
-					'group_label' => __( 'Community Forum Contributions', 'buddycommunity' ),
+					'group_label' => __( 'Community Forum Contributions', 'bandhan-community' ),
 					'item_id'     => 'bc-reply-' . (int) $r->id,
 					'data'        => [
-						[ 'name' => __( 'Reply', 'buddycommunity' ), 'value' => (string) $r->content ],
-						[ 'name' => __( 'Date', 'buddycommunity' ), 'value' => (string) $r->created_at ],
+						[ 'name' => __( 'Reply', 'bandhan-community' ), 'value' => (string) $r->content ],
+						[ 'name' => __( 'Date', 'bandhan-community' ), 'value' => (string) $r->created_at ],
 					],
 				];
 			}
@@ -337,9 +337,9 @@ class PrivacyModule implements Module {
 			$page,
 			'bc_reports',
 			'reporter_id',
-			[ 'object_type' => __( 'Reported content type', 'buddycommunity' ), 'reason' => __( 'Reason', 'buddycommunity' ), 'created_at' => __( 'Date', 'buddycommunity' ) ],
+			[ 'object_type' => __( 'Reported content type', 'bandhan-community' ), 'reason' => __( 'Reason', 'bandhan-community' ), 'created_at' => __( 'Date', 'bandhan-community' ) ],
 			'bc-reports',
-			__( 'Community Reports Filed', 'buddycommunity' )
+			__( 'Community Reports Filed', 'bandhan-community' )
 		);
 	}
 
@@ -488,7 +488,7 @@ class PrivacyModule implements Module {
 		}
 		global $wpdb;
 		$uid         = (int) $user->ID;
-		$placeholder = __( '[deleted]', 'buddycommunity' );
+		$placeholder = __( '[deleted]', 'bandhan-community' );
 
 		// Anonymise message CONTENT but keep rows: the other participant's
 		// conversation must stay intact (their legitimate interest), while the
@@ -501,7 +501,7 @@ class PrivacyModule implements Module {
 		return $this->eraser_done(
 			(bool) $changed,
 			true,
-			[ __( 'Message contents were removed; the conversation structure is retained so other participants keep their own history.', 'buddycommunity' ) ]
+			[ __( 'Message contents were removed; the conversation structure is retained so other participants keep their own history.', 'bandhan-community' ) ]
 		);
 	}
 
@@ -512,7 +512,7 @@ class PrivacyModule implements Module {
 		}
 		global $wpdb;
 		$uid         = (int) $user->ID;
-		$placeholder = __( '[deleted]', 'buddycommunity' );
+		$placeholder = __( '[deleted]', 'bandhan-community' );
 
 		// Threads other members participate in stay structurally intact; the
 		// erased member's words/titles are removed.
@@ -528,7 +528,7 @@ class PrivacyModule implements Module {
 		return $this->eraser_done(
 			(bool) ( $t || $r ),
 			true,
-			[ __( 'Forum topic and reply contents were removed; thread structure is retained so other members\' replies keep their context.', 'buddycommunity' ) ]
+			[ __( 'Forum topic and reply contents were removed; thread structure is retained so other members\' replies keep their context.', 'bandhan-community' ) ]
 		);
 	}
 
@@ -553,7 +553,7 @@ class PrivacyModule implements Module {
 		return $this->eraser_done(
 			true,
 			true,
-			[ __( 'Reactions and notifications were deleted. Content reports you filed are retained anonymously for moderation accountability.', 'buddycommunity' ) ]
+			[ __( 'Reactions and notifications were deleted. Content reports you filed are retained anonymously for moderation accountability.', 'bandhan-community' ) ]
 		);
 	}
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * Template: BuddyCommunity login wall — standalone document.
+ * Template: Bandhan Community login wall — standalone document.
  *
  * Shown to logged-out visitors when the login wall is enabled. Renders the auth
  * card (auth-modal.php) centred on its own full HTML page, fully independent of
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use BuddyCommunity\Modules\Auth\AuthModule;
 
-$bc_title = trim( __( 'Log in', 'buddycommunity' ) . ' · ' . get_bloginfo( 'name' ) );
+$bc_title = trim( __( 'Log in', 'bandhan-community' ) . ' · ' . get_bloginfo( 'name' ) );
 
 nocache_headers();
 ?>

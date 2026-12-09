@@ -30,8 +30,8 @@ return new class() implements MigrationContract {
 		// NOT EXISTS reliably, so plain guarded ALTERs are used instead.
 		$field_columns = [
 			'description'    => "ALTER TABLE {$fields} ADD COLUMN description TEXT NULL AFTER type",
-			'settings'       => "ALTER TABLE {$fields} ADD COLUMN settings JSON NULL AFTER options",
-			'placements'     => "ALTER TABLE {$fields} ADD COLUMN placements JSON NULL AFTER settings",
+			'settings'       => "ALTER TABLE {$fields} ADD COLUMN settings LONGTEXT NULL AFTER options",
+			'placements'     => "ALTER TABLE {$fields} ADD COLUMN placements LONGTEXT NULL AFTER settings",
 			'privacy'        => "ALTER TABLE {$fields} ADD COLUMN privacy VARCHAR(20) NOT NULL DEFAULT 'public' AFTER placements",
 			'member_privacy' => "ALTER TABLE {$fields} ADD COLUMN member_privacy TINYINT(1) NOT NULL DEFAULT 0 AFTER privacy",
 			'is_enabled'     => "ALTER TABLE {$fields} ADD COLUMN is_enabled TINYINT(1) NOT NULL DEFAULT 1 AFTER member_privacy",

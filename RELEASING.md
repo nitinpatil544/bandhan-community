@@ -6,8 +6,8 @@
 - **MAJOR** `2.0.0` – breaking changes (removed hooks, renamed tables). Announce first.
 
 A release changes **four** places and they must agree:
-1. `Version:` in `buddycommunity.php`
-2. `BC_VERSION` in `buddycommunity.php`
+1. `Version:` in `bandhan-community.php`
+2. `BC_VERSION` in `bandhan-community.php`
 3. `Stable tag:` in `readme.txt`
 4. The Git tag (same number, no "v")
 

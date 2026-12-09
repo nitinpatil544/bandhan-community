@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<div class="bc-footer__top">
 
 				<?php if ( ! empty( $bc_footer['links'] ) ) : ?>
-					<nav class="bc-footer__links" aria-label="<?php esc_attr_e( 'Footer links', 'buddycommunity' ); ?>">
+					<nav class="bc-footer__links" aria-label="<?php esc_attr_e( 'Footer links', 'bandhan-community' ); ?>">
 						<?php foreach ( $bc_footer['links'] as $bc_link ) : ?>
 							<a class="bc-footer__link" href="<?php echo esc_url( $bc_link['url'] ); ?>">
 								<?php echo esc_html( $bc_link['label'] ); ?>

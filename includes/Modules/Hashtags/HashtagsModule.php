@@ -152,7 +152,7 @@ class HashtagsModule implements Module {
 		 * @param int  $user_id    The current viewer, 0 if logged out.
 		 */
 		if ( ! (bool) apply_filters( 'bc_user_can_browse_hashtags', true, get_current_user_id() ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include hashtag feeds.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include hashtag feeds.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$limit = (int) ( $request->get_param( 'limit' ) ?: 8 );
@@ -181,7 +181,7 @@ class HashtagsModule implements Module {
 		}
 
 		echo '<div class="bc-dash-card bc-dash-card--pad">';
-		echo '<p class="bc-dash-eyebrow">' . esc_html__( 'Trending', 'buddycommunity' ) . '</p>';
+		echo '<p class="bc-dash-eyebrow">' . esc_html__( 'Trending', 'bandhan-community' ) . '</p>';
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped within renderer.
 		echo $this->render_tag_list( $tags );
 		echo '</div>';
@@ -195,7 +195,7 @@ class HashtagsModule implements Module {
 		$tags = $this->repository->get_trending( (int) $atts['count'] );
 
 		if ( empty( $tags ) ) {
-			return '<p class="bc-ht-empty">' . esc_html__( 'No trending hashtags yet.', 'buddycommunity' ) . '</p>';
+			return '<p class="bc-ht-empty">' . esc_html__( 'No trending hashtags yet.', 'bandhan-community' ) . '</p>';
 		}
 
 		return $this->render_tag_list( $tags );
@@ -233,13 +233,16 @@ class HashtagsModule implements Module {
 		}
 		$printed = true;
 
-		return '<style id="bc-ht-css">'
+		$css = ''
 			. '.bc-ht-list{display:flex;flex-direction:column;gap:2px}'
 			. '.bc-ht-chip{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;padding:7px 8px;border-radius:8px;color:inherit}'
 			. '.bc-ht-chip:hover{background:var(--bc-surface-alt,#f3f4f6)}'
 			. '.bc-ht-chip__tag{font-weight:600;color:var(--bc-primary,#2563eb);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
 			. '.bc-ht-chip__count{font-size:12px;color:var(--bc-text-muted,#6b7280);flex:0 0 auto}'
 			. '.bc-ht-empty{color:var(--bc-text-muted,#6b7280);margin:0}'
-			. '</style>';
+			
+			. '';
+		bc_inline_add( $css, 'style' );
+		return '';
 	}
 }

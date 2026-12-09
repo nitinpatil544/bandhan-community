@@ -76,11 +76,11 @@ class ActivityStreamModule implements Module {
 		}
 
 		$samples = [
-			'profile_photo' => __( 'updated their profile photo.', 'buddycommunity' ),
-			'cover_photo'   => __( 'updated their cover photo.', 'buddycommunity' ),
-			'group_join'    => __( 'joined a group.', 'buddycommunity' ),
-			'group_create'  => __( 'created a new group.', 'buddycommunity' ),
-			'friendship'    => __( 'made a new friend.', 'buddycommunity' ),
+			'profile_photo' => __( 'updated their profile photo.', 'bandhan-community' ),
+			'cover_photo'   => __( 'updated their cover photo.', 'bandhan-community' ),
+			'group_join'    => __( 'joined a group.', 'bandhan-community' ),
+			'group_create'  => __( 'created a new group.', 'bandhan-community' ),
+			'friendship'    => __( 'made a new friend.', 'bandhan-community' ),
 		];
 
 		$count = 0;
@@ -120,12 +120,12 @@ class ActivityStreamModule implements Module {
 			] );
 		}
 
-		$this->record( $user_id, 'profile_photo', __( 'updated their profile photo.', 'buddycommunity' ), $img );
+		$this->record( $user_id, 'profile_photo', __( 'updated their profile photo.', 'bandhan-community' ), $img );
 	}
 
 	public function on_cover_updated( int $user_id, int $attachment_id = 0 ): void {
 		$img = $attachment_id ? (string) wp_get_attachment_image_url( $attachment_id, 'large' ) : '';
-		$this->record( $user_id, 'cover_photo', __( 'updated their cover photo.', 'buddycommunity' ), $img );
+		$this->record( $user_id, 'cover_photo', __( 'updated their cover photo.', 'bandhan-community' ), $img );
 	}
 
 	public function on_joined_group( int $user_id, int $group_id ): void {
@@ -135,7 +135,7 @@ class ActivityStreamModule implements Module {
 		}
 		$content = sprintf(
 			/* translators: %s = group link */
-			__( 'joined the group %s.', 'buddycommunity' ),
+			__( 'joined the group %s.', 'bandhan-community' ),
 			$this->group_link( $group )
 		);
 		$this->record( $user_id, 'group_join', $content, $this->group_card( $group ), [ 'bc_stream_group' => $group_id ] );
@@ -148,7 +148,7 @@ class ActivityStreamModule implements Module {
 		}
 		$content = sprintf(
 			/* translators: %s = group link */
-			__( 'created a new group %s.', 'buddycommunity' ),
+			__( 'created a new group %s.', 'bandhan-community' ),
 			$this->group_link( $group )
 		);
 		$this->record( $user_id, 'group_create', $content, $this->group_card( $group ), [ 'bc_stream_group' => $group_id ] );
@@ -253,7 +253,7 @@ class ActivityStreamModule implements Module {
 	public function on_friendship( int $accepter_id, int $sender_id ): void {
 		$content = sprintf(
 			/* translators: %s = member link */
-			__( 'is now friends with %s.', 'buddycommunity' ),
+			__( 'is now friends with %s.', 'bandhan-community' ),
 			$this->member_link( $sender_id )
 		);
 		$this->record( $accepter_id, 'friendship', $content, $this->user_card( $sender_id ) );
@@ -515,7 +515,7 @@ class ActivityStreamModule implements Module {
 	private function member_link( int $user_id ): string {
 		$user = get_userdata( $user_id );
 		if ( ! $user ) {
-			return esc_html__( 'someone', 'buddycommunity' );
+			return esc_html__( 'someone', 'bandhan-community' );
 		}
 		$url = bc_member_url( $user->user_login );
 		return '<a href="' . esc_url( $url ) . '">' . esc_html( $user->display_name ) . '</a>';

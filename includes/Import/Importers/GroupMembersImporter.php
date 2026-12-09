@@ -18,7 +18,7 @@ class GroupMembersImporter extends AbstractImporter {
 	}
 
 	public function label(): string {
-		return __( 'Group memberships', 'buddycommunity' );
+		return __( 'Group memberships', 'bandhan-community' );
 	}
 
 	public function depends_on(): array {
@@ -83,7 +83,7 @@ class GroupMembersImporter extends AbstractImporter {
 			}
 
 			// An existing membership wins — someone may have joined in
-			// BuddyCommunity already, possibly with a role we should not
+			// Bandhan Community already, possibly with a role we should not
 			// downgrade.
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 			$existing = (int) $wpdb->get_var( $wpdb->prepare(

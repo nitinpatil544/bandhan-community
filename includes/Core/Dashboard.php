@@ -87,7 +87,7 @@ class Dashboard {
 	}
 
 	/**
-	 * Whether the current request is a BuddyCommunity front-end page that should
+	 * Whether the current request is a Bandhan Community front-end page that should
 	 * be rendered standalone (its own HTML document, no theme header/footer).
 	 *
 	 * Covers every plugin page — the dashboard, any page containing a section
@@ -529,9 +529,15 @@ class Dashboard {
 		}
 
 		// Carry every other query arg along so deep-link params aren't lost.
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- values are re-encoded via add_query_arg (never echoed), used only to build a redirect Location.
-		$remaining = wp_unslash( $_GET );
-		unset( $remaining['section'] );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only used to build a redirect Location; each key and value is sanitized below.
+		$remaining = [];
+		foreach ( (array) wp_unslash( $_GET ) as $bc_key => $bc_val ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$bc_key = sanitize_key( (string) $bc_key );
+			if ( '' === $bc_key || 'section' === $bc_key || ! is_scalar( $bc_val ) ) {
+				continue;
+			}
+			$remaining[ $bc_key ] = sanitize_text_field( (string) $bc_val );
+		}
 
 		$redirect_url = $remaining ? add_query_arg( $remaining, $target ) : $target;
 
@@ -551,32 +557,32 @@ class Dashboard {
 	public static function sections(): array {
 		$sections = [
 			'feed'          => [
-				'label'     => __( 'Feed', 'buddycommunity' ),
+				'label'     => __( 'Feed', 'bandhan-community' ),
 				'icon'      => 'home',
 				'shortcode' => 'bc_feed',
 			],
 			'members'       => [
-				'label'     => __( 'Members', 'buddycommunity' ),
+				'label'     => __( 'Members', 'bandhan-community' ),
 				'icon'      => 'user',
 				'shortcode' => 'bc_members',
 			],
 			'groups'        => [
-				'label'     => __( 'Groups', 'buddycommunity' ),
+				'label'     => __( 'Groups', 'bandhan-community' ),
 				'icon'      => 'users',
 				'shortcode' => 'bc_groups',
 			],
 			'messages'      => [
-				'label'     => __( 'Messages', 'buddycommunity' ),
+				'label'     => __( 'Messages', 'bandhan-community' ),
 				'icon'      => 'mail',
 				'shortcode' => 'bc_messages',
 			],
 			'notifications' => [
-				'label'     => __( 'Notifications', 'buddycommunity' ),
+				'label'     => __( 'Notifications', 'bandhan-community' ),
 				'icon'      => 'bell',
 				'shortcode' => 'bc_notifications',
 			],
 			'search'        => [
-				'label'     => __( 'Search', 'buddycommunity' ),
+				'label'     => __( 'Search', 'bandhan-community' ),
 				'icon'      => 'search',
 				'shortcode' => 'bc_search',
 			],

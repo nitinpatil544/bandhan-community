@@ -1,6 +1,6 @@
 <?php
 /**
- * Template: BuddyCommunity Dashboard — standalone document.
+ * Template: Bandhan Community Dashboard — standalone document.
  *
  * Renders the dashboard as its own complete HTML page, fully independent of the
  * active theme (no theme header/footer, theme styles dequeued in

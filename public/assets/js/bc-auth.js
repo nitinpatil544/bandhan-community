@@ -1,5 +1,5 @@
 /**
- * BuddyCommunity — auth popup (login / register) Alpine component.
+ * Bandhan Community — auth popup (login / register) Alpine component.
  *
  * Standalone classic script (no build step), mirroring theme-toggle.js. It
  * registers the `bcAuth` Alpine component on the `alpine:init` event fired by

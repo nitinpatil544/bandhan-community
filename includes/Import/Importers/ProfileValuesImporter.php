@@ -18,7 +18,7 @@ class ProfileValuesImporter extends AbstractImporter {
 	}
 
 	public function label(): string {
-		return __( 'Profile field values', 'buddycommunity' );
+		return __( 'Profile field values', 'bandhan-community' );
 	}
 
 	public function depends_on(): array {
@@ -79,7 +79,7 @@ class ProfileValuesImporter extends AbstractImporter {
 			// BuddyPress serialises multi-value answers. Storing the raw PHP
 			// serialisation would render as 'a:2:{i:0;s:3:"..."}' on the
 			// profile, so it is unpacked into a comma-separated list, which is
-			// what BuddyCommunity's multi-value fields expect.
+			// what Bandhan Community's multi-value fields expect.
 			$value = (string) $row->value;
 			if ( is_serialized( $value ) ) {
 				$unpacked = maybe_unserialize( $value );
@@ -92,7 +92,7 @@ class ProfileValuesImporter extends AbstractImporter {
 				continue;
 			}
 
-			// An answer the member has already given in BuddyCommunity wins.
+			// An answer the member has already given in Bandhan Community wins.
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 			$existing = (int) $wpdb->get_var( $wpdb->prepare(
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared

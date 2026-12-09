@@ -129,7 +129,7 @@ class FieldRepository {
 		// Slug must be unique (it's the stable external identifier).
 		$existing = $this->find_by_slug( $data['slug'] );
 		if ( $existing && (int) $existing->id !== $id ) {
-			return new \WP_Error( 'bc_pf_slug_taken', __( 'A field with that slug already exists.', 'buddycommunity' ) );
+			return new \WP_Error( 'bc_pf_slug_taken', __( 'A field with that slug already exists.', 'bandhan-community' ) );
 		}
 
 		$row = [
@@ -152,13 +152,13 @@ class FieldRepository {
 		if ( $id > 0 ) {
 			$updated = $wpdb->update( $table, $row, [ 'id' => $id ], $formats, [ '%d' ] );
 			if ( false === $updated ) {
-				return new \WP_Error( 'bc_pf_save_failed', __( 'Could not save the field.', 'buddycommunity' ) );
+				return new \WP_Error( 'bc_pf_save_failed', __( 'Could not save the field.', 'bandhan-community' ) );
 			}
 		} else {
 			$row['sort_order'] = $this->next_sort_order( $data['field_group'] );
 			$formats[]         = '%d';
 			if ( ! $wpdb->insert( $table, $row, $formats ) ) {
-				return new \WP_Error( 'bc_pf_save_failed', __( 'Could not create the field.', 'buddycommunity' ) );
+				return new \WP_Error( 'bc_pf_save_failed', __( 'Could not create the field.', 'bandhan-community' ) );
 			}
 			$id = (int) $wpdb->insert_id;
 		}
@@ -278,7 +278,7 @@ class FieldRepository {
 					'bc_pf_import_invalid',
 					sprintf(
 						/* translators: %d = index in the imported list */
-						__( 'Import entry #%d is missing a name or slug.', 'buddycommunity' ),
+						__( 'Import entry #%d is missing a name or slug.', 'bandhan-community' ),
 						$i + 1
 					)
 				);
@@ -353,12 +353,12 @@ class FieldRepository {
 	private function normalise( array $data ): array|\WP_Error {
 		$name = sanitize_text_field( (string) ( $data['name'] ?? '' ) );
 		if ( '' === $name ) {
-			return new \WP_Error( 'bc_pf_name_required', __( 'The field needs a name.', 'buddycommunity' ) );
+			return new \WP_Error( 'bc_pf_name_required', __( 'The field needs a name.', 'bandhan-community' ) );
 		}
 
 		$type = sanitize_key( (string) ( $data['type'] ?? 'text' ) );
 		if ( ! FieldTypes::get( $type ) ) {
-			return new \WP_Error( 'bc_pf_bad_type', __( 'Unknown field type.', 'buddycommunity' ) );
+			return new \WP_Error( 'bc_pf_bad_type', __( 'Unknown field type.', 'bandhan-community' ) );
 		}
 
 		$slug = sanitize_key( (string) ( $data['slug'] ?? '' ) );
@@ -366,7 +366,7 @@ class FieldRepository {
 			$slug = sanitize_key( str_replace( '-', '_', sanitize_title( $name ) ) );
 		}
 		if ( '' === $slug ) {
-			return new \WP_Error( 'bc_pf_slug_required', __( 'Could not derive a slug — please provide one.', 'buddycommunity' ) );
+			return new \WP_Error( 'bc_pf_slug_required', __( 'Could not derive a slug — please provide one.', 'bandhan-community' ) );
 		}
 
 		$options = [];
@@ -378,7 +378,7 @@ class FieldRepository {
 			}
 			$options = array_values( array_filter( array_map( static fn( $o ) => sanitize_text_field( (string) $o ), (array) $raw ), 'strlen' ) );
 			if ( count( $options ) < 1 ) {
-				return new \WP_Error( 'bc_pf_options_required', __( 'This field type needs at least one option.', 'buddycommunity' ) );
+				return new \WP_Error( 'bc_pf_options_required', __( 'This field type needs at least one option.', 'bandhan-community' ) );
 			}
 		}
 
@@ -398,7 +398,7 @@ class FieldRepository {
 
 		// A broken regex must never fatal the front end — reject it here.
 		if ( '' !== $settings['regex'] && false === @preg_match( '/' . str_replace( '/', '\/', $settings['regex'] ) . '/u', '' ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
-			return new \WP_Error( 'bc_pf_bad_regex', __( 'The validation pattern is not a valid regular expression.', 'buddycommunity' ) );
+			return new \WP_Error( 'bc_pf_bad_regex', __( 'The validation pattern is not a valid regular expression.', 'bandhan-community' ) );
 		}
 
 		$placements = array_values( array_intersect( array_map( 'strval', (array) ( $data['placements'] ?? [] ) ), self::PLACEMENTS ) );

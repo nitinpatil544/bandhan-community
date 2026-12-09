@@ -56,11 +56,11 @@ class AvatarHandler {
 		check_ajax_referer( 'bc_avatar_nonce', 'nonce' );
 
 		if ( ! is_user_logged_in() ) {
-			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'buddycommunity' ) ], 401 );
+			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'bandhan-community' ) ], 401 );
 		}
 
 		if ( empty( $_FILES['avatar'] ) ) {
-			wp_send_json_error( [ 'message' => __( 'No file received.', 'buddycommunity' ) ] );
+			wp_send_json_error( [ 'message' => __( 'No file received.', 'bandhan-community' ) ] );
 		}
 
 		$user_id  = get_current_user_id();
@@ -73,7 +73,7 @@ class AvatarHandler {
 			wp_send_json_error( [
 				'message' => sprintf(
 					/* translators: %sMB limit */
-					__( 'File is too large. Maximum size is %s MB.', 'buddycommunity' ),
+					__( 'File is too large. Maximum size is %s MB.', 'bandhan-community' ),
 					number_format( $max_size / 1024 / 1024, 1 )
 				),
 			] );
@@ -84,7 +84,7 @@ class AvatarHandler {
 		$mime_type = $finfo->file( $file['tmp_name'] );
 
 		if ( ! in_array( $mime_type, self::ALLOWED_TYPES, true ) ) {
-			wp_send_json_error( [ 'message' => __( 'Invalid file type. Please upload a JPG, PNG, GIF, or WebP image.', 'buddycommunity' ) ] );
+			wp_send_json_error( [ 'message' => __( 'Invalid file type. Please upload a JPG, PNG, GIF, or WebP image.', 'bandhan-community' ) ] );
 		}
 
 		// Upload via WordPress media library.
@@ -147,7 +147,7 @@ class AvatarHandler {
 
 		wp_send_json_success( [
 			'avatar_url' => esc_url( $avatar_url ),
-			'message'    => __( 'Avatar updated successfully.', 'buddycommunity' ),
+			'message'    => __( 'Avatar updated successfully.', 'bandhan-community' ),
 		] );
 	}
 
@@ -161,11 +161,11 @@ class AvatarHandler {
 		check_ajax_referer( 'bc_cover_nonce', 'nonce' );
 
 		if ( ! is_user_logged_in() ) {
-			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'buddycommunity' ) ], 401 );
+			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'bandhan-community' ) ], 401 );
 		}
 
 		if ( empty( $_FILES['cover'] ) ) {
-			wp_send_json_error( [ 'message' => __( 'No file received.', 'buddycommunity' ) ] );
+			wp_send_json_error( [ 'message' => __( 'No file received.', 'bandhan-community' ) ] );
 		}
 
 		$user_id  = get_current_user_id();
@@ -177,7 +177,7 @@ class AvatarHandler {
 			wp_send_json_error( [
 				'message' => sprintf(
 					/* translators: %s = MB limit */
-					__( 'File is too large. Maximum size is %s MB.', 'buddycommunity' ),
+					__( 'File is too large. Maximum size is %s MB.', 'bandhan-community' ),
 					number_format( $max_size / 1024 / 1024, 1 )
 				),
 			] );
@@ -187,7 +187,7 @@ class AvatarHandler {
 		$mime_type = $finfo->file( $file['tmp_name'] );
 
 		if ( ! in_array( $mime_type, self::ALLOWED_TYPES, true ) ) {
-			wp_send_json_error( [ 'message' => __( 'Invalid file type. Please upload a JPG, PNG, GIF, or WebP image.', 'buddycommunity' ) ] );
+			wp_send_json_error( [ 'message' => __( 'Invalid file type. Please upload a JPG, PNG, GIF, or WebP image.', 'bandhan-community' ) ] );
 		}
 
 		require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -224,7 +224,7 @@ class AvatarHandler {
 
 		wp_send_json_success( [
 			'cover_url' => esc_url( $cover_url ),
-			'message'   => __( 'Cover photo updated successfully.', 'buddycommunity' ),
+			'message'   => __( 'Cover photo updated successfully.', 'bandhan-community' ),
 		] );
 	}
 
@@ -235,7 +235,7 @@ class AvatarHandler {
 		check_ajax_referer( 'bc_cover_nonce', 'nonce' );
 
 		if ( ! is_user_logged_in() ) {
-			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'buddycommunity' ) ], 401 );
+			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'bandhan-community' ) ], 401 );
 		}
 
 		$user_id = get_current_user_id();
@@ -248,7 +248,7 @@ class AvatarHandler {
 		delete_user_meta( $user_id, 'bc_cover_url' );
 		delete_user_meta( $user_id, 'bc_cover_attachment_id' );
 
-		wp_send_json_success( [ 'message' => __( 'Cover photo removed.', 'buddycommunity' ) ] );
+		wp_send_json_success( [ 'message' => __( 'Cover photo removed.', 'bandhan-community' ) ] );
 	}
 
 	/**
@@ -403,7 +403,7 @@ class AvatarHandler {
 		check_ajax_referer( 'bc_avatar_nonce', 'nonce' );
 
 		if ( ! is_user_logged_in() ) {
-			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'buddycommunity' ) ], 401 );
+			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'bandhan-community' ) ], 401 );
 		}
 
 		$user_id         = get_current_user_id();
@@ -421,7 +421,7 @@ class AvatarHandler {
 		delete_user_meta( $user_id, 'bc_avatar_attachment_id' );
 
 		wp_send_json_success( [
-			'message' => __( 'Avatar removed.', 'buddycommunity' ),
+			'message' => __( 'Avatar removed.', 'bandhan-community' ),
 			// Returned so the client can swap the image immediately. Read after
 			// the meta is deleted, so this is the fallback the user will now
 			// have — Gravatar, or the site's default — rather than the URL that

@@ -190,7 +190,7 @@ class FeedModule implements Module {
 			$user = get_userdata( (int) $row->user_id );
 			return [
 				'user_id'       => (int) $row->user_id,
-				'name'          => $user ? $user->display_name : __( 'Unknown', 'buddycommunity' ),
+				'name'          => $user ? $user->display_name : __( 'Unknown', 'bandhan-community' ),
 				'username'      => $user ? $user->user_login : '',
 				'avatar_url'    => get_avatar_url( (int) $row->user_id, [ 'size' => 48 ] ),
 				'reaction_type' => $row->reaction_type,
@@ -215,7 +215,7 @@ class FeedModule implements Module {
 				'meta'    => [ 'next_cursor' => null ],
 				'message' => current_user_can( 'manage_options' )
 					? 'Feed error: ' . $e->getMessage() . ' @ ' . str_replace( BC_PLUGIN_DIR, '', $e->getFile() ) . ':' . $e->getLine()
-					: __( 'Could not load the feed.', 'buddycommunity' ),
+					: __( 'Could not load the feed.', 'bandhan-community' ),
 			] );
 		}
 	}
@@ -321,12 +321,12 @@ class FeedModule implements Module {
 		$has_media = ! empty( $data['has_media'] );
 
 		if ( '' === $content && ! $has_media ) {
-			return new \WP_Error( 'bc_empty_post', __( 'Post content cannot be empty.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_empty_post', __( 'Post content cannot be empty.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		$max_length = (int) get_option( 'bc_max_post_length', 5000 );
 		if ( mb_strlen( $content ) > $max_length ) {
-			return new \WP_Error( 'bc_post_too_long', __( 'Post content is too long.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_post_too_long', __( 'Post content is too long.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		$activity_data = [
@@ -379,7 +379,7 @@ class FeedModule implements Module {
 			if ( $wpdb->last_error ) {
 				bc_log( 'Post insert failed: ' . $wpdb->last_error );
 			}
-			return new \WP_Error( 'bc_post_failed', __( 'Failed to create post. Please try again.', 'buddycommunity' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bc_post_failed', __( 'Failed to create post. Please try again.', 'bandhan-community' ), [ 'status' => 500 ] );
 		}
 
 		/**
@@ -407,8 +407,8 @@ class FeedModule implements Module {
 		$activity = $this->repository->get_activity( $activity_id );
 
 		$message = ( $activity && 'scheduled' === $activity->status )
-			? __( 'Post scheduled!', 'buddycommunity' )
-			: __( 'Post published!', 'buddycommunity' );
+			? __( 'Post scheduled!', 'bandhan-community' )
+			: __( 'Post published!', 'bandhan-community' );
 
 		return rest_ensure_response( [
 			'success' => true,
@@ -421,7 +421,7 @@ class FeedModule implements Module {
 		$activity = $this->repository->get_activity( (int) $request->get_param( 'id' ) );
 
 		if ( ! $activity ) {
-			return new \WP_Error( 'bc_not_found', __( 'Activity not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'Activity not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		// The feed list has filtered by privacy since day one; this by-id path
@@ -444,7 +444,7 @@ class FeedModule implements Module {
 
 		$activity = $this->repository->get_activity( $activity_id );
 		if ( ! $activity ) {
-			return new \WP_Error( 'bc_not_found', __( 'Post not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'Post not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		// Only user-authored posts (normal posts and reshares) may be edited.
@@ -461,7 +461,7 @@ class FeedModule implements Module {
 		 * @param object $activity The activity row.
 		 */
 		if ( ! apply_filters( 'bc_activity_editable', $editable, $activity ) ) {
-			return new \WP_Error( 'bc_not_editable', __( 'This post can’t be edited.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_not_editable', __( 'This post can’t be edited.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$this->repository->update_activity( $activity_id, [ 'content' => $content ] );
@@ -509,8 +509,23 @@ class FeedModule implements Module {
 		$object_id    = (int) ( $data['object_id'] ?? 0 );
 		$reaction     = sanitize_key( $data['reaction'] ?? 'like' );
 
-		if ( ! $object_id ) {
-			return new \WP_Error( 'bc_invalid', __( 'Invalid object.', 'buddycommunity' ), [ 'status' => 400 ] );
+		if ( ! $object_id || ! in_array( $object_type, [ 'activity', 'comment' ], true ) ) {
+			return new \WP_Error( 'bc_invalid', __( 'Invalid object.', 'bandhan-community' ), [ 'status' => 400 ] );
+		}
+
+		// Reactions only on content the user is allowed to see.
+		$target_activity = null;
+		if ( 'activity' === $object_type ) {
+			$target_activity = $this->repository->get_activity( $object_id );
+		} else {
+			$target_comment  = $this->repository->get_comment( $object_id );
+			$target_activity = $target_comment ? $this->repository->get_activity( (int) $target_comment->activity_id ) : null;
+		}
+		if ( ! $target_activity ) {
+			return new \WP_Error( 'bc_not_found', __( 'Content not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+		}
+		if ( ! bc_user_can_view_activity( $target_activity ) ) {
+			return bc_forbidden_error();
 		}
 
 		$this->repository->add_reaction( $user_id, $object_type, $object_id, $reaction );
@@ -545,24 +560,24 @@ class FeedModule implements Module {
 
 	public function rest_require_login(): bool|\WP_Error {
 		if ( ! is_user_logged_in() ) {
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		}
 		return true;
 	}
 
 	public function rest_can_edit_activity( \WP_REST_Request $request ): bool|\WP_Error {
 		if ( ! is_user_logged_in() ) {
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		}
 
 		$activity = $this->repository->get_activity( (int) $request->get_param( 'id' ) );
 
 		if ( ! $activity ) {
-			return new \WP_Error( 'bc_not_found', __( 'Activity not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'Activity not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		if ( (int) $activity->user_id !== get_current_user_id() && ! current_user_can( 'manage_options' ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot edit this post.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_forbidden', __( 'You cannot edit this post.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		return true;
@@ -787,7 +802,7 @@ class FeedModule implements Module {
 
 	public function ajax_create_post(): void {
 		check_ajax_referer( 'bc_feed_nonce', 'nonce' );
-		wp_send_json_success( [ 'message' => __( 'Use REST API for post creation.', 'buddycommunity' ) ] );
+		wp_send_json_success( [ 'message' => __( 'Use REST API for post creation.', 'bandhan-community' ) ] );
 	}
 
 	public function ajax_delete_post(): void {
@@ -809,7 +824,7 @@ class FeedModule implements Module {
 		$activity    = $this->repository->get_activity( $activity_id );
 
 		if ( ! $activity ) {
-			return new \WP_Error( 'bc_not_found', __( 'Activity not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'Activity not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		// Comments inherit the post's audience. Checking only that the post
@@ -845,22 +860,22 @@ class FeedModule implements Module {
 		$has_media = ! empty( $data['has_media'] );
 
 		if ( empty( $content ) && ! $has_media ) {
-			return new \WP_Error( 'bc_invalid', __( 'Comment cannot be empty.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_invalid', __( 'Comment cannot be empty.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		if ( mb_strlen( $content ) > 2000 ) {
-			return new \WP_Error( 'bc_too_long', __( 'Comment is too long (max 2000 characters).', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_too_long', __( 'Comment is too long (max 2000 characters).', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		if ( ! $this->repository->get_activity( $activity_id ) ) {
-			return new \WP_Error( 'bc_not_found', __( 'Activity not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'Activity not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		$parent_id  = ! empty( $data['parent_id'] ) ? (int) $data['parent_id'] : null;
 		$comment_id = $this->repository->create_comment( $activity_id, $user_id, $content, $parent_id );
 
 		if ( ! $comment_id ) {
-			return new \WP_Error( 'bc_failed', __( 'Failed to post comment.', 'buddycommunity' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bc_failed', __( 'Failed to post comment.', 'bandhan-community' ), [ 'status' => 500 ] );
 		}
 
 		/**
@@ -886,11 +901,11 @@ class FeedModule implements Module {
 		$comment    = $this->repository->get_comment( $comment_id );
 
 		if ( ! $comment ) {
-			return new \WP_Error( 'bc_not_found', __( 'Comment not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'Comment not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		if ( (int) $comment->user_id !== $user_id && ! current_user_can( 'manage_options' ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot delete this comment.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_forbidden', __( 'You cannot delete this comment.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$this->repository->delete_comment( $comment_id );
@@ -916,7 +931,7 @@ class FeedModule implements Module {
 			'user_id'         => (int) $comment->user_id,
 			'parent_id'       => $comment->parent_id ? (int) $comment->parent_id : null,
 			'depth'           => (int) $comment->depth,
-			'author_name'     => $user ? $user->display_name : __( 'Unknown', 'buddycommunity' ),
+			'author_name'     => $user ? $user->display_name : __( 'Unknown', 'bandhan-community' ),
 			'author_username' => $user ? $user->user_login : '',
 			'author_avatar'   => get_avatar_url( (int) $comment->user_id, [ 'size' => 32 ] ),
 			'content'         => $comment->content,
@@ -950,7 +965,7 @@ class FeedModule implements Module {
 	}
 
 	public function ajax_not_logged_in(): void {
-		wp_send_json_error( [ 'message' => __( 'You must be logged in.', 'buddycommunity' ) ], 401 );
+		wp_send_json_error( [ 'message' => __( 'You must be logged in.', 'bandhan-community' ) ], 401 );
 	}
 
 	// -------------------------------------------------------------------------
@@ -961,9 +976,9 @@ class FeedModule implements Module {
 		if ( ! is_user_logged_in() ) {
 			return sprintf(
 				'<p class="bc-login-prompt">%s <a href="%s">%s</a></p>',
-				esc_html__( 'Please', 'buddycommunity' ),
+				esc_html__( 'Please', 'bandhan-community' ),
 				esc_url( wp_login_url( get_permalink() ) ),
-				esc_html__( 'log in to view the community feed.', 'buddycommunity' )
+				esc_html__( 'log in to view the community feed.', 'bandhan-community' )
 			);
 		}
 

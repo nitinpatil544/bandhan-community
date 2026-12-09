@@ -1,5 +1,5 @@
 /**
- * BuddyCommunity — header dropdowns for messages & notifications.
+ * Bandhan Community — header dropdowns for messages & notifications.
  *
  * Standalone classic script (no build step), like theme-toggle.js / bc-auth.js.
  * Registers two Alpine components on the `alpine:init` event fired by the main

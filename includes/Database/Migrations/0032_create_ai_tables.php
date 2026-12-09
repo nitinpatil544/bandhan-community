@@ -67,7 +67,7 @@ return new class() implements MigrationContract {
 		// alone: the same sentence posted as an activity and reported as a
 		// comment are different subjects and may warrant different handling,
 		// even though the text matches.
-		$sql = "CREATE TABLE IF NOT EXISTS {$verdicts} (
+		$sql = "CREATE TABLE {$verdicts} (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			object_type  VARCHAR(20)     NOT NULL,
 			object_id    BIGINT UNSIGNED NOT NULL DEFAULT 0,
@@ -87,7 +87,7 @@ return new class() implements MigrationContract {
 
 		// attempts is TINYINT: the drain gives up long before 127, and a wider
 		// column would only make an infinite-retry bug less visible.
-		$sql = "CREATE TABLE IF NOT EXISTS {$queue} (
+		$sql = "CREATE TABLE {$queue} (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			job_type     VARCHAR(30)     NOT NULL,
 			object_type  VARCHAR(20)     NOT NULL DEFAULT '',

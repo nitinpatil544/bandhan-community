@@ -95,7 +95,7 @@ final class Plugin {
 		$this->setup_hooks();
 
 		/**
-		 * Fires after BuddyCommunity has fully booted.
+		 * Fires after Bandhan Community has fully booted.
 		 *
 		 * @since 1.0.0
 		 * @param Plugin $plugin The plugin instance.
@@ -156,7 +156,7 @@ final class Plugin {
 
 		if ( ! isset( $this->bindings[ $id ] ) ) {
 			throw new \RuntimeException(
-				sprintf( 'BuddyCommunity: Service "%s" is not bound in the container.', esc_html( $id ) )
+				sprintf( 'Bandhan Community: Service "%s" is not bound in the container.', esc_html( $id ) )
 			);
 		}
 
@@ -280,7 +280,6 @@ final class Plugin {
 		$loader = $this->make( 'loader' );
 
 		// Load text domain.
-		$loader->add_action( 'init', $this, 'load_textdomain' );
 
 		// Record presence for logged-in users (powers online indicators).
 		$loader->add_action( 'init', $this, 'track_user_presence' );
@@ -321,17 +320,6 @@ final class Plugin {
 
 		// Run the loader (attaches all queued hooks to WordPress).
 		$loader->run();
-	}
-
-	/**
-	 * Load plugin text domain for translations.
-	 */
-	public function load_textdomain(): void {
-		load_plugin_textdomain(
-			'buddycommunity',
-			false,
-			dirname( BC_PLUGIN_BASE ) . '/languages'
-		);
 	}
 
 	/**
@@ -410,6 +398,6 @@ final class Plugin {
 	 * @throws \RuntimeException Always.
 	 */
 	public function __wakeup(): void {
-		throw new \RuntimeException( 'BuddyCommunity Plugin instance cannot be unserialized.' );
+		throw new \RuntimeException( 'Bandhan Community Plugin instance cannot be unserialized.' );
 	}
 }

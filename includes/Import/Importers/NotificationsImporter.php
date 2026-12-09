@@ -79,7 +79,7 @@ class NotificationsImporter extends AbstractImporter {
 	}
 
 	public function label(): string {
-		return __( 'Notifications', 'buddycommunity' );
+		return __( 'Notifications', 'bandhan-community' );
 	}
 
 	/**

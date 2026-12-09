@@ -54,7 +54,7 @@ class SearchModule implements Module {
 
 	public function rest_search( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		if ( ! $this->can_search( get_current_user_id() ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include search.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include search.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$q        = $request->get_param( 'q' );
@@ -133,7 +133,7 @@ class SearchModule implements Module {
 		$current_user_id = get_current_user_id();
 
 		if ( ! $this->can_search( $current_user_id ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include member search.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include member search.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$q        = (string) $request->get_param( 'q' );
@@ -187,7 +187,7 @@ class SearchModule implements Module {
 
 		if ( $q !== '' ) {
 			$args['search']         = '*' . sanitize_text_field( $q ) . '*';
-			$args['search_columns'] = [ 'user_login', 'display_name', 'user_email' ];
+			$args['search_columns'] = [ 'user_login', 'display_name', 'user_nicename' ];
 		}
 
 		// Blocked users (either direction) are hidden from the directory and

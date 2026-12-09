@@ -38,7 +38,7 @@ class NotificationSender {
 		if ( $opted_out ) return;
 
 		$actor      = bc_get_user( (int) ( $notif->actor_id ?? 0 ) );
-		$actor_name = $actor ? $actor->display_name : __( 'Someone', 'buddycommunity' );
+		$actor_name = $actor ? $actor->display_name : __( 'Someone', 'bandhan-community' );
 
 		$subject = $this->build_subject( $notif->type, $actor_name );
 		$body    = $this->build_body( $notif, $actor_name );
@@ -107,7 +107,7 @@ class NotificationSender {
 				'You have %1$d new notification on %2$s',
 				'You have %1$d new notifications on %2$s',
 				$total,
-				'buddycommunity'
+				'bandhan-community'
 			),
 			$total,
 			$site_name
@@ -141,13 +141,13 @@ class NotificationSender {
 					'Hi %1$s, you have %2$d new notification.',
 					'Hi %1$s, you have %2$d new notifications.',
 					$total,
-					'buddycommunity'
+					'bandhan-community'
 				) ),
 				esc_html( $user->display_name ),
 				$total
 			),
 			$rows,
-			$this->button( home_url( '/community/?section=notifications' ), __( 'View all notifications', 'buddycommunity' ) )
+			$this->button( home_url( '/community/?section=notifications' ), __( 'View all notifications', 'bandhan-community' ) )
 		);
 
 		$body = $this->email_shell( $subject, $inner );
@@ -182,16 +182,16 @@ class NotificationSender {
 
 	private function build_subject( string $type, string $actor_name ): string {
 		$subjects = [
-			'activity_liked'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s liked your post', 'buddycommunity' ), $actor_name ),
-			'comment_added'    => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s commented on your post', 'buddycommunity' ), $actor_name ),
-			'activity_reshared'=> sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s reshared your post', 'buddycommunity' ), $actor_name ),
-			'friend_request'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s sent you a friend request', 'buddycommunity' ), $actor_name ),
-			'friend_accepted'  => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s accepted your friend request', 'buddycommunity' ), $actor_name ),
-			'group_new_member' => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s joined your group', 'buddycommunity' ), $actor_name ),
-			'new_message'      => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( 'New message from %s', 'buddycommunity' ), $actor_name ),
+			'activity_liked'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s liked your post', 'bandhan-community' ), $actor_name ),
+			'comment_added'    => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s commented on your post', 'bandhan-community' ), $actor_name ),
+			'activity_reshared'=> sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s reshared your post', 'bandhan-community' ), $actor_name ),
+			'friend_request'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s sent you a friend request', 'bandhan-community' ), $actor_name ),
+			'friend_accepted'  => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s accepted your friend request', 'bandhan-community' ), $actor_name ),
+			'group_new_member' => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s joined your group', 'bandhan-community' ), $actor_name ),
+			'new_message'      => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( 'New message from %s', 'bandhan-community' ), $actor_name ),
 		];
 
-		return $subjects[ $type ] ?? __( 'New notification', 'buddycommunity' );
+		return $subjects[ $type ] ?? __( 'New notification', 'bandhan-community' );
 	}
 
 	/**
@@ -203,16 +203,16 @@ class NotificationSender {
 		// Kept as plain text (not pre-escaped) so it can be reused, unescaped,
 		// as the email preheader/title — email_shell() escapes it exactly once.
 		$messages = [
-			'activity_liked'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s liked your post.', 'buddycommunity' ), $actor_name ),
-			'comment_added'    => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s commented on your post.', 'buddycommunity' ), $actor_name ),
-			'activity_reshared'=> sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s reshared your post.', 'buddycommunity' ), $actor_name ),
-			'friend_request'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s sent you a friend request.', 'buddycommunity' ), $actor_name ),
-			'friend_accepted'  => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s accepted your friend request.', 'buddycommunity' ), $actor_name ),
-			'group_new_member' => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s joined your group.', 'buddycommunity' ), $actor_name ),
-			'new_message'      => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( 'You have a new message from %s.', 'buddycommunity' ), $actor_name ),
+			'activity_liked'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s liked your post.', 'bandhan-community' ), $actor_name ),
+			'comment_added'    => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s commented on your post.', 'bandhan-community' ), $actor_name ),
+			'activity_reshared'=> sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s reshared your post.', 'bandhan-community' ), $actor_name ),
+			'friend_request'   => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s sent you a friend request.', 'bandhan-community' ), $actor_name ),
+			'friend_accepted'  => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s accepted your friend request.', 'bandhan-community' ), $actor_name ),
+			'group_new_member' => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( '%s joined your group.', 'bandhan-community' ), $actor_name ),
+			'new_message'      => sprintf( /* translators: %s: name of the member who triggered the notification. */ __( 'You have a new message from %s.', 'bandhan-community' ), $actor_name ),
 		];
 
-		$message_plain = $messages[ $notif->type ] ?? __( 'You have a new notification.', 'buddycommunity' );
+		$message_plain = $messages[ $notif->type ] ?? __( 'You have a new notification.', 'bandhan-community' );
 		$message       = esc_html( $message_plain );
 		$data          = $notif->data ? ( json_decode( (string) $notif->data, true ) ?: [] ) : [];
 		$preview = NotificationFormatter::preview( (string) $notif->type, (int) ( $notif->object_id ?? 0 ), $data );
@@ -238,7 +238,7 @@ class NotificationSender {
 			'high' === $priority ? $this->priority_pill( 'high' ) : '',
 			$preview ? sprintf( '<p style="margin:0;font-size:14px;line-height:1.5;color:#4B5470;">%s</p>', esc_html( $preview ) ) : '',
 			esc_html( $time_label ),
-			$this->button( home_url( '/community/' ), __( 'View on site', 'buddycommunity' ) )
+			$this->button( home_url( '/community/' ), __( 'View on site', 'bandhan-community' ) )
 		);
 
 		return $this->email_shell( $message_plain, $content );
@@ -267,7 +267,7 @@ class NotificationSender {
 			$inner_html,
 			sprintf(
 				/* translators: %s: site name */
-				__( 'You\'re receiving this because you have email notifications enabled on %s. You can turn these off from your notification settings.', 'buddycommunity' ),
+				__( 'You\'re receiving this because you have email notifications enabled on %s. You can turn these off from your notification settings.', 'bandhan-community' ),
 				$site_name
 			)
 		);
@@ -283,7 +283,7 @@ class NotificationSender {
 		if ( 'high' !== $priority ) return '';
 		return sprintf(
 			' <span style="display:inline-block;background:#FFF1F2;color:#DC2626;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.02em;padding:2px 8px;border-radius:999px;vertical-align:middle;">%s</span>',
-			esc_html__( 'Important', 'buddycommunity' )
+			esc_html__( 'Important', 'bandhan-community' )
 		);
 	}
 
@@ -314,18 +314,18 @@ class NotificationSender {
 	/** Human-readable label for a notification type, used in the digest row list. */
 	private function type_label( string $type ): string {
 		$labels = [
-			'activity_liked'    => __( 'Likes on your posts', 'buddycommunity' ),
-			'comment_added'     => __( 'Comments on your posts', 'buddycommunity' ),
-			'activity_reshared' => __( 'Reshares of your posts', 'buddycommunity' ),
-			'friend_request'    => __( 'Friend requests', 'buddycommunity' ),
-			'friend_accepted'   => __( 'Accepted friend requests', 'buddycommunity' ),
-			'group_new_member'  => __( 'New group members', 'buddycommunity' ),
-			'group_invite'      => __( 'Group invites', 'buddycommunity' ),
-			'new_message'       => __( 'New messages', 'buddycommunity' ),
-			'group_deleted'     => __( 'Group updates', 'buddycommunity' ),
-			'group_removed'     => __( 'Group updates', 'buddycommunity' ),
-			'post_removed'      => __( 'Moderation updates', 'buddycommunity' ),
-			'forum_reply'       => __( 'Forum replies', 'buddycommunity' ),
+			'activity_liked'    => __( 'Likes on your posts', 'bandhan-community' ),
+			'comment_added'     => __( 'Comments on your posts', 'bandhan-community' ),
+			'activity_reshared' => __( 'Reshares of your posts', 'bandhan-community' ),
+			'friend_request'    => __( 'Friend requests', 'bandhan-community' ),
+			'friend_accepted'   => __( 'Accepted friend requests', 'bandhan-community' ),
+			'group_new_member'  => __( 'New group members', 'bandhan-community' ),
+			'group_invite'      => __( 'Group invites', 'bandhan-community' ),
+			'new_message'       => __( 'New messages', 'bandhan-community' ),
+			'group_deleted'     => __( 'Group updates', 'bandhan-community' ),
+			'group_removed'     => __( 'Group updates', 'bandhan-community' ),
+			'post_removed'      => __( 'Moderation updates', 'bandhan-community' ),
+			'forum_reply'       => __( 'Forum replies', 'bandhan-community' ),
 		];
 
 		return $labels[ $type ] ?? ucfirst( str_replace( '_', ' ', $type ) );

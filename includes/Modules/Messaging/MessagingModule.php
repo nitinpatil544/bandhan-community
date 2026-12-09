@@ -115,11 +115,11 @@ class MessagingModule implements Module {
 		$has_media = ! empty( $data['has_media'] );
 
 		if ( ! $recipient_id || ( ! $content && ! $has_media ) )
-			return new \WP_Error( 'bc_invalid', __( 'Recipient and content are required.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_invalid', __( 'Recipient and content are required.', 'bandhan-community' ), [ 'status' => 400 ] );
 		if ( $recipient_id === $sender_id )
-			return new \WP_Error( 'bc_invalid', __( 'You cannot message yourself.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_invalid', __( 'You cannot message yourself.', 'bandhan-community' ), [ 'status' => 400 ] );
 		if ( ! get_userdata( $recipient_id ) )
-			return new \WP_Error( 'bc_not_found', __( 'Recipient not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'Recipient not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 
 		// "Friends only" messaging (Settings → Modules → Messages ⚙). Replies in
 		// an existing conversation are always allowed so admins tightening the
@@ -129,20 +129,20 @@ class MessagingModule implements Module {
 			&& ! $this->repository->find_conversation( $sender_id, $recipient_id )
 			&& ! ( new \BuddyCommunity\Modules\Friends\FriendRepository() )->are_friends( $sender_id, $recipient_id )
 		) {
-			return new \WP_Error( 'bc_forbidden', __( 'You can only message members you are friends with.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_forbidden', __( 'You can only message members you are friends with.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$can_message = (bool) apply_filters( 'bc_user_can_message', true, $sender_id, $recipient_id );
 		if ( ! $can_message )
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot message this user.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_forbidden', __( 'You cannot message this user.', 'bandhan-community' ), [ 'status' => 403 ] );
 
 		$conversation_id = $this->repository->find_or_create_conversation( $sender_id, $recipient_id );
 		if ( ! $conversation_id )
-			return new \WP_Error( 'bc_failed', __( 'Failed to create conversation.', 'buddycommunity' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bc_failed', __( 'Failed to create conversation.', 'bandhan-community' ), [ 'status' => 500 ] );
 
 		$message_id = $this->repository->create_message( [ 'conversation_id' => $conversation_id, 'sender_id' => $sender_id, 'content' => $content, 'type' => 'text' ] );
 		if ( ! $message_id )
-			return new \WP_Error( 'bc_failed', __( 'Failed to send message.', 'buddycommunity' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bc_failed', __( 'Failed to send message.', 'bandhan-community' ), [ 'status' => 500 ] );
 
 		$this->repository->touch_conversation( $conversation_id, $message_id );
 
@@ -184,7 +184,7 @@ class MessagingModule implements Module {
 		$user_id         = get_current_user_id();
 
 		if ( ! $this->repository->delete_conversation_for_user( $conversation_id, $user_id ) ) {
-			return new \WP_Error( 'bc_failed', __( 'Failed to delete conversation.', 'buddycommunity' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bc_failed', __( 'Failed to delete conversation.', 'bandhan-community' ), [ 'status' => 500 ] );
 		}
 
 		/** Fires after a user deletes a conversation. @since 1.0.0 @param int $conversation_id @param int $user_id */
@@ -208,7 +208,7 @@ class MessagingModule implements Module {
 	 */
 	private function set_archived( \WP_REST_Request $request, bool $archive ): \WP_REST_Response|\WP_Error {
 		if ( ! $this->archive_enabled() ) {
-			return new \WP_Error( 'bc_not_found', __( 'Archiving is not available.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'Archiving is not available.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		$conversation_id = (int) $request->get_param( 'conversation_id' );
@@ -223,7 +223,7 @@ class MessagingModule implements Module {
 		 * @param int  $user_id         Current user ID.
 		 */
 		if ( ! (bool) apply_filters( 'bc_user_can_archive_conversation', true, $conversation_id, $user_id ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot archive this conversation.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_forbidden', __( 'You cannot archive this conversation.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$changed = $archive
@@ -232,8 +232,8 @@ class MessagingModule implements Module {
 
 		if ( false === $changed ) {
 			return new \WP_Error( 'bc_failed', $archive
-				? __( 'Failed to archive conversation.', 'buddycommunity' )
-				: __( 'Failed to move conversation to inbox.', 'buddycommunity' ), [ 'status' => 500 ] );
+				? __( 'Failed to archive conversation.', 'bandhan-community' )
+				: __( 'Failed to move conversation to inbox.', 'bandhan-community' ), [ 'status' => 500 ] );
 		}
 
 		// Only announce a real state change (a repeat call is a quiet no-op).
@@ -266,14 +266,14 @@ class MessagingModule implements Module {
 	}
 
 	public function rest_require_login(): bool|\WP_Error {
-		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		return true;
 	}
 
 	public function rest_can_access_conversation( \WP_REST_Request $request ): bool|\WP_Error {
-		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		if ( ! $this->repository->is_participant( (int) $request->get_param( 'conversation_id' ), get_current_user_id() ) )
-			return new \WP_Error( 'bc_forbidden', __( 'Access denied.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_forbidden', __( 'Access denied.', 'bandhan-community' ), [ 'status' => 403 ] );
 		return true;
 	}
 
@@ -335,7 +335,7 @@ class MessagingModule implements Module {
 		if ( '' === $title ) {
 			$title = ( $other_user && '' !== trim( (string) $other_user->display_name ) )
 				? $other_user->display_name
-				: __( 'Direct message', 'buddycommunity' );
+				: __( 'Direct message', 'bandhan-community' );
 		}
 
 		return [
@@ -366,14 +366,14 @@ class MessagingModule implements Module {
 
 		if ( '' === $content && 'text' !== $type ) {
 			$labels  = [
-				'image' => __( '📷 Photo', 'buddycommunity' ),
-				'video' => __( '🎥 Video', 'buddycommunity' ),
+				'image' => __( '📷 Photo', 'bandhan-community' ),
+				'video' => __( '🎥 Video', 'bandhan-community' ),
 			];
-			$content = $labels[ $type ] ?? __( '📎 Attachment', 'buddycommunity' );
+			$content = $labels[ $type ] ?? __( '📎 Attachment', 'bandhan-community' );
 		}
 
 		if ( '' === $content ) {
-			return __( 'No messages yet', 'buddycommunity' );
+			return __( 'No messages yet', 'bandhan-community' );
 		}
 
 		// Cap length to keep the REST payload small; CSS handles the ellipsis.
@@ -383,7 +383,7 @@ class MessagingModule implements Module {
 
 		if ( $sender > 0 && $sender === $user_id ) {
 			/* translators: %s = message preview text */
-			return sprintf( __( 'You: %s', 'buddycommunity' ), $content );
+			return sprintf( __( 'You: %s', 'bandhan-community' ), $content );
 		}
 
 		return $content;
@@ -394,7 +394,7 @@ class MessagingModule implements Module {
 	public function ajax_delete_message(): void { check_ajax_referer( 'bc_messages_nonce', 'nonce' ); wp_send_json_success(); }
 
 	public function render_shortcode( array $atts ): string {
-		if ( ! is_user_logged_in() ) return sprintf( '<p class="bc-login-prompt"><a href="%s">%s</a></p>', esc_url( wp_login_url( get_permalink() ) ), esc_html__( 'Log in to view messages.', 'buddycommunity' ) );
+		if ( ! is_user_logged_in() ) return sprintf( '<p class="bc-login-prompt"><a href="%s">%s</a></p>', esc_url( wp_login_url( get_permalink() ) ), esc_html__( 'Log in to view messages.', 'bandhan-community' ) );
 		ob_start();
 		bc_get_template( 'messages/messages.php', [ 'atts' => $atts ] );
 		return (string) ob_get_clean();

@@ -19,10 +19,10 @@ if ( ! file_exists( $wp_tests_dir . '/includes/functions.php' ) ) {
 
 // Define plugin constants early.
 define( 'BC_VERSION',    '1.0.0' );
-define( 'BC_PLUGIN_FILE', dirname( __DIR__ ) . '/buddycommunity.php' );
+define( 'BC_PLUGIN_FILE', dirname( __DIR__ ) . '/bandhan-community.php' );
 define( 'BC_PLUGIN_DIR',  dirname( __DIR__ ) . '/' );
 define( 'BC_PLUGIN_URL',  'http://example.com/wp-content/plugins/buddycommunity/' );
-define( 'BC_PLUGIN_BASE', 'buddycommunity/buddycommunity.php' );
+define( 'BC_PLUGIN_BASE', 'bandhan-community/bandhan-community.php' );
 define( 'BC_DB_VERSION',  '1.0.0' );
 define( 'BC_REST_NS',     'buddycommunity/v1' );
 define( 'BC_MIN_WP',      '6.3' );

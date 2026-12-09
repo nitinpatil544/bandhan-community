@@ -202,13 +202,13 @@ class TwoFactorModule implements Module {
 				}
 				return new \WP_Error(
 					'bc_2fa_required',
-					__( 'We\'ve emailed you a 6-digit code. Enter it below (or use a backup code).', 'buddycommunity' ),
+					__( 'We\'ve emailed you a 6-digit code. Enter it below (or use a backup code).', 'bandhan-community' ),
 					[ 'via' => 'email' ]
 				);
 			}
 			return new \WP_Error(
 				'bc_2fa_required',
-				__( 'Enter the 6-digit code from your authenticator app (or a backup code).', 'buddycommunity' ),
+				__( 'Enter the 6-digit code from your authenticator app (or a backup code).', 'bandhan-community' ),
 				[ 'via' => 'app' ]
 			);
 		}
@@ -216,7 +216,7 @@ class TwoFactorModule implements Module {
 		// Rate-limit code attempts (per user) to stop 6-digit brute force.
 		$limited = bc_rate_limit( '2fa_' . (int) $user->ID, 8, 10 * MINUTE_IN_SECONDS );
 		if ( is_wp_error( $limited ) ) {
-			return new \WP_Error( 'bc_2fa_rate_limited', __( 'Too many attempts. Please wait a few minutes and try again.', 'buddycommunity' ) );
+			return new \WP_Error( 'bc_2fa_rate_limited', __( 'Too many attempts. Please wait a few minutes and try again.', 'bandhan-community' ) );
 		}
 
 		if ( $this->verify_code( (int) $user->ID, $code ) ) {
@@ -226,7 +226,7 @@ class TwoFactorModule implements Module {
 
 		return new \WP_Error(
 			'bc_2fa_invalid',
-			__( 'That code is not correct. Please try again.', 'buddycommunity' )
+			__( 'That code is not correct. Please try again.', 'bandhan-community' )
 		);
 	}
 
@@ -311,7 +311,7 @@ class TwoFactorModule implements Module {
 	public function rest_setup( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$uid = get_current_user_id();
 		if ( $this->is_active( $uid ) ) {
-			return new \WP_Error( 'bc_2fa_active', __( 'Two-factor authentication is already enabled.', 'buddycommunity' ), [ 'status' => 409 ] );
+			return new \WP_Error( 'bc_2fa_active', __( 'Two-factor authentication is already enabled.', 'bandhan-community' ), [ 'status' => 409 ] );
 		}
 		$method = 'email' === ( $request->get_json_params()['method'] ?? '' ) ? 'email' : 'totp';
 		update_user_meta( $uid, self::META_PENDING_METHOD, $method );
@@ -352,7 +352,7 @@ class TwoFactorModule implements Module {
 
 		if ( 'email' === $method ) {
 			if ( ! EmailOtp::verify_consume( $uid, $code ) ) {
-				return new \WP_Error( 'bc_2fa_bad_code', __( 'That code is not correct or has expired. Check your email and try again.', 'buddycommunity' ), [ 'status' => 422 ] );
+				return new \WP_Error( 'bc_2fa_bad_code', __( 'That code is not correct or has expired. Check your email and try again.', 'bandhan-community' ), [ 'status' => 422 ] );
 			}
 			$backup = BackupCodes::generate();
 			update_user_meta( $uid, self::META_METHOD, 'email' );
@@ -366,10 +366,10 @@ class TwoFactorModule implements Module {
 
 		$pending = $this->unprotect( (string) get_user_meta( $uid, self::META_PENDING, true ) );
 		if ( '' === $pending ) {
-			return new \WP_Error( 'bc_2fa_no_pending', __( 'Start setup again — no pending secret was found.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_2fa_no_pending', __( 'Start setup again — no pending secret was found.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 		if ( ! Totp::verify( $pending, $code ) ) {
-			return new \WP_Error( 'bc_2fa_bad_code', __( 'That code is not correct. Check your authenticator app and try again.', 'buddycommunity' ), [ 'status' => 422 ] );
+			return new \WP_Error( 'bc_2fa_bad_code', __( 'That code is not correct. Check your authenticator app and try again.', 'bandhan-community' ), [ 'status' => 422 ] );
 		}
 
 		// Promote the pending secret + enable, and issue backup codes.
@@ -395,7 +395,7 @@ class TwoFactorModule implements Module {
 		// Require a current code (or backup code) to disable, so a hijacked
 		// live session can't silently remove 2FA.
 		if ( $this->is_active( $uid ) && ! $this->verify_code( $uid, $code ) ) {
-			return new \WP_Error( 'bc_2fa_bad_code', __( 'Enter a current code to turn off two-factor authentication.', 'buddycommunity' ), [ 'status' => 422 ] );
+			return new \WP_Error( 'bc_2fa_bad_code', __( 'Enter a current code to turn off two-factor authentication.', 'bandhan-community' ), [ 'status' => 422 ] );
 		}
 
 		$this->clear_user_2fa( $uid );
@@ -407,7 +407,7 @@ class TwoFactorModule implements Module {
 	public function rest_regenerate_backup( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$uid = get_current_user_id();
 		if ( ! $this->is_active( $uid ) ) {
-			return new \WP_Error( 'bc_2fa_inactive', __( 'Two-factor authentication is not enabled.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_2fa_inactive', __( 'Two-factor authentication is not enabled.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 		$backup = BackupCodes::generate();
 		update_user_meta( $uid, self::META_BACKUP, $backup['hashed'] );
@@ -425,7 +425,7 @@ class TwoFactorModule implements Module {
 	 */
 	public function render_login_field(): void {
 		$val = isset( $_POST['bc_2fa_code'] ) ? esc_attr( sanitize_text_field( wp_unslash( (string) $_POST['bc_2fa_code'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		echo '<p class="bc-2fa-login-field"><label for="bc_2fa_code">' . esc_html__( 'Two-factor code (if enabled)', 'buddycommunity' ) . '<br />';
+		echo '<p class="bc-2fa-login-field"><label for="bc_2fa_code">' . esc_html__( 'Two-factor code (if enabled)', 'bandhan-community' ) . '<br />';
 		echo '<input type="text" name="bc_2fa_code" id="bc_2fa_code" class="input" value="' . esc_attr( $val ) . '" autocomplete="one-time-code" inputmode="numeric" /></label></p>';
 	}
 
@@ -446,20 +446,20 @@ class TwoFactorModule implements Module {
 		if ( ! $this->is_active( (int) $user->ID ) ) {
 			return;
 		}
-		echo '<h2>' . esc_html__( 'BuddyCommunity — Two-factor authentication', 'buddycommunity' ) . '</h2>';
-		echo '<table class="form-table"><tr><th>' . esc_html__( 'Status', 'buddycommunity' ) . '</th><td>';
-		echo '<p>' . esc_html__( 'This member has two-factor authentication enabled.', 'buddycommunity' ) . '</p>';
+		echo '<h2>' . esc_html__( 'Bandhan Community — Two-factor authentication', 'bandhan-community' ) . '</h2>';
+		echo '<table class="form-table"><tr><th>' . esc_html__( 'Status', 'bandhan-community' ) . '</th><td>';
+		echo '<p>' . esc_html__( 'This member has two-factor authentication enabled.', 'bandhan-community' ) . '</p>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'bc_2fa_reset' );
 		echo '<input type="hidden" name="action" value="bc_2fa_reset">';
 		echo '<input type="hidden" name="user_id" value="' . esc_attr( (string) $user->ID ) . '">';
-		echo '<button type="submit" class="button" onclick="return confirm(' . esc_attr( wp_json_encode( __( 'Reset this member\'s two-factor authentication? They will need to set it up again.', 'buddycommunity' ) ) ) . ')">' . esc_html__( 'Reset two-factor', 'buddycommunity' ) . '</button>';
+		echo '<button type="submit" class="button" onclick="return confirm(' . esc_attr( wp_json_encode( __( 'Reset this member\'s two-factor authentication? They will need to set it up again.', 'bandhan-community' ) ) ) . ')">' . esc_html__( 'Reset two-factor', 'bandhan-community' ) . '</button>';
 		echo '</form></td></tr></table>';
 	}
 
 	public function handle_admin_reset(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Access denied.', 'buddycommunity' ) );
+			wp_die( esc_html__( 'Access denied.', 'bandhan-community' ) );
 		}
 		check_admin_referer( 'bc_2fa_reset' );
 		$user_id = isset( $_POST['user_id'] ) ? (int) $_POST['user_id'] : 0;

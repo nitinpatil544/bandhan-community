@@ -1,4 +1,4 @@
-=== BuddyCommunity ===
+=== Bandhan Community ===
 Contributors: nitinp544
 Tags: community, social network, activity feed, user profiles, groups
 Requires at least: 6.3
@@ -12,7 +12,7 @@ A modern social community plugin — member profiles, activity feeds, groups, fr
 
 == Description ==
 
-BuddyCommunity turns your WordPress site into a modern social community. It ships with its own clean, theme-independent design (light and dark mode included), so it looks the same on any theme with zero styling work.
+Bandhan Community turns your WordPress site into a modern social community. It ships with its own clean, theme-independent design (light and dark mode included), so it looks the same on any theme with zero styling work.
 
 **Features**
 
@@ -53,7 +53,7 @@ The release package ships built JavaScript and CSS. To rebuild them from the sou
 
 == External services ==
 
-BuddyCommunity does not call home, does not collect telemetry, and does not send member data to any service run by the plugin author. All scripts, styles, fonts (Inter), icons, the emoji picker and its emoji data are bundled with the plugin.
+Bandhan Community does not call home, does not collect telemetry, and does not send member data to any service run by the plugin author. All scripts, styles, fonts (Inter), icons, the emoji picker and its emoji data are bundled with the plugin.
 
 The plugin connects to a third-party service only in these cases:
 
@@ -65,7 +65,7 @@ The plugin connects to a third-party service only in these cases:
 
 1. Upload the plugin files to `/wp-content/plugins/buddycommunity/`, or install through the WordPress plugins screen.
 2. Activate the plugin through the 'Plugins' screen.
-3. On activation the plugin creates its community pages automatically. Visit **BuddyCommunity → Settings** to review them and configure features.
+3. On activation the plugin creates its community pages automatically. Visit **Bandhan Community → Settings** to review them and configure features.
 4. (Optional) Use **Settings → Demo Data** on a test site to populate the community with sample content.
 
 == Frequently Asked Questions ==
@@ -92,7 +92,7 @@ No — by default all community data is kept. If you want a full cleanup, enable
 
 = Is it compatible with BuddyPress? =
 
-BuddyCommunity is a standalone community plugin — it does not require BuddyPress. It provides similar functionality with its own modern interface.
+Bandhan Community is a standalone community plugin — it does not require BuddyPress. It provides similar functionality with its own modern interface.
 
 == Screenshots ==
 

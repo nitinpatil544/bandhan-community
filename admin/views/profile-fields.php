@@ -17,10 +17,10 @@ $bc_pf_form_open  = $show_new || $editing;
 $bc_pf_groups     = $engine->group_fields( $fields );
 $bc_pf_edit_set   = $editing->settings ?? [];
 $bc_pf_placements = [
-	'register'  => __( 'Registration form', 'buddycommunity' ),
-	'edit'      => __( 'Profile edit page', 'buddycommunity' ),
-	'public'    => __( 'Public profile (About)', 'buddycommunity' ),
-	'directory' => __( 'Member directory', 'buddycommunity' ),
+	'register'  => __( 'Registration form', 'bandhan-community' ),
+	'edit'      => __( 'Profile edit page', 'bandhan-community' ),
+	'public'    => __( 'Public profile (About)', 'bandhan-community' ),
+	'directory' => __( 'Member directory', 'bandhan-community' ),
 ];
 ?>
 <div class="wrap bc-admin-wrap">
@@ -29,13 +29,13 @@ $bc_pf_placements = [
 		<div class="bc-page-header__left">
 			<div class="bc-page-header__icon"><span class="dashicons dashicons-id-alt"></span></div>
 			<div>
-				<h1 class="bc-page-header__title"><?php esc_html_e( 'Profile Fields', 'buddycommunity' ); ?></h1>
-				<p class="bc-page-header__subtitle"><?php esc_html_e( 'Custom member profile fields — registration, profiles, directory', 'buddycommunity' ); ?></p>
+				<h1 class="bc-page-header__title"><?php esc_html_e( 'Profile Fields', 'bandhan-community' ); ?></h1>
+				<p class="bc-page-header__subtitle"><?php esc_html_e( 'Custom member profile fields — registration, profiles, directory', 'bandhan-community' ); ?></p>
 			</div>
 		</div>
 		<a href="<?php echo esc_url( add_query_arg( [ 'page' => 'bc-profile-fields', 'new' => 1 ], admin_url( 'admin.php' ) ) ); ?>" class="bc-action-btn bc-action-btn--primary">
 			<span class="dashicons dashicons-plus-alt2 bc-tab-icon"></span>
-			<?php esc_html_e( 'Add field', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'Add field', 'bandhan-community' ); ?>
 		</a>
 	</div>
 
@@ -48,25 +48,25 @@ $bc_pf_placements = [
 			if ( 'imported' === $notice ) {
 				printf(
 					/* translators: 1: created count, 2: updated count */
-					esc_html__( 'Import finished — %1$d created, %2$d updated.', 'buddycommunity' ),
+					esc_html__( 'Import finished — %1$d created, %2$d updated.', 'bandhan-community' ),
 					isset( $_GET['created'] ) ? absint( $_GET['created'] ) : 0, // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 					isset( $_GET['updated'] ) ? absint( $_GET['updated'] ) : 0  // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 				);
 			} elseif ( 'deleted' === $notice ) {
-				esc_html_e( 'Field deleted.', 'buddycommunity' );
+				esc_html_e( 'Field deleted.', 'bandhan-community' );
 			} else {
-				esc_html_e( 'Saved.', 'buddycommunity' );
+				esc_html_e( 'Saved.', 'bandhan-community' );
 			}
 			?>
 		</strong></div>
-		<button type="button" class="bc-admin-notice__close" onclick="this.closest('.bc-admin-notice').remove()" aria-label="<?php esc_attr_e( 'Dismiss', 'buddycommunity' ); ?>">&times;</button>
+		<button type="button" class="bc-admin-notice__close" onclick="this.closest('.bc-admin-notice').remove()" aria-label="<?php esc_attr_e( 'Dismiss', 'bandhan-community' ); ?>">&times;</button>
 	</div>
 	<?php endif; ?>
 
 	<?php if ( $error ) : ?>
 	<div class="bc-admin-notice bc-admin-notice--error" role="alert">
 		<div class="bc-admin-notice__body"><strong><?php echo esc_html( $error ); ?></strong></div>
-		<button type="button" class="bc-admin-notice__close" onclick="this.closest('.bc-admin-notice').remove()" aria-label="<?php esc_attr_e( 'Dismiss', 'buddycommunity' ); ?>">&times;</button>
+		<button type="button" class="bc-admin-notice__close" onclick="this.closest('.bc-admin-notice').remove()" aria-label="<?php esc_attr_e( 'Dismiss', 'bandhan-community' ); ?>">&times;</button>
 	</div>
 	<?php endif; ?>
 
@@ -78,8 +78,8 @@ $bc_pf_placements = [
 		<div class="bc-settings-section">
 			<h2 class="bc-settings-section__title">
 				<span class="dashicons dashicons-<?php echo $editing ? 'edit' : 'plus-alt2'; ?> bc-section-icon"></span>
-				<?php $editing ? esc_html_e( 'Edit field', 'buddycommunity' ) : esc_html_e( 'New field', 'buddycommunity' ); ?>
-				<a class="bc-push-end" href="<?php echo esc_url( add_query_arg( 'page', 'bc-profile-fields', admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( '← Back to list', 'buddycommunity' ); ?></a>
+				<?php $editing ? esc_html_e( 'Edit field', 'bandhan-community' ) : esc_html_e( 'New field', 'bandhan-community' ); ?>
+				<a class="bc-push-end" href="<?php echo esc_url( add_query_arg( 'page', 'bc-profile-fields', admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( '← Back to list', 'bandhan-community' ); ?></a>
 			</h2>
 			<form class="bc-card-body" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="bc_pf_save">
@@ -88,14 +88,14 @@ $bc_pf_placements = [
 
 				<table class="form-table" role="presentation"><tbody>
 					<tr>
-						<th scope="row"><label for="pf_name"><?php esc_html_e( 'Name', 'buddycommunity' ); ?></label></th>
+						<th scope="row"><label for="pf_name"><?php esc_html_e( 'Name', 'bandhan-community' ); ?></label></th>
 						<td>
 							<input id="pf_name" name="pf_name" type="text" class="regular-text" required value="<?php echo esc_attr( $editing->name ?? '' ); ?>">
-							<p class="description"><?php esc_html_e( 'Shown as the label on forms and profiles.', 'buddycommunity' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Shown as the label on forms and profiles.', 'bandhan-community' ); ?></p>
 						</td>
 					</tr>
 					<tr>
-						<th scope="row"><label for="pf_type"><?php esc_html_e( 'Type', 'buddycommunity' ); ?></label></th>
+						<th scope="row"><label for="pf_type"><?php esc_html_e( 'Type', 'bandhan-community' ); ?></label></th>
 						<td>
 							<select id="pf_type" name="pf_type">
 								<?php foreach ( $types as $bc_t_id => $bc_t ) : ?>
@@ -105,18 +105,18 @@ $bc_pf_placements = [
 								<?php endforeach; ?>
 							</select>
 							<?php if ( $editing ) : ?>
-								<p class="description"><?php esc_html_e( 'Changing the type of a field members already filled in may reformat their stored values.', 'buddycommunity' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Changing the type of a field members already filled in may reformat their stored values.', 'bandhan-community' ); ?></p>
 							<?php endif; ?>
 						</td>
 					</tr>
 					<tr id="pf_options_row" hidden>
-						<th scope="row"><label for="pf_options"><?php esc_html_e( 'Choices', 'buddycommunity' ); ?></label></th>
+						<th scope="row"><label for="pf_options"><?php esc_html_e( 'Choices', 'bandhan-community' ); ?></label></th>
 						<td>
-							<textarea id="pf_options" name="pf_options" rows="4" class="regular-text" placeholder="<?php esc_attr_e( "One choice per line", 'buddycommunity' ); ?>"><?php echo esc_textarea( implode( "\n", $editing->options ?? [] ) ); ?></textarea>
+							<textarea id="pf_options" name="pf_options" rows="4" class="regular-text" placeholder="<?php esc_attr_e( "One choice per line", 'bandhan-community' ); ?>"><?php echo esc_textarea( implode( "\n", $editing->options ?? [] ) ); ?></textarea>
 						</td>
 					</tr>
 					<tr>
-						<th scope="row"><label for="pf_group"><?php esc_html_e( 'Group', 'buddycommunity' ); ?></label></th>
+						<th scope="row"><label for="pf_group"><?php esc_html_e( 'Group', 'bandhan-community' ); ?></label></th>
 						<td>
 							<input id="pf_group" name="pf_group" type="text" class="regular-text" list="pf_group_list" value="<?php echo esc_attr( $editing->field_group ?? 'general' ); ?>">
 							<datalist id="pf_group_list">
@@ -124,11 +124,11 @@ $bc_pf_placements = [
 									<option value="<?php echo esc_attr( $bc_g ); ?>"></option>
 								<?php endforeach; ?>
 							</datalist>
-							<p class="description"><?php esc_html_e( 'Fields are shown under group headings. Type a new key to create a group.', 'buddycommunity' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Fields are shown under group headings. Type a new key to create a group.', 'bandhan-community' ); ?></p>
 						</td>
 					</tr>
 					<tr>
-						<th scope="row"><?php esc_html_e( 'Show on', 'buddycommunity' ); ?></th>
+						<th scope="row"><?php esc_html_e( 'Show on', 'bandhan-community' ); ?></th>
 						<td><fieldset class="bc-check-stack">
 							<?php
 							$bc_pf_current_placements = $editing->placements ?? [ 'edit', 'public' ];
@@ -136,11 +136,11 @@ $bc_pf_placements = [
 							?>
 								<label class="bc-check"><input type="checkbox" name="pf_placements[]" value="<?php echo esc_attr( $bc_p_key ); ?>" <?php checked( in_array( $bc_p_key, $bc_pf_current_placements, true ) ); ?>> <?php echo esc_html( $bc_p_label ); ?></label>
 							<?php endforeach; ?>
-							<p class="description"><?php esc_html_e( 'Untick everything for an admin-only field (stored, but never shown to members).', 'buddycommunity' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Untick everything for an admin-only field (stored, but never shown to members).', 'bandhan-community' ); ?></p>
 						</fieldset></td>
 					</tr>
 					<tr>
-						<th scope="row"><label for="pf_privacy"><?php esc_html_e( 'Default visibility', 'buddycommunity' ); ?></label></th>
+						<th scope="row"><label for="pf_privacy"><?php esc_html_e( 'Default visibility', 'bandhan-community' ); ?></label></th>
 						<td>
 							<select id="pf_privacy" name="pf_privacy">
 								<?php foreach ( \BuddyCommunity\Modules\Profile\Fields\FieldRepository::PRIVACY_LEVELS as $bc_lvl ) : ?>
@@ -149,63 +149,63 @@ $bc_pf_placements = [
 									</option>
 								<?php endforeach; ?>
 							</select>
-							<label class="bc-ml-14"><input type="checkbox" name="pf_member_privacy" value="1" <?php checked( ! empty( $editing->member_privacy ) ); ?>> <?php esc_html_e( 'Members may change this for themselves', 'buddycommunity' ); ?></label>
+							<label class="bc-ml-14"><input type="checkbox" name="pf_member_privacy" value="1" <?php checked( ! empty( $editing->member_privacy ) ); ?>> <?php esc_html_e( 'Members may change this for themselves', 'bandhan-community' ); ?></label>
 						</td>
 					</tr>
 					<tr>
-						<th scope="row"><?php esc_html_e( 'Required', 'buddycommunity' ); ?></th>
+						<th scope="row"><?php esc_html_e( 'Required', 'bandhan-community' ); ?></th>
 						<td>
-							<label><input type="checkbox" name="pf_required" value="1" <?php checked( ! empty( $editing->is_required ) ); ?>> <?php esc_html_e( 'This field is required', 'buddycommunity' ); ?></label>
+							<label><input type="checkbox" name="pf_required" value="1" <?php checked( ! empty( $editing->is_required ) ); ?>> <?php esc_html_e( 'This field is required', 'bandhan-community' ); ?></label>
 							<select class="bc-ml-10" name="pf_required_scope">
-								<option value="always"   <?php selected( $bc_pf_edit_set['required_scope'] ?? 'always', 'always' ); ?>><?php esc_html_e( 'Everywhere', 'buddycommunity' ); ?></option>
-								<option value="register" <?php selected( $bc_pf_edit_set['required_scope'] ?? '', 'register' ); ?>><?php esc_html_e( 'Only during registration', 'buddycommunity' ); ?></option>
+								<option value="always"   <?php selected( $bc_pf_edit_set['required_scope'] ?? 'always', 'always' ); ?>><?php esc_html_e( 'Everywhere', 'bandhan-community' ); ?></option>
+								<option value="register" <?php selected( $bc_pf_edit_set['required_scope'] ?? '', 'register' ); ?>><?php esc_html_e( 'Only during registration', 'bandhan-community' ); ?></option>
 							</select>
 						</td>
 					</tr>
 				</tbody></table>
 
 				<details <?php echo ( '' !== (string) ( $bc_pf_edit_set['regex'] ?? '' ) || ! empty( $bc_pf_edit_set['unique'] ) || ! empty( $bc_pf_edit_set['min_length'] ) || ! empty( $bc_pf_edit_set['max_length'] ) ) ? 'open' : ''; ?>>
-					<summary class="bc-summary-toggle"><?php esc_html_e( 'Advanced — placeholder, default, validation', 'buddycommunity' ); ?></summary>
+					<summary class="bc-summary-toggle"><?php esc_html_e( 'Advanced — placeholder, default, validation', 'bandhan-community' ); ?></summary>
 					<table class="form-table" role="presentation"><tbody>
 						<tr>
-							<th scope="row"><label for="pf_placeholder"><?php esc_html_e( 'Placeholder', 'buddycommunity' ); ?></label></th>
+							<th scope="row"><label for="pf_placeholder"><?php esc_html_e( 'Placeholder', 'bandhan-community' ); ?></label></th>
 							<td><input id="pf_placeholder" name="pf_placeholder" type="text" class="regular-text" value="<?php echo esc_attr( $bc_pf_edit_set['placeholder'] ?? '' ); ?>"></td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="pf_default"><?php esc_html_e( 'Default value', 'buddycommunity' ); ?></label></th>
+							<th scope="row"><label for="pf_default"><?php esc_html_e( 'Default value', 'bandhan-community' ); ?></label></th>
 							<td><input id="pf_default" name="pf_default" type="text" class="regular-text" value="<?php echo esc_attr( $bc_pf_edit_set['default'] ?? '' ); ?>"></td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="pf_description"><?php esc_html_e( 'Help text', 'buddycommunity' ); ?></label></th>
+							<th scope="row"><label for="pf_description"><?php esc_html_e( 'Help text', 'bandhan-community' ); ?></label></th>
 							<td><textarea id="pf_description" name="pf_description" rows="2" class="regular-text"><?php echo esc_textarea( $editing->description ?? '' ); ?></textarea></td>
 						</tr>
 						<tr>
-							<th scope="row"><?php esc_html_e( 'Length', 'buddycommunity' ); ?></th>
+							<th scope="row"><?php esc_html_e( 'Length', 'bandhan-community' ); ?></th>
 							<td>
-								<input name="pf_min_length" type="number" min="0" class="small-text" value="<?php echo (int) ( $bc_pf_edit_set['min_length'] ?? 0 ); ?>"> <?php esc_html_e( 'min', 'buddycommunity' ); ?>
-								&nbsp; <input name="pf_max_length" type="number" min="0" class="small-text" value="<?php echo (int) ( $bc_pf_edit_set['max_length'] ?? 0 ); ?>"> <?php esc_html_e( 'max (0 = no limit)', 'buddycommunity' ); ?>
+								<input name="pf_min_length" type="number" min="0" class="small-text" value="<?php echo (int) ( $bc_pf_edit_set['min_length'] ?? 0 ); ?>"> <?php esc_html_e( 'min', 'bandhan-community' ); ?>
+								&nbsp; <input name="pf_max_length" type="number" min="0" class="small-text" value="<?php echo (int) ( $bc_pf_edit_set['max_length'] ?? 0 ); ?>"> <?php esc_html_e( 'max (0 = no limit)', 'bandhan-community' ); ?>
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><?php esc_html_e( 'Number range', 'buddycommunity' ); ?></th>
+							<th scope="row"><?php esc_html_e( 'Number range', 'bandhan-community' ); ?></th>
 							<td>
-								<input name="pf_min" type="number" step="any" class="small-text" value="<?php echo esc_attr( $bc_pf_edit_set['min'] ?? '' ); ?>"> <?php esc_html_e( 'min', 'buddycommunity' ); ?>
-								&nbsp; <input name="pf_max" type="number" step="any" class="small-text" value="<?php echo esc_attr( $bc_pf_edit_set['max'] ?? '' ); ?>"> <?php esc_html_e( 'max', 'buddycommunity' ); ?>
-								<p class="description"><?php esc_html_e( 'Number fields only.', 'buddycommunity' ); ?></p>
+								<input name="pf_min" type="number" step="any" class="small-text" value="<?php echo esc_attr( $bc_pf_edit_set['min'] ?? '' ); ?>"> <?php esc_html_e( 'min', 'bandhan-community' ); ?>
+								&nbsp; <input name="pf_max" type="number" step="any" class="small-text" value="<?php echo esc_attr( $bc_pf_edit_set['max'] ?? '' ); ?>"> <?php esc_html_e( 'max', 'bandhan-community' ); ?>
+								<p class="description"><?php esc_html_e( 'Number fields only.', 'bandhan-community' ); ?></p>
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="pf_regex"><?php esc_html_e( 'Pattern (regex)', 'buddycommunity' ); ?></label></th>
+							<th scope="row"><label for="pf_regex"><?php esc_html_e( 'Pattern (regex)', 'bandhan-community' ); ?></label></th>
 							<td>
 								<input id="pf_regex" name="pf_regex" type="text" class="regular-text bc-mono" value="<?php echo esc_attr( $bc_pf_edit_set['regex'] ?? '' ); ?>" placeholder="^[A-Za-z0-9_]+$">
-								<label class="bc-ml-10"><input type="checkbox" name="pf_unique" value="1" <?php checked( ! empty( $bc_pf_edit_set['unique'] ) ); ?>> <?php esc_html_e( 'Value must be unique per member', 'buddycommunity' ); ?></label>
+								<label class="bc-ml-10"><input type="checkbox" name="pf_unique" value="1" <?php checked( ! empty( $bc_pf_edit_set['unique'] ) ); ?>> <?php esc_html_e( 'Value must be unique per member', 'bandhan-community' ); ?></label>
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="pf_slug"><?php esc_html_e( 'Slug', 'buddycommunity' ); ?></label></th>
+							<th scope="row"><label for="pf_slug"><?php esc_html_e( 'Slug', 'bandhan-community' ); ?></label></th>
 							<td>
-								<input id="pf_slug" name="pf_slug" type="text" class="regular-text bc-mono" value="<?php echo esc_attr( $editing->slug ?? '' ); ?>" placeholder="<?php esc_attr_e( 'auto from name', 'buddycommunity' ); ?>">
-								<p class="description"><?php esc_html_e( 'Stable identifier used by import/export and developers. Leave empty to derive from the name.', 'buddycommunity' ); ?></p>
+								<input id="pf_slug" name="pf_slug" type="text" class="regular-text bc-mono" value="<?php echo esc_attr( $editing->slug ?? '' ); ?>" placeholder="<?php esc_attr_e( 'auto from name', 'bandhan-community' ); ?>">
+								<p class="description"><?php esc_html_e( 'Stable identifier used by import/export and developers. Leave empty to derive from the name.', 'bandhan-community' ); ?></p>
 							</td>
 						</tr>
 					</tbody></table>
@@ -213,7 +213,7 @@ $bc_pf_placements = [
 
 				<p class="bc-pt-10">
 					<input type="hidden" name="pf_enabled" value="<?php echo isset( $editing->is_enabled ) && ! $editing->is_enabled ? '0' : '1'; ?>">
-					<button type="submit" class="button button-primary"><?php $editing ? esc_html_e( 'Save field', 'buddycommunity' ) : esc_html_e( 'Create field', 'buddycommunity' ); ?></button>
+					<button type="submit" class="button button-primary"><?php $editing ? esc_html_e( 'Save field', 'bandhan-community' ) : esc_html_e( 'Create field', 'bandhan-community' ); ?></button>
 				</p>
 			</form>
 		</div>
@@ -223,16 +223,16 @@ $bc_pf_placements = [
 		<div class="bc-settings-section">
 			<h2 class="bc-settings-section__title">
 				<span class="dashicons dashicons-list-view bc-section-icon"></span>
-				<?php esc_html_e( 'Fields', 'buddycommunity' ); ?>
-				<input class="bc-ml-auto bc-outline-chip" type="search" id="bc-pf-search" placeholder="<?php esc_attr_e( 'Filter fields…', 'buddycommunity' ); ?>">
+				<?php esc_html_e( 'Fields', 'bandhan-community' ); ?>
+				<input class="bc-ml-auto bc-outline-chip" type="search" id="bc-pf-search" placeholder="<?php esc_attr_e( 'Filter fields…', 'bandhan-community' ); ?>">
 			</h2>
 			<div class="bc-card-body--last">
 				<p class="bc-card-desc bc-card-desc--offset">
-					<?php esc_html_e( 'Drag rows to reorder. Built-in identity fields (name, bio, website, social links) always appear first on the profile and are managed by the profile itself.', 'buddycommunity' ); ?>
+					<?php esc_html_e( 'Drag rows to reorder. Built-in identity fields (name, bio, website, social links) always appear first on the profile and are managed by the profile itself.', 'bandhan-community' ); ?>
 				</p>
 
 				<?php if ( ! $fields ) : ?>
-					<p class="bc-text-hint bc-text-hint--lg"><?php esc_html_e( 'No custom fields yet — click "Add field" to create your first one.', 'buddycommunity' ); ?></p>
+					<p class="bc-text-hint bc-text-hint--lg"><?php esc_html_e( 'No custom fields yet — click "Add field" to create your first one.', 'bandhan-community' ); ?></p>
 				<?php endif; ?>
 
 				<div id="bc-pf-list">
@@ -240,45 +240,45 @@ $bc_pf_placements = [
 					<h3 class="bc-module-group-title"><?php echo esc_html( $engine->group_label( (string) $bc_group ) ); ?></h3>
 					<?php foreach ( $bc_group_fields as $bc_f ) : ?>
 					<div class="bc-pf-row" draggable="true" data-field-id="<?php echo (int) $bc_f->id; ?>" data-search="<?php echo esc_attr( strtolower( $bc_f->name . ' ' . $bc_f->slug . ' ' . $bc_f->type . ' ' . $bc_f->field_group ) ); ?>">
-						<span class="bc-pf-row__grip dashicons dashicons-menu" title="<?php esc_attr_e( 'Drag to reorder', 'buddycommunity' ); ?>"></span>
+						<span class="bc-pf-row__grip dashicons dashicons-menu" title="<?php esc_attr_e( 'Drag to reorder', 'bandhan-community' ); ?>"></span>
 						<span class="bc-pf-row__name">
 							<strong><?php echo esc_html( $bc_f->name ); ?></strong>
 							<code class="bc-text-11"><?php echo esc_html( $bc_f->slug ); ?></code>
 						</span>
 						<span class="bc-pf-row__meta">
 							<span class="bc-pill bc-pill--primary"><?php echo esc_html( $types[ $bc_f->type ]['label'] ?? $bc_f->type ); ?></span>
-							<?php if ( $bc_f->is_required ) : ?><span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Required', 'buddycommunity' ); ?></span><?php endif; ?>
+							<?php if ( $bc_f->is_required ) : ?><span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Required', 'bandhan-community' ); ?></span><?php endif; ?>
 							<span class="bc-pill bc-pill--neutral"><?php echo esc_html( $engine->privacy_label( $bc_f->privacy ) ); ?></span>
 							<?php foreach ( $bc_f->placements as $bc_p ) : ?>
 								<span class="bc-pill bc-pill--neutral bc-dim"><?php echo esc_html( $bc_pf_placements[ $bc_p ] ?? $bc_p ); ?></span>
 							<?php endforeach; ?>
-							<?php if ( ! $bc_f->is_enabled ) : ?><span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Disabled', 'buddycommunity' ); ?></span><?php endif; ?>
+							<?php if ( ! $bc_f->is_enabled ) : ?><span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Disabled', 'bandhan-community' ); ?></span><?php endif; ?>
 						</span>
 						<span class="bc-pf-row__actions">
 							<a class="bc-pf-iconbtn"
 							   href="<?php echo esc_url( add_query_arg( [ 'page' => 'bc-profile-fields', 'edit' => (int) $bc_f->id ], admin_url( 'admin.php' ) ) ); ?>"
-							   title="<?php esc_attr_e( 'Edit', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Edit field', 'buddycommunity' ); ?>">
+							   title="<?php esc_attr_e( 'Edit', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Edit field', 'bandhan-community' ); ?>">
 								<span class="dashicons dashicons-edit" aria-hidden="true"></span>
 							</a>
 							<form class="bc-inline" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 								<input type="hidden" name="action" value="bc_pf_toggle"><input type="hidden" name="field_id" value="<?php echo (int) $bc_f->id; ?>">
 								<?php wp_nonce_field( $this->nonce() ); ?>
 								<button type="submit" class="bc-pf-iconbtn"
-									title="<?php $bc_f->is_enabled ? esc_attr_e( 'Disable', 'buddycommunity' ) : esc_attr_e( 'Enable', 'buddycommunity' ); ?>"
-									aria-label="<?php $bc_f->is_enabled ? esc_attr_e( 'Disable field', 'buddycommunity' ) : esc_attr_e( 'Enable field', 'buddycommunity' ); ?>">
+									title="<?php $bc_f->is_enabled ? esc_attr_e( 'Disable', 'bandhan-community' ) : esc_attr_e( 'Enable', 'bandhan-community' ); ?>"
+									aria-label="<?php $bc_f->is_enabled ? esc_attr_e( 'Disable field', 'bandhan-community' ) : esc_attr_e( 'Enable field', 'bandhan-community' ); ?>">
 									<span class="dashicons dashicons-<?php echo $bc_f->is_enabled ? 'hidden' : 'visibility'; ?>" aria-hidden="true"></span>
 								</button>
 							</form>
 							<form class="bc-inline" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
 								onsubmit="return confirm('<?php echo esc_js( sprintf(
 									/* translators: %d = number of members with a stored value */
-									__( 'Delete this field? %d member value(s) will be permanently removed.', 'buddycommunity' ),
+									__( 'Delete this field? %d member value(s) will be permanently removed.', 'bandhan-community' ),
 									$this->value_count( (int) $bc_f->id )
 								) ); ?>');">
 								<input type="hidden" name="action" value="bc_pf_delete"><input type="hidden" name="field_id" value="<?php echo (int) $bc_f->id; ?>">
 								<?php wp_nonce_field( $this->nonce() ); ?>
 								<button type="submit" class="bc-pf-iconbtn bc-pf-iconbtn--danger"
-									title="<?php esc_attr_e( 'Delete', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Delete field', 'buddycommunity' ); ?>">
+									title="<?php esc_attr_e( 'Delete', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Delete field', 'bandhan-community' ); ?>">
 									<span class="dashicons dashicons-trash" aria-hidden="true"></span>
 								</button>
 							</form>
@@ -295,10 +295,10 @@ $bc_pf_placements = [
 		<div class="bc-settings-section">
 			<h2 class="bc-settings-section__title">
 				<span class="dashicons dashicons-visibility bc-section-icon"></span>
-				<?php esc_html_e( 'Form preview', 'buddycommunity' ); ?>
+				<?php esc_html_e( 'Form preview', 'bandhan-community' ); ?>
 			</h2>
 			<div class="bc-pf-preview bc-card-body">
-				<p class="bc-text-faint--sm bc-mb-12"><?php esc_html_e( 'How the enabled fields render on the profile edit form (inputs are inactive here).', 'buddycommunity' ); ?></p>
+				<p class="bc-text-faint--sm bc-mb-12"><?php esc_html_e( 'How the enabled fields render on the profile edit form (inputs are inactive here).', 'bandhan-community' ); ?></p>
 				<?php foreach ( $engine->group_fields( array_filter( $fields, static fn( $f ) => $f->is_enabled ) ) as $bc_group => $bc_group_fields ) : ?>
 					<h4 class="bc-eyebrow"><?php echo esc_html( $engine->group_label( (string) $bc_group ) ); ?></h4>
 					<?php foreach ( $bc_group_fields as $bc_f ) : ?>
@@ -318,33 +318,33 @@ $bc_pf_placements = [
 		<div class="bc-settings-section">
 			<h2 class="bc-settings-section__title">
 				<span class="dashicons dashicons-admin-settings bc-section-icon"></span>
-				<?php esc_html_e( 'Settings', 'buddycommunity' ); ?>
+				<?php esc_html_e( 'Settings', 'bandhan-community' ); ?>
 			</h2>
 			<form class="bc-card-body--sm" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="bc_pf_settings">
 				<?php wp_nonce_field( $this->nonce() ); ?>
-				<p class="bc-mb-6"><label class="bc-label-13" for="pf_default_privacy"><?php esc_html_e( 'Default visibility for new fields', 'buddycommunity' ); ?></label></p>
+				<p class="bc-mb-6"><label class="bc-label-13" for="pf_default_privacy"><?php esc_html_e( 'Default visibility for new fields', 'bandhan-community' ); ?></label></p>
 				<select id="pf_default_privacy" name="pf_default_privacy">
 					<?php foreach ( \BuddyCommunity\Modules\Profile\Fields\FieldRepository::PRIVACY_LEVELS as $bc_lvl ) : ?>
 						<option value="<?php echo esc_attr( $bc_lvl ); ?>" <?php selected( get_option( 'bc_pf_default_privacy', 'public' ), $bc_lvl ); ?>><?php echo esc_html( $engine->privacy_label( $bc_lvl ) ); ?></option>
 					<?php endforeach; ?>
 				</select>
 				<p class="bc-mt-14"><label><input type="checkbox" name="pf_member_privacy_enabled" value="1" <?php checked( (bool) get_option( 'bc_pf_member_privacy_enabled', true ) ); ?>>
-					<?php esc_html_e( 'Let members set their own visibility on eligible fields', 'buddycommunity' ); ?></label></p>
-				<p class="bc-mt-14"><button type="submit" class="button button-primary"><?php esc_html_e( 'Save settings', 'buddycommunity' ); ?></button></p>
+					<?php esc_html_e( 'Let members set their own visibility on eligible fields', 'bandhan-community' ); ?></label></p>
+				<p class="bc-mt-14"><button type="submit" class="button button-primary"><?php esc_html_e( 'Save settings', 'bandhan-community' ); ?></button></p>
 			</form>
 		</div>
 
 		<div class="bc-settings-section">
 			<h2 class="bc-settings-section__title">
 				<span class="dashicons dashicons-migrate bc-section-icon"></span>
-				<?php esc_html_e( 'Import / Export', 'buddycommunity' ); ?>
+				<?php esc_html_e( 'Import / Export', 'bandhan-community' ); ?>
 			</h2>
 			<div class="bc-card-body--sm">
 				<form class="bc-mb-14" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="bc_pf_export">
 					<?php wp_nonce_field( $this->nonce() ); ?>
-					<button type="submit" class="bc-action-btn bc-action-btn--ghost bc-text-12"><?php esc_html_e( 'Download definitions (JSON)', 'buddycommunity' ); ?></button>
+					<button type="submit" class="bc-action-btn bc-action-btn--ghost bc-text-12"><?php esc_html_e( 'Download definitions (JSON)', 'bandhan-community' ); ?></button>
 				</form>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" id="bc-pf-import-form">
 					<input type="hidden" name="action" value="bc_pf_import">
@@ -353,13 +353,13 @@ $bc_pf_placements = [
 						placeholder='[{"name":"City","slug":"city","type":"text","placements":["edit","public"],"privacy":"public"}]'></textarea>
 					<p id="bc-pf-import-hint" style="display:none;margin:6px 0 0;font-size:11px;color:#d63638" role="alert"></p>
 					<p class="bc-text-faint bc-mt-8 bc-leading">
-						<?php esc_html_e( 'Paste a JSON export (from "Download definitions" on any site). Matching slugs are updated, new slugs created. Member values are never touched.', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Paste a JSON export (from "Download definitions" on any site). Matching slugs are updated, new slugs created. Member values are never touched.', 'bandhan-community' ); ?>
 					</p>
 					<p class="bc-mt-10">
-						<button type="submit" class="button button-primary"><?php esc_html_e( 'Import fields', 'buddycommunity' ); ?></button>
+						<button type="submit" class="button button-primary"><?php esc_html_e( 'Import fields', 'bandhan-community' ); ?></button>
 					</p>
 					<details class="bc-mt-8">
-						<summary class="bc-summary-toggle--sm"><?php esc_html_e( 'Show a minimal example', 'buddycommunity' ); ?></summary>
+						<summary class="bc-summary-toggle--sm"><?php esc_html_e( 'Show a minimal example', 'bandhan-community' ); ?></summary>
 						<pre class="bc-code-block">[
   {
     "name": "City",
@@ -381,7 +381,7 @@ $bc_pf_placements = [
 ]</pre>
 					</details>
 				</form>
-				<script>
+				<?php bc_inline_start(); ?>
 				( function () {
 					var form = document.getElementById( 'bc-pf-import-form' );
 					var box  = document.getElementById( 'bc-pf-import-json' );
@@ -392,16 +392,16 @@ $bc_pf_placements = [
 						var raw = box.value.trim();
 						var msg = '';
 						if ( ! raw ) {
-							msg = <?php echo wp_json_encode( __( 'Paste the JSON export first — the box is empty.', 'buddycommunity' ) ); ?>;
+							msg = <?php echo wp_json_encode( __( 'Paste the JSON export first — the box is empty.', 'bandhan-community' ) ); ?>;
 						} else {
 							try {
 								var parsed = JSON.parse( raw );
 								var list   = Array.isArray( parsed ) ? parsed : [ parsed ];
 								if ( ! list.length || typeof list[0] !== 'object' ) {
-									msg = <?php echo wp_json_encode( __( 'The JSON must be a list of field objects.', 'buddycommunity' ) ); ?>;
+									msg = <?php echo wp_json_encode( __( 'The JSON must be a list of field objects.', 'bandhan-community' ) ); ?>;
 								}
 							} catch ( err ) {
-								msg = <?php echo wp_json_encode( __( 'Invalid JSON: ', 'buddycommunity' ) ); ?> + err.message;
+								msg = <?php echo wp_json_encode( __( 'Invalid JSON: ', 'bandhan-community' ) ); ?> + err.message;
 							}
 						}
 						if ( msg ) {
@@ -411,14 +411,14 @@ $bc_pf_placements = [
 						}
 					} );
 				} )();
-				</script>
+				<?php bc_inline_end( 'script' ); ?>
 			</div>
 		</div>
 
 	</div>
 	</div><!-- /grid -->
 
-	<style>
+	<?php bc_inline_start(); ?>
 	.bc-pf-row { display:flex; align-items:center; gap:10px; padding:9px 10px; border:1px solid var(--bc-a-border); border-radius:8px; margin-bottom:6px; background:var(--bc-a-surface); }
 	.bc-pf-row.is-dragging { opacity:.4; }
 	.bc-pf-row.is-dropover { border-color: var(--bc-a-primary); }
@@ -450,9 +450,8 @@ $bc_pf_placements = [
 	.bc-pf-preview .bc-pf-choices { display:flex; flex-wrap:wrap; gap:10px; }
 	.bc-pf-preview .bc-pf-choice, .bc-pf-preview .bc-pf-toggle { font-size:13px; pointer-events:none; }
 	.bc-pf-preview .bc-pf-required { color:#d63638; }
-	</style>
-
-	<script>
+	<?php bc_inline_end( 'style' ); ?>
+	<?php bc_inline_start(); ?>
 	( function () {
 		var typeSelect = document.getElementById( 'pf_type' );
 		var optionsRow = document.getElementById( 'pf_options_row' );
@@ -512,6 +511,5 @@ $bc_pf_placements = [
 			} );
 		} );
 	} )();
-	</script>
-
+	<?php bc_inline_end( 'script' ); ?>
 </div>

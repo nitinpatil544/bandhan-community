@@ -6,7 +6,7 @@
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
-if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied.', 'buddycommunity' ) );
+if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied.', 'bandhan-community' ) );
 
 global $wpdb;
 
@@ -19,28 +19,28 @@ $is_pro = bc_is_pro();
 
 $stats = [
 	[
-		'label' => __( 'Members', 'buddycommunity' ),
+		'label' => __( 'Members', 'bandhan-community' ),
 		'value' => number_format_i18n( $total_users ),
 		'icon'  => 'dashicons-admin-users',
 		'color' => '#5B6AF0',
 		'stat'  => 'total_users',
 	],
 	[
-		'label' => __( 'Posts', 'buddycommunity' ),
+		'label' => __( 'Posts', 'bandhan-community' ),
 		'value' => number_format_i18n( $total_posts ),
 		'icon'  => 'dashicons-admin-post',
 		'color' => '#059669',
 		'stat'  => 'total_posts',
 	],
 	[
-		'label' => __( 'Groups', 'buddycommunity' ),
+		'label' => __( 'Groups', 'bandhan-community' ),
 		'value' => number_format_i18n( $total_groups ),
 		'icon'  => 'dashicons-groups',
 		'color' => '#D97706',
 		'stat'  => 'total_groups',
 	],
 	[
-		'label' => __( 'Pending Reports', 'buddycommunity' ),
+		'label' => __( 'Pending Reports', 'bandhan-community' ),
 		'value' => number_format_i18n( $pending_reports ),
 		'icon'  => 'dashicons-flag',
 		'color' => $pending_reports > 0 ? '#DC2626' : '#059669',
@@ -49,10 +49,10 @@ $stats = [
 ];
 
 $pages = [
-	'bc_page_feed'          => [ 'label' => __( 'Feed',          'buddycommunity' ), 'code' => '[bc_feed]' ],
-	'bc_page_members'       => [ 'label' => __( 'Members',       'buddycommunity' ), 'code' => '[bc_members]' ],
-	'bc_page_groups'        => [ 'label' => __( 'Groups',        'buddycommunity' ), 'code' => '[bc_groups]' ],
-	'bc_page_messages'      => [ 'label' => __( 'Messages',      'buddycommunity' ), 'code' => '[bc_messages]' ],
+	'bc_page_feed'          => [ 'label' => __( 'Feed',          'bandhan-community' ), 'code' => '[bc_feed]' ],
+	'bc_page_members'       => [ 'label' => __( 'Members',       'bandhan-community' ), 'code' => '[bc_members]' ],
+	'bc_page_groups'        => [ 'label' => __( 'Groups',        'bandhan-community' ), 'code' => '[bc_groups]' ],
+	'bc_page_messages'      => [ 'label' => __( 'Messages',      'bandhan-community' ), 'code' => '[bc_messages]' ],
 ];
 ?>
 <div class="wrap bc-admin-wrap" id="bc-dashboard">
@@ -64,11 +64,11 @@ $pages = [
 				<span class="dashicons dashicons-groups"></span>
 			</div>
 			<div>
-				<h1 class="bc-page-header__title">BuddyCommunity</h1>
+				<h1 class="bc-page-header__title">Bandhan Community</h1>
 				<p class="bc-page-header__subtitle">
 					<?php printf(
 						/* translators: version */
-						esc_html__( 'Version %s — your community is live', 'buddycommunity' ),
+						esc_html__( 'Version %s — your community is live', 'bandhan-community' ),
 						esc_html( BC_VERSION )
 					); ?>
 					<?php if ( $is_pro ) : ?>
@@ -80,11 +80,11 @@ $pages = [
 		<div class="bc-row-8">
 			<a href="<?php echo esc_url( home_url( '/community/' ) ); ?>" target="_blank" class="bc-action-btn bc-action-btn--ghost">
 				<span class="dashicons dashicons-external bc-tab-icon bc-tab-icon--nudge"></span>
-				<?php esc_html_e( 'View site', 'buddycommunity' ); ?>
+				<?php esc_html_e( 'View site', 'bandhan-community' ); ?>
 			</a>
 			<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-settings' ) ); ?>" class="bc-action-btn bc-action-btn--primary">
 				<span class="dashicons dashicons-admin-settings bc-tab-icon bc-tab-icon--nudge"></span>
-				<?php esc_html_e( 'Settings', 'buddycommunity' ); ?>
+				<?php esc_html_e( 'Settings', 'bandhan-community' ); ?>
 			</a>
 		</div>
 	</div>
@@ -113,21 +113,21 @@ $pages = [
 				<div class="bc-card__header">
 					<h2 class="bc-card__title">
 						<span class="dashicons dashicons-menu-alt2 bc-section-icon bc-section-icon--lg"></span>
-						<?php esc_html_e( 'Quick Navigation', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Quick Navigation', 'bandhan-community' ); ?>
 					</h2>
 				</div>
 				<div class="bc-quick-links">
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-settings' ) ); ?>" class="bc-quick-link">
 						<span class="dashicons dashicons-admin-settings"></span>
-						<?php esc_html_e( 'Settings', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Settings', 'bandhan-community' ); ?>
 					</a>
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-members' ) ); ?>" class="bc-quick-link">
 						<span class="dashicons dashicons-admin-users"></span>
-						<?php esc_html_e( 'Members', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Members', 'bandhan-community' ); ?>
 					</a>
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-reports' ) ); ?>" class="bc-quick-link">
 						<span class="dashicons dashicons-flag"></span>
-						<?php esc_html_e( 'Moderation Queue', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Moderation Queue', 'bandhan-community' ); ?>
 						<?php if ( $pending_reports > 0 ) : ?>
 							<span class="bc-pill bc-pill--count bc-ml-auto"><?php echo esc_html( $pending_reports ); ?></span>
 						<?php endif; ?>
@@ -135,13 +135,13 @@ $pages = [
 					<?php if ( $is_pro ) : ?>
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-pro-license' ) ); ?>" class="bc-quick-link">
 						<span class="dashicons dashicons-star-filled"></span>
-						<?php esc_html_e( 'Pro License', 'buddycommunity' ); ?>
-						<span class="bc-pill bc-pill--success bc-ml-auto"><?php esc_html_e( 'Active', 'buddycommunity' ); ?></span>
+						<?php esc_html_e( 'Pro License', 'bandhan-community' ); ?>
+						<span class="bc-pill bc-pill--success bc-ml-auto"><?php esc_html_e( 'Active', 'bandhan-community' ); ?></span>
 					</a>
 					<?php endif; ?>
 					<a href="<?php echo esc_url( bc_docs_url() ); ?>" target="_blank" rel="noopener" class="bc-quick-link">
 						<span class="dashicons dashicons-book"></span>
-						<?php esc_html_e( 'Documentation', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Documentation', 'bandhan-community' ); ?>
 					</a>
 				</div>
 			</div>
@@ -151,10 +151,10 @@ $pages = [
 				<div class="bc-card__header">
 					<h2 class="bc-card__title">
 						<span class="dashicons dashicons-admin-page bc-section-icon bc-section-icon--lg"></span>
-						<?php esc_html_e( 'Community Pages', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Community Pages', 'bandhan-community' ); ?>
 					</h2>
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-settings' ) ); ?>" class="bc-action-btn bc-action-btn--ghost bc-btn--xs">
-						<?php esc_html_e( 'Manage', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Manage', 'bandhan-community' ); ?>
 					</a>
 				</div>
 				<div class="bc-page-status-list">
@@ -187,11 +187,11 @@ $pages = [
 			<?php if ( ! $is_pro ) : ?>
 			<!-- Upgrade CTA -->
 			<div class="bc-upgrade-banner">
-				<h3>&#x26A1; <?php esc_html_e( 'Upgrade to Pro', 'buddycommunity' ); ?></h3>
-				<p><?php esc_html_e( 'Unlock Gamification, Stories, Media uploads, Polls, and WooCommerce integration.', 'buddycommunity' ); ?></p>
+				<h3>&#x26A1; <?php esc_html_e( 'Upgrade to Pro', 'bandhan-community' ); ?></h3>
+				<p><?php esc_html_e( 'Unlock Gamification, Stories, Media uploads, Polls, and WooCommerce integration.', 'bandhan-community' ); ?></p>
 				<?php if ( '' !== bc_pro_url() ) : ?>
 				<a href="<?php echo esc_url( bc_pro_url() ); ?>" target="_blank" rel="noopener" class="button">
-					<?php esc_html_e( 'Learn more &#x2192;', 'buddycommunity' ); ?>
+					<?php esc_html_e( 'Learn more &#x2192;', 'bandhan-community' ); ?>
 				</a>
 				<?php endif; ?>
 			</div>
@@ -202,18 +202,18 @@ $pages = [
 				<div class="bc-card__header">
 					<h2 class="bc-card__title">
 						<span class="dashicons dashicons-shortcode bc-section-icon bc-section-icon--lg"></span>
-						<?php esc_html_e( 'Shortcodes', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Shortcodes', 'bandhan-community' ); ?>
 					</h2>
 				</div>
 				<div class="bc-shortcode-list">
 					<?php foreach ( [
-						'[bc_feed]'              => __( 'Community feed', 'buddycommunity' ),
-						'[bc_members]'           => __( 'Members directory', 'buddycommunity' ),
-						'[bc_groups]'            => __( 'Groups directory', 'buddycommunity' ),
-						'[bc_messages]'          => __( 'Direct messages', 'buddycommunity' ),
-						'[bc_profile]'           => __( 'User profile', 'buddycommunity' ),
-						'[bc_notifications]'     => __( 'Notifications list', 'buddycommunity' ),
-						'[bc_notification_bell]' => __( 'Notification bell', 'buddycommunity' ),
+						'[bc_feed]'              => __( 'Community feed', 'bandhan-community' ),
+						'[bc_members]'           => __( 'Members directory', 'bandhan-community' ),
+						'[bc_groups]'            => __( 'Groups directory', 'bandhan-community' ),
+						'[bc_messages]'          => __( 'Direct messages', 'bandhan-community' ),
+						'[bc_profile]'           => __( 'User profile', 'bandhan-community' ),
+						'[bc_notifications]'     => __( 'Notifications list', 'bandhan-community' ),
+						'[bc_notification_bell]' => __( 'Notification bell', 'bandhan-community' ),
 					] as $sc => $desc ) : ?>
 					<div class="bc-shortcode-item">
 						<code><?php echo esc_html( $sc ); ?></code>

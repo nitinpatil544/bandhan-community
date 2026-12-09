@@ -240,7 +240,7 @@ class WordPressPostsModule implements Module {
 	 * variant needs it (e.g. distinguishing post formats).
 	 */
 	private function build_phrase( \WP_Post $post ): string {
-		return __( 'published a new post.', 'buddycommunity' );
+		return __( 'published a new post.', 'bandhan-community' );
 	}
 
 	// -------------------------------------------------------------------------

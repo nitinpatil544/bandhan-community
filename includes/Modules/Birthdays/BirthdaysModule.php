@@ -96,7 +96,7 @@ class BirthdaysModule implements Module {
 		}
 
 		echo '<div class="bc-dash-card bc-dash-card--pad">';
-		echo '<p class="bc-dash-eyebrow">' . esc_html__( 'Birthdays', 'buddycommunity' ) . '</p>';
+		echo '<p class="bc-dash-eyebrow">' . esc_html__( 'Birthdays', 'bandhan-community' ) . '</p>';
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped within build_list_html().
 		echo $html;
 		echo '</div>';
@@ -181,9 +181,9 @@ class BirthdaysModule implements Module {
 	private function today_label( array $entry ): string {
 		if ( null !== $entry['turning_age'] ) {
 			/* translators: %d: age turning today */
-			return sprintf( __( 'Turning %d today', 'buddycommunity' ), (int) $entry['turning_age'] );
+			return sprintf( __( 'Turning %d today', 'bandhan-community' ), (int) $entry['turning_age'] );
 		}
-		return __( 'Today', 'buddycommunity' );
+		return __( 'Today', 'bandhan-community' );
 	}
 
 	/**
@@ -195,16 +195,16 @@ class BirthdaysModule implements Module {
 		if ( 1 === $days ) {
 			return null !== $entry['turning_age']
 				/* translators: %d: age turning tomorrow */
-				? sprintf( __( 'Tomorrow · turning %d', 'buddycommunity' ), (int) $entry['turning_age'] )
-				: __( 'Tomorrow', 'buddycommunity' );
+				? sprintf( __( 'Tomorrow · turning %d', 'bandhan-community' ), (int) $entry['turning_age'] )
+				: __( 'Tomorrow', 'bandhan-community' );
 		}
 
 		/* translators: %d: number of days from now */
-		$in_days = sprintf( _n( 'In %d day', 'In %d days', $days, 'buddycommunity' ), $days );
+		$in_days = sprintf( _n( 'In %d day', 'In %d days', $days, 'bandhan-community' ), $days );
 
 		return null !== $entry['turning_age']
 			/* translators: 1: "In X days", 2: age they'll turn */
-			? sprintf( __( '%1$s · turning %2$d', 'buddycommunity' ), $in_days, (int) $entry['turning_age'] )
+			? sprintf( __( '%1$s · turning %2$d', 'bandhan-community' ), $in_days, (int) $entry['turning_age'] )
 			: $in_days;
 	}
 
@@ -220,7 +220,7 @@ class BirthdaysModule implements Module {
 		}
 		$printed = true;
 
-		return '<style id="bc-bday-css">'
+		$css = ''
 			. '.bc-bday-wrap{font-size:var(--bc-text-sm,14px)}'
 			. '.bc-bday{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--bc-space-2,8px)}'
 			. '.bc-bday__divider{height:1px;background:var(--bc-border,#e5e7eb);margin:var(--bc-space-3,12px) 0}'
@@ -232,6 +232,9 @@ class BirthdaysModule implements Module {
 			. '.bc-bday__when{font-size:var(--bc-text-xs,12px);color:var(--bc-text-muted,#6b7280)}'
 			. '.bc-bday__item--today .bc-bday__when{color:var(--bc-primary,#2563eb);font-weight:600}'
 			. '.bc-bday__cake{margin-left:auto;font-size:16px;flex:0 0 auto}'
-			. '</style>';
+			
+			. '';
+		bc_inline_add( $css, 'style' );
+		return '';
 	}
 }

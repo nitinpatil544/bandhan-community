@@ -29,7 +29,7 @@ class CommentsImporter extends AbstractImporter {
 	}
 
 	public function label(): string {
-		return __( 'Comments', 'buddycommunity' );
+		return __( 'Comments', 'bandhan-community' );
 	}
 
 	public function depends_on(): array {

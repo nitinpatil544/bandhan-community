@@ -52,7 +52,7 @@ class FieldRenderer {
 			'toggle' => sprintf(
 				'<label class="bc-pf-toggle"><input type="checkbox" value="1" %s> <span>%s</span></label>',
 				$bind, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-				esc_html( $placeholder ?: __( 'Yes', 'buddycommunity' ) )
+				esc_html( $placeholder ?: __( 'Yes', 'bandhan-community' ) )
 			),
 			default => sprintf(
 				'<input id="%s" type="%s" class="bc-input" %s placeholder="%s"%s%s>',
@@ -127,7 +127,7 @@ class FieldRenderer {
 				? sprintf(
 					'<label class="bc-pf-toggle"><input type="checkbox" name="%s" value="1"> <span>%s</span></label>',
 					esc_attr( $name ),
-					esc_html( $placeholder ?: __( 'Yes', 'buddycommunity' ) )
+					esc_html( $placeholder ?: __( 'Yes', 'bandhan-community' ) )
 				)
 				: $this->plain_choices( $field, ! empty( $type['multi'] ) );
 
@@ -194,7 +194,7 @@ class FieldRenderer {
 	}
 
 	private function plain_select( object $field, string $name, string $id, bool $multi ): string {
-		$options = $multi ? '' : '<option value="">' . esc_html__( '— Select —', 'buddycommunity' ) . '</option>';
+		$options = $multi ? '' : '<option value="">' . esc_html__( '— Select —', 'bandhan-community' ) . '</option>';
 		foreach ( $field->options as $option ) {
 			$options .= sprintf( '<option value="%1$s">%1$s</option>', esc_attr( $option ) );
 		}
@@ -238,7 +238,7 @@ class FieldRenderer {
 		return match ( $field->type ) {
 			'url'    => sprintf( '<a href="%1$s" target="_blank" rel="nofollow noopener">%1$s</a>', esc_url( $value ) ),
 			'email'  => sprintf( '<a href="mailto:%1$s">%1$s</a>', esc_attr( sanitize_email( $value ) ) ),
-			'toggle' => $value ? esc_html__( 'Yes', 'buddycommunity' ) : esc_html__( 'No', 'buddycommunity' ),
+			'toggle' => $value ? esc_html__( 'Yes', 'bandhan-community' ) : esc_html__( 'No', 'bandhan-community' ),
 			'date'   => esc_html( mysql2date( get_option( 'date_format', 'M j, Y' ), $value . ' 00:00:00' ) ?: $value ),
 			default  => esc_html( $value ),
 		};
@@ -251,7 +251,7 @@ class FieldRenderer {
 	private function select_control( object $field, array $type, string $id, string $bind ): string {
 		$multi = ! empty( $type['multi'] );
 
-		$options = '<option value="">' . esc_html__( '— Select —', 'buddycommunity' ) . '</option>';
+		$options = '<option value="">' . esc_html__( '— Select —', 'bandhan-community' ) . '</option>';
 		if ( $multi ) {
 			$options = '';
 		}

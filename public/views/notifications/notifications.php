@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 if ( ! is_user_logged_in() ) {
 	echo '<div class="bc-wrap bc-login-prompt">';
-	printf( '<a href="%s">%s</a>', esc_url( wp_login_url( get_permalink() ) ), esc_html__( 'Log in to see your notifications.', 'buddycommunity' ) );
+	printf( '<a href="%s">%s</a>', esc_url( wp_login_url( get_permalink() ) ), esc_html__( 'Log in to see your notifications.', 'bandhan-community' ) );
 	echo '</div>';
 	return;
 }
@@ -19,7 +19,7 @@ if ( ! is_user_logged_in() ) {
 $bc_rest_url = rest_url( BC_REST_NS );
 $bc_nonce    = wp_create_nonce( 'wp_rest' );
 ?>
-<style>
+<?php bc_inline_start(); ?>
 .bc-ntabs{display:flex;gap:var(--bc-space-1,4px);align-items:center;overflow-x:auto;border-bottom:1px solid var(--bc-border,#e5e7eb);margin-bottom:var(--bc-space-4,16px);scrollbar-width:thin;-webkit-overflow-scrolling:touch}
 .bc-ntab{position:relative;display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:10px 14px;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:var(--bc-text-sm,14px);font-weight:600;color:var(--bc-text-2,#6b7280);cursor:pointer;white-space:nowrap;transition:color .15s ease,border-color .15s ease}
 .bc-ntab:hover{color:var(--bc-text,#111827)}
@@ -28,7 +28,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 .bc-ntab__count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;font-size:12px;font-weight:600;line-height:1;background:var(--bc-surface-alt,#f3f4f6);color:var(--bc-text-2,#6b7280)}
 .bc-ntab__count--alert{background:var(--bc-error-faint,#fee2e2);color:var(--bc-error,#dc2626)}
 .bc-ntab.is-active .bc-ntab__count{background:var(--bc-primary-faint,#fde8e8);color:var(--bc-primary,#b91c1c)}
-</style>
+<?php bc_inline_end( 'style' ); ?>
 <div class="bc-wrap" id="bc-notifications-app"
 	x-data="bcNotifications()"
 	x-init="init()">
@@ -36,14 +36,14 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	<!-- Header -->
 	<div class="bc-notif-head">
 		<h2 class="bc-notif-head__title">
-			<?php esc_html_e( 'Notifications', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'Notifications', 'bandhan-community' ); ?>
 			<span class="bc-badge bc-badge--error" x-show="unreadCount > 0" x-text="unreadCount" class="bc-notif-head__count"></span>
 		</h2>
 		<button class="bc-btn bc-btn--xs bc-btn--ghost"
 			x-show="unreadCount > 0"
 			x-on:click="markAllRead()"
 			:disabled="markingAll">
-			<?php esc_html_e( 'Mark all read', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'Mark all read', 'bandhan-community' ); ?>
 		</button>
 	</div>
 
@@ -53,28 +53,28 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			<span class="bc-search-icon" aria-hidden="true"><?php bc_icon( 'search', '', 16 ); ?></span>
 			<input type="search"
 				class="bc-input bc-search-input bc-input--sm"
-				placeholder="<?php esc_attr_e( 'Search notifications…', 'buddycommunity' ); ?>"
+				placeholder="<?php esc_attr_e( 'Search notifications…', 'bandhan-community' ); ?>"
 				x-model="searchQuery"
 				x-on:input.debounce.400ms="reload()"
-				aria-label="<?php esc_attr_e( 'Search notifications', 'buddycommunity' ); ?>">
+				aria-label="<?php esc_attr_e( 'Search notifications', 'bandhan-community' ); ?>">
 		</div>
 	</div>
 
 	<!-- Filter tabs -->
-	<div class="bc-ntabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter notifications', 'buddycommunity' ); ?>">
+	<div class="bc-ntabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter notifications', 'bandhan-community' ); ?>">
 		<?php
 		$bc_tabs = [
-			'all'       => __( 'All', 'buddycommunity' ),
-			'unread'    => __( 'Unread', 'buddycommunity' ),
-			'comments'  => __( 'Comments', 'buddycommunity' ),
-			'reactions' => __( 'Reactions', 'buddycommunity' ),
-			'social'    => __( 'Social', 'buddycommunity' ),
+			'all'       => __( 'All', 'bandhan-community' ),
+			'unread'    => __( 'Unread', 'bandhan-community' ),
+			'comments'  => __( 'Comments', 'bandhan-community' ),
+			'reactions' => __( 'Reactions', 'bandhan-community' ),
+			'social'    => __( 'Social', 'bandhan-community' ),
 		];
 		// Events notifications only exist when the Pro Events module is active.
 		if ( function_exists( 'bc_is_pro' ) && bc_is_pro() ) {
-			$bc_tabs['events'] = __( 'Events', 'buddycommunity' );
+			$bc_tabs['events'] = __( 'Events', 'bandhan-community' );
 		}
-		$bc_tabs['messages'] = __( 'Messages', 'buddycommunity' );
+		$bc_tabs['messages'] = __( 'Messages', 'bandhan-community' );
 
 		/**
 		 * Filter the notification filter tabs shown on the page.
@@ -102,22 +102,22 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	<div class="bc-bulkbar" x-show="notifications.length > 0" x-cloak>
 		<label class="bc-bulkbar__all">
 			<input type="checkbox" :checked="allSelected" x-on:change="toggleSelectAll()">
-			<span x-text="selected.length > 0 ? selected.length + ' <?php echo esc_js( __( 'selected', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Select all', 'buddycommunity' ) ); ?>'"></span>
+			<span x-text="selected.length > 0 ? selected.length + ' <?php echo esc_js( __( 'selected', 'bandhan-community' ) ); ?>' : '<?php echo esc_js( __( 'Select all', 'bandhan-community' ) ); ?>'"></span>
 		</label>
 		<div class="bc-bulkbar__actions" x-show="selected.length > 0">
 			<button class="bc-btn bc-btn--xs bc-btn--secondary" x-on:click="bulkRead()" :disabled="bulkBusy">
-				<?php bc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Mark read', 'buddycommunity' ); ?>
+				<?php bc_icon( 'check', '', 14 ); ?> <?php esc_html_e( 'Mark read', 'bandhan-community' ); ?>
 			</button>
 			<button class="bc-btn bc-btn--xs bc-btn--danger" x-on:click="bulkDelete()" :disabled="bulkBusy">
-				<?php bc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'buddycommunity' ); ?>
+				<?php bc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'bandhan-community' ); ?>
 			</button>
-			<button class="bc-btn bc-btn--xs bc-btn--ghost" x-on:click="clearSelection()"><?php esc_html_e( 'Clear', 'buddycommunity' ); ?></button>
+			<button class="bc-btn bc-btn--xs bc-btn--ghost" x-on:click="clearSelection()"><?php esc_html_e( 'Clear', 'bandhan-community' ); ?></button>
 		</div>
 	</div>
 
 	<!-- Notification list -->
 	<div class="bc-card bc-card--flush">
-		<div class="bc-notification-list" role="list" aria-label="<?php esc_attr_e( 'Notifications', 'buddycommunity' ); ?>">
+		<div class="bc-notification-list" role="list" aria-label="<?php esc_attr_e( 'Notifications', 'bandhan-community' ); ?>">
 
 			<!-- Skeleton loaders -->
 			<template x-if="loading && notifications.length === 0">
@@ -147,7 +147,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 					<!-- Selection checkbox -->
 					<label class="bc-notification-item__check" x-on:click.stop>
 						<input type="checkbox" :checked="isSelected(notif.id)" x-on:change="toggleSelect(notif.id)"
-							:aria-label="'<?php echo esc_js( __( 'Select notification', 'buddycommunity' ) ); ?>'">
+							:aria-label="'<?php echo esc_js( __( 'Select notification', 'bandhan-community' ) ); ?>'">
 					</label>
 
 					<!-- Who it is from, with what happened badged on the corner.
@@ -178,10 +178,10 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 						<div class="bc-notification-item__head">
 							<p class="bc-notification-item__message" x-text="notif.message"></p>
 							<span class="bc-badge bc-badge--error bc-notification-item__priority" x-show="notif.priority === 'high'">
-								<?php esc_html_e( 'Important', 'buddycommunity' ); ?>
+								<?php esc_html_e( 'Important', 'bandhan-community' ); ?>
 							</span>
 							<span class="bc-badge bc-badge--neutral bc-notification-item__priority" x-show="notif.priority === 'low'">
-								<?php esc_html_e( 'Low', 'buddycommunity' ); ?>
+								<?php esc_html_e( 'Low', 'bandhan-community' ); ?>
 							</span>
 						</div>
 						<p class="bc-notification-item__preview" x-show="notif.preview" x-text="notif.preview"></p>
@@ -189,7 +189,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 					</div>
 
 					<!-- Unread dot -->
-					<div x-show="! notif.is_read" class="bc-dot" aria-label="<?php esc_attr_e( 'Unread', 'buddycommunity' ); ?>"></div>
+					<div x-show="! notif.is_read" class="bc-dot" aria-label="<?php esc_attr_e( 'Unread', 'bandhan-community' ); ?>"></div>
 				</div>
 			</template>
 
@@ -197,13 +197,13 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			<template x-if="! loading && notifications.length === 0">
 				<div class="bc-empty-state bc-empty-state--flat" role="listitem">
 					<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'bell', '', 40 ); ?></div>
-					<h3 x-show="! searchQuery"><?php esc_html_e( 'You\'re all caught up!', 'buddycommunity' ); ?></h3>
-					<h3 x-show="searchQuery"><?php esc_html_e( 'No matching notifications', 'buddycommunity' ); ?></h3>
+					<h3 x-show="! searchQuery"><?php esc_html_e( 'You\'re all caught up!', 'bandhan-community' ); ?></h3>
+					<h3 x-show="searchQuery"><?php esc_html_e( 'No matching notifications', 'bandhan-community' ); ?></h3>
 					<p>
-						<span x-show="searchQuery" x-text="'<?php echo esc_js( /* translators: %s: placeholder replaced at runtime. */ __( 'No results for “%s”.', 'buddycommunity' ) ); ?>'.replace('%s', searchQuery)"></span>
-						<span x-show="! searchQuery && filter === 'unread'"><?php esc_html_e( 'No unread notifications.', 'buddycommunity' ); ?></span>
-						<span x-show="! searchQuery && filter === 'all'"><?php esc_html_e( 'No notifications yet. Start interacting with the community!', 'buddycommunity' ); ?></span>
-						<span x-show="! searchQuery && filter !== 'unread' && filter !== 'all'"><?php esc_html_e( 'Nothing here in this category yet.', 'buddycommunity' ); ?></span>
+						<span x-show="searchQuery" x-text="'<?php echo esc_js( /* translators: %s: placeholder replaced at runtime. */ __( 'No results for “%s”.', 'bandhan-community' ) ); ?>'.replace('%s', searchQuery)"></span>
+						<span x-show="! searchQuery && filter === 'unread'"><?php esc_html_e( 'No unread notifications.', 'bandhan-community' ); ?></span>
+						<span x-show="! searchQuery && filter === 'all'"><?php esc_html_e( 'No notifications yet. Start interacting with the community!', 'bandhan-community' ); ?></span>
+						<span x-show="! searchQuery && filter !== 'unread' && filter !== 'all'"><?php esc_html_e( 'Nothing here in this category yet.', 'bandhan-community' ); ?></span>
 					</p>
 				</div>
 			</template>
@@ -216,12 +216,12 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	<!-- Loading -->
 	<div x-show="loading && notifications.length > 0" class="bc-notif-loading">
 		<div class="bc-spinner bc-notif-loading__spinner" role="status">
-			<span class="bc-sr-only"><?php esc_html_e( 'Loading…', 'buddycommunity' ); ?></span>
+			<span class="bc-sr-only"><?php esc_html_e( 'Loading…', 'bandhan-community' ); ?></span>
 		</div>
 	</div>
 </div>
 
-<script>
+<?php bc_inline_start(); ?>
 function bcNotifications() {
 	return {
 		notifications: [],
@@ -271,7 +271,7 @@ function bcNotifications() {
 
 		async bulkDelete() {
 			if ( ! this.selected.length || this.bulkBusy ) return;
-			if ( ! confirm( '<?php echo esc_js( __( 'Delete the selected notifications?', 'buddycommunity' ) ); ?>' ) ) return;
+			if ( ! confirm( '<?php echo esc_js( __( 'Delete the selected notifications?', 'bandhan-community' ) ); ?>' ) ) return;
 			this.bulkBusy = true;
 			const ids = [ ...this.selected ];
 			try {
@@ -474,12 +474,12 @@ function bcNotifications() {
 
 		timeAgo( d ) {
 			const s = Math.floor( (Date.now() - new Date(d)) / 1000 );
-			if ( s < 60 )     return '<?php esc_html_e( 'Just now', 'buddycommunity' ); ?>';
-			if ( s < 3600 )   return Math.floor(s/60)   + ' <?php esc_html_e( 'min ago', 'buddycommunity' ); ?>';
-			if ( s < 86400 )  return Math.floor(s/3600)  + ' <?php esc_html_e( 'h ago', 'buddycommunity' ); ?>';
-			if ( s < 604800 ) return Math.floor(s/86400) + ' <?php esc_html_e( 'd ago', 'buddycommunity' ); ?>';
+			if ( s < 60 )     return '<?php esc_html_e( 'Just now', 'bandhan-community' ); ?>';
+			if ( s < 3600 )   return Math.floor(s/60)   + ' <?php esc_html_e( 'min ago', 'bandhan-community' ); ?>';
+			if ( s < 86400 )  return Math.floor(s/3600)  + ' <?php esc_html_e( 'h ago', 'bandhan-community' ); ?>';
+			if ( s < 604800 ) return Math.floor(s/86400) + ' <?php esc_html_e( 'd ago', 'bandhan-community' ); ?>';
 			return new Date(d).toLocaleDateString();
 		},
 	};
 }
-</script>
+<?php bc_inline_end( 'script' ); ?>

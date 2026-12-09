@@ -6,9 +6,9 @@
 	"title": "Community Groups",
 	"category": "buddycommunity",
 	"icon": "groups",
-	"description": "Displays the BuddyCommunity groups directory.",
+	"description": "Displays the Bandhan Community groups directory.",
 	"keywords": [ "community", "groups", "buddycommunity" ],
-	"textdomain": "buddycommunity",
+	"textdomain": "bandhan-community",
 	"supports": {
 		"html": false,
 		"multiple": true,

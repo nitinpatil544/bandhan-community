@@ -23,7 +23,7 @@ return new class() implements MigrationContract {
 
 		// ---- bc_events ----
 		$events = $wpdb->prefix . 'bc_events';
-		$sql_events = "CREATE TABLE IF NOT EXISTS {$events} (
+		$sql_events = "CREATE TABLE {$events} (
 			id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			organizer_id    BIGINT UNSIGNED NOT NULL,
 			group_id        BIGINT UNSIGNED NULL DEFAULT NULL,
@@ -51,14 +51,14 @@ return new class() implements MigrationContract {
 
 		// ---- bc_event_rsvps ----
 		$rsvps = $wpdb->prefix . 'bc_event_rsvps';
-		$sql_rsvps = "CREATE TABLE IF NOT EXISTS {$rsvps} (
+		$sql_rsvps = "CREATE TABLE {$rsvps} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			event_id    BIGINT UNSIGNED NOT NULL,
 			user_id     BIGINT UNSIGNED NOT NULL,
 			status      ENUM('going','interested','declined') NOT NULL DEFAULT 'going',
 			created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			UNIQUE KEY event_user (event_id, user_id),
 			KEY event_id (event_id),
 			KEY user_id  (user_id)

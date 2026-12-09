@@ -1,7 +1,7 @@
 <?php
 /**
- * Plugin Name:       BuddyCommunity
- * Description:       A modern social community plugin for WordPress — profiles, feeds, groups, messaging and more. BuddyPress-compatible.
+ * Plugin Name:       Bandhan Community
+ * Description:       A modern social community plugin for WordPress — profiles, feeds, groups, messaging and more.
  * Version:           1.0.0
  * Requires at least: 6.3
  * Requires PHP:      8.1
@@ -9,7 +9,7 @@
  * Author URI:        https://profiles.wordpress.org/nitinp544/
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       buddycommunity
+ * Text Domain:       bandhan-community
  * Domain Path:       /languages
  *
  * @package BuddyCommunity
@@ -43,7 +43,7 @@ function bc_check_requirements(): bool {
 				'<div class="notice notice-error"><p>%s</p></div>',
 				esc_html( sprintf(
 					/* translators: 1: required PHP version, 2: current PHP version */
-					__( 'BuddyCommunity requires PHP %1$s or higher. You are running PHP %2$s.', 'buddycommunity' ),
+					__( 'Bandhan Community requires PHP %1$s or higher. You are running PHP %2$s.', 'bandhan-community' ),
 					BC_MIN_PHP,
 					PHP_VERSION
 				) )
@@ -58,7 +58,7 @@ function bc_check_requirements(): bool {
 				'<div class="notice notice-error"><p>%s</p></div>',
 				esc_html( sprintf(
 					/* translators: 1: required WP version, 2: current WP version */
-					__( 'BuddyCommunity requires WordPress %1$s or higher. You are running %2$s.', 'buddycommunity' ),
+					__( 'Bandhan Community requires WordPress %1$s or higher. You are running %2$s.', 'bandhan-community' ),
 					BC_MIN_WP,
 					get_bloginfo( 'version' )
 				) )
@@ -110,12 +110,12 @@ function bc_load(): void {
 		add_action( 'admin_notices', static function (): void {
 			if ( ! current_user_can( 'manage_options' ) ) return;
 			echo '<div class="notice notice-warning is-dismissible"><p>' .
-				esc_html__( 'BuddyCommunity: Composer dependencies are not installed. Run `composer install` in the plugin directory for optimal performance.', 'buddycommunity' ) .
+				esc_html__( 'Bandhan Community: Composer dependencies are not installed. Run `composer install` in the plugin directory for optimal performance.', 'bandhan-community' ) .
 				'</p></div>';
 		} );
 	}
 
-	// Pro modules are now registered by the BuddyCommunity Pro plugin's own
+	// Pro modules are now registered by the Bandhan Community Pro plugin's own
 	// ProLoader (buddycommunity-pro/includes/ProLoader.php), which hooks onto
 	// bc_register_pro_modules at include time. Nothing to call here.
 
@@ -130,8 +130,8 @@ function bc_activate(): void {
 	if ( ! bc_check_requirements() ) {
 		deactivate_plugins( BC_PLUGIN_BASE );
 		wp_die(
-			esc_html__( 'BuddyCommunity cannot be activated. Please check the requirements.', 'buddycommunity' ),
-			esc_html__( 'Plugin Activation Error', 'buddycommunity' ),
+			esc_html__( 'Bandhan Community cannot be activated. Please check the requirements.', 'bandhan-community' ),
+			esc_html__( 'Plugin Activation Error', 'bandhan-community' ),
 			[ 'back_link' => true ]
 		);
 	}

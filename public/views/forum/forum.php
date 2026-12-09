@@ -5,7 +5,7 @@
  * A single self-contained forum app: forum/category list → topic list →
  * single topic with threaded replies and a reply composer. Driven by Alpine.js
  * (component defined inline below, matching the bcGroups() convention) and the
- * BuddyCommunity REST API under buddycommunity/v1.
+ * Bandhan Community REST API under buddycommunity/v1.
  *
  * Override: {theme}/buddycommunity/forum/forum.php
  *
@@ -36,9 +36,9 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 	data-forum-id="<?php echo esc_attr( (string) $bc_scoped_forum ); ?>">
 
 	<!-- ── Breadcrumb ──────────────────────────────────────────────────── -->
-	<nav class="bc-forum__crumbs" aria-label="<?php esc_attr_e( 'Breadcrumb', 'buddycommunity' ); ?>">
+	<nav class="bc-forum__crumbs" aria-label="<?php esc_attr_e( 'Breadcrumb', 'bandhan-community' ); ?>">
 		<button type="button" class="bc-forum__crumb" x-on:click="goForums()" x-show="!scoped">
-			<?php esc_html_e( 'Forums', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'Forums', 'bandhan-community' ); ?>
 		</button>
 		<template x-if="currentForum">
 			<span>
@@ -57,24 +57,24 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 	<!-- ════════════════════ VIEW: FORUM LIST ════════════════════ -->
 	<div x-show="view === 'forums'" x-cloak>
 		<div class="bc-forum__header">
-			<h2 class="bc-forum__title"><?php esc_html_e( 'Discussion Forums', 'buddycommunity' ); ?></h2>
+			<h2 class="bc-forum__title"><?php esc_html_e( 'Discussion Forums', 'bandhan-community' ); ?></h2>
 			<button type="button" class="bc-btn bc-btn--primary bc-btn--sm" x-show="canManage" x-on:click="showCreateForum = true">
-				+ <?php esc_html_e( 'New Forum', 'buddycommunity' ); ?>
+				+ <?php esc_html_e( 'New Forum', 'bandhan-community' ); ?>
 			</button>
 		</div>
 
 		<template x-if="loading && forums.length === 0">
 			<div class="bc-empty-state">
 				<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'comment', '', 32 ); ?></div>
-				<h3><?php esc_html_e( 'Loading forums…', 'buddycommunity' ); ?></h3>
+				<h3><?php esc_html_e( 'Loading forums…', 'bandhan-community' ); ?></h3>
 			</div>
 		</template>
 
 		<template x-if="!loading && forums.length === 0">
 			<div class="bc-empty-state">
 				<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'comment', '', 32 ); ?></div>
-				<h3><?php esc_html_e( 'No forums yet.', 'buddycommunity' ); ?></h3>
-				<p><?php esc_html_e( 'No discussion forums have been created yet.', 'buddycommunity' ); ?></p>
+				<h3><?php esc_html_e( 'No forums yet.', 'bandhan-community' ); ?></h3>
+				<p><?php esc_html_e( 'No discussion forums have been created yet.', 'bandhan-community' ); ?></p>
 			</div>
 		</template>
 
@@ -90,8 +90,8 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 						<p class="bc-forum__row-desc" x-text="forum.description" x-show="forum.description"></p>
 					</div>
 					<div class="bc-forum__row-stats">
-						<span><strong x-text="forum.topic_count"></strong> <?php esc_html_e( 'topics', 'buddycommunity' ); ?></span>
-						<span><strong x-text="forum.reply_count"></strong> <?php esc_html_e( 'replies', 'buddycommunity' ); ?></span>
+						<span><strong x-text="forum.topic_count"></strong> <?php esc_html_e( 'topics', 'bandhan-community' ); ?></span>
+						<span><strong x-text="forum.reply_count"></strong> <?php esc_html_e( 'replies', 'bandhan-community' ); ?></span>
 					</div>
 				</li>
 			</template>
@@ -103,22 +103,22 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 		<div class="bc-forum__header">
 			<h2 class="bc-forum__title" x-text="currentForum ? currentForum.name : ''"></h2>
 			<button type="button" class="bc-btn bc-btn--primary bc-btn--sm" x-show="loggedIn" x-on:click="showCreateTopic = true">
-				+ <?php esc_html_e( 'New Topic', 'buddycommunity' ); ?>
+				+ <?php esc_html_e( 'New Topic', 'bandhan-community' ); ?>
 			</button>
 		</div>
 
 		<div class="bc-forum__searchbar">
 			<input type="search" class="bc-input"
-				placeholder="<?php esc_attr_e( 'Search topics…', 'buddycommunity' ); ?>"
+				placeholder="<?php esc_attr_e( 'Search topics…', 'bandhan-community' ); ?>"
 				x-model.debounce.400ms="topicSearch" x-on:input="reloadTopics()"
-				aria-label="<?php esc_attr_e( 'Search topics', 'buddycommunity' ); ?>">
+				aria-label="<?php esc_attr_e( 'Search topics', 'bandhan-community' ); ?>">
 		</div>
 
 		<template x-if="!loading && topics.length === 0">
 			<div class="bc-empty-state">
 				<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'comment', '', 32 ); ?></div>
-				<h3><?php esc_html_e( 'No topics yet', 'buddycommunity' ); ?></h3>
-				<p><?php esc_html_e( 'Be the first to start a discussion!', 'buddycommunity' ); ?></p>
+				<h3><?php esc_html_e( 'No topics yet', 'bandhan-community' ); ?></h3>
+				<p><?php esc_html_e( 'Be the first to start a discussion!', 'bandhan-community' ); ?></p>
 			</div>
 		</template>
 
@@ -129,9 +129,9 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 					<img class="bc-forum__topic-avatar" :src="topic.author.avatar_url" :alt="topic.author.name" loading="lazy">
 					<div class="bc-forum__topic-main">
 						<div class="bc-forum__topic-titlerow">
-							<span class="bc-forum__badge bc-forum__badge--sticky" x-show="topic.is_sticky"><?php esc_html_e( 'Pinned', 'buddycommunity' ); ?></span>
-							<span class="bc-forum__badge bc-forum__badge--locked" x-show="topic.is_locked"><?php esc_html_e( 'Locked', 'buddycommunity' ); ?></span>
-							<span class="bc-forum__badge bc-forum__badge--solved" x-show="topic.is_solved"><?php esc_html_e( 'Solved', 'buddycommunity' ); ?></span>
+							<span class="bc-forum__badge bc-forum__badge--sticky" x-show="topic.is_sticky"><?php esc_html_e( 'Pinned', 'bandhan-community' ); ?></span>
+							<span class="bc-forum__badge bc-forum__badge--locked" x-show="topic.is_locked"><?php esc_html_e( 'Locked', 'bandhan-community' ); ?></span>
+							<span class="bc-forum__badge bc-forum__badge--solved" x-show="topic.is_solved"><?php esc_html_e( 'Solved', 'bandhan-community' ); ?></span>
 							<h3 class="bc-forum__topic-title" x-text="topic.title"></h3>
 						</div>
 						<div class="bc-forum__topic-meta">
@@ -146,15 +146,15 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 						</div>
 					</div>
 					<div class="bc-forum__topic-stats">
-						<span><strong x-text="topic.reply_count"></strong> <?php esc_html_e( 'replies', 'buddycommunity' ); ?></span>
-						<span><strong x-text="topic.view_count"></strong> <?php esc_html_e( 'views', 'buddycommunity' ); ?></span>
+						<span><strong x-text="topic.reply_count"></strong> <?php esc_html_e( 'replies', 'bandhan-community' ); ?></span>
+						<span><strong x-text="topic.view_count"></strong> <?php esc_html_e( 'views', 'bandhan-community' ); ?></span>
 					</div>
 				</li>
 			</template>
 		</ul>
 
 		<div class="bc-forum__loadmore" x-show="nextCursor !== null">
-			<button type="button" class="bc-btn bc-btn--ghost" x-on:click="loadMoreTopics()" x-text="loading ? '<?php esc_html_e( 'Loading…', 'buddycommunity' ); ?>' : '<?php esc_html_e( 'Load more', 'buddycommunity' ); ?>'"></button>
+			<button type="button" class="bc-btn bc-btn--ghost" x-on:click="loadMoreTopics()" x-text="loading ? '<?php esc_html_e( 'Loading…', 'bandhan-community' ); ?>' : '<?php esc_html_e( 'Load more', 'bandhan-community' ); ?>'"></button>
 		</div>
 	</div>
 
@@ -174,7 +174,7 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 							</div>
 						</div>
 						<div class="bc-forum__post-actions" x-show="currentTopic.can_edit">
-							<button type="button" class="bc-forum__icon-btn" x-on:click="deleteTopic()" title="<?php esc_attr_e( 'Delete topic', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Delete topic', 'buddycommunity' ); ?>"><?php echo bc_icon_html( 'trash', '', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+							<button type="button" class="bc-forum__icon-btn" x-on:click="deleteTopic()" title="<?php esc_attr_e( 'Delete topic', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Delete topic', 'bandhan-community' ); ?>"><?php echo bc_icon_html( 'trash', '', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
 						</div>
 					</div>
 					<div class="bc-forum__post-body" x-html="currentTopic.content_html"></div>
@@ -199,14 +199,14 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 				</div>
 
 				<h2 class="bc-forum__replies-heading">
-					<span x-text="replies.length"></span> <?php esc_html_e( 'Replies', 'buddycommunity' ); ?>
+					<span x-text="replies.length"></span> <?php esc_html_e( 'Replies', 'bandhan-community' ); ?>
 				</h2>
 
 				<template x-if="!loading && replies.length === 0">
 					<div class="bc-empty-state">
 						<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'comment', '', 40 ); ?></div>
-						<h3><?php esc_html_e( 'No replies yet', 'buddycommunity' ); ?></h3>
-						<p><?php esc_html_e( 'Be the first to share your thoughts on this topic.', 'buddycommunity' ); ?></p>
+						<h3><?php esc_html_e( 'No replies yet', 'bandhan-community' ); ?></h3>
+						<p><?php esc_html_e( 'Be the first to share your thoughts on this topic.', 'bandhan-community' ); ?></p>
 					</div>
 				</template>
 
@@ -219,7 +219,7 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 									<strong x-text="reply.author.name"></strong>
 									<span aria-hidden="true">·</span>
 									<span x-text="$timeAgo ? $timeAgo(reply.created_at) : reply.created_at"></span>
-									<span class="bc-forum__badge bc-forum__badge--solved" x-show="reply.is_best_answer"><?php esc_html_e( 'Best answer', 'buddycommunity' ); ?></span>
+									<span class="bc-forum__badge bc-forum__badge--solved" x-show="reply.is_best_answer"><?php esc_html_e( 'Best answer', 'bandhan-community' ); ?></span>
 								</div>
 								<div class="bc-forum__reply-body" x-html="reply.content_html"></div>
 								<template x-if="(reply.media || []).length > 0">
@@ -236,7 +236,7 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 								<div class="bc-forum__reply-actions">
 									<!-- Pro extension slot: reactions + "mark best answer" render here. -->
 									<span x-html="proReplyControls(reply)"></span>
-									<button type="button" class="bc-forum__link-btn" x-show="reply.can_edit" x-on:click="deleteReply(reply)"><?php esc_html_e( 'Delete', 'buddycommunity' ); ?></button>
+									<button type="button" class="bc-forum__link-btn" x-show="reply.can_edit" x-on:click="deleteReply(reply)"><?php esc_html_e( 'Delete', 'bandhan-community' ); ?></button>
 								</div>
 							</div>
 						</li>
@@ -245,9 +245,9 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 
 				<!-- Reply composer -->
 				<div class="bc-forum__composer bc-card" x-show="loggedIn && !currentTopic.is_locked">
-					<label class="bc-label" for="bc-forum-reply"><?php esc_html_e( 'Post a reply', 'buddycommunity' ); ?></label>
+					<label class="bc-label" for="bc-forum-reply"><?php esc_html_e( 'Post a reply', 'bandhan-community' ); ?></label>
 					<textarea id="bc-forum-reply" class="bc-textarea" rows="4" x-model="newReply"
-						placeholder="<?php esc_attr_e( 'Write your reply…', 'buddycommunity' ); ?>"></textarea>
+						placeholder="<?php esc_attr_e( 'Write your reply…', 'bandhan-community' ); ?>"></textarea>
 					<div class="bc-comment-media-preview" x-show="newReplyMedia.length > 0" style="padding-left:0;margin-top:var(--bc-space-2)">
 						<template x-for="(f, idx) in newReplyMedia" :key="idx">
 							<div class="bc-comment-media-preview__chip">
@@ -260,28 +260,28 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 					<div class="bc-forum__composer-actions">
 						<div class="bc-emoji-wrap" x-on:click.outside="showReplyEmoji = false">
 							<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="showReplyEmoji = ! showReplyEmoji"
-								:aria-expanded="showReplyEmoji ? 'true' : 'false'" title="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>">
+								:aria-expanded="showReplyEmoji ? 'true' : 'false'" title="<?php esc_attr_e( 'Add emoji', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Add emoji', 'bandhan-community' ); ?>">
 								<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
 							</button>
-							<div class="bc-emoji-pop" x-show="showReplyEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
+							<div class="bc-emoji-pop" x-show="showReplyEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'bandhan-community' ); ?>">
 								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="newReply += $event.detail.unicode"></emoji-picker>
 							</div>
 						</div>
-						<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="$refs.newReplyFile.click()" :disabled="newReplyMedia.length >= 4" title="<?php esc_attr_e( 'Attach a photo, video, or file', 'buddycommunity' ); ?>">
+						<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="$refs.newReplyFile.click()" :disabled="newReplyMedia.length >= 4" title="<?php esc_attr_e( 'Attach a photo, video, or file', 'bandhan-community' ); ?>">
 							<?php bc_icon( 'paperclip', '', 16 ); ?>
 						</button>
 						<input type="file" class="bc-sr-only" x-ref="newReplyFile" accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>" x-on:change="addReplyMedia($event)">
 						<button type="button" class="bc-btn bc-btn--primary" x-on:click="postReply()" :disabled="posting || (!newReply.trim() && !newReplyMedia.length)"
-							x-text="posting ? '<?php esc_html_e( 'Posting…', 'buddycommunity' ); ?>' : '<?php esc_html_e( 'Reply', 'buddycommunity' ); ?>'"></button>
+							x-text="posting ? '<?php esc_html_e( 'Posting…', 'bandhan-community' ); ?>' : '<?php esc_html_e( 'Reply', 'bandhan-community' ); ?>'"></button>
 					</div>
 				</div>
 				<div class="bc-notice bc-notice--warning" x-show="currentTopic.is_locked" role="status">
 					<span class="bc-notice__icon" aria-hidden="true"><?php bc_icon( 'lock', '', 18 ); ?></span>
-					<span class="bc-notice__text"><?php esc_html_e( 'This topic is locked. No new replies can be posted.', 'buddycommunity' ); ?></span>
+					<span class="bc-notice__text"><?php esc_html_e( 'This topic is locked. No new replies can be posted.', 'bandhan-community' ); ?></span>
 				</div>
 				<div class="bc-notice bc-notice--info" x-show="!loggedIn" role="status">
 					<span class="bc-notice__icon" aria-hidden="true"><?php bc_icon( 'info', '', 18 ); ?></span>
-					<span class="bc-notice__text"><?php esc_html_e( 'Please log in to reply.', 'buddycommunity' ); ?></span>
+					<span class="bc-notice__text"><?php esc_html_e( 'Please log in to reply.', 'bandhan-community' ); ?></span>
 				</div>
 			</article>
 		</template>
@@ -292,23 +292,23 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 		<div class="bc-overlay" x-on:click.self="showCreateForum = false" x-on:keydown.escape.window="showCreateForum = false" role="dialog" aria-modal="true" aria-labelledby="bc-new-forum-title">
 			<div class="bc-modal">
 				<div class="bc-modal__header">
-					<h3 class="bc-modal__title" id="bc-new-forum-title"><?php esc_html_e( 'Create a Forum', 'buddycommunity' ); ?></h3>
-					<button class="bc-modal__close" x-on:click="showCreateForum = false" aria-label="<?php esc_attr_e( 'Close', 'buddycommunity' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+					<h3 class="bc-modal__title" id="bc-new-forum-title"><?php esc_html_e( 'Create a Forum', 'bandhan-community' ); ?></h3>
+					<button class="bc-modal__close" x-on:click="showCreateForum = false" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
 				</div>
 				<div class="bc-modal__body">
 					<div class="bc-form-row">
-						<label class="bc-label"><?php esc_html_e( 'Name', 'buddycommunity' ); ?> <span aria-hidden="true">*</span></label>
+						<label class="bc-label"><?php esc_html_e( 'Name', 'bandhan-community' ); ?> <span aria-hidden="true">*</span></label>
 						<input type="text" class="bc-input" x-model="newForum.name" maxlength="120">
 					</div>
 					<div class="bc-form-row">
-						<label class="bc-label"><?php esc_html_e( 'Description', 'buddycommunity' ); ?></label>
+						<label class="bc-label"><?php esc_html_e( 'Description', 'bandhan-community' ); ?></label>
 						<textarea class="bc-textarea" x-model="newForum.description" rows="3"></textarea>
 					</div>
 					<div class="bc-notice bc-notice--error bc-notice--sm" x-show="formError" x-text="formError" role="alert" aria-live="polite"></div>
 				</div>
 				<div class="bc-modal__footer">
-					<button type="button" class="bc-btn bc-btn--secondary" x-on:click="showCreateForum = false"><?php esc_html_e( 'Cancel', 'buddycommunity' ); ?></button>
-					<button type="button" class="bc-btn bc-btn--primary" x-on:click="createForum()" :disabled="saving" :class="{ 'bc-btn--loading': saving }"><?php esc_html_e( 'Create', 'buddycommunity' ); ?></button>
+					<button type="button" class="bc-btn bc-btn--secondary" x-on:click="showCreateForum = false"><?php esc_html_e( 'Cancel', 'bandhan-community' ); ?></button>
+					<button type="button" class="bc-btn bc-btn--primary" x-on:click="createForum()" :disabled="saving" :class="{ 'bc-btn--loading': saving }"><?php esc_html_e( 'Create', 'bandhan-community' ); ?></button>
 				</div>
 			</div>
 		</div>
@@ -319,31 +319,31 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 		<div class="bc-overlay" x-on:click.self="showCreateTopic = false" x-on:keydown.escape.window="showCreateTopic = false" role="dialog" aria-modal="true" aria-labelledby="bc-new-topic-title">
 			<div class="bc-modal">
 				<div class="bc-modal__header">
-					<h3 class="bc-modal__title" id="bc-new-topic-title"><?php esc_html_e( 'Start a New Topic', 'buddycommunity' ); ?></h3>
-					<button class="bc-modal__close" x-on:click="showCreateTopic = false" aria-label="<?php esc_attr_e( 'Close', 'buddycommunity' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
+					<h3 class="bc-modal__title" id="bc-new-topic-title"><?php esc_html_e( 'Start a New Topic', 'bandhan-community' ); ?></h3>
+					<button class="bc-modal__close" x-on:click="showCreateTopic = false" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>"><?php bc_icon( 'x', '', 18 ); ?></button>
 				</div>
 				<div class="bc-modal__body">
 					<div class="bc-form-row">
-						<label class="bc-label"><?php esc_html_e( 'Title', 'buddycommunity' ); ?> <span aria-hidden="true">*</span></label>
+						<label class="bc-label"><?php esc_html_e( 'Title', 'bandhan-community' ); ?> <span aria-hidden="true">*</span></label>
 						<input type="text" class="bc-input" x-model="newTopic.title" maxlength="200">
 					</div>
 					<div class="bc-form-row">
-						<label class="bc-label"><?php esc_html_e( 'Content', 'buddycommunity' ); ?> <span aria-hidden="true">*</span></label>
+						<label class="bc-label"><?php esc_html_e( 'Content', 'bandhan-community' ); ?> <span aria-hidden="true">*</span></label>
 						<textarea class="bc-textarea" x-model="newTopic.content" rows="6"></textarea>
 					</div>
 					<div class="bc-form-row" style="display:flex;gap:var(--bc-space-2);align-items:center;flex-wrap:wrap">
 						<div class="bc-emoji-wrap" x-on:click.outside="showTopicEmoji = false">
 							<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="showTopicEmoji = ! showTopicEmoji"
-								:aria-expanded="showTopicEmoji ? 'true' : 'false'" title="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Add emoji', 'buddycommunity' ); ?>">
+								:aria-expanded="showTopicEmoji ? 'true' : 'false'" title="<?php esc_attr_e( 'Add emoji', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Add emoji', 'bandhan-community' ); ?>">
 								<span class="bc-emoji-btn__face" aria-hidden="true">&#128578;</span>
 							</button>
-							<div class="bc-emoji-pop" x-show="showTopicEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'buddycommunity' ); ?>">
+							<div class="bc-emoji-pop" x-show="showTopicEmoji" x-cloak x-transition.opacity aria-label="<?php esc_attr_e( 'Emoji', 'bandhan-community' ); ?>">
 								<emoji-picker class="bc-emoji-picker light" data-source="<?php echo esc_attr( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/data.json' ); ?>" x-on:emoji-click="newTopic.content += $event.detail.unicode"></emoji-picker>
 							</div>
 						</div>
 						<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="$refs.newTopicFile.click()" :disabled="newTopicMedia.length >= 4">
 							<?php bc_icon( 'paperclip', '', 16 ); ?>
-							<?php esc_html_e( 'Attach media', 'buddycommunity' ); ?>
+							<?php esc_html_e( 'Attach media', 'bandhan-community' ); ?>
 						</button>
 						<input type="file" class="bc-sr-only" x-ref="newTopicFile" accept="<?php echo esc_attr( bc_media_accept_attr() ); ?>" x-on:change="addTopicMedia($event)">
 						<div class="bc-comment-media-preview" x-show="newTopicMedia.length > 0" style="padding-left:0;margin-top:var(--bc-space-2)">
@@ -361,17 +361,17 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 					<div class="bc-notice bc-notice--error bc-notice--sm" x-show="formError" x-text="formError" role="alert" aria-live="polite"></div>
 				</div>
 				<div class="bc-modal__footer">
-					<button type="button" class="bc-btn bc-btn--secondary" x-on:click="showCreateTopic = false"><?php esc_html_e( 'Cancel', 'buddycommunity' ); ?></button>
-					<button type="button" class="bc-btn bc-btn--primary" x-on:click="createTopic()" :disabled="saving" :class="{ 'bc-btn--loading': saving }"><?php esc_html_e( 'Post Topic', 'buddycommunity' ); ?></button>
+					<button type="button" class="bc-btn bc-btn--secondary" x-on:click="showCreateTopic = false"><?php esc_html_e( 'Cancel', 'bandhan-community' ); ?></button>
+					<button type="button" class="bc-btn bc-btn--primary" x-on:click="createTopic()" :disabled="saving" :class="{ 'bc-btn--loading': saving }"><?php esc_html_e( 'Post Topic', 'bandhan-community' ); ?></button>
 				</div>
 			</div>
 		</div>
 	</template>
 </div>
 
-<style>
+<?php bc_inline_start(); ?>
 	/*
-	 * All colours come from the shared BuddyCommunity design tokens so the forum
+	 * All colours come from the shared Bandhan Community design tokens so the forum
 	 * automatically follows light / dark mode. Only spacing and font-size tokens
 	 * carry literal fallbacks (those values are identical across themes).
 	 */
@@ -452,9 +452,8 @@ $bc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 			margin-top: .3rem;
 		}
 	}
-</style>
-
-<script>
+<?php bc_inline_end( 'style' ); ?>
+<?php bc_inline_start(); ?>
 /**
  * bcForum() — Alpine component for the forum. Self-contained (no bundle
  * dependency); uses window.bcToast when present. Pro features attach via the
@@ -632,14 +631,14 @@ function bcForum() {
 
 		async createForum() {
 			this.formError = '';
-			if (!this.newForum.name.trim()) { this.formError = '<?php echo esc_js( __( 'Name is required.', 'buddycommunity' ) ); ?>'; return; }
+			if (!this.newForum.name.trim()) { this.formError = '<?php echo esc_js( __( 'Name is required.', 'bandhan-community' ) ); ?>'; return; }
 			this.saving = true;
 			try {
 				const json = await this.req('POST', '/forums', this.newForum);
 				this.forums.unshift(json.data);
 				this.showCreateForum = false;
 				this.newForum = { name: '', description: '' };
-				this.toast('success', '<?php echo esc_js( __( 'Forum created!', 'buddycommunity' ) ); ?>');
+				this.toast('success', '<?php echo esc_js( __( 'Forum created!', 'bandhan-community' ) ); ?>');
 			} catch (e) { this.formError = e.message; }
 			finally { this.saving = false; }
 		},
@@ -674,7 +673,7 @@ function bcForum() {
 			event.target.value = '';
 			if (!file) return;
 			if (list.length >= 4) {
-				this.toast('warning', '<?php echo esc_js( __( 'You can attach up to 4 files.', 'buddycommunity' ) ); ?>');
+				this.toast('warning', '<?php echo esc_js( __( 'You can attach up to 4 files.', 'bandhan-community' ) ); ?>');
 				return;
 			}
 			const isImage = file.type.startsWith('image/');
@@ -692,8 +691,8 @@ function bcForum() {
 					const res  = await fetch(`${this.restUrl}/media`, { method: 'POST', headers: { 'X-WP-Nonce': this.nonce }, body: form });
 					const json = await res.json().catch(() => ({}));
 					if (res.ok && json.success) { uploaded.push(json.data); }
-					else { this.toast('error', json.message || '<?php echo esc_js( __( 'A file failed to attach.', 'buddycommunity' ) ); ?>'); }
-				} catch (e) { this.toast('error', '<?php echo esc_js( __( 'A file failed to attach.', 'buddycommunity' ) ); ?>'); }
+					else { this.toast('error', json.message || '<?php echo esc_js( __( 'A file failed to attach.', 'bandhan-community' ) ); ?>'); }
+				} catch (e) { this.toast('error', '<?php echo esc_js( __( 'A file failed to attach.', 'bandhan-community' ) ); ?>'); }
 				if (f.url) URL.revokeObjectURL(f.url);
 			}
 			return uploaded;
@@ -703,7 +702,7 @@ function bcForum() {
 			this.formError = '';
 			const hasMedia = this.newTopicMedia.length > 0;
 			if (!this.newTopic.title.trim() || (!this.newTopic.content.trim() && !hasMedia)) {
-				this.formError = '<?php echo esc_js( __( 'Title and content are required.', 'buddycommunity' ) ); ?>'; return;
+				this.formError = '<?php echo esc_js( __( 'Title and content are required.', 'bandhan-community' ) ); ?>'; return;
 			}
 			this.saving = true;
 			try {
@@ -716,7 +715,7 @@ function bcForum() {
 				this.showCreateTopic = false;
 				this.newTopic = { title: '', content: '' };
 				this.newTopicMedia = [];
-				this.toast('success', '<?php echo esc_js( __( 'Topic posted!', 'buddycommunity' ) ); ?>');
+				this.toast('success', '<?php echo esc_js( __( 'Topic posted!', 'bandhan-community' ) ); ?>');
 				this.openTopic(json.data);
 			} catch (e) { this.formError = e.message; }
 			finally { this.saving = false; }
@@ -737,10 +736,10 @@ function bcForum() {
 		},
 
 		async deleteTopic() {
-			if (!confirm('<?php echo esc_js( __( 'Delete this topic and all its replies?', 'buddycommunity' ) ); ?>')) return;
+			if (!confirm('<?php echo esc_js( __( 'Delete this topic and all its replies?', 'bandhan-community' ) ); ?>')) return;
 			try {
 				await this.req('DELETE', `/topics/${this.currentTopic.id}`);
-				this.toast('info', '<?php echo esc_js( __( 'Topic deleted.', 'buddycommunity' ) ); ?>');
+				this.toast('info', '<?php echo esc_js( __( 'Topic deleted.', 'bandhan-community' ) ); ?>');
 				this.openForum(this.currentForum);
 			} catch (e) { this.toast('error', e.message); }
 		},
@@ -758,26 +757,23 @@ function bcForum() {
 				this.newReply = '';
 				this.newReplyMedia = [];
 				this.currentTopic.reply_count = (this.currentTopic.reply_count || 0) + 1;
-				this.toast('success', '<?php echo esc_js( __( 'Reply posted!', 'buddycommunity' ) ); ?>');
+				this.toast('success', '<?php echo esc_js( __( 'Reply posted!', 'bandhan-community' ) ); ?>');
 			} catch (e) { this.toast('error', e.message); }
 			finally { this.posting = false; }
 		},
 
 		async deleteReply(reply) {
-			if (!confirm('<?php echo esc_js( __( 'Delete this reply?', 'buddycommunity' ) ); ?>')) return;
+			if (!confirm('<?php echo esc_js( __( 'Delete this reply?', 'bandhan-community' ) ); ?>')) return;
 			try {
 				await this.req('DELETE', `/replies/${reply.id}`);
 				this.replies = this.replies.filter(r => r.id !== reply.id);
 				this.currentTopic.reply_count = Math.max(0, (this.currentTopic.reply_count || 1) - 1);
-				this.toast('info', '<?php echo esc_js( __( 'Reply deleted.', 'buddycommunity' ) ); ?>');
+				this.toast('info', '<?php echo esc_js( __( 'Reply deleted.', 'bandhan-community' ) ); ?>');
 			} catch (e) { this.toast('error', e.message); }
 		},
 	};
 }
 window.bcForum = bcForum;
-</script>
-
+<?php bc_inline_end( 'script' ); ?>
 <?php // Emoji-picker web component — same locally-bundled copy the feed uses (no CDN, per WP.org guideline 8). ?>
-<script type="module">
-	import '<?php echo esc_url( BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/index.js' ); ?>';
-</script>
+<?php bc_enqueue_emoji_picker(); ?>

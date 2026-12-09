@@ -86,7 +86,7 @@ class FollowModule implements Module {
 
 	public function rest_follow( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		if ( ! self::is_enabled() ) {
-			return new \WP_Error( 'bc_disabled', __( 'Following is disabled.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_disabled', __( 'Following is disabled.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$follower_id  = get_current_user_id();
@@ -103,14 +103,14 @@ class FollowModule implements Module {
 		 * @param int  $follower_id The user attempting to follow.
 		 */
 		if ( ! (bool) apply_filters( 'bc_user_can_follow', true, $follower_id ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include following.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include following.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		if ( $follower_id === $following_id ) {
-			return new \WP_Error( 'bc_invalid', __( 'You cannot follow yourself.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_invalid', __( 'You cannot follow yourself.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 		if ( ! get_userdata( $following_id ) ) {
-			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		$this->repository->follow( $follower_id, $following_id );
@@ -157,25 +157,35 @@ class FollowModule implements Module {
 		] );
 	}
 
-	public function rest_followers( \WP_REST_Request $request ): \WP_REST_Response {
+	public function rest_followers( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$user_id = (int) $request->get_param( 'id' );
+		if ( ! self::is_enabled() || ! get_userdata( $user_id ) ) {
+			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+		}
 		return rest_ensure_response( [
 			'success' => true,
 			'data'    => $this->repository->get_followers( $user_id ),
 		] );
 	}
 
-	public function rest_following( \WP_REST_Request $request ): \WP_REST_Response {
+	public function rest_following( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$user_id = (int) $request->get_param( 'id' );
+		if ( ! self::is_enabled() || ! get_userdata( $user_id ) ) {
+			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+		}
 		return rest_ensure_response( [
 			'success' => true,
 			'data'    => $this->repository->get_following( $user_id ),
 		] );
 	}
 
-	public function rest_status( \WP_REST_Request $request ): \WP_REST_Response {
+	public function rest_status( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$other_id = (int) $request->get_param( 'id' );
 		$me       = get_current_user_id();
+
+		if ( ! get_userdata( $other_id ) ) {
+			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+		}
 
 		return rest_ensure_response( [
 			'success' => true,
@@ -216,7 +226,7 @@ class FollowModule implements Module {
 
 	public function rest_require_login(): bool|\WP_Error {
 		if ( ! is_user_logged_in() ) {
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		}
 		return true;
 	}

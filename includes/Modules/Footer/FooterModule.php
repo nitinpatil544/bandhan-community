@@ -150,7 +150,7 @@ class FooterModule implements Module {
 		$copyright = trim( (string) get_option( 'bc_footer_copyright', '' ) );
 		if ( '' === $copyright ) {
 			/* translators: 1: current year, 2: site name */
-			$copyright = sprintf( __( '© %1$s %2$s. All rights reserved.', 'buddycommunity' ), gmdate( 'Y' ), get_bloginfo( 'name' ) );
+			$copyright = sprintf( __( '© %1$s %2$s. All rights reserved.', 'bandhan-community' ), gmdate( 'Y' ), get_bloginfo( 'name' ) );
 		} else {
 			// {year} placeholder → always-current year, so the line never goes
 			// stale in January. Case-insensitive to forgive {Year}/{YEAR}.

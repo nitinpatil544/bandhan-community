@@ -17,10 +17,10 @@
 				blockProps,
 				el( Placeholder, {
 					icon: 'admin-users',
-					label: __( 'Community Members', 'buddycommunity' ),
+					label: __( 'Community Members', 'bandhan-community' ),
 					instructions: __(
-						'Shows the BuddyCommunity members directory here. This preview is a placeholder only; the live directory renders on the published page.',
-						'buddycommunity'
+						'Shows the Bandhan Community members directory here. This preview is a placeholder only; the live directory renders on the published page.',
+						'bandhan-community'
 					),
 				} )
 			);

@@ -38,7 +38,7 @@ class BuddyBossAdapter extends BuddyPressAdapter {
 	}
 
 	public function label(): string {
-		return __( 'BuddyBoss Platform', 'buddycommunity' );
+		return __( 'BuddyBoss Platform', 'bandhan-community' );
 	}
 
 	/**

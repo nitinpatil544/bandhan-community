@@ -4,7 +4,7 @@
  *
  * The importer is split in two. An adapter knows how to *read* one platform and
  * hand back canonical records; the writers know how to turn a canonical record
- * into BuddyCommunity rows and know nothing about where it came from. Before
+ * into Bandhan Community rows and know nothing about where it came from. Before
  * this split, each importer did both, which meant a second source would have
  * meant duplicating eight classes and eight sets of bugs.
  *

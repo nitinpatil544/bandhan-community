@@ -38,13 +38,13 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 	<div class="bc-events__header">
 		<div class="bc-events__tabs" role="tablist">
 			<button type="button" class="bc-events__tab" :class="{ 'is-active': scope === 'upcoming' }"
-				x-on:click="switchScope('upcoming')" role="tab"><?php esc_html_e( 'Upcoming', 'buddycommunity' ); ?></button>
+				x-on:click="switchScope('upcoming')" role="tab"><?php esc_html_e( 'Upcoming', 'bandhan-community' ); ?></button>
 			<button type="button" class="bc-events__tab" :class="{ 'is-active': scope === 'past' }"
-				x-on:click="switchScope('past')" role="tab"><?php esc_html_e( 'Past', 'buddycommunity' ); ?></button>
+				x-on:click="switchScope('past')" role="tab"><?php esc_html_e( 'Past', 'bandhan-community' ); ?></button>
 		</div>
 		<button type="button" class="bc-btn bc-btn--primary bc-btn--sm" x-on:click="openCreate()">
 			<?php bc_icon( 'plus', '', 16 ); ?>
-			<?php esc_html_e( 'Create event', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'Create event', 'bandhan-community' ); ?>
 		</button>
 	</div>
 
@@ -67,8 +67,8 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 	<template x-if="! loading && events.length === 0">
 		<div class="bc-empty-state">
 			<div class="bc-empty-state__icon" aria-hidden="true"><?php echo bc_icon_html( 'calendar', '', 40 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
-			<h3 x-text="scope === 'past' ? '<?php echo esc_js( __( 'No past events', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'No upcoming events yet', 'buddycommunity' ) ); ?>'"></h3>
-			<p x-show="scope !== 'past'"><?php esc_html_e( 'Create the first one!', 'buddycommunity' ); ?></p>
+			<h3 x-text="scope === 'past' ? '<?php echo esc_js( __( 'No past events', 'bandhan-community' ) ); ?>' : '<?php echo esc_js( __( 'No upcoming events yet', 'bandhan-community' ) ); ?>'"></h3>
+			<p x-show="scope !== 'past'"><?php esc_html_e( 'Create the first one!', 'bandhan-community' ); ?></p>
 		</div>
 	</template>
 
@@ -89,12 +89,12 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 						<span x-text="fmtDateTime(ev.start_at)"></span>
 					</p>
 					<p class="bc-event-card-full__meta bc-event-card-full__loc" x-show="ev.location || ev.location_type === 'online'">
-						<span x-text="ev.location_type === 'online' ? '<?php echo esc_js( __( 'Online', 'buddycommunity' ) ); ?>' : ev.location"></span>
+						<span x-text="ev.location_type === 'online' ? '<?php echo esc_js( __( 'Online', 'bandhan-community' ) ); ?>' : ev.location"></span>
 					</p>
 					<div class="bc-event-card-full__foot">
-						<span class="bc-event-card-full__count"><span x-text="ev.going_count"></span> <?php esc_html_e( 'going', 'buddycommunity' ); ?></span>
-						<span class="bc-event-rsvp-pill" x-show="ev.viewer_rsvp === 'going'"><?php esc_html_e( 'Going', 'buddycommunity' ); ?></span>
-						<span class="bc-event-rsvp-pill bc-event-rsvp-pill--alt" x-show="ev.viewer_rsvp === 'interested'"><?php esc_html_e( 'Interested', 'buddycommunity' ); ?></span>
+						<span class="bc-event-card-full__count"><span x-text="ev.going_count"></span> <?php esc_html_e( 'going', 'bandhan-community' ); ?></span>
+						<span class="bc-event-rsvp-pill" x-show="ev.viewer_rsvp === 'going'"><?php esc_html_e( 'Going', 'bandhan-community' ); ?></span>
+						<span class="bc-event-rsvp-pill bc-event-rsvp-pill--alt" x-show="ev.viewer_rsvp === 'interested'"><?php esc_html_e( 'Interested', 'bandhan-community' ); ?></span>
 					</div>
 				</div>
 			</article>
@@ -103,7 +103,7 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 
 	<div class="bc-events__more" x-show="nextCursor">
 		<button type="button" class="bc-btn bc-btn--ghost" x-on:click="loadMore()" :disabled="loading">
-			<?php esc_html_e( 'Load more', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'Load more', 'bandhan-community' ); ?>
 		</button>
 	</div>
 
@@ -114,8 +114,8 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 			<div class="bc-modal bc-event-modal">
 				<div class="bc-modal__header">
 					<h3 class="bc-modal__title" id="bc-event-form-title"
-						x-text="editing ? '<?php echo esc_js( __( 'Edit event', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Create event', 'buddycommunity' ) ); ?>'"></h3>
-					<button type="button" class="bc-modal__close" x-on:click="closeCreate()" aria-label="<?php esc_attr_e( 'Close', 'buddycommunity' ); ?>">&times;</button>
+						x-text="editing ? '<?php echo esc_js( __( 'Edit event', 'bandhan-community' ) ); ?>' : '<?php echo esc_js( __( 'Create event', 'bandhan-community' ) ); ?>'"></h3>
+					<button type="button" class="bc-modal__close" x-on:click="closeCreate()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>">&times;</button>
 				</div>
 				<div class="bc-modal__body bc-event-modal__body">
 					<!-- Cover -->
@@ -123,50 +123,50 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 						:style="form.cover_url ? ('background-image:url(' + form.cover_url + ')') : ''">
 						<button type="button" class="bc-event-form__cover-btn" x-on:click="$refs.coverInput.click()">
 							<?php bc_icon( 'camera', '', 18 ); ?>
-							<span x-text="form.cover_url ? '<?php echo esc_js( __( 'Change cover', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Add cover photo', 'buddycommunity' ) ); ?>'"></span>
+							<span x-text="form.cover_url ? '<?php echo esc_js( __( 'Change cover', 'bandhan-community' ) ); ?>' : '<?php echo esc_js( __( 'Add cover photo', 'bandhan-community' ) ); ?>'"></span>
 						</button>
-						<span class="bc-event-form__cover-spin" x-show="coverUploading" x-cloak><?php esc_html_e( 'Uploading…', 'buddycommunity' ); ?></span>
+						<span class="bc-event-form__cover-spin" x-show="coverUploading" x-cloak><?php esc_html_e( 'Uploading…', 'bandhan-community' ); ?></span>
 						<input type="file" accept="image/*" x-ref="coverInput" class="bc-hidden" x-on:change="uploadCover($event)">
 					</div>
 
 					<label class="bc-field">
-						<span class="bc-field__label"><?php esc_html_e( 'Event title', 'buddycommunity' ); ?></span>
+						<span class="bc-field__label"><?php esc_html_e( 'Event title', 'bandhan-community' ); ?></span>
 						<input type="text" class="bc-input" x-model="form.title" maxlength="255"
-							placeholder="<?php esc_attr_e( 'e.g. Community meetup', 'buddycommunity' ); ?>">
+							placeholder="<?php esc_attr_e( 'e.g. Community meetup', 'bandhan-community' ); ?>">
 					</label>
 
 					<div class="bc-field-row">
 						<label class="bc-field">
-							<span class="bc-field__label"><?php esc_html_e( 'Starts', 'buddycommunity' ); ?></span>
+							<span class="bc-field__label"><?php esc_html_e( 'Starts', 'bandhan-community' ); ?></span>
 							<input type="datetime-local" class="bc-input" x-model="form.start_at" :min="minDateTime">
 						</label>
 						<label class="bc-field">
-							<span class="bc-field__label"><?php esc_html_e( 'Ends (optional)', 'buddycommunity' ); ?></span>
+							<span class="bc-field__label"><?php esc_html_e( 'Ends (optional)', 'bandhan-community' ); ?></span>
 							<input type="datetime-local" class="bc-input" x-model="form.end_at" :min="form.start_at || minDateTime">
 						</label>
 					</div>
 
 					<div class="bc-field">
-						<span class="bc-field__label"><?php esc_html_e( 'Location', 'buddycommunity' ); ?></span>
+						<span class="bc-field__label"><?php esc_html_e( 'Location', 'bandhan-community' ); ?></span>
 						<div class="bc-event-form__loctype">
-							<label class="bc-radio"><input type="radio" value="in_person" x-model="form.location_type"> <?php esc_html_e( 'In person', 'buddycommunity' ); ?></label>
-							<label class="bc-radio"><input type="radio" value="online" x-model="form.location_type"> <?php esc_html_e( 'Online', 'buddycommunity' ); ?></label>
+							<label class="bc-radio"><input type="radio" value="in_person" x-model="form.location_type"> <?php esc_html_e( 'In person', 'bandhan-community' ); ?></label>
+							<label class="bc-radio"><input type="radio" value="online" x-model="form.location_type"> <?php esc_html_e( 'Online', 'bandhan-community' ); ?></label>
 						</div>
 						<input type="text" class="bc-input" x-model="form.location"
-							:placeholder="form.location_type === 'online' ? '<?php echo esc_js( __( 'Meeting link (https://…)', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Address or venue', 'buddycommunity' ) ); ?>'">
+							:placeholder="form.location_type === 'online' ? '<?php echo esc_js( __( 'Meeting link (https://…)', 'bandhan-community' ) ); ?>' : '<?php echo esc_js( __( 'Address or venue', 'bandhan-community' ) ); ?>'">
 					</div>
 
 					<label class="bc-field">
-						<span class="bc-field__label"><?php esc_html_e( 'Description', 'buddycommunity' ); ?></span>
+						<span class="bc-field__label"><?php esc_html_e( 'Description', 'bandhan-community' ); ?></span>
 						<textarea class="bc-input bc-textarea" rows="4" x-model="form.description"
-							placeholder="<?php esc_attr_e( 'What is this event about?', 'buddycommunity' ); ?>"></textarea>
+							placeholder="<?php esc_attr_e( 'What is this event about?', 'bandhan-community' ); ?>"></textarea>
 					</label>
 				</div>
 				<div class="bc-modal__footer">
-					<button type="button" class="bc-btn bc-btn--secondary" x-on:click="closeCreate()"><?php esc_html_e( 'Cancel', 'buddycommunity' ); ?></button>
+					<button type="button" class="bc-btn bc-btn--secondary" x-on:click="closeCreate()"><?php esc_html_e( 'Cancel', 'bandhan-community' ); ?></button>
 					<button type="button" class="bc-btn bc-btn--primary" x-on:click="saveEvent()"
 						:disabled="! form.title.trim() || ! form.start_at || saving" :class="{ 'bc-btn--loading': saving }">
-						<span x-text="editing ? '<?php echo esc_js( __( 'Save changes', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Create event', 'buddycommunity' ) ); ?>'"></span>
+						<span x-text="editing ? '<?php echo esc_js( __( 'Save changes', 'bandhan-community' ) ); ?>' : '<?php echo esc_js( __( 'Create event', 'bandhan-community' ) ); ?>'"></span>
 					</button>
 				</div>
 			</div>
@@ -178,11 +178,11 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 		<div class="bc-modal-overlay" x-on:click.self="closeDetail()" x-transition.opacity
 			role="dialog" aria-modal="true" aria-labelledby="bc-event-detail-title">
 			<div class="bc-modal bc-event-detail">
-				<button type="button" class="bc-modal__close bc-event-detail__close" x-on:click="closeDetail()" aria-label="<?php esc_attr_e( 'Close', 'buddycommunity' ); ?>">&times;</button>
+				<button type="button" class="bc-modal__close bc-event-detail__close" x-on:click="closeDetail()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>">&times;</button>
 				<div class="bc-event-detail__cover" :class="{ 'is-empty': ! detail.cover_url }"
 					:style="detail.cover_url ? ('background-image:url(' + detail.cover_url + ')') : ''"></div>
 				<div class="bc-event-detail__body">
-					<span class="bc-event-detail__badge" x-show="detail.is_past"><?php esc_html_e( 'Past event', 'buddycommunity' ); ?></span>
+					<span class="bc-event-detail__badge" x-show="detail.is_past"><?php esc_html_e( 'Past event', 'bandhan-community' ); ?></span>
 					<h2 class="bc-event-detail__title" id="bc-event-detail-title" x-text="detail.title"></h2>
 
 					<div class="bc-event-detail__row">
@@ -195,43 +195,43 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 							<a :href="detail.location" target="_blank" rel="noopener" x-text="detail.location"></a>
 						</template>
 						<template x-if="! (detail.location_type === 'online' && isUrl(detail.location))">
-							<span x-text="detail.location_type === 'online' ? (detail.location || '<?php echo esc_js( __( 'Online event', 'buddycommunity' ) ); ?>') : detail.location"></span>
+							<span x-text="detail.location_type === 'online' ? (detail.location || '<?php echo esc_js( __( 'Online event', 'bandhan-community' ) ); ?>') : detail.location"></span>
 						</template>
 					</div>
 					<div class="bc-event-detail__row bc-event-detail__org">
 						<img :src="detail.organizer_avatar" alt="" class="bc-event-detail__org-avatar">
-						<span><?php esc_html_e( 'Hosted by', 'buddycommunity' ); ?> <strong x-text="detail.organizer_name"></strong></span>
+						<span><?php esc_html_e( 'Hosted by', 'bandhan-community' ); ?> <strong x-text="detail.organizer_name"></strong></span>
 					</div>
 
 					<!-- RSVP -->
 					<div class="bc-event-rsvp" x-show="! detail.is_past">
 						<button type="button" class="bc-btn bc-btn--sm" :class="detail.viewer_rsvp === 'going' ? 'bc-btn--primary' : 'bc-btn--ghost'"
-							x-on:click="rsvp('going')"><?php esc_html_e( 'Going', 'buddycommunity' ); ?></button>
+							x-on:click="rsvp('going')"><?php esc_html_e( 'Going', 'bandhan-community' ); ?></button>
 						<button type="button" class="bc-btn bc-btn--sm" :class="detail.viewer_rsvp === 'interested' ? 'bc-btn--primary' : 'bc-btn--ghost'"
-							x-on:click="rsvp('interested')"><?php esc_html_e( 'Interested', 'buddycommunity' ); ?></button>
+							x-on:click="rsvp('interested')"><?php esc_html_e( 'Interested', 'bandhan-community' ); ?></button>
 						<button type="button" class="bc-btn bc-btn--sm" :class="detail.viewer_rsvp === 'declined' ? 'bc-btn--primary' : 'bc-btn--ghost'"
-							x-on:click="rsvp('declined')"><?php esc_html_e( "Can't go", 'buddycommunity' ); ?></button>
+							x-on:click="rsvp('declined')"><?php esc_html_e( "Can't go", 'bandhan-community' ); ?></button>
 					</div>
 
 					<p class="bc-event-detail__counts">
-						<strong x-text="detail.going_count"></strong> <?php esc_html_e( 'going', 'buddycommunity' ); ?>
-						· <strong x-text="detail.interested_count"></strong> <?php esc_html_e( 'interested', 'buddycommunity' ); ?>
+						<strong x-text="detail.going_count"></strong> <?php esc_html_e( 'going', 'bandhan-community' ); ?>
+						· <strong x-text="detail.interested_count"></strong> <?php esc_html_e( 'interested', 'bandhan-community' ); ?>
 					</p>
 
 					<!-- Add to calendar -->
 					<div class="bc-event-cal" x-show="! detail.is_past">
-						<span class="bc-event-cal__label"><?php esc_html_e( 'Add to calendar:', 'buddycommunity' ); ?></span>
+						<span class="bc-event-cal__label"><?php esc_html_e( 'Add to calendar:', 'bandhan-community' ); ?></span>
 						<a class="bc-btn bc-btn--ghost bc-btn--sm" :href="googleCalUrl(detail)" target="_blank" rel="noopener">
-							<?php bc_icon( 'calendar', '', 14 ); ?> <?php esc_html_e( 'Google', 'buddycommunity' ); ?>
+							<?php bc_icon( 'calendar', '', 14 ); ?> <?php esc_html_e( 'Google', 'bandhan-community' ); ?>
 						</a>
 						<button type="button" class="bc-btn bc-btn--ghost bc-btn--sm" x-on:click="downloadIcs(detail)">
-							<?php bc_icon( 'calendar', '', 14 ); ?> <?php esc_html_e( '.ics file', 'buddycommunity' ); ?>
+							<?php bc_icon( 'calendar', '', 14 ); ?> <?php esc_html_e( '.ics file', 'bandhan-community' ); ?>
 						</button>
 					</div>
 
 					<!-- Attendees -->
 					<div class="bc-event-attendees" x-show="attendees.length > 0">
-						<span class="bc-event-attendees__label"><?php esc_html_e( 'Who’s going', 'buddycommunity' ); ?></span>
+						<span class="bc-event-attendees__label"><?php esc_html_e( 'Who’s going', 'bandhan-community' ); ?></span>
 						<div class="bc-event-attendees__list">
 							<template x-for="a in attendees" :key="a.user_id">
 								<span class="bc-event-attendee" :title="a.name">
@@ -247,10 +247,10 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 					<!-- Organizer controls -->
 					<div class="bc-event-detail__admin" x-show="detail.can_edit">
 						<button type="button" class="bc-btn bc-btn--ghost bc-btn--sm" x-on:click="openEdit(detail)">
-							<?php bc_icon( 'pencil', '', 14 ); ?> <?php esc_html_e( 'Edit', 'buddycommunity' ); ?>
+							<?php bc_icon( 'pencil', '', 14 ); ?> <?php esc_html_e( 'Edit', 'bandhan-community' ); ?>
 						</button>
 						<button type="button" class="bc-btn bc-btn--ghost bc-btn--sm bc-event-detail__delete" x-on:click="deleteEvent(detail)">
-							<?php bc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'buddycommunity' ); ?>
+							<?php bc_icon( 'trash', '', 14 ); ?> <?php esc_html_e( 'Delete', 'bandhan-community' ); ?>
 						</button>
 					</div>
 				</div>
@@ -259,7 +259,7 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 	</template>
 </div>
 
-<style>
+<?php bc_inline_start(); ?>
 	[x-cloak] { display:none !important; }
 	.bc-hidden { display:none; }
 	.bc-events__header { display:flex; align-items:center; justify-content:space-between; gap:var(--bc-space-3,12px); margin-bottom:var(--bc-space-4,16px); flex-wrap:wrap; }
@@ -348,9 +348,8 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 	@media (max-width:520px) {
 		.bc-field-row { flex-direction:column; }
 	}
-</style>
-
-<script>
+<?php bc_inline_end( 'style' ); ?>
+<?php bc_inline_start(); ?>
 function bcEvents() {
 	return {
 		restUrl:    '',
@@ -450,7 +449,7 @@ function bcEvents() {
 			const { s, e } = this._calRange( ev );
 			const esc = t => String(t || '').replace(/([\\,;])/g, '\\$1').replace(/\n/g, '\\n');
 			const lines = [
-				'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//BuddyCommunity//Events//EN',
+				'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bandhan Community//Events//EN',
 				'BEGIN:VEVENT',
 				`UID:bc-event-${ev.id}@${location.host}`,
 				`DTSTAMP:${this._icsStamp(new Date())}`,
@@ -483,7 +482,7 @@ function bcEvents() {
 					this.nextCursor = json.meta ? json.meta.next_cursor : null;
 				}
 			} catch (e) {
-				console.error( 'BuddyCommunity events error:', e );
+				console.error( 'Bandhan Community events error:', e );
 			} finally {
 				this.loading = false;
 			}
@@ -530,9 +529,9 @@ function bcEvents() {
 				const res  = await fetch( `${this.restUrl}/events/cover`, { method:'POST', headers:{ 'X-WP-Nonce': this.nonce }, body: fd } );
 				const json = await res.json();
 				if ( json.success && json.data ) this.form.cover_url = json.data.url;
-				else window.bcToast && window.bcToast.error( json.message || '<?php echo esc_js( __( 'Could not upload the cover.', 'buddycommunity' ) ); ?>' );
+				else window.bcToast && window.bcToast.error( json.message || '<?php echo esc_js( __( 'Could not upload the cover.', 'bandhan-community' ) ); ?>' );
 			} catch (e) {
-				window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'Could not upload the cover.', 'buddycommunity' ) ); ?>' );
+				window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'Could not upload the cover.', 'bandhan-community' ) ); ?>' );
 			} finally {
 				this.coverUploading = false;
 			}
@@ -557,24 +556,24 @@ function bcEvents() {
 				const res    = await fetch( url, { method, headers:{ 'Content-Type':'application/json', 'X-WP-Nonce': this.nonce }, body: JSON.stringify( payload ) } );
 				const json   = await res.json();
 				if ( ! json.success ) {
-					window.bcToast && window.bcToast.error( json.message || '<?php echo esc_js( __( 'Could not save the event.', 'buddycommunity' ) ); ?>' );
+					window.bcToast && window.bcToast.error( json.message || '<?php echo esc_js( __( 'Could not save the event.', 'bandhan-community' ) ); ?>' );
 					return;
 				}
-				window.bcToast && window.bcToast.success( json.message || '<?php echo esc_js( __( 'Event saved.', 'buddycommunity' ) ); ?>' );
+				window.bcToast && window.bcToast.success( json.message || '<?php echo esc_js( __( 'Event saved.', 'bandhan-community' ) ); ?>' );
 				this.createOpen = false;
 				// Refresh the list; if it was an edit and the detail is open, refresh it.
 				this.nextCursor = 0;
 				await this.loadEvents();
 				if ( this.editing && json.data ) { this.detail = json.data; }
 			} catch (e) {
-				window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'Could not save the event.', 'buddycommunity' ) ); ?>' );
+				window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'Could not save the event.', 'bandhan-community' ) ); ?>' );
 			} finally {
 				this.saving = false;
 			}
 		},
 
 		async deleteEvent( ev ) {
-			if ( ! window.confirm( '<?php echo esc_js( __( 'Delete this event? This cannot be undone.', 'buddycommunity' ) ); ?>' ) ) return;
+			if ( ! window.confirm( '<?php echo esc_js( __( 'Delete this event? This cannot be undone.', 'bandhan-community' ) ); ?>' ) ) return;
 			try {
 				const res  = await fetch( `${this.restUrl}/events/${ev.id}`, { method:'DELETE', headers:{ 'X-WP-Nonce': this.nonce } } );
 				const json = await res.json();
@@ -583,7 +582,7 @@ function bcEvents() {
 					this.closeDetail();
 				}
 			} catch (e) {
-				window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'Could not delete the event.', 'buddycommunity' ) ); ?>' );
+				window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'Could not delete the event.', 'bandhan-community' ) ); ?>' );
 			}
 		},
 
@@ -628,9 +627,9 @@ function bcEvents() {
 					this.loadAttendees( id );
 				}
 			} catch (e) {
-				window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'Could not update your RSVP.', 'buddycommunity' ) ); ?>' );
+				window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'Could not update your RSVP.', 'bandhan-community' ) ); ?>' );
 			}
 		},
 	};
 }
-</script>
+<?php bc_inline_end( 'script' ); ?>

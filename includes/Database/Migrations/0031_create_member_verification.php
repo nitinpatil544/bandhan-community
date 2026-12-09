@@ -45,7 +45,7 @@ return new class() implements MigrationContract {
 		$charset = $wpdb->get_charset_collate();
 		$table   = $wpdb->prefix . 'bc_member_verification';
 
-		$sql = "CREATE TABLE IF NOT EXISTS {$table} (
+		$sql = "CREATE TABLE {$table} (
 			user_id      BIGINT UNSIGNED NOT NULL,
 			status       VARCHAR(20)     NOT NULL DEFAULT 'pending',
 			note         TEXT            NULL,

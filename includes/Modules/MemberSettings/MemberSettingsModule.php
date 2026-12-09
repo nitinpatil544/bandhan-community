@@ -69,7 +69,7 @@ class MemberSettingsModule implements Module {
 	 */
 	public function register_dashboard_section( array $sections ): array {
 		$sections['settings'] = [
-			'label'     => __( 'Settings', 'buddycommunity' ),
+			'label'     => __( 'Settings', 'bandhan-community' ),
 			'icon'      => 'settings',
 			'shortcode' => 'bc_settings',
 		];
@@ -87,7 +87,7 @@ class MemberSettingsModule implements Module {
 	 */
 	public function register_community_page( array $pages ): array {
 		$pages['bc_page_settings'] = [
-			'title'     => __( 'Settings', 'buddycommunity' ),
+			'title'     => __( 'Settings', 'bandhan-community' ),
 			'shortcode' => '[bc_settings]',
 		];
 		return $pages;
@@ -149,7 +149,7 @@ class MemberSettingsModule implements Module {
 
 	public function rest_require_login(): bool|\WP_Error {
 		if ( ! is_user_logged_in() ) {
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		}
 		return true;
 	}

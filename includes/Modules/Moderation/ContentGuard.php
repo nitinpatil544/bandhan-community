@@ -266,14 +266,14 @@ class ContentGuard {
 		if ( WordFilter::WARN === $severity ) {
 			return new \WP_Error(
 				'bc_content_warned',
-				__( 'This contains language that may not be allowed here. Please review it. If you send it again as it is, it will be published and passed to a moderator.', 'buddycommunity' ),
+				__( 'This contains language that may not be allowed here. Please review it. If you send it again as it is, it will be published and passed to a moderator.', 'bandhan-community' ),
 				[ 'status' => 422, 'severity' => WordFilter::WARN ]
 			);
 		}
 
 		return new \WP_Error(
 			'bc_content_blocked',
-			__( "This contains language that isn't allowed here. Please revise it and try again.", 'buddycommunity' ),
+			__( "This contains language that isn't allowed here. Please revise it and try again.", 'bandhan-community' ),
 			[ 'status' => 422, 'severity' => WordFilter::BLOCK ]
 		);
 	}

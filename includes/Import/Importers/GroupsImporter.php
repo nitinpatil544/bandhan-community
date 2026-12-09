@@ -18,7 +18,7 @@ class GroupsImporter extends AbstractImporter {
 	}
 
 	public function label(): string {
-		return __( 'Groups', 'buddycommunity' );
+		return __( 'Groups', 'bandhan-community' );
 	}
 
 	public function total(): int {

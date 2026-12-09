@@ -25,7 +25,7 @@ return new class() implements MigrationContract {
 
 		// ---- bc_membership_plans ----
 		$plans     = $wpdb->prefix . 'bc_membership_plans';
-		$sql_plans = "CREATE TABLE IF NOT EXISTS {$plans} (
+		$sql_plans = "CREATE TABLE {$plans} (
 			id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			name              VARCHAR(150)    NOT NULL,
 			slug              VARCHAR(150)    NOT NULL,
@@ -44,14 +44,14 @@ return new class() implements MigrationContract {
 			created_at        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
-			UNIQUE KEY slug (slug),
+			UNIQUE KEY slug (slug(191)),
 			KEY status (status),
 			KEY level  (level)
 		) {$charset};";
 
 		// ---- bc_membership_members ----
 		$members     = $wpdb->prefix . 'bc_membership_members';
-		$sql_members = "CREATE TABLE IF NOT EXISTS {$members} (
+		$sql_members = "CREATE TABLE {$members} (
 			id                    BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id               BIGINT UNSIGNED NOT NULL,
 			plan_id               BIGINT UNSIGNED NOT NULL,
@@ -74,7 +74,7 @@ return new class() implements MigrationContract {
 
 		// ---- bc_membership_log ----
 		$log     = $wpdb->prefix . 'bc_membership_log';
-		$sql_log = "CREATE TABLE IF NOT EXISTS {$log} (
+		$sql_log = "CREATE TABLE {$log} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id     BIGINT UNSIGNED NOT NULL,
 			plan_id     BIGINT UNSIGNED NULL DEFAULT NULL,

@@ -21,7 +21,7 @@ use BuddyCommunity\Core\Dashboard;
 use BuddyCommunity\Core\NavMenu;
 
 if ( ! current_user_can( 'manage_options' ) ) {
-	wp_die( esc_html__( 'Access denied.', 'buddycommunity' ) );
+	wp_die( esc_html__( 'Access denied.', 'bandhan-community' ) );
 }
 
 $bc_sections   = Dashboard::sections();
@@ -49,12 +49,12 @@ wp_localize_script(
 		'maxHeader'  => NavMenu::MAX_HEADER,
 		'maxSidebar' => NavMenu::MAX_SIDEBAR,
 		'i18n'       => [
-			'moveUp'     => __( 'Move up', 'buddycommunity' ),
-			'moveDown'   => __( 'Move down', 'buddycommunity' ),
-			'tooMany'    => __( 'This menu is full. Remove or hide an item first.', 'buddycommunity' ),
-			'confirmDel' => __( 'Remove this link?', 'buddycommunity' ),
-			'untitled'   => __( 'Untitled', 'buddycommunity' ),
-			'empty'      => __( 'Nothing to show. Every item is hidden.', 'buddycommunity' ),
+			'moveUp'     => __( 'Move up', 'bandhan-community' ),
+			'moveDown'   => __( 'Move down', 'bandhan-community' ),
+			'tooMany'    => __( 'This menu is full. Remove or hide an item first.', 'bandhan-community' ),
+			'confirmDel' => __( 'Remove this link?', 'bandhan-community' ),
+			'untitled'   => __( 'Untitled', 'bandhan-community' ),
+			'empty'      => __( 'Nothing to show. Every item is hidden.', 'bandhan-community' ),
 		],
 	]
 );
@@ -80,11 +80,11 @@ $bc_render_row = static function ( string $location, $index, array $entry ) use 
 		<?php endif; ?>
 
 		<div class="bc-nav-row__move">
-			<span class="bc-nav-row__grip dashicons dashicons-menu" data-grip title="<?php esc_attr_e( 'Drag to reorder', 'buddycommunity' ); ?>" aria-hidden="true"></span>
-			<button type="button" class="button-link bc-nav-row__btn" data-move="up" aria-label="<?php esc_attr_e( 'Move up', 'buddycommunity' ); ?>">
+			<span class="bc-nav-row__grip dashicons dashicons-menu" data-grip title="<?php esc_attr_e( 'Drag to reorder', 'bandhan-community' ); ?>" aria-hidden="true"></span>
+			<button type="button" class="button-link bc-nav-row__btn" data-move="up" aria-label="<?php esc_attr_e( 'Move up', 'bandhan-community' ); ?>">
 				<span class="dashicons dashicons-arrow-up-alt2" aria-hidden="true"></span>
 			</button>
-			<button type="button" class="button-link bc-nav-row__btn" data-move="down" aria-label="<?php esc_attr_e( 'Move down', 'buddycommunity' ); ?>">
+			<button type="button" class="button-link bc-nav-row__btn" data-move="down" aria-label="<?php esc_attr_e( 'Move down', 'bandhan-community' ); ?>">
 				<span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>
 			</button>
 		</div>
@@ -92,18 +92,18 @@ $bc_render_row = static function ( string $location, $index, array $entry ) use 
 		<?php if ( $is_custom ) : ?>
 			<div class="bc-nav-row__fields">
 				<label class="bc-nav-field bc-nav-field--label">
-					<span class="bc-nav-field__name"><?php esc_html_e( 'Label', 'buddycommunity' ); ?></span>
+					<span class="bc-nav-field__name"><?php esc_html_e( 'Label', 'bandhan-community' ); ?></span>
 					<input type="text" class="regular-text" data-label maxlength="<?php echo (int) NavMenu::MAX_LABEL; ?>"
 						name="<?php echo esc_attr( $name ); ?>[label]" value="<?php echo esc_attr( $label ); ?>">
 				</label>
 				<label class="bc-nav-field bc-nav-field--url">
-					<span class="bc-nav-field__name"><?php esc_html_e( 'Link', 'buddycommunity' ); ?></span>
+					<span class="bc-nav-field__name"><?php esc_html_e( 'Link', 'bandhan-community' ); ?></span>
 					<input type="text" class="regular-text" inputmode="url" autocomplete="off"
-						placeholder="<?php esc_attr_e( 'https://… or /page/', 'buddycommunity' ); ?>"
+						placeholder="<?php esc_attr_e( 'https://… or /page/', 'bandhan-community' ); ?>"
 						name="<?php echo esc_attr( $name ); ?>[url]" value="<?php echo esc_attr( (string) ( $entry['url'] ?? '' ) ); ?>">
 				</label>
 				<label class="bc-nav-field">
-					<span class="bc-nav-field__name"><?php esc_html_e( 'Icon', 'buddycommunity' ); ?></span>
+					<span class="bc-nav-field__name"><?php esc_html_e( 'Icon', 'bandhan-community' ); ?></span>
 					<select name="<?php echo esc_attr( $name ); ?>[icon]">
 						<?php foreach ( $bc_icons as $bc_icon_key ) : ?>
 							<option value="<?php echo esc_attr( $bc_icon_key ); ?>" <?php selected( (string) ( $entry['icon'] ?? 'external' ), $bc_icon_key ); ?>>
@@ -113,7 +113,7 @@ $bc_render_row = static function ( string $location, $index, array $entry ) use 
 					</select>
 				</label>
 				<label class="bc-nav-field">
-					<span class="bc-nav-field__name"><?php esc_html_e( 'Shown to', 'buddycommunity' ); ?></span>
+					<span class="bc-nav-field__name"><?php esc_html_e( 'Shown to', 'bandhan-community' ); ?></span>
 					<select name="<?php echo esc_attr( $name ); ?>[visibility]">
 						<?php foreach ( $bc_vis_labels as $bc_vis_key => $bc_vis_text ) : ?>
 							<option value="<?php echo esc_attr( $bc_vis_key ); ?>" <?php selected( (string) ( $entry['visibility'] ?? 'everyone' ), $bc_vis_key ); ?>>
@@ -124,7 +124,7 @@ $bc_render_row = static function ( string $location, $index, array $entry ) use 
 				</label>
 				<label class="bc-nav-check">
 					<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[new_tab]" value="1" <?php checked( ! empty( $entry['new_tab'] ) ); ?>>
-					<?php esc_html_e( 'Open in a new tab', 'buddycommunity' ); ?>
+					<?php esc_html_e( 'Open in a new tab', 'bandhan-community' ); ?>
 				</label>
 			</div>
 		<?php else : ?>
@@ -135,19 +135,19 @@ $bc_render_row = static function ( string $location, $index, array $entry ) use 
 					}
 					?></span>
 					<strong class="bc-nav-row__title" data-label><?php echo esc_html( $label ); ?></strong>
-				<span class="bc-nav-row__tag"><?php esc_html_e( 'Built-in', 'buddycommunity' ); ?></span>
+				<span class="bc-nav-row__tag"><?php esc_html_e( 'Built-in', 'bandhan-community' ); ?></span>
 			</div>
 		<?php endif; ?>
 
 		<div class="bc-nav-row__actions">
-				<span class="bc-nav-row__hidden-tag"><?php esc_html_e( 'Hidden', 'buddycommunity' ); ?></span>
+				<span class="bc-nav-row__hidden-tag"><?php esc_html_e( 'Hidden', 'bandhan-community' ); ?></span>
 				<label class="bc-nav-check">
 					<input type="checkbox" name="<?php echo esc_attr( $name ); ?>[hidden]" value="1" data-hide <?php checked( ! empty( $entry['hidden'] ) ); ?>>
-				<?php esc_html_e( 'Hide', 'buddycommunity' ); ?>
+				<?php esc_html_e( 'Hide', 'bandhan-community' ); ?>
 			</label>
 			<?php if ( $is_custom ) : ?>
 				<button type="button" class="button-link button-link-delete" data-remove>
-					<?php esc_html_e( 'Remove', 'buddycommunity' ); ?>
+					<?php esc_html_e( 'Remove', 'bandhan-community' ); ?>
 				</button>
 			<?php endif; ?>
 		</div>
@@ -159,19 +159,19 @@ $bc_blank_custom = [ 'type' => 'custom', 'id' => '', 'label' => '', 'url' => '',
 
 $bc_lists = [
 	'header'  => [
-		'title' => __( 'Header menu', 'buddycommunity' ),
+		'title' => __( 'Header menu', 'bandhan-community' ),
 		'help'  => sprintf(
 			/* translators: %d: maximum number of header items */
-			__( 'The links in the centre of the top bar. Up to %d items.', 'buddycommunity' ),
+			__( 'The links in the centre of the top bar. Up to %d items.', 'bandhan-community' ),
 			NavMenu::MAX_HEADER
 		),
 		'icon'  => 'dashicons-align-center',
 	],
 	'sidebar' => [
-		'title' => __( 'Sidebar menu', 'buddycommunity' ),
+		'title' => __( 'Sidebar menu', 'bandhan-community' ),
 		'help'  => sprintf(
 			/* translators: %d: maximum number of sidebar items */
-			__( 'The links in the left column. Up to %d items.', 'buddycommunity' ),
+			__( 'The links in the left column. Up to %d items.', 'bandhan-community' ),
 			NavMenu::MAX_SIDEBAR
 		),
 		'icon'  => 'dashicons-align-left',
@@ -182,7 +182,7 @@ $bc_lists = [
 <?php if ( $bc_nav_errors ) : ?>
 	<div class="bc-admin-notice bc-admin-notice--warning" role="alert">
 		<div class="bc-admin-notice__body">
-			<strong><?php esc_html_e( 'Some items were not saved:', 'buddycommunity' ); ?></strong>
+			<strong><?php esc_html_e( 'Some items were not saved:', 'bandhan-community' ); ?></strong>
 			<ul class="bc-nav-errors">
 				<?php foreach ( (array) $bc_nav_errors as $bc_nav_error ) : ?>
 					<li><?php echo esc_html( (string) $bc_nav_error ); ?></li>
@@ -207,7 +207,7 @@ $bc_lists = [
 
 				<?php if ( 'header' === $bc_location ) : ?>
 						<div class="bc-nav-preview" aria-hidden="true">
-							<span class="bc-nav-preview__label"><?php esc_html_e( 'Preview', 'buddycommunity' ); ?></span>
+							<span class="bc-nav-preview__label"><?php esc_html_e( 'Preview', 'bandhan-community' ); ?></span>
 							<span class="bc-nav-preview__bar" data-preview></span>
 						</div>
 					<?php endif; ?>
@@ -221,7 +221,7 @@ $bc_lists = [
 				<p class="bc-nav-add">
 					<button type="button" class="button" data-add="<?php echo esc_attr( $bc_location ); ?>">
 						<span class="dashicons dashicons-plus-alt2 bc-nav-add-icon" aria-hidden="true"></span>
-						<?php esc_html_e( 'Add a link', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Add a link', 'bandhan-community' ); ?>
 					</button>
 				</p>
 
@@ -234,10 +234,10 @@ $bc_lists = [
 	<?php endforeach; ?>
 
 	<div class="bc-py-4 bc-nav-footer">
-		<?php submit_button( __( 'Save menus', 'buddycommunity' ), 'primary', 'bc_save_nav_menu', false ); ?>
+		<?php submit_button( __( 'Save menus', 'bandhan-community' ), 'primary', 'bc_save_nav_menu', false ); ?>
 		<button type="submit" name="bc_reset_nav_menu" value="1" class="button button-link-delete bc-nav-reset"
-			data-confirm="<?php esc_attr_e( 'Restore the default menus? Your custom links will be removed.', 'buddycommunity' ); ?>">
-			<?php esc_html_e( 'Reset to defaults', 'buddycommunity' ); ?>
+			data-confirm="<?php esc_attr_e( 'Restore the default menus? Your custom links will be removed.', 'bandhan-community' ); ?>">
+			<?php esc_html_e( 'Reset to defaults', 'bandhan-community' ); ?>
 		</button>
 	</div>
 </form>

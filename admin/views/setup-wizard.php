@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! current_user_can( 'manage_options' ) ) {
-	wp_die( esc_html__( 'You do not have permission to view this page.', 'buddycommunity' ) );
+	wp_die( esc_html__( 'You do not have permission to view this page.', 'bandhan-community' ) );
 }
 
 /** @var \BuddyCommunity\Setup\SetupWizard $this */
@@ -31,12 +31,12 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 
 	<div class="bc-setup__head">
 		<div>
-			<h1 class="bc-setup__title"><?php esc_html_e( 'Set up BuddyCommunity', 'buddycommunity' ); ?></h1>
+			<h1 class="bc-setup__title"><?php esc_html_e( 'Set up Bandhan Community', 'bandhan-community' ); ?></h1>
 			<p class="bc-setup__subtitle">
 				<?php
 				printf(
 					/* translators: 1: current step number, 2: total steps, 3: step name */
-					esc_html__( 'Step %1$d of %2$d — %3$s', 'buddycommunity' ),
+					esc_html__( 'Step %1$d of %2$d — %3$s', 'bandhan-community' ),
 					(int) ( $bc_index + 1 ),
 					count( $bc_ids ),
 					esc_html( $bc_steps[ $bc_current ] )
@@ -45,7 +45,7 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 			</p>
 		</div>
 		<a class="bc-setup__skip" href="<?php echo esc_url( admin_url( 'admin.php?page=buddycommunity' ) ); ?>">
-			<?php esc_html_e( 'Skip for now', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'Skip for now', 'bandhan-community' ); ?>
 		</a>
 	</div>
 
@@ -63,31 +63,31 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 	<div class="bc-card bc-setup__panel">
 	<?php if ( 'welcome' === $bc_current ) : ?>
 
-		<h2 class="bc-panel-title bc-mb-12"><?php esc_html_e( 'Your community is ready', 'buddycommunity' ); ?></h2>
+		<h2 class="bc-panel-title bc-mb-12"><?php esc_html_e( 'Your community is ready', 'bandhan-community' ); ?></h2>
 		<p class="bc-card-desc">
-			<?php esc_html_e( 'The pages your community needs have already been created, and sensible defaults are in place. This short setup lets you turn off anything you do not want before your members ever see it.', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'The pages your community needs have already been created, and sensible defaults are in place. This short setup lets you turn off anything you do not want before your members ever see it.', 'bandhan-community' ); ?>
 		</p>
 		<p class="bc-card-desc">
-			<?php esc_html_e( 'Everything here can be changed later in Settings, so nothing you choose now is permanent.', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'Everything here can be changed later in Settings, so nothing you choose now is permanent.', 'bandhan-community' ); ?>
 		</p>
 
 		<?php if ( $bc_wizard->has_importable_data() ) : ?>
 		<p class="bc-inline-warning">
-			<?php esc_html_e( 'An existing BuddyPress or BuddyBoss community was detected on this site. There is a step at the end for bringing it across.', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'An existing BuddyPress or BuddyBoss community was detected on this site. There is a step at the end for bringing it across.', 'bandhan-community' ); ?>
 		</p>
 		<?php endif; ?>
 
 		<form method="post" class="bc-setup__actions">
 			<?php wp_nonce_field( 'bc_setup_welcome' ); ?>
 			<input type="hidden" name="bc_setup_step" value="welcome">
-			<button type="submit" class="button button-primary bc-btn--md"><?php esc_html_e( 'Get started', 'buddycommunity' ); ?></button>
+			<button type="submit" class="button button-primary bc-btn--md"><?php esc_html_e( 'Get started', 'bandhan-community' ); ?></button>
 		</form>
 
 	<?php elseif ( 'modules' === $bc_current ) : ?>
 
-		<h2 class="bc-panel-title bc-mb-12"><?php esc_html_e( 'Choose your features', 'buddycommunity' ); ?></h2>
+		<h2 class="bc-panel-title bc-mb-12"><?php esc_html_e( 'Choose your features', 'bandhan-community' ); ?></h2>
 		<p class="bc-card-desc">
-			<?php esc_html_e( 'Everything is on by default. Switching a feature off stops it loading at all, so it costs nothing — you can turn it back on whenever you like.', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'Everything is on by default. Switching a feature off stops it loading at all, so it costs nothing — you can turn it back on whenever you like.', 'bandhan-community' ); ?>
 		</p>
 
 		<form method="post">
@@ -105,7 +105,7 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 					// Pro modules can't be switched without Pro (same as Settings → Modules).
 					$bc_locked = ! empty( $bc_mod['pro'] ) && ! bc_is_pro();
 					?>
-					<label class="bc-setup__feature<?php echo $bc_locked ? ' is-locked' : ''; ?>"<?php echo $bc_locked ? ' title="' . esc_attr__( 'Requires Pro', 'buddycommunity' ) . '"' : ''; ?>>
+					<label class="bc-setup__feature<?php echo $bc_locked ? ' is-locked' : ''; ?>"<?php echo $bc_locked ? ' title="' . esc_attr__( 'Requires Pro', 'bandhan-community' ) . '"' : ''; ?>>
 						<?php if ( $bc_locked ) : ?>
 							<input type="checkbox" disabled <?php checked( $bc_on ); ?> aria-describedby="bc-setup-pro-note">
 						<?php else : ?>
@@ -122,28 +122,28 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 			};
 			?>
 
-			<p class="bc-eyebrow"><?php esc_html_e( 'Included', 'buddycommunity' ); ?></p>
+			<p class="bc-eyebrow"><?php esc_html_e( 'Included', 'bandhan-community' ); ?></p>
 			<div class="bc-setup__features"><?php $bc_render_group( $bc_free ); ?></div>
 
 			<?php if ( $bc_pro ) : ?>
-			<p class="bc-eyebrow"><?php esc_html_e( 'Pro features', 'buddycommunity' ); ?></p>
+			<p class="bc-eyebrow"><?php esc_html_e( 'Pro features', 'bandhan-community' ); ?></p>
 			<?php if ( ! bc_is_pro() ) : ?>
-			<p class="bc-text-faint--sm" id="bc-setup-pro-note"><?php esc_html_e( 'These features need BuddyCommunity Pro. They can be switched on once Pro is installed and active.', 'buddycommunity' ); ?></p>
+			<p class="bc-text-faint--sm" id="bc-setup-pro-note"><?php esc_html_e( 'These features need Bandhan Community Pro. They can be switched on once Pro is installed and active.', 'bandhan-community' ); ?></p>
 			<?php endif; ?>
 			<div class="bc-setup__features"><?php $bc_render_group( $bc_pro ); ?></div>
 			<?php endif; ?>
 
 			<div class="bc-setup__actions">
-				<a class="button bc-btn--md" href="<?php echo esc_url( $bc_wizard->step_url( 'welcome' ) ); ?>"><?php esc_html_e( 'Back', 'buddycommunity' ); ?></a>
-				<button type="submit" class="button button-primary bc-btn--md"><?php esc_html_e( 'Continue', 'buddycommunity' ); ?></button>
+				<a class="button bc-btn--md" href="<?php echo esc_url( $bc_wizard->step_url( 'welcome' ) ); ?>"><?php esc_html_e( 'Back', 'bandhan-community' ); ?></a>
+				<button type="submit" class="button button-primary bc-btn--md"><?php esc_html_e( 'Continue', 'bandhan-community' ); ?></button>
 			</div>
 		</form>
 
 	<?php elseif ( 'pages' === $bc_current ) : ?>
 
-		<h2 class="bc-panel-title bc-mb-12"><?php esc_html_e( 'Community pages', 'buddycommunity' ); ?></h2>
+		<h2 class="bc-panel-title bc-mb-12"><?php esc_html_e( 'Community pages', 'bandhan-community' ); ?></h2>
 		<p class="bc-card-desc">
-			<?php esc_html_e( 'These were created when the plugin was activated. Point them somewhere else if you already have pages you would rather use.', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'These were created when the plugin was activated. Point them somewhere else if you already have pages you would rather use.', 'bandhan-community' ); ?>
 		</p>
 
 		<form method="post">
@@ -162,13 +162,13 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 							'name'              => esc_attr( $bc_option ),
 							'id'                => esc_attr( $bc_option ),
 							'selected'          => absint( $bc_page_id ),
-							'show_option_none'  => esc_html__( '— Not used —', 'buddycommunity' ),
+							'show_option_none'  => esc_html__( '— Not used —', 'bandhan-community' ),
 							'option_none_value' => 0,
 						] );
 						?>
 						<?php if ( $bc_page_id && get_post_status( $bc_page_id ) ) : ?>
 							<a class="bc-link-sm bc-ml-8" href="<?php echo esc_url( (string) get_permalink( $bc_page_id ) ); ?>" target="_blank" rel="noopener">
-								<?php esc_html_e( 'View', 'buddycommunity' ); ?>
+								<?php esc_html_e( 'View', 'bandhan-community' ); ?>
 							</a>
 						<?php endif; ?>
 					</td>
@@ -177,16 +177,16 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 			</tbody></table>
 
 			<div class="bc-setup__actions">
-				<a class="button bc-btn--md" href="<?php echo esc_url( $bc_wizard->step_url( 'modules' ) ); ?>"><?php esc_html_e( 'Back', 'buddycommunity' ); ?></a>
-				<button type="submit" class="button button-primary bc-btn--md"><?php esc_html_e( 'Continue', 'buddycommunity' ); ?></button>
+				<a class="button bc-btn--md" href="<?php echo esc_url( $bc_wizard->step_url( 'modules' ) ); ?>"><?php esc_html_e( 'Back', 'bandhan-community' ); ?></a>
+				<button type="submit" class="button button-primary bc-btn--md"><?php esc_html_e( 'Continue', 'bandhan-community' ); ?></button>
 			</div>
 		</form>
 
 	<?php elseif ( 'privacy' === $bc_current ) : ?>
 
-		<h2 class="bc-panel-title bc-mb-12"><?php esc_html_e( 'Who can join and see things', 'buddycommunity' ); ?></h2>
+		<h2 class="bc-panel-title bc-mb-12"><?php esc_html_e( 'Who can join and see things', 'bandhan-community' ); ?></h2>
 		<p class="bc-card-desc">
-			<?php esc_html_e( 'These are the choices that are awkward to change once people have joined, so they are worth a moment now.', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'These are the choices that are awkward to change once people have joined, so they are worth a moment now.', 'bandhan-community' ); ?>
 		</p>
 
 		<form method="post">
@@ -195,34 +195,34 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 
 			<label class="bc-setup__choice">
 				<input type="checkbox" name="bc_allow_registration" value="1" class="bc-setup__choice-box" <?php checked( (bool) get_option( 'bc_allow_registration', true ) ); ?>>
-				<span class="bc-setup__choice-title"><?php esc_html_e( 'Let people sign up', 'buddycommunity' ); ?></span>
-				<span class="bc-setup__choice-hint"><?php esc_html_e( 'Turn this off for an invite-only or staff-only community.', 'buddycommunity' ); ?></span>
+				<span class="bc-setup__choice-title"><?php esc_html_e( 'Let people sign up', 'bandhan-community' ); ?></span>
+				<span class="bc-setup__choice-hint"><?php esc_html_e( 'Turn this off for an invite-only or staff-only community.', 'bandhan-community' ); ?></span>
 			</label>
 
 			<label class="bc-setup__choice">
 				<input type="checkbox" name="bc_auth_require_approval" value="1" class="bc-setup__choice-box" <?php checked( (bool) get_option( 'bc_auth_require_approval', true ) ); ?>>
-				<span class="bc-setup__choice-title"><?php esc_html_e( 'Review new members before they can post', 'buddycommunity' ); ?></span>
-				<span class="bc-setup__choice-hint"><?php esc_html_e( 'The single most effective spam defence for a new community. It does mean somebody has to check the queue.', 'buddycommunity' ); ?></span>
+				<span class="bc-setup__choice-title"><?php esc_html_e( 'Review new members before they can post', 'bandhan-community' ); ?></span>
+				<span class="bc-setup__choice-hint"><?php esc_html_e( 'The single most effective spam defence for a new community. It does mean somebody has to check the queue.', 'bandhan-community' ); ?></span>
 			</label>
 
 			<label class="bc-setup__choice">
 				<input type="checkbox" name="bc_auth_login_wall" value="1" class="bc-setup__choice-box" <?php checked( (bool) get_option( 'bc_auth_login_wall', true ) ); ?>>
-				<span class="bc-setup__choice-title"><?php esc_html_e( 'Require sign-in to view the community', 'buddycommunity' ); ?></span>
-				<span class="bc-setup__choice-hint"><?php esc_html_e( 'Leaving this off makes posts publicly readable, which is better for discovery and worse for privacy.', 'buddycommunity' ); ?></span>
+				<span class="bc-setup__choice-title"><?php esc_html_e( 'Require sign-in to view the community', 'bandhan-community' ); ?></span>
+				<span class="bc-setup__choice-hint"><?php esc_html_e( 'Leaving this off makes posts publicly readable, which is better for discovery and worse for privacy.', 'bandhan-community' ); ?></span>
 			</label>
 
-			<p class="bc-eyebrow"><?php esc_html_e( 'Default audience for a new post', 'buddycommunity' ); ?></p>
+			<p class="bc-eyebrow"><?php esc_html_e( 'Default audience for a new post', 'bandhan-community' ); ?></p>
 			<?php $bc_privacy = (string) get_option( 'bc_default_privacy', 'public' ); ?>
 			<select name="bc_default_privacy" class="bc-maxw-280 bc-w-full">
-				<option value="public" <?php selected( $bc_privacy, 'public' ); ?>><?php esc_html_e( 'Everyone', 'buddycommunity' ); ?></option>
-				<option value="friends" <?php selected( $bc_privacy, 'friends' ); ?>><?php esc_html_e( 'Friends only', 'buddycommunity' ); ?></option>
-				<option value="private" <?php selected( $bc_privacy, 'private' ); ?>><?php esc_html_e( 'Only me', 'buddycommunity' ); ?></option>
+				<option value="public" <?php selected( $bc_privacy, 'public' ); ?>><?php esc_html_e( 'Everyone', 'bandhan-community' ); ?></option>
+				<option value="friends" <?php selected( $bc_privacy, 'friends' ); ?>><?php esc_html_e( 'Friends only', 'bandhan-community' ); ?></option>
+				<option value="private" <?php selected( $bc_privacy, 'private' ); ?>><?php esc_html_e( 'Only me', 'bandhan-community' ); ?></option>
 			</select>
-			<p class="bc-text-faint--sm bc-mt-8"><?php esc_html_e( 'Members can change this per post.', 'buddycommunity' ); ?></p>
+			<p class="bc-text-faint--sm bc-mt-8"><?php esc_html_e( 'Members can change this per post.', 'bandhan-community' ); ?></p>
 
 			<div class="bc-setup__actions">
-				<a class="button bc-btn--md" href="<?php echo esc_url( $bc_wizard->step_url( 'pages' ) ); ?>"><?php esc_html_e( 'Back', 'buddycommunity' ); ?></a>
-				<button type="submit" class="button button-primary bc-btn--md"><?php esc_html_e( 'Continue', 'buddycommunity' ); ?></button>
+				<a class="button bc-btn--md" href="<?php echo esc_url( $bc_wizard->step_url( 'pages' ) ); ?>"><?php esc_html_e( 'Back', 'bandhan-community' ); ?></a>
+				<button type="submit" class="button button-primary bc-btn--md"><?php esc_html_e( 'Continue', 'bandhan-community' ); ?></button>
 			</div>
 		</form>
 
@@ -239,13 +239,13 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 			<?php
 			printf(
 				/* translators: %s: BuddyPress or BuddyBoss */
-				esc_html__( 'Bring your %s community across', 'buddycommunity' ),
+				esc_html__( 'Bring your %s community across', 'bandhan-community' ),
 				esc_html( $bc_label )
 			);
 			?>
 		</h2>
 		<p class="bc-card-desc">
-			<?php esc_html_e( 'Your existing data is only read, never changed. Members keep their accounts, so nobody needs to sign up again.', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'Your existing data is only read, never changed. Members keep their accounts, so nobody needs to sign up again.', 'bandhan-community' ); ?>
 		</p>
 
 		<ul class="bc-setup__summary">
@@ -259,34 +259,34 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 		</ul>
 
 		<p class="bc-inline-warning">
-			<?php esc_html_e( 'Importing can take a while on a large community and is best done with a database backup in hand. You can start it now or come back to it from the Import screen at any time.', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'Importing can take a while on a large community and is best done with a database backup in hand. You can start it now or come back to it from the Import screen at any time.', 'bandhan-community' ); ?>
 		</p>
 
 		<form method="post" class="bc-setup__actions">
 			<?php wp_nonce_field( 'bc_setup_import' ); ?>
 			<input type="hidden" name="bc_setup_step" value="import">
-			<a class="button bc-btn--md" href="<?php echo esc_url( $bc_wizard->step_url( 'privacy' ) ); ?>"><?php esc_html_e( 'Back', 'buddycommunity' ); ?></a>
-			<a class="button button-primary bc-btn--md" href="<?php echo esc_url( admin_url( 'admin.php?page=bc-import' ) ); ?>"><?php esc_html_e( 'Go to import', 'buddycommunity' ); ?></a>
-			<button type="submit" class="button bc-btn--md"><?php esc_html_e( 'Skip for now', 'buddycommunity' ); ?></button>
+			<a class="button bc-btn--md" href="<?php echo esc_url( $bc_wizard->step_url( 'privacy' ) ); ?>"><?php esc_html_e( 'Back', 'bandhan-community' ); ?></a>
+			<a class="button button-primary bc-btn--md" href="<?php echo esc_url( admin_url( 'admin.php?page=bc-import' ) ); ?>"><?php esc_html_e( 'Go to import', 'bandhan-community' ); ?></a>
+			<button type="submit" class="button bc-btn--md"><?php esc_html_e( 'Skip for now', 'bandhan-community' ); ?></button>
 		</form>
 
 	<?php else : ?>
 
 		<?php $bc_feed_id = (int) get_option( 'bc_page_feed', 0 ); ?>
 
-		<h2 class="bc-panel-title bc-mb-12"><?php esc_html_e( 'You are all set', 'buddycommunity' ); ?></h2>
+		<h2 class="bc-panel-title bc-mb-12"><?php esc_html_e( 'You are all set', 'bandhan-community' ); ?></h2>
 		<p class="bc-card-desc">
-			<?php esc_html_e( 'Your community is live. A good next step is to post something yourself — an empty feed is the hardest thing for a first visitor to engage with.', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'Your community is live. A good next step is to post something yourself — an empty feed is the hardest thing for a first visitor to engage with.', 'bandhan-community' ); ?>
 		</p>
 
 		<div class="bc-setup__actions">
 			<?php if ( $bc_feed_id && get_post_status( $bc_feed_id ) ) : ?>
 			<a class="button button-primary bc-btn--md" href="<?php echo esc_url( (string) get_permalink( $bc_feed_id ) ); ?>">
-				<?php esc_html_e( 'Visit your community', 'buddycommunity' ); ?>
+				<?php esc_html_e( 'Visit your community', 'bandhan-community' ); ?>
 			</a>
 			<?php endif; ?>
 			<a class="button bc-btn--md" href="<?php echo esc_url( admin_url( 'admin.php?page=bc-settings' ) ); ?>">
-				<?php esc_html_e( 'All settings', 'buddycommunity' ); ?>
+				<?php esc_html_e( 'All settings', 'bandhan-community' ); ?>
 			</a>
 		</div>
 

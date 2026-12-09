@@ -112,12 +112,12 @@ class ModerationModule implements Module {
 		$details     = sanitize_textarea_field( $data['details'] ?? '' );
 
 		if ( ! $object_type || ! $object_id || ! $reason ) {
-			return new \WP_Error( 'bc_invalid', __( 'object_type, object_id, and reason are required.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_invalid', __( 'object_type, object_id, and reason are required.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		// Prevent duplicate reports from same user.
 		if ( $this->repository->has_existing_report( $reporter_id, $object_type, $object_id ) ) {
-			return new \WP_Error( 'bc_duplicate', __( 'You have already reported this content.', 'buddycommunity' ), [ 'status' => 409 ] );
+			return new \WP_Error( 'bc_duplicate', __( 'You have already reported this content.', 'bandhan-community' ), [ 'status' => 409 ] );
 		}
 
 		$report_id = $this->repository->create_report( [
@@ -129,7 +129,7 @@ class ModerationModule implements Module {
 		] );
 
 		if ( ! $report_id ) {
-			return new \WP_Error( 'bc_failed', __( 'Failed to submit report.', 'buddycommunity' ), [ 'status' => 500 ] );
+			return new \WP_Error( 'bc_failed', __( 'Failed to submit report.', 'bandhan-community' ), [ 'status' => 500 ] );
 		}
 
 		/**
@@ -145,7 +145,7 @@ class ModerationModule implements Module {
 
 		return rest_ensure_response( [
 			'success' => true,
-			'message' => __( 'Thank you. Your report has been submitted.', 'buddycommunity' ),
+			'message' => __( 'Thank you. Your report has been submitted.', 'bandhan-community' ),
 		] );
 	}
 
@@ -169,7 +169,7 @@ class ModerationModule implements Module {
 
 		$report = $this->repository->get_report( $report_id );
 		if ( ! $report ) {
-			return new \WP_Error( 'bc_not_found', __( 'Report not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'Report not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		// Handle the moderation action.
@@ -238,8 +238,8 @@ class ModerationModule implements Module {
 	public function register_words_menu(): void {
 		add_submenu_page(
 			'buddycommunity',
-			__( 'Restricted words', 'buddycommunity' ),
-			__( 'Restricted words', 'buddycommunity' ),
+			__( 'Restricted words', 'bandhan-community' ),
+			__( 'Restricted words', 'bandhan-community' ),
 			'manage_options',
 			'bc-words',
 			[ $this, 'render_words_page' ]
@@ -306,14 +306,14 @@ class ModerationModule implements Module {
 			$to,
 			sprintf(
 				/* translators: %s: site name. */
-				__( '[%s] Content flagged for review', 'buddycommunity' ),
+				__( '[%s] Content flagged for review', 'bandhan-community' ),
 				wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES )
 			),
 			sprintf(
 				// The excerpt is already redacted, so the email does not carry
 				// the term either — mail is the least private place it could go.
 				"%s\n\n%s\n\n%s",
-				__( 'A member published content that matched a flagged term.', 'buddycommunity' ),
+				__( 'A member published content that matched a flagged term.', 'bandhan-community' ),
 				(string) $verdict['excerpt'],
 				admin_url( 'admin.php?page=bc-words&view=log&action_filter=flagged' )
 			)
@@ -353,7 +353,7 @@ class ModerationModule implements Module {
 		check_admin_referer( 'bc_mod_term' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'buddycommunity' ) );
+			wp_die( esc_html__( 'Not allowed.', 'bandhan-community' ) );
 		}
 
 		$is_allow = ! empty( $_POST['is_allow'] );
@@ -374,7 +374,7 @@ class ModerationModule implements Module {
 		check_admin_referer( 'bc_mod_term' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'buddycommunity' ) );
+			wp_die( esc_html__( 'Not allowed.', 'bandhan-community' ) );
 		}
 
 		$this->terms->remove( absint( $_POST['id'] ?? 0 ) );
@@ -394,7 +394,7 @@ class ModerationModule implements Module {
 		check_admin_referer( 'bc_mod_term' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'buddycommunity' ) );
+			wp_die( esc_html__( 'Not allowed.', 'bandhan-community' ) );
 		}
 
 		$is_allow = ! empty( $_POST['is_allow'] );
@@ -417,7 +417,7 @@ class ModerationModule implements Module {
 		check_admin_referer( 'bc_mod_term' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Not allowed.', 'buddycommunity' ) );
+			wp_die( esc_html__( 'Not allowed.', 'bandhan-community' ) );
 		}
 
 		$added = $this->terms->seed_starter();
@@ -437,23 +437,23 @@ class ModerationModule implements Module {
 		check_ajax_referer( 'bc_mod_test', 'nonce' );
 
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( [ 'message' => __( 'Not allowed.', 'buddycommunity' ) ], 403 );
+			wp_send_json_error( [ 'message' => __( 'Not allowed.', 'bandhan-community' ) ], 403 );
 		}
 
-		$text   = (string) wp_unslash( $_POST['text'] ?? '' );
+		$text   = sanitize_textarea_field( wp_unslash( (string) ( $_POST['text'] ?? '' ) ) );
 		$result = $this->filter->inspect( $text );
 
 		if ( ! $result['matched'] ) {
 			wp_send_json_success( [
 				'action'  => 'allowed',
-				'message' => __( 'Allowed — nothing in this text matches the list.', 'buddycommunity' ),
+				'message' => __( 'Allowed — nothing in this text matches the list.', 'bandhan-community' ),
 			] );
 		}
 
 		$labels = [
-			WordFilter::BLOCK => __( 'Blocked — the member could not post this.', 'buddycommunity' ),
-			WordFilter::WARN  => __( 'Warned — the member is asked to revise, and may confirm.', 'buddycommunity' ),
-			WordFilter::FLAG  => __( 'Flagged — published, and sent for review.', 'buddycommunity' ),
+			WordFilter::BLOCK => __( 'Blocked — the member could not post this.', 'bandhan-community' ),
+			WordFilter::WARN  => __( 'Warned — the member is asked to revise, and may confirm.', 'bandhan-community' ),
+			WordFilter::FLAG  => __( 'Flagged — published, and sent for review.', 'bandhan-community' ),
 		];
 
 		wp_send_json_success( [
@@ -472,8 +472,8 @@ class ModerationModule implements Module {
 
 		add_submenu_page(
 			'buddycommunity',
-			__( 'Reports', 'buddycommunity' ),
-			__( 'Reports', 'buddycommunity' ) . $badge,
+			__( 'Reports', 'bandhan-community' ),
+			__( 'Reports', 'bandhan-community' ) . $badge,
 			'manage_options',
 			'bc-reports',
 			[ $this, 'render_admin_queue' ]
@@ -505,12 +505,12 @@ class ModerationModule implements Module {
 	// -------------------------------------------------------------------------
 
 	public function rest_require_login(): bool|\WP_Error {
-		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		return true;
 	}
 
 	public function rest_require_moderator(): bool|\WP_Error {
-		if ( ! current_user_can( 'manage_options' ) ) return new \WP_Error( 'bc_forbidden', __( 'Access denied.', 'buddycommunity' ), [ 'status' => 403 ] );
+		if ( ! current_user_can( 'manage_options' ) ) return new \WP_Error( 'bc_forbidden', __( 'Access denied.', 'bandhan-community' ), [ 'status' => 403 ] );
 		return true;
 	}
 

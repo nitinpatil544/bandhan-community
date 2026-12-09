@@ -1,5 +1,5 @@
 /**
- * BuddyCommunity — Theme toggle (light / dark / device).
+ * Bandhan Community — Theme toggle (light / dark / device).
  *
  * Standalone, dependency-free script (no build step). It injects a floating
  * button that cycles through three modes:

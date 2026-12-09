@@ -1,5 +1,5 @@
 /**
- * BuddyCommunity — Admin JavaScript bundle.
+ * Bandhan Community — Admin JavaScript bundle.
  *
  * Plain DOM scripting (no Alpine in admin). Data is localized as `bcAdminData`
  * via wp_localize_script. Written without ES-module-only syntax so it runs

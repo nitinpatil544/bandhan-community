@@ -22,7 +22,7 @@ return new class() implements MigrationContract {
 
 		// ---- bc_member_types ----
 		$member_types = $wpdb->prefix . 'bc_member_types';
-		$sql_mt = "CREATE TABLE IF NOT EXISTS {$member_types} (
+		$sql_mt = "CREATE TABLE {$member_types} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			name        VARCHAR(100)    NOT NULL,
 			slug        VARCHAR(100)    NOT NULL,
@@ -31,25 +31,25 @@ return new class() implements MigrationContract {
 			icon        VARCHAR(100)    NOT NULL DEFAULT '',
 			sort_order  INT             NOT NULL DEFAULT 0,
 			created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
-			UNIQUE KEY slug (slug),
+			PRIMARY KEY  (id),
+			UNIQUE KEY slug (slug(191)),
 			KEY sort_order (sort_order)
 		) {$charset};";
 
 		// ---- bc_user_member_types ---- (pivot: user ↔ member-type, many-to-many)
 		$user_types = $wpdb->prefix . 'bc_user_member_types';
-		$sql_umt = "CREATE TABLE IF NOT EXISTS {$user_types} (
+		$sql_umt = "CREATE TABLE {$user_types} (
 			user_id        BIGINT UNSIGNED NOT NULL,
 			member_type_id BIGINT UNSIGNED NOT NULL,
 			set_by         BIGINT UNSIGNED NULL,
 			set_at         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (user_id, member_type_id),
+			PRIMARY KEY  (user_id, member_type_id),
 			KEY member_type_id (member_type_id)
 		) {$charset};";
 
 		// ---- bc_group_types ----
 		$group_types = $wpdb->prefix . 'bc_group_types';
-		$sql_gt = "CREATE TABLE IF NOT EXISTS {$group_types} (
+		$sql_gt = "CREATE TABLE {$group_types} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			name        VARCHAR(100)    NOT NULL,
 			slug        VARCHAR(100)    NOT NULL,
@@ -58,8 +58,8 @@ return new class() implements MigrationContract {
 			icon        VARCHAR(100)    NOT NULL DEFAULT '',
 			sort_order  INT             NOT NULL DEFAULT 0,
 			created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
-			UNIQUE KEY slug (slug),
+			PRIMARY KEY  (id),
+			UNIQUE KEY slug (slug(191)),
 			KEY sort_order (sort_order)
 		) {$charset};";
 

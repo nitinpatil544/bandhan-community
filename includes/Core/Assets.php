@@ -236,8 +236,9 @@ JS;
 			return;
 		}
 		$mode = wp_json_encode( $this->theme_mode() );
+		$js = "(function(){try{var t=localStorage.getItem('bc-theme');var d=" . $mode . ";if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}else if(!t&&(d==='dark'||d==='light')){document.documentElement.setAttribute('data-theme',d);}}catch(e){}})();";
+		wp_print_inline_script_tag( $js );
 		?>
-<script>(function(){try{var t=localStorage.getItem('bc-theme');var d=<?php echo $mode; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON-encoded scalar. ?>;if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);}else if(!t&&(d==='dark'||d==='light')){document.documentElement.setAttribute('data-theme',d);}}catch(e){}})();</script>
 		<?php
 	}
 
@@ -331,7 +332,7 @@ JS;
 		// bundles are Vite ES modules and MUST be served with type="module" —
 		// otherwise the browser throws on `import.meta`/`export` and the whole
 		// script (settings save, bulk actions, moderation actions) never runs.
-		if ( 'buddycommunity' === $handle || 'buddycommunity-admin' === $handle ) {
+		if ( in_array( $handle, [ 'buddycommunity', 'buddycommunity-admin', 'bc-emoji-picker' ], true ) ) {
 			// Drop any pre-existing type attribute, then mark as an ES module.
 			$tag = preg_replace( '/\stype=([\'"])[^\'"]*\1/', '', $tag );
 			return str_replace( '<script ', '<script type="module" ', $tag );
@@ -457,7 +458,7 @@ JS;
 			// Whether to play a sound when a new notification/message arrives.
 			'soundEnabled'     => $this->notification_sound_enabled(),
 			'i18n'             => [
-				'now' => __( 'just now', 'buddycommunity' ),
+				'now' => __( 'just now', 'bandhan-community' ),
 			],
 		];
 	}
@@ -488,14 +489,14 @@ JS;
 	 */
 	private function get_public_i18n(): array {
 		return [
-			'loading'         => __( 'Loading…', 'buddycommunity' ),
-			'error'           => __( 'Something went wrong. Please try again.', 'buddycommunity' ),
-			'post_placeholder'=> __( "What's on your mind?", 'buddycommunity' ),
-			'post_success'    => __( 'Post published!', 'buddycommunity' ),
-			'confirm_delete'  => __( 'Are you sure you want to delete this?', 'buddycommunity' ),
-			'report_sent'     => __( 'Report submitted. Thank you.', 'buddycommunity' ),
-			'friend_sent'     => __( 'Friend request sent!', 'buddycommunity' ),
-			'friend_accepted' => __( 'Friend request accepted!', 'buddycommunity' ),
+			'loading'         => __( 'Loading…', 'bandhan-community' ),
+			'error'           => __( 'Something went wrong. Please try again.', 'bandhan-community' ),
+			'post_placeholder'=> __( "What's on your mind?", 'bandhan-community' ),
+			'post_success'    => __( 'Post published!', 'bandhan-community' ),
+			'confirm_delete'  => __( 'Are you sure you want to delete this?', 'bandhan-community' ),
+			'report_sent'     => __( 'Report submitted. Thank you.', 'bandhan-community' ),
+			'friend_sent'     => __( 'Friend request sent!', 'bandhan-community' ),
+			'friend_accepted' => __( 'Friend request accepted!', 'bandhan-community' ),
 		];
 	}
 
@@ -506,14 +507,14 @@ JS;
 	 */
 	private function get_admin_i18n(): array {
 		return [
-			'saved'  => __( 'Settings saved.', 'buddycommunity' ),
-			'error'  => __( 'An error occurred. Please try again.', 'buddycommunity' ),
-			'confirm'=> __( 'Are you sure?', 'buddycommunity' ),
+			'saved'  => __( 'Settings saved.', 'bandhan-community' ),
+			'error'  => __( 'An error occurred. Please try again.', 'bandhan-community' ),
+			'confirm'=> __( 'Are you sure?', 'bandhan-community' ),
 		];
 	}
 
 	/**
-	 * Check if the current page needs BuddyCommunity assets.
+	 * Check if the current page needs Bandhan Community assets.
 	 *
 	 * Returns true when:
 	 * - The page is wrapped in the standalone app shell (Dashboard::is_standalone_request()
@@ -521,7 +522,7 @@ JS;
 	 *   bc_dashboard_sections, core or Pro, e.g. Membership/Events).
 	 * - Any of the registered community page IDs (bc_community_pages()) is the current page.
 	 * - The bc_member/bc_group rewrite vars are present (profile/group pages).
-	 * - The current post content contains a BuddyCommunity shortcode.
+	 * - The current post content contains a Bandhan Community shortcode.
 	 *
 	 * The page-ID and shortcode checks below are a legacy fallback for pages
 	 * that Dashboard::is_standalone_request() wouldn't already catch (e.g. a
@@ -568,7 +569,7 @@ JS;
 				}
 			}
 
-			// Any BuddyCommunity Gutenberg block (buddycommunity/feed,
+			// Any Bandhan Community Gutenberg block (buddycommunity/feed,
 			// buddycommunity/groups, …) anywhere in the current post. A block
 			// leaves `<!-- wp:buddycommunity/... -->` markup in post_content,
 			// not the shortcode text has_shortcode() looks for above, so
@@ -582,7 +583,7 @@ JS;
 		}
 
 		/**
-		 * Allow third-party code to force-load BuddyCommunity assets.
+		 * Allow third-party code to force-load Bandhan Community assets.
 		 *
 		 * @since 1.0.0
 		 * @param bool $load Whether to load assets on the current page.
@@ -606,7 +607,7 @@ JS;
 	}
 
 	/**
-	 * Check if the current admin page belongs to BuddyCommunity.
+	 * Check if the current admin page belongs to Bandhan Community.
 	 *
 	 * @param string $hook_suffix Current admin hook.
 	 */
@@ -618,7 +619,7 @@ JS;
 		// — the setup wizard — gets "admin_page_bc-setup", which matches
 		// neither the slug nor its parent, so it was loading with no styles at
 		// all. Match the bc- page prefix too, mirroring Admin::is_bc_screen().
-		return str_contains( $hook_suffix, 'buddycommunity' )
+		return str_contains( $hook_suffix, 'bandhan-community' )
 			|| str_contains( $hook_suffix, '_page_bc-' );
 	}
 }

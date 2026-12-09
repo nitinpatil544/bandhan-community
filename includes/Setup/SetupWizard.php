@@ -52,17 +52,17 @@ class SetupWizard implements Module {
 	 */
 	public function steps(): array {
 		$steps = [
-			'welcome' => __( 'Welcome', 'buddycommunity' ),
-			'modules' => __( 'Features', 'buddycommunity' ),
-			'pages'   => __( 'Pages', 'buddycommunity' ),
-			'privacy' => __( 'Privacy', 'buddycommunity' ),
+			'welcome' => __( 'Welcome', 'bandhan-community' ),
+			'modules' => __( 'Features', 'bandhan-community' ),
+			'pages'   => __( 'Pages', 'bandhan-community' ),
+			'privacy' => __( 'Privacy', 'bandhan-community' ),
 		];
 
 		if ( $this->has_importable_data() ) {
-			$steps['import'] = __( 'Import', 'buddycommunity' );
+			$steps['import'] = __( 'Import', 'bandhan-community' );
 		}
 
-		$steps['done'] = __( 'Finish', 'buddycommunity' );
+		$steps['done'] = __( 'Finish', 'bandhan-community' );
 
 		return $steps;
 	}
@@ -150,8 +150,8 @@ class SetupWizard implements Module {
 	public function register_page(): void {
 		add_submenu_page(
 			'',
-			__( 'Set up BuddyCommunity', 'buddycommunity' ),
-			__( 'Setup', 'buddycommunity' ),
+			__( 'Set up Bandhan Community', 'bandhan-community' ),
+			__( 'Setup', 'bandhan-community' ),
 			'manage_options',
 			self::PAGE,
 			[ $this, 'render' ]
@@ -304,10 +304,10 @@ class SetupWizard implements Module {
 	 */
 	public static function page_slots(): array {
 		return [
-			'bc_page_feed'     => __( 'Community feed', 'buddycommunity' ),
-			'bc_page_members'  => __( 'Members directory', 'buddycommunity' ),
-			'bc_page_groups'   => __( 'Groups', 'buddycommunity' ),
-			'bc_page_messages' => __( 'Messages', 'buddycommunity' ),
+			'bc_page_feed'     => __( 'Community feed', 'bandhan-community' ),
+			'bc_page_members'  => __( 'Members directory', 'bandhan-community' ),
+			'bc_page_groups'   => __( 'Groups', 'bandhan-community' ),
+			'bc_page_messages' => __( 'Messages', 'bandhan-community' ),
 		];
 	}
 }

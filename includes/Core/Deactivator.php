@@ -25,7 +25,7 @@ class Deactivator {
 		self::flush_rewrite_rules();
 
 		/**
-		 * Fires after BuddyCommunity has been deactivated.
+		 * Fires after Bandhan Community has been deactivated.
 		 *
 		 * @since 1.0.0
 		 */

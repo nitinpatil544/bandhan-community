@@ -3,7 +3,7 @@
  * AbstractImporter — shared machinery for a single import step.
  *
  * Every step reads a slice of one BuddyPress table, writes the corresponding
- * BuddyCommunity rows, and records the mapping. Steps are deliberately small
+ * Bandhan Community rows, and records the mapping. Steps are deliberately small
  * and independent so that a site missing a component, or with an unexpected
  * schema on one table, still imports everything else.
  *
@@ -91,7 +91,7 @@ abstract class AbstractImporter {
 		return $this->probe->table( $name );
 	}
 
-	/** Full BuddyCommunity table name. */
+	/** Full Bandhan Community table name. */
 	protected function dest( string $name ): string {
 		global $wpdb;
 		return $wpdb->prefix . $name;
@@ -150,7 +150,7 @@ abstract class AbstractImporter {
 	/**
 	 * Make a slug unique within a destination table.
 	 *
-	 * Group slugs are unique in both systems, but a BuddyCommunity group may
+	 * Group slugs are unique in both systems, but a Bandhan Community group may
 	 * already own the slug an imported group wants — the skip-duplicates policy
 	 * protects existing content, so the newcomer is the one that gets suffixed.
 	 */

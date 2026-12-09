@@ -62,8 +62,8 @@ class ImportModule implements Module {
 
 		add_submenu_page(
 			'buddycommunity',
-			__( 'Import', 'buddycommunity' ),
-			__( 'Import', 'buddycommunity' ),
+			__( 'Import', 'bandhan-community' ),
+			__( 'Import', 'bandhan-community' ),
 			'manage_options',
 			'bc-import',
 			[ $this, 'render' ]
@@ -127,7 +127,7 @@ class ImportModule implements Module {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return new \WP_Error(
 				'bc_forbidden',
-				__( 'You do not have permission to run an import.', 'buddycommunity' ),
+				__( 'You do not have permission to run an import.', 'bandhan-community' ),
 				[ 'status' => 403 ]
 			);
 		}

@@ -368,7 +368,7 @@ class ImportRunner {
 	 * Which destination table holds each mapped object type.
 	 *
 	 * Rollback deletes by primary key from these, using only IDs recorded in
-	 * the map, so content created in BuddyCommunity outside the import is never
+	 * the map, so content created in Bandhan Community outside the import is never
 	 * touched.
 	 *
 	 * @var array<string,string>

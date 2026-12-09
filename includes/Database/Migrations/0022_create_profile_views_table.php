@@ -24,7 +24,7 @@ return new class() implements MigrationContract {
 		$charset = $wpdb->get_charset_collate();
 		$table   = $wpdb->prefix . 'bc_profile_views';
 
-		$sql = "CREATE TABLE IF NOT EXISTS {$table} (
+		$sql = "CREATE TABLE {$table} (
 			id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			viewed_user_id  BIGINT UNSIGNED NOT NULL,
 			viewer_id       BIGINT UNSIGNED NOT NULL,
@@ -33,7 +33,7 @@ return new class() implements MigrationContract {
 			first_viewed_at DATETIME        NOT NULL,
 			last_viewed_at  DATETIME        NOT NULL,
 			is_anonymous    TINYINT(1)      NOT NULL DEFAULT 0,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			UNIQUE KEY viewer_day (viewed_user_id, viewer_id, view_date),
 			KEY viewed_user_date (viewed_user_id, view_date),
 			KEY viewer_id (viewer_id)

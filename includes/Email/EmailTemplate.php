@@ -1,6 +1,6 @@
 <?php
 /**
- * EmailTemplate — the shared shell every BuddyCommunity email is rendered into.
+ * EmailTemplate — the shared shell every Bandhan Community email is rendered into.
  *
  * This markup was previously private to NotificationSender, which meant only
  * notification and digest mail was branded; account-approval and 2FA-code mail
@@ -111,7 +111,7 @@ class EmailTemplate {
 		if ( '' === $footer_text ) {
 			$footer_text = sprintf(
 				/* translators: %s: site name */
-				__( 'You are receiving this email from %s.', 'buddycommunity' ),
+				__( 'You are receiving this email from %s.', 'bandhan-community' ),
 				$site_name
 			);
 		}

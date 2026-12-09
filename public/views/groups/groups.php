@@ -19,7 +19,7 @@ $bc_current_user_id = bc_current_user_id();
 	<!-- ── Page Header ──────────────────────────────────────────────────── -->
 	<div class="bc-dir__header">
 		<div class="bc-dir__header-left">
-			<h2 class="bc-dir__title"><?php esc_html_e( 'Groups', 'buddycommunity' ); ?></h2>
+			<h2 class="bc-dir__title"><?php esc_html_e( 'Groups', 'bandhan-community' ); ?></h2>
 			<?php
 			/*
 			 * Cloaked, not server-rendered. The total comes from the same REST
@@ -31,7 +31,7 @@ $bc_current_user_id = bc_current_user_id();
 			?>
 			<span class="bc-dir__count" x-show="total > 0" x-cloak>
 				<span x-text="total.toLocaleString()"></span>
-				<?php esc_html_e( 'groups', 'buddycommunity' ); ?>
+				<?php esc_html_e( 'groups', 'bandhan-community' ); ?>
 			</span>
 		</div>
 
@@ -45,10 +45,10 @@ $bc_current_user_id = bc_current_user_id();
 				<input
 					type="search"
 					class="bc-dir__search-input"
-					placeholder="<?php esc_attr_e( 'Search groups…', 'buddycommunity' ); ?>"
+					placeholder="<?php esc_attr_e( 'Search groups…', 'bandhan-community' ); ?>"
 					x-model.debounce.400ms="searchQuery"
 					x-on:input="searchGroups()"
-					aria-label="<?php esc_attr_e( 'Search groups', 'buddycommunity' ); ?>">
+					aria-label="<?php esc_attr_e( 'Search groups', 'bandhan-community' ); ?>">
 			</div>
 
 			<?php if ( is_user_logged_in() ) : ?>
@@ -57,14 +57,14 @@ $bc_current_user_id = bc_current_user_id();
 				<svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
 					<path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
 				</svg>
-				<?php esc_html_e( 'Create Group', 'buddycommunity' ); ?>
+				<?php esc_html_e( 'Create Group', 'bandhan-community' ); ?>
 			</button>
 			<?php endif; ?>
 		</div>
 	</div>
 
 	<!-- ── Sort Tabs ────────────────────────────────────────────────────── -->
-	<div class="bc-dir__tabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter groups', 'buddycommunity' ); ?>">
+	<div class="bc-dir__tabs" role="tablist" aria-label="<?php esc_attr_e( 'Filter groups', 'bandhan-community' ); ?>">
 		<template x-for="tab in tabs" :key="tab.key">
 			<button
 				class="bc-dir__tab"
@@ -84,14 +84,14 @@ $bc_current_user_id = bc_current_user_id();
 	     The type badges already shown on each card are what this filters by. -->
 	<?php if ( get_option( 'bc_group_type_filter', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) : ?>
 	<div class="bc-dir__tabs bc-dir__tabs--types" x-show="groupTypes.length > 0" x-cloak
-		role="group" aria-label="<?php esc_attr_e( 'Filter groups by type', 'buddycommunity' ); ?>">
+		role="group" aria-label="<?php esc_attr_e( 'Filter groups by type', 'bandhan-community' ); ?>">
 		<button
 			type="button"
 			class="bc-dir__tab bc-dir__tab--type"
 			:class="{ 'bc-dir__tab--active': activeType === 0 }"
 			:aria-pressed="activeType === 0"
 			x-on:click="setType(0)">
-			<?php esc_html_e( 'All Types', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'All Types', 'bandhan-community' ); ?>
 		</button>
 		<template x-for="gt in groupTypes" :key="gt.id">
 			<button
@@ -143,13 +143,13 @@ $bc_current_user_id = bc_current_user_id();
 						<template x-if="group.visibility === 'private'">
 							<span>
 								<svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3" y="7" width="10" height="8" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-								<?php esc_html_e( 'Private', 'buddycommunity' ); ?>
+								<?php esc_html_e( 'Private', 'bandhan-community' ); ?>
 							</span>
 						</template>
 						<template x-if="group.visibility !== 'private'">
 							<span>
 								<svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 2c0 0-3 2.5-3 6s3 6 3 6M8 2c0 0 3 2.5 3 6s-3 6-3 6M2 8h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-								<?php esc_html_e( 'Public', 'buddycommunity' ); ?>
+								<?php esc_html_e( 'Public', 'bandhan-community' ); ?>
 							</span>
 						</template>
 					</span>
@@ -191,7 +191,7 @@ $bc_current_user_id = bc_current_user_id();
 
 					<!-- Description -->
 					<p class="bc-group-card__desc"
-						x-text="group.description || '<?php esc_html_e( 'No description yet.', 'buddycommunity' ); ?>'">
+						x-text="group.description || '<?php esc_html_e( 'No description yet.', 'bandhan-community' ); ?>'">
 					</p>
 
 					<!-- Meta: members + posts -->
@@ -203,14 +203,14 @@ $bc_current_user_id = bc_current_user_id();
 								<path d="M2 17c0-3.314 2.686-6 6-6M12 11c3.314 0 6 2.686 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
 							</svg>
 							<span x-text="(group.member_count || 0).toLocaleString()"></span>
-							<?php esc_html_e( 'members', 'buddycommunity' ); ?>
+							<?php esc_html_e( 'members', 'bandhan-community' ); ?>
 						</span>
 						<span class="bc-group-card__meta-item" x-show="group.post_count > 0">
 							<svg width="13" height="13" viewBox="0 0 20 20" fill="none" aria-hidden="true">
 								<path d="M4 4h12v10H4zM7 17h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 							</svg>
 							<span x-text="(group.post_count || 0).toLocaleString()"></span>
-							<?php esc_html_e( 'posts', 'buddycommunity' ); ?>
+							<?php esc_html_e( 'posts', 'bandhan-community' ); ?>
 						</span>
 					</div>
 
@@ -219,7 +219,7 @@ $bc_current_user_id = bc_current_user_id();
 						<a
 							:href="'/groups/' + group.slug + '/'"
 							class="bc-btn bc-btn--ghost bc-btn--sm bc-group-card__view-btn">
-							<?php esc_html_e( 'View', 'buddycommunity' ); ?>
+							<?php esc_html_e( 'View', 'bandhan-community' ); ?>
 						</a>
 
 						<?php if ( is_user_logged_in() ) : ?>
@@ -236,13 +236,13 @@ $bc_current_user_id = bc_current_user_id();
 								<template x-if="group.is_member">
 									<span>
 										<svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10l4 4 8-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-										<?php esc_html_e( 'Joined', 'buddycommunity' ); ?>
+										<?php esc_html_e( 'Joined', 'bandhan-community' ); ?>
 									</span>
 								</template>
 								<template x-if="! group.is_member">
 									<span>
 										<svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-										<?php esc_html_e( 'Join', 'buddycommunity' ); ?>
+										<?php esc_html_e( 'Join', 'bandhan-community' ); ?>
 									</span>
 								</template>
 							</span>
@@ -268,12 +268,12 @@ $bc_current_user_id = bc_current_user_id();
 				<circle cx="41" cy="27" r="6" stroke="var(--bc-primary)" stroke-width="2"/>
 				<path d="M11 47c0-6.627 5.373-12 12-12M41 35c6.627 0 12 5.373 12 12" stroke="var(--bc-primary)" stroke-width="2" stroke-linecap="round"/>
 			</svg>
-			<h3><?php esc_html_e( 'No groups found', 'buddycommunity' ); ?></h3>
-			<p x-show="searchQuery"><?php esc_html_e( 'Try a different search term.', 'buddycommunity' ); ?></p>
-			<p x-show="! searchQuery"><?php esc_html_e( 'Be the first to create a community group!', 'buddycommunity' ); ?></p>
+			<h3><?php esc_html_e( 'No groups found', 'bandhan-community' ); ?></h3>
+			<p x-show="searchQuery"><?php esc_html_e( 'Try a different search term.', 'bandhan-community' ); ?></p>
+			<p x-show="! searchQuery"><?php esc_html_e( 'Be the first to create a community group!', 'bandhan-community' ); ?></p>
 			<?php if ( is_user_logged_in() ) : ?>
 			<button class="bc-btn bc-btn--primary" x-on:click="showCreate = true" x-show="! searchQuery" style="margin-top:var(--bc-space-4)">
-				<?php esc_html_e( '+ Create the first group', 'buddycommunity' ); ?>
+				<?php esc_html_e( '+ Create the first group', 'bandhan-community' ); ?>
 			</button>
 			<?php endif; ?>
 		</div>
@@ -282,7 +282,7 @@ $bc_current_user_id = bc_current_user_id();
 	<!-- Load more (admin setting: infinite scroll or button; Settings → Feed → Feed pagination) -->
 	<?php if ( 'button' === get_option( 'bc_feed_pagination', 'infinite' ) ) : ?>
 	<div class="bc-load-more bc-load-more--button bc-load-more--dir" x-show="nextCursor && ! loading">
-		<button type="button" class="bc-btn bc-btn--secondary" x-on:click="loadMore()"><?php esc_html_e( 'Load more groups', 'buddycommunity' ); ?></button>
+		<button type="button" class="bc-btn bc-btn--secondary" x-on:click="loadMore()"><?php esc_html_e( 'Load more groups', 'bandhan-community' ); ?></button>
 	</div>
 	<?php else : ?>
 	<div class="bc-load-more bc-load-more--dir" x-intersect="loadMore()" x-show="nextCursor && ! loading" aria-hidden="true"></div>
@@ -291,7 +291,7 @@ $bc_current_user_id = bc_current_user_id();
 	<!-- ── Bottom Loader ────────────────────────────────────────────────── -->
 	<div x-show="loading && groups.length > 0" class="bc-dir__loader" role="status">
 		<div class="bc-spinner"></div>
-		<span class="bc-sr-only"><?php esc_html_e( 'Loading more groups…', 'buddycommunity' ); ?></span>
+		<span class="bc-sr-only"><?php esc_html_e( 'Loading more groups…', 'bandhan-community' ); ?></span>
 	</div>
 
 	<!-- ── Create Group Modal ───────────────────────────────────────────── -->
@@ -309,12 +309,12 @@ $bc_current_user_id = bc_current_user_id();
 				<!-- Modal header -->
 				<div class="bc-modal__header">
 					<h3 id="bc-create-group-title" class="bc-modal__title">
-						<?php esc_html_e( 'Create a New Group', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Create a New Group', 'bandhan-community' ); ?>
 					</h3>
 					<button
 						class="bc-modal__close"
 						x-on:click="showCreate = false"
-						aria-label="<?php esc_attr_e( 'Close', 'buddycommunity' ); ?>">
+						aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>">
 						<?php bc_icon( 'x', '', 18 ); ?>
 					</button>
 				</div>
@@ -324,7 +324,7 @@ $bc_current_user_id = bc_current_user_id();
 				<!-- Group Name -->
 				<div class="bc-form-row">
 					<label class="bc-label" for="bc-group-name">
-						<?php esc_html_e( 'Group Name', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Group Name', 'bandhan-community' ); ?>
 						<span class="bc-label__required" aria-hidden="true">*</span>
 					</label>
 					<input
@@ -333,14 +333,14 @@ $bc_current_user_id = bc_current_user_id();
 						class="bc-input"
 						x-model="newGroup.name"
 						maxlength="100"
-						placeholder="<?php esc_attr_e( 'e.g. WordPress Developers', 'buddycommunity' ); ?>"
+						placeholder="<?php esc_attr_e( 'e.g. WordPress Developers', 'bandhan-community' ); ?>"
 						x-ref="groupNameInput">
 				</div>
 
 				<!-- Description -->
 				<div class="bc-form-row">
 					<label class="bc-label" for="bc-group-desc">
-						<?php esc_html_e( 'Description', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Description', 'bandhan-community' ); ?>
 					</label>
 					<textarea
 						id="bc-group-desc"
@@ -348,14 +348,14 @@ $bc_current_user_id = bc_current_user_id();
 						x-model="newGroup.description"
 						rows="3"
 						maxlength="500"
-						placeholder="<?php esc_attr_e( 'What is this group about?', 'buddycommunity' ); ?>">
+						placeholder="<?php esc_attr_e( 'What is this group about?', 'bandhan-community' ); ?>">
 					</textarea>
 					<span class="bc-input-hint" x-text="(newGroup.description || '').length + ' / 500'"></span>
 				</div>
 
 				<!-- Visibility -->
 				<div class="bc-form-row">
-					<label class="bc-label"><?php esc_html_e( 'Visibility', 'buddycommunity' ); ?></label>
+					<label class="bc-label"><?php esc_html_e( 'Visibility', 'bandhan-community' ); ?></label>
 					<div class="bc-radio-group">
 						<label class="bc-radio-option" :class="{ 'bc-radio-option--active': newGroup.visibility === 'public' }">
 							<input type="radio" name="bc_group_visibility" value="public" x-model="newGroup.visibility" class="bc-sr-only">
@@ -366,8 +366,8 @@ $bc_current_user_id = bc_current_user_id();
 								</svg>
 							</div>
 							<div>
-								<div class="bc-radio-option__label"><?php esc_html_e( 'Public', 'buddycommunity' ); ?></div>
-								<div class="bc-radio-option__desc"><?php esc_html_e( 'Anyone can find and join', 'buddycommunity' ); ?></div>
+								<div class="bc-radio-option__label"><?php esc_html_e( 'Public', 'bandhan-community' ); ?></div>
+								<div class="bc-radio-option__desc"><?php esc_html_e( 'Anyone can find and join', 'bandhan-community' ); ?></div>
 							</div>
 						</label>
 						<label class="bc-radio-option" :class="{ 'bc-radio-option--active': newGroup.visibility === 'private' }">
@@ -379,8 +379,8 @@ $bc_current_user_id = bc_current_user_id();
 								</svg>
 							</div>
 							<div>
-								<div class="bc-radio-option__label"><?php esc_html_e( 'Private', 'buddycommunity' ); ?></div>
-								<div class="bc-radio-option__desc"><?php esc_html_e( 'Invite only — hidden from search', 'buddycommunity' ); ?></div>
+								<div class="bc-radio-option__label"><?php esc_html_e( 'Private', 'bandhan-community' ); ?></div>
+								<div class="bc-radio-option__desc"><?php esc_html_e( 'Invite only — hidden from search', 'bandhan-community' ); ?></div>
 							</div>
 						</label>
 					</div>
@@ -399,16 +399,16 @@ $bc_current_user_id = bc_current_user_id();
 				<!-- Footer actions -->
 				<div class="bc-modal__footer">
 					<button class="bc-btn bc-btn--ghost" x-on:click="showCreate = false">
-						<?php esc_html_e( 'Cancel', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Cancel', 'bandhan-community' ); ?>
 					</button>
 					<button
 						class="bc-btn bc-btn--primary"
 						:disabled="! newGroup.name.trim() || creating"
 						x-on:click="createGroup()">
-						<span x-show="! creating"><?php esc_html_e( 'Create Group', 'buddycommunity' ); ?></span>
+						<span x-show="! creating"><?php esc_html_e( 'Create Group', 'bandhan-community' ); ?></span>
 						<span x-show="creating">
 							<span class="bc-spinner bc-spinner--xs" role="status"></span>
-							<?php esc_html_e( 'Creating…', 'buddycommunity' ); ?>
+							<?php esc_html_e( 'Creating…', 'bandhan-community' ); ?>
 						</span>
 					</button>
 				</div>
@@ -420,10 +420,10 @@ $bc_current_user_id = bc_current_user_id();
 
 </div><!-- /#bc-groups-app -->
 
-<style>
+<?php bc_inline_start(); ?>
 .bc-type-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid transparent;line-height:1.6;white-space:nowrap}
-</style>
-<script>
+<?php bc_inline_end( 'style' ); ?>
+<?php bc_inline_start(); ?>
 function bcGroups() {
 	return {
 		// Deterministic cover colour. Accepts a numeric id (distinct per group,
@@ -466,11 +466,11 @@ function bcGroups() {
 		typeFilterEnabled: <?php echo ( get_option( 'bc_group_type_filter', true ) && function_exists( 'bc_is_pro' ) && bc_is_pro() ) ? 'true' : 'false'; ?>,
 
 		tabs: [
-			{ key: 'all',     label: '<?php esc_html_e( 'All Groups', 'buddycommunity' ); ?>' },
-			{ key: 'popular', label: '<?php esc_html_e( 'Popular', 'buddycommunity' ); ?>' },
-			{ key: 'newest',  label: '<?php esc_html_e( 'Newest', 'buddycommunity' ); ?>' },
+			{ key: 'all',     label: '<?php esc_html_e( 'All Groups', 'bandhan-community' ); ?>' },
+			{ key: 'popular', label: '<?php esc_html_e( 'Popular', 'bandhan-community' ); ?>' },
+			{ key: 'newest',  label: '<?php esc_html_e( 'Newest', 'bandhan-community' ); ?>' },
 			<?php if ( is_user_logged_in() ) : ?>
-			{ key: 'mine',    label: '<?php esc_html_e( 'My Groups', 'buddycommunity' ); ?>' },
+			{ key: 'mine',    label: '<?php esc_html_e( 'My Groups', 'bandhan-community' ); ?>' },
 			<?php endif; ?>
 		],
 
@@ -566,7 +566,7 @@ function bcGroups() {
 					if ( json.success ) {
 						group.is_member    = false;
 						group.member_count = Math.max( 0, ( group.member_count || 1 ) - 1 );
-						if ( window.bcToast ) bcToast.info( '<?php esc_html_e( 'You left the group.', 'buddycommunity' ); ?>' );
+						if ( window.bcToast ) bcToast.info( '<?php esc_html_e( 'You left the group.', 'bandhan-community' ); ?>' );
 					}
 				} else {
 					const res  = await fetch( `${this.restUrl}/groups/${group.id}/members`, {
@@ -578,11 +578,11 @@ function bcGroups() {
 					if ( json.success ) {
 						group.is_member    = true;
 						group.member_count = ( group.member_count || 0 ) + 1;
-						if ( window.bcToast ) bcToast.success( '<?php esc_html_e( 'You joined the group!', 'buddycommunity' ); ?>' );
+						if ( window.bcToast ) bcToast.success( '<?php esc_html_e( 'You joined the group!', 'bandhan-community' ); ?>' );
 					}
 				}
 			} catch ( err ) {
-				if ( window.bcToast ) bcToast.error( '<?php esc_html_e( 'Something went wrong.', 'buddycommunity' ); ?>' );
+				if ( window.bcToast ) bcToast.error( '<?php esc_html_e( 'Something went wrong.', 'bandhan-community' ); ?>' );
 			} finally {
 				group._loading = false;
 			}
@@ -603,16 +603,16 @@ function bcGroups() {
 					this.total++;
 					this.showCreate = false;
 					this.newGroup   = { name: '', description: '', visibility: 'public' };
-					if ( window.bcToast ) bcToast.success( '<?php esc_html_e( 'Group created!', 'buddycommunity' ); ?>' );
+					if ( window.bcToast ) bcToast.success( '<?php esc_html_e( 'Group created!', 'bandhan-community' ); ?>' );
 				} else {
-					this.createError = json.message || '<?php esc_html_e( 'Failed to create group.', 'buddycommunity' ); ?>';
+					this.createError = json.message || '<?php esc_html_e( 'Failed to create group.', 'bandhan-community' ); ?>';
 				}
 			} catch ( err ) {
-				this.createError = '<?php esc_html_e( 'Network error. Please try again.', 'buddycommunity' ); ?>';
+				this.createError = '<?php esc_html_e( 'Network error. Please try again.', 'bandhan-community' ); ?>';
 			} finally {
 				this.creating = false;
 			}
 		},
 	};
 }
-</script>
+<?php bc_inline_end( 'script' ); ?>

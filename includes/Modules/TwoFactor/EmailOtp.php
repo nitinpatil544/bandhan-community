@@ -83,14 +83,14 @@ final class EmailOtp {
 
 		$subject = sprintf(
 			/* translators: %s: site name */
-			__( 'Your %s login code', 'buddycommunity' ),
+			__( 'Your %s login code', 'bandhan-community' ),
 			$site
 		);
 		$minutes = (int) ( self::TTL / 60 );
 
 		$default_body = sprintf(
 			/* translators: 1: display name, 2: 6-digit code, 3: minutes valid */
-			__( "Hi %1\$s,\n\nYour login verification code is: %2\$s\n\nIt expires in %3\$d minutes. If you didn't try to log in, you can ignore this email.", 'buddycommunity' ),
+			__( "Hi %1\$s,\n\nYour login verification code is: %2\$s\n\nIt expires in %3\$d minutes. If you didn't try to log in, you can ignore this email.", 'bandhan-community' ),
 			$user->display_name,
 			$code,
 			$minutes
@@ -115,11 +115,11 @@ final class EmailOtp {
 		}
 
 		$card = EmailTemplate::simple_card(
-			__( 'Your login code', 'buddycommunity' ),
+			__( 'Your login code', 'bandhan-community' ),
 			[
 				sprintf(
 					/* translators: %s: display name */
-					__( 'Hi %s,', 'buddycommunity' ),
+					__( 'Hi %s,', 'bandhan-community' ),
 					$user->display_name
 				),
 			]
@@ -129,7 +129,7 @@ final class EmailOtp {
 			'<p style="margin:0;font-size:14px;line-height:1.6;color:#4B5563;">%s</p>',
 			esc_html( sprintf(
 				/* translators: %d: minutes valid */
-				__( "It expires in %d minutes. If you didn't try to log in, you can ignore this email.", 'buddycommunity' ),
+				__( "It expires in %d minutes. If you didn't try to log in, you can ignore this email.", 'bandhan-community' ),
 				$minutes
 			) )
 		);
@@ -142,7 +142,7 @@ final class EmailOtp {
 				$card,
 				// Deliberately not the notification-settings footer: a login code
 				// is a security email and cannot be switched off.
-				__( 'This is an automated security email. You cannot unsubscribe from login codes.', 'buddycommunity' )
+				__( 'This is an automated security email. You cannot unsubscribe from login codes.', 'bandhan-community' )
 			),
 			$default_body
 		);

@@ -3,7 +3,7 @@
  * MessagesImporter — bp_messages_messages into conversations and messages.
  *
  * BuddyPress groups private messages by thread_id, with participants listed
- * separately in bp_messages_recipients. BuddyCommunity models the same shape as
+ * separately in bp_messages_recipients. Bandhan Community models the same shape as
  * a conversation with participants, so a thread becomes a conversation the
  * first time one of its messages is seen.
  *
@@ -27,7 +27,7 @@ class MessagesImporter extends AbstractImporter {
 	}
 
 	public function label(): string {
-		return __( 'Private messages', 'buddycommunity' );
+		return __( 'Private messages', 'bandhan-community' );
 	}
 
 	public function total(): int {
@@ -84,7 +84,7 @@ class MessagesImporter extends AbstractImporter {
 				continue;
 			}
 
-			// BuddyPress carries a subject per message; BuddyCommunity keeps a
+			// BuddyPress carries a subject per message; Bandhan Community keeps a
 			// title on the conversation instead. Prepending the subject to the
 			// body would repeat it on every message in the thread, so it is kept
 			// only where it belongs — on the conversation, set at creation.

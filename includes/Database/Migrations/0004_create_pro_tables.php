@@ -18,7 +18,7 @@ return new class() implements MigrationContract {
 		$charset = $wpdb->get_charset_collate();
 
 		// ---- bc_points (gamification ledger) ----
-		$sql_points = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}bc_points (
+		$sql_points = "CREATE TABLE {$wpdb->prefix}bc_points (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id     BIGINT UNSIGNED NOT NULL,
 			action      VARCHAR(100)    NOT NULL,
@@ -27,23 +27,23 @@ return new class() implements MigrationContract {
 			object_id   BIGINT UNSIGNED NULL,
 			note        VARCHAR(255)    NULL,
 			created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			KEY user_id   (user_id),
 			KEY action    (action),
 			KEY created_at(created_at)
 		) {$charset};";
 
 		// ---- bc_point_totals (denormalised running total) ----
-		$sql_totals = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}bc_point_totals (
+		$sql_totals = "CREATE TABLE {$wpdb->prefix}bc_point_totals (
 			user_id     BIGINT UNSIGNED NOT NULL,
 			total       INT UNSIGNED    NOT NULL DEFAULT 0,
 			level       TINYINT         NOT NULL DEFAULT 1,
 			updated_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-			PRIMARY KEY (user_id)
+			PRIMARY KEY  (user_id)
 		) {$charset};";
 
 		// ---- bc_badges ----
-		$sql_badges = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}bc_badges (
+		$sql_badges = "CREATE TABLE {$wpdb->prefix}bc_badges (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			name        VARCHAR(255)    NOT NULL,
 			slug        VARCHAR(255)    NOT NULL,
@@ -54,23 +54,23 @@ return new class() implements MigrationContract {
 			condition_value INT          NOT NULL DEFAULT 0,
 			is_active   TINYINT(1)      NOT NULL DEFAULT 1,
 			created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
-			UNIQUE KEY slug (slug)
+			PRIMARY KEY  (id),
+			UNIQUE KEY slug (slug(191))
 		) {$charset};";
 
 		// ---- bc_badge_awards ----
-		$sql_awards = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}bc_badge_awards (
+		$sql_awards = "CREATE TABLE {$wpdb->prefix}bc_badge_awards (
 			id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id    BIGINT UNSIGNED NOT NULL,
 			badge_id   BIGINT UNSIGNED NOT NULL,
 			awarded_at DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			UNIQUE KEY unique_award (user_id, badge_id),
 			KEY badge_id (badge_id)
 		) {$charset};";
 
 		// ---- bc_media (photo albums, video, attachments) ----
-		$sql_media = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}bc_media (
+		$sql_media = "CREATE TABLE {$wpdb->prefix}bc_media (
 			id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id         BIGINT UNSIGNED NOT NULL,
 			activity_id     BIGINT UNSIGNED NULL,
@@ -93,7 +93,7 @@ return new class() implements MigrationContract {
 		) {$charset};";
 
 		// ---- bc_polls ----
-		$sql_polls = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}bc_polls (
+		$sql_polls = "CREATE TABLE {$wpdb->prefix}bc_polls (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			activity_id BIGINT UNSIGNED NOT NULL,
 			question    VARCHAR(500)    NOT NULL,
@@ -101,36 +101,36 @@ return new class() implements MigrationContract {
 			is_multiple TINYINT(1)      NOT NULL DEFAULT 0,
 			total_votes INT UNSIGNED    NOT NULL DEFAULT 0,
 			created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			KEY activity_id (activity_id)
 		) {$charset};";
 
 		// ---- bc_poll_options ----
-		$sql_poll_opts = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}bc_poll_options (
+		$sql_poll_opts = "CREATE TABLE {$wpdb->prefix}bc_poll_options (
 			id       BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			poll_id  BIGINT UNSIGNED NOT NULL,
 			text     VARCHAR(255)    NOT NULL,
 			votes    INT UNSIGNED    NOT NULL DEFAULT 0,
 			sort_order TINYINT       NOT NULL DEFAULT 0,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			KEY poll_id (poll_id)
 		) {$charset};";
 
 		// ---- bc_poll_votes ----
-		$sql_poll_votes = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}bc_poll_votes (
+		$sql_poll_votes = "CREATE TABLE {$wpdb->prefix}bc_poll_votes (
 			id        BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			poll_id   BIGINT UNSIGNED NOT NULL,
 			option_id BIGINT UNSIGNED NOT NULL,
 			user_id   BIGINT UNSIGNED NOT NULL,
 			voted_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			UNIQUE KEY unique_vote (poll_id, user_id, option_id),
 			KEY poll_id  (poll_id),
 			KEY user_id  (user_id)
 		) {$charset};";
 
 		// ---- bc_stories (24-hour ephemeral posts) ----
-		$sql_stories = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}bc_stories (
+		$sql_stories = "CREATE TABLE {$wpdb->prefix}bc_stories (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id      BIGINT UNSIGNED NOT NULL,
 			media_id     BIGINT UNSIGNED NULL,
@@ -147,22 +147,22 @@ return new class() implements MigrationContract {
 		) {$charset};";
 
 		// ---- bc_story_views ----
-		$sql_story_views = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}bc_story_views (
+		$sql_story_views = "CREATE TABLE {$wpdb->prefix}bc_story_views (
 			story_id   BIGINT UNSIGNED NOT NULL,
 			user_id    BIGINT UNSIGNED NOT NULL,
 			viewed_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (story_id, user_id)
+			PRIMARY KEY  (story_id, user_id)
 		) {$charset};";
 
 		// ---- bc_woo_community_products (WooCommerce bridge) ----
-		$sql_woo = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}bc_woo_community_products (
+		$sql_woo = "CREATE TABLE {$wpdb->prefix}bc_woo_community_products (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			product_id  BIGINT UNSIGNED NOT NULL,
 			group_id    BIGINT UNSIGNED NULL,
 			type        ENUM('group_access','badge','points_bundle','pro_upgrade') NOT NULL DEFAULT 'group_access',
 			points_value INT NULL,
 			created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			KEY product_id (product_id)
 		) {$charset};";
 

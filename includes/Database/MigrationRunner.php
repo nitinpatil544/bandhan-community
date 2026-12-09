@@ -53,12 +53,12 @@ class MigrationRunner {
 		$table   = $wpdb->prefix . 'bc_migrations';
 		$charset = $wpdb->get_charset_collate();
 
-		$sql = "CREATE TABLE IF NOT EXISTS {$table} (
+		$sql = "CREATE TABLE {$table} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			migration   VARCHAR(255)    NOT NULL,
 			executed_at DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
-			UNIQUE KEY migration (migration)
+			PRIMARY KEY  (id),
+			UNIQUE KEY migration (migration(191))
 		) {$charset};";
 
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';

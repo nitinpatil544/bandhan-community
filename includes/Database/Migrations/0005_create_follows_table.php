@@ -18,12 +18,12 @@ return new class() implements MigrationContract {
 		$charset = $wpdb->get_charset_collate();
 
 		$table = $wpdb->prefix . 'bc_follows';
-		$sql   = "CREATE TABLE IF NOT EXISTS {$table} (
+		$sql   = "CREATE TABLE {$table} (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			follower_id  BIGINT UNSIGNED NOT NULL,
 			following_id BIGINT UNSIGNED NOT NULL,
 			created_at   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			UNIQUE KEY unique_follow (follower_id, following_id),
 			KEY following_id (following_id)
 		) {$charset};";

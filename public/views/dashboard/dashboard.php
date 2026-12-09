@@ -1,6 +1,6 @@
 <?php
 /**
- * Template: BuddyCommunity Dashboard shell (rendered by the [bc_dashboard] shortcode).
+ * Template: Bandhan Community Dashboard shell (rendered by the [bc_dashboard] shortcode).
  *
  * A full-width, theme-independent social dashboard with a three-column layout:
  * left people/menu column, centre content (the active section), and a right
@@ -90,7 +90,7 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 	<!-- ===================== Top bar ===================== -->
 	<header class="bc-dash-topbar">
 		<div class="bc-dash-topbar__left">
-		<button type="button" class="bc-dash-burger" aria-label="<?php esc_attr_e( 'Toggle menu', 'buddycommunity' ); ?>" @click="navOpen = !navOpen">
+		<button type="button" class="bc-dash-burger" aria-label="<?php esc_attr_e( 'Toggle menu', 'bandhan-community' ); ?>" @click="navOpen = !navOpen">
 			<?php bc_icon( 'dots', '', 20 ); ?>
 		</button>
 
@@ -182,15 +182,15 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 			<?php endforeach; ?>
 			<input type="hidden" name="section" value="search">
 			<input type="search" name="q" class="bc-dash-search__input"
-				placeholder="<?php esc_attr_e( 'Search posts and people…', 'buddycommunity' ); ?>"
-				aria-label="<?php esc_attr_e( 'Search', 'buddycommunity' ); ?>">
+				placeholder="<?php esc_attr_e( 'Search posts and people…', 'bandhan-community' ); ?>"
+				aria-label="<?php esc_attr_e( 'Search', 'bandhan-community' ); ?>">
 		</form>
 		</div><!-- /.bc-dash-topbar__left -->
 
 		<!-- Centre primary navigation — perfectly centred in the bar via the
 		     3-column grid layout. Driven by the same sections as the sidebar, so
 		     active state and ?section routing stay in sync automatically. -->
-		<nav class="bc-dash-centernav" aria-label="<?php esc_attr_e( 'Primary navigation', 'buddycommunity' ); ?>">
+		<nav class="bc-dash-centernav" aria-label="<?php esc_attr_e( 'Primary navigation', 'bandhan-community' ); ?>">
 			<?php
 			// Items come from Settings → Menus. With nothing saved this is exactly
 			// the three links this loop used to hardcode.
@@ -224,19 +224,19 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 
 				<!-- Messages dropdown -->
 				<div class="bc-dash-menupop" x-data="bcMessagesMenu()" x-init="init()" @keydown.escape.window="open = false">
-					<button type="button" class="bc-dash-iconbtn" @click="toggle()" :aria-expanded="open ? 'true' : 'false'" aria-label="<?php esc_attr_e( 'Messages', 'buddycommunity' ); ?>">
+					<button type="button" class="bc-dash-iconbtn" @click="toggle()" :aria-expanded="open ? 'true' : 'false'" aria-label="<?php esc_attr_e( 'Messages', 'bandhan-community' ); ?>">
 						<?php bc_icon( 'mail', '', 20 ); ?>
 						<span class="bc-dash-badge" x-show="count > 0" x-text="count > 99 ? '99+' : count" x-cloak></span>
 					</button>
 
-					<div class="bc-dash-pop" x-show="open" x-transition @click.outside="open = false" role="dialog" aria-label="<?php esc_attr_e( 'Messages', 'buddycommunity' ); ?>" x-cloak>
+					<div class="bc-dash-pop" x-show="open" x-transition @click.outside="open = false" role="dialog" aria-label="<?php esc_attr_e( 'Messages', 'bandhan-community' ); ?>" x-cloak>
 						<div class="bc-dash-pop__head">
-							<span class="bc-dash-pop__title"><?php esc_html_e( 'Messages', 'buddycommunity' ); ?></span>
-							<button type="button" class="bc-dash-pop__action" x-show="count > 0" @click="markAllRead()"><?php esc_html_e( 'Mark all read', 'buddycommunity' ); ?></button>
+							<span class="bc-dash-pop__title"><?php esc_html_e( 'Messages', 'bandhan-community' ); ?></span>
+							<button type="button" class="bc-dash-pop__action" x-show="count > 0" @click="markAllRead()"><?php esc_html_e( 'Mark all read', 'bandhan-community' ); ?></button>
 						</div>
 						<div class="bc-dash-pop__list">
 							<template x-if="loading">
-								<div class="bc-dash-pop__empty"><?php esc_html_e( 'Loading…', 'buddycommunity' ); ?></div>
+								<div class="bc-dash-pop__empty"><?php esc_html_e( 'Loading…', 'bandhan-community' ); ?></div>
 							</template>
 							<template x-for="conv in items" :key="conv.id">
 								<button type="button" class="bc-dash-pop__item" :class="{ 'is-unread': isUnread(conv) }" @click="markRead(conv)">
@@ -248,36 +248,36 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 									<span class="bc-dash-pop__aside">
 										<span class="bc-dash-pop__meta" x-text="timeAgo(conv.last_activity_at)"></span>
 										<span class="bc-dash-pop__dot" x-show="isUnread(conv)"
-										data-tip="<?php esc_attr_e( 'Mark as read', 'buddycommunity' ); ?>"
-										aria-label="<?php esc_attr_e( 'Unread message', 'buddycommunity' ); ?>" role="img"></span>
+										data-tip="<?php esc_attr_e( 'Mark as read', 'bandhan-community' ); ?>"
+										aria-label="<?php esc_attr_e( 'Unread message', 'bandhan-community' ); ?>" role="img"></span>
 									</span>
 								</button>
 							</template>
 							<template x-if="!loading && items.length === 0">
-								<div class="bc-dash-pop__empty"><?php esc_html_e( 'No messages yet.', 'buddycommunity' ); ?></div>
+								<div class="bc-dash-pop__empty"><?php esc_html_e( 'No messages yet.', 'bandhan-community' ); ?></div>
 							</template>
 						</div>
 						<div class="bc-dash-pop__foot">
-							<a href="<?php echo esc_url( $bc_messages_url ); ?>"><?php esc_html_e( 'View all messages', 'buddycommunity' ); ?></a>
+							<a href="<?php echo esc_url( $bc_messages_url ); ?>"><?php esc_html_e( 'View all messages', 'bandhan-community' ); ?></a>
 						</div>
 					</div>
 				</div>
 
 				<!-- Notifications dropdown -->
 				<div class="bc-dash-menupop" x-data="bcNotificationsMenu()" x-init="init()" @keydown.escape.window="open = false">
-					<button type="button" class="bc-dash-iconbtn" @click="toggle()" :aria-expanded="open ? 'true' : 'false'" aria-label="<?php esc_attr_e( 'Notifications', 'buddycommunity' ); ?>">
+					<button type="button" class="bc-dash-iconbtn" @click="toggle()" :aria-expanded="open ? 'true' : 'false'" aria-label="<?php esc_attr_e( 'Notifications', 'bandhan-community' ); ?>">
 						<?php bc_icon( 'bell', '', 20 ); ?>
 						<span class="bc-dash-badge" x-show="count > 0" x-text="count > 99 ? '99+' : count" x-cloak></span>
 					</button>
 
-					<div class="bc-dash-pop" x-show="open" x-transition @click.outside="open = false" role="dialog" aria-label="<?php esc_attr_e( 'Notifications', 'buddycommunity' ); ?>" x-cloak>
+					<div class="bc-dash-pop" x-show="open" x-transition @click.outside="open = false" role="dialog" aria-label="<?php esc_attr_e( 'Notifications', 'bandhan-community' ); ?>" x-cloak>
 						<div class="bc-dash-pop__head">
-							<span class="bc-dash-pop__title"><?php esc_html_e( 'Notifications', 'buddycommunity' ); ?></span>
-							<button type="button" class="bc-dash-pop__action" x-show="count > 0" @click="markAllRead()"><?php esc_html_e( 'Mark all read', 'buddycommunity' ); ?></button>
+							<span class="bc-dash-pop__title"><?php esc_html_e( 'Notifications', 'bandhan-community' ); ?></span>
+							<button type="button" class="bc-dash-pop__action" x-show="count > 0" @click="markAllRead()"><?php esc_html_e( 'Mark all read', 'bandhan-community' ); ?></button>
 						</div>
 						<div class="bc-dash-pop__list">
 							<template x-if="loading">
-								<div class="bc-dash-pop__empty"><?php esc_html_e( 'Loading…', 'buddycommunity' ); ?></div>
+								<div class="bc-dash-pop__empty"><?php esc_html_e( 'Loading…', 'bandhan-community' ); ?></div>
 							</template>
 							<template x-for="notif in items" :key="notif.id">
 								<button type="button" class="bc-dash-pop__item" :class="{ 'is-unread': isUnread(notif) }" @click="markRead(notif)">
@@ -295,16 +295,16 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 										<span class="bc-dash-pop__meta" x-text="timeAgo(notif.created_at)"></span>
 									</span>
 									<span class="bc-dash-pop__dot" x-show="isUnread(notif)"
-									data-tip="<?php esc_attr_e( 'Mark as read', 'buddycommunity' ); ?>"
-									aria-label="<?php esc_attr_e( 'Unread notification', 'buddycommunity' ); ?>" role="img"></span>
+									data-tip="<?php esc_attr_e( 'Mark as read', 'bandhan-community' ); ?>"
+									aria-label="<?php esc_attr_e( 'Unread notification', 'bandhan-community' ); ?>" role="img"></span>
 								</button>
 							</template>
 							<template x-if="!loading && items.length === 0">
-								<div class="bc-dash-pop__empty"><?php esc_html_e( 'No notifications yet.', 'buddycommunity' ); ?></div>
+								<div class="bc-dash-pop__empty"><?php esc_html_e( 'No notifications yet.', 'bandhan-community' ); ?></div>
 							</template>
 						</div>
 						<div class="bc-dash-pop__foot">
-							<a href="<?php echo esc_url( $bc_notifications_url ); ?>"><?php esc_html_e( 'View all notifications', 'buddycommunity' ); ?></a>
+							<a href="<?php echo esc_url( $bc_notifications_url ); ?>"><?php esc_html_e( 'View all notifications', 'bandhan-community' ); ?></a>
 						</div>
 					</div>
 				</div>
@@ -317,10 +317,10 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 
 					<div class="bc-dash-pop bc-dash-pop--right bc-dash-pop--menu" x-show="open" x-transition @click.outside="open = false" role="menu" x-cloak>
 						<a class="bc-dash-pop__link" role="menuitem" href="<?php echo esc_url( $bc_member_url( $bc_user ) ); ?>">
-							<?php bc_icon( 'user', '', 16 ); ?> <span><?php esc_html_e( 'My profile', 'buddycommunity' ); ?></span>
+							<?php bc_icon( 'user', '', 16 ); ?> <span><?php esc_html_e( 'My profile', 'bandhan-community' ); ?></span>
 						</a>
 						<a class="bc-dash-pop__link" role="menuitem" href="<?php echo esc_url( Dashboard::url( 'settings', $bc_base ) ); ?>">
-							<?php bc_icon( 'settings', '', 16 ); ?> <span><?php esc_html_e( 'Settings', 'buddycommunity' ); ?></span>
+							<?php bc_icon( 'settings', '', 16 ); ?> <span><?php esc_html_e( 'Settings', 'bandhan-community' ); ?></span>
 						</a>
 						<?php if ( get_option( 'bc_show_theme_toggle', true ) ) : ?>
 						<!-- Mobile-only: the header theme toggle relocates here (theme-toggle.js)
@@ -328,23 +328,23 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 						     Whole row is skipped when Settings → Appearance → Theme switcher is off. -->
 						<div class="bc-dash-pop__link bc-dash-pop__link--theme" role="menuitem">
 							<span class="bc-dash-theme bc-dash-theme--menu" data-bc-theme-slot="menu"></span>
-							<span><?php esc_html_e( 'Appearance', 'buddycommunity' ); ?></span>
+							<span><?php esc_html_e( 'Appearance', 'bandhan-community' ); ?></span>
 						</div>
 						<?php endif; ?>
 						<?php if ( current_user_can( 'read' ) ) : ?>
 						<a class="bc-dash-pop__link" role="menuitem" href="<?php echo esc_url( admin_url( 'profile.php' ) ); ?>">
-							<?php bc_icon( 'pencil', '', 16 ); ?> <span><?php esc_html_e( 'Account', 'buddycommunity' ); ?></span>
+							<?php bc_icon( 'pencil', '', 16 ); ?> <span><?php esc_html_e( 'Account', 'bandhan-community' ); ?></span>
 						</a>
 						<?php endif; ?>
 						<div class="bc-dash-pop__divider" role="separator"></div>
 						<a class="bc-dash-pop__link bc-dash-pop__link--danger" role="menuitem" href="<?php echo esc_url( wp_logout_url( $bc_base ) ); ?>">
-							<?php bc_icon( 'logout', '', 16 ); ?> <span><?php esc_html_e( 'Log out', 'buddycommunity' ); ?></span>
+							<?php bc_icon( 'logout', '', 16 ); ?> <span><?php esc_html_e( 'Log out', 'bandhan-community' ); ?></span>
 						</a>
 					</div>
 				</div>
 			<?php else : ?>
 				<a class="bc-btn bc-btn--primary bc-btn--sm" data-bc-auth="login" href="<?php echo esc_url( wp_login_url( Dashboard::url( $bc_current, $bc_base ) ) ); ?>">
-					<?php esc_html_e( 'Log in', 'buddycommunity' ); ?>
+					<?php esc_html_e( 'Log in', 'bandhan-community' ); ?>
 				</a>
 			<?php endif; ?>
 		</div>
@@ -360,11 +360,11 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 				<form class="bc-dash-minisearch" role="search" method="get" action="<?php echo esc_url( $bc_action ); ?>">
 					<?php bc_icon( 'search', 'bc-dash-minisearch__icon', 16 ); ?>
 					<input type="hidden" name="section" value="members">
-					<input type="search" name="q" placeholder="<?php esc_attr_e( 'Search people or group', 'buddycommunity' ); ?>" aria-label="<?php esc_attr_e( 'Search people or group', 'buddycommunity' ); ?>">
+					<input type="search" name="q" placeholder="<?php esc_attr_e( 'Search people or group', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Search people or group', 'bandhan-community' ); ?>">
 				</form>
 
-				<p class="bc-dash-eyebrow"><?php esc_html_e( 'Menu', 'buddycommunity' ); ?></p>
-				<nav class="bc-dash-menu" aria-label="<?php esc_attr_e( 'Community navigation', 'buddycommunity' ); ?>">
+				<p class="bc-dash-eyebrow"><?php esc_html_e( 'Menu', 'bandhan-community' ); ?></p>
+				<nav class="bc-dash-menu" aria-label="<?php esc_attr_e( 'Community navigation', 'bandhan-community' ); ?>">
 					<?php
 					foreach ( NavMenu::items( 'sidebar', $bc_sections ) as $bc_item ) :
 						$bc_is_custom = ! empty( $bc_item['custom'] );
@@ -384,10 +384,10 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 
 				<?php if ( ! empty( $bc_recent_members ) ) : ?>
 					<div class="bc-dash-members" x-data="bcSidebarMembers()" x-init="init()" style="margin-top:16px">
-						<p class="bc-dash-eyebrow"><?php esc_html_e( 'Members', 'buddycommunity' ); ?></p>
+						<p class="bc-dash-eyebrow"><?php esc_html_e( 'Members', 'bandhan-community' ); ?></p>
 
 						<!-- Filter chips -->
-						<div class="bc-dash-members__filters" role="tablist" aria-label="<?php esc_attr_e( 'Filter members', 'buddycommunity' ); ?>">
+						<div class="bc-dash-members__filters" role="tablist" aria-label="<?php esc_attr_e( 'Filter members', 'bandhan-community' ); ?>">
 							<template x-for="f in filters" :key="f.key">
 								<button type="button" class="bc-dash-members__filter" role="tab"
 									:class="{ 'is-active': active === f.key }"
@@ -408,7 +408,7 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 										<?php echo get_avatar( $bc_m->ID, 36, '', '', [ 'class' => 'bc-avatar' ] ); ?>
 										<span class="bc-dash-person__name"><?php echo esc_html( $bc_m->display_name ); ?></span>
 										<?php if ( bc_is_user_online( (int) $bc_m->ID ) ) : ?>
-											<span class="bc-dash-person__dot" aria-hidden="true" title="<?php esc_attr_e( 'Online', 'buddycommunity' ); ?>"></span>
+											<span class="bc-dash-person__dot" aria-hidden="true" title="<?php esc_attr_e( 'Online', 'bandhan-community' ); ?>"></span>
 										<?php endif; ?>
 									</a>
 								<?php endforeach; ?>
@@ -421,7 +421,7 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 										<img :src="m.avatar_url" :alt="m.name" class="bc-avatar" width="36" height="36" loading="lazy">
 										<span class="bc-dash-person__name" x-text="m.name"></span>
 									<?php bc_verified_badge_alpine( 'm.is_verified', 13 ); ?>
-										<span class="bc-dash-person__dot" :class="{ 'bc-hide': ! m.is_online }" aria-hidden="true" title="<?php esc_attr_e( 'Online', 'buddycommunity' ); ?>"></span>
+										<span class="bc-dash-person__dot" :class="{ 'bc-hide': ! m.is_online }" aria-hidden="true" title="<?php esc_attr_e( 'Online', 'bandhan-community' ); ?>"></span>
 									</a>
 								</template>
 							</div>
@@ -488,7 +488,7 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 			if ( '' === $bc_banner_text ) {
 				$bc_banner_text = sprintf(
 					/* translators: %s: site name */
-					__( 'Welcome to the %s community', 'buddycommunity' ),
+					__( 'Welcome to the %s community', 'bandhan-community' ),
 					get_bloginfo( 'name' )
 				);
 			}
@@ -525,19 +525,19 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 							<a href="<?php echo esc_url( $bc_member_url( $bc_user ) ); ?>" style="color:inherit;text-decoration:none">@<?php echo esc_html( $bc_user->user_login ); ?></a>
 						</p>
 						<div class="bc-dash-stats">
-							<div class="bc-dash-stat"><span class="bc-dash-stat__n"><?php echo esc_html( number_format_i18n( (int) ( $bc_stats['posts'] ?? 0 ) ) ); ?></span><span class="bc-dash-stat__l"><?php esc_html_e( 'Posts', 'buddycommunity' ); ?></span></div>
-							<div class="bc-dash-stat"><span class="bc-dash-stat__n"><?php echo esc_html( number_format_i18n( (int) ( $bc_stats['followers'] ?? 0 ) ) ); ?></span><span class="bc-dash-stat__l"><?php esc_html_e( 'Followers', 'buddycommunity' ); ?></span></div>
-							<div class="bc-dash-stat"><span class="bc-dash-stat__n"><?php echo esc_html( number_format_i18n( (int) ( $bc_stats['following'] ?? 0 ) ) ); ?></span><span class="bc-dash-stat__l"><?php esc_html_e( 'Following', 'buddycommunity' ); ?></span></div>
+							<div class="bc-dash-stat"><span class="bc-dash-stat__n"><?php echo esc_html( number_format_i18n( (int) ( $bc_stats['posts'] ?? 0 ) ) ); ?></span><span class="bc-dash-stat__l"><?php esc_html_e( 'Posts', 'bandhan-community' ); ?></span></div>
+							<div class="bc-dash-stat"><span class="bc-dash-stat__n"><?php echo esc_html( number_format_i18n( (int) ( $bc_stats['followers'] ?? 0 ) ) ); ?></span><span class="bc-dash-stat__l"><?php esc_html_e( 'Followers', 'bandhan-community' ); ?></span></div>
+							<div class="bc-dash-stat"><span class="bc-dash-stat__n"><?php echo esc_html( number_format_i18n( (int) ( $bc_stats['following'] ?? 0 ) ) ); ?></span><span class="bc-dash-stat__l"><?php esc_html_e( 'Following', 'bandhan-community' ); ?></span></div>
 						</div>
 						<a class="bc-btn bc-btn--primary bc-dash-profile__cta" href="<?php echo esc_url( Dashboard::url( 'feed', $bc_base ) ); ?>">
 							<?php bc_icon( 'pencil', '', 16 ); ?>
-							<?php esc_html_e( 'Create Post', 'buddycommunity' ); ?>
+							<?php esc_html_e( 'Create Post', 'bandhan-community' ); ?>
 						</a>
 					<?php else : ?>
-						<h3 class="bc-dash-profile__name"><?php esc_html_e( 'Join the community', 'buddycommunity' ); ?></h3>
-						<p class="bc-dash-profile__handle"><?php esc_html_e( 'Log in to post and connect.', 'buddycommunity' ); ?></p>
+						<h3 class="bc-dash-profile__name"><?php esc_html_e( 'Join the community', 'bandhan-community' ); ?></h3>
+						<p class="bc-dash-profile__handle"><?php esc_html_e( 'Log in to post and connect.', 'bandhan-community' ); ?></p>
 						<a class="bc-btn bc-btn--primary bc-dash-profile__cta" data-bc-auth="login" href="<?php echo esc_url( wp_login_url( $bc_base ) ); ?>">
-							<?php esc_html_e( 'Log in', 'buddycommunity' ); ?>
+							<?php esc_html_e( 'Log in', 'bandhan-community' ); ?>
 						</a>
 					<?php endif; ?>
 				</div>
@@ -546,7 +546,7 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 			<!-- Recommendations -->
 			<?php if ( ! empty( $bc_recent_members ) ) : ?>
 				<div class="bc-dash-card bc-dash-card--pad">
-					<p class="bc-dash-eyebrow"><?php esc_html_e( 'People you may know', 'buddycommunity' ); ?></p>
+					<p class="bc-dash-eyebrow"><?php esc_html_e( 'People you may know', 'bandhan-community' ); ?></p>
 					<div class="bc-dash-reco">
 						<?php foreach ( array_slice( $bc_recent_members, 0, 4 ) as $bc_r ) : ?>
 							<div class="bc-dash-reco__row">
@@ -554,10 +554,10 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 									<?php echo get_avatar( $bc_r->ID, 40, '', '', [ 'class' => 'bc-avatar' ] ); ?>
 									<span class="bc-dash-reco__meta">
 										<span class="bc-dash-reco__name"><?php echo esc_html( $bc_r->display_name ); ?><?php bc_verified_badge( (int) $bc_r->ID, 13 ); ?></span>
-										<span class="bc-dash-reco__sub"><?php esc_html_e( 'Suggested member', 'buddycommunity' ); ?></span>
+										<span class="bc-dash-reco__sub"><?php esc_html_e( 'Suggested member', 'bandhan-community' ); ?></span>
 									</span>
 								</a>
-								<a class="bc-dash-reco__add" href="<?php echo esc_url( $bc_member_url( $bc_r ) ); ?>" aria-label="<?php esc_attr_e( 'View profile', 'buddycommunity' ); ?>">
+								<a class="bc-dash-reco__add" href="<?php echo esc_url( $bc_member_url( $bc_r ) ); ?>" aria-label="<?php esc_attr_e( 'View profile', 'bandhan-community' ); ?>">
 									<?php bc_icon( 'plus', '', 16 ); ?>
 								</a>
 							</div>
@@ -569,7 +569,7 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 			<!-- Topics -->
 			<?php if ( ! empty( $bc_topics ) ) : ?>
 				<div class="bc-dash-card bc-dash-card--pad">
-					<p class="bc-dash-eyebrow"><?php esc_html_e( 'Topics you follow', 'buddycommunity' ); ?></p>
+					<p class="bc-dash-eyebrow"><?php esc_html_e( 'Topics you follow', 'bandhan-community' ); ?></p>
 					<div class="bc-dash-tags">
 						<?php foreach ( $bc_topics as $bc_topic ) : ?>
 							<span class="bc-dash-tag"><?php echo esc_html( is_scalar( $bc_topic ) ? (string) $bc_topic : '' ); ?></span>
@@ -586,7 +586,7 @@ $bc_full_width_class = get_option( 'bc_dashboard_full_width', false ) ? '' : ' b
 	<?php do_action( 'bc_dashboard_after', $bc_current ); ?>
 </div>
 
-<script>
+<?php bc_inline_start(); ?>
 function bcSidebarMembers() {
 	return {
 		restUrl: '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>',
@@ -597,9 +597,9 @@ function bcSidebarMembers() {
 		loading: false,
 		members: [],
 		filters: [
-			{ key: 'newest', label: '<?php echo esc_js( __( 'New', 'buddycommunity' ) ); ?>' },
-			{ key: 'online', label: '<?php echo esc_js( __( 'Active', 'buddycommunity' ) ); ?>' },
-			{ key: 'active', label: '<?php echo esc_js( __( 'Popular', 'buddycommunity' ) ); ?>' },
+			{ key: 'newest', label: '<?php echo esc_js( __( 'New', 'bandhan-community' ) ); ?>' },
+			{ key: 'online', label: '<?php echo esc_js( __( 'Active', 'bandhan-community' ) ); ?>' },
+			{ key: 'active', label: '<?php echo esc_js( __( 'Popular', 'bandhan-community' ) ); ?>' },
 		],
 		init() { this.load(); },
 		setFilter( key ) { if ( key === this.active ) return; this.active = key; this.load(); },
@@ -614,9 +614,8 @@ function bcSidebarMembers() {
 		},
 	};
 }
-</script>
-
-<script>
+<?php bc_inline_end( 'script' ); ?>
+<?php bc_inline_start(); ?>
 /**
  * Smart sticky sidebars: each column's content follows the page scroll and
  * pins at the top (scrolling up) or bottom (scrolling down), so tall sidebars —
@@ -674,4 +673,4 @@ function bcSidebarMembers() {
 	if ( document.readyState !== 'loading' ) init();
 	else document.addEventListener( 'DOMContentLoaded', init );
 } )();
-</script>
+<?php bc_inline_end( 'script' ); ?>

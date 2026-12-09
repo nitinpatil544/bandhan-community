@@ -46,7 +46,7 @@ class FieldTypes {
 
 		$types = [
 			'text' => [
-				'label'       => __( 'Text', 'buddycommunity' ),
+				'label'       => __( 'Text', 'bandhan-community' ),
 				'has_options' => false,
 				'multi'       => false,
 				'input'       => 'text',
@@ -55,7 +55,7 @@ class FieldTypes {
 				'validate'    => '__return_true',
 			],
 			'textarea' => [
-				'label'       => __( 'Textarea', 'buddycommunity' ),
+				'label'       => __( 'Textarea', 'bandhan-community' ),
 				'has_options' => false,
 				'multi'       => false,
 				'input'       => 'textarea',
@@ -64,7 +64,7 @@ class FieldTypes {
 				'validate'    => '__return_true',
 			],
 			'number' => [
-				'label'       => __( 'Number', 'buddycommunity' ),
+				'label'       => __( 'Number', 'bandhan-community' ),
 				'has_options' => false,
 				'multi'       => false,
 				'input'       => 'text',
@@ -74,11 +74,11 @@ class FieldTypes {
 					if ( '' === trim( (string) $v ) || is_numeric( $v ) ) {
 						return true;
 					}
-					return new \WP_Error( 'bc_pf_number', __( 'Please enter a number.', 'buddycommunity' ) );
+					return new \WP_Error( 'bc_pf_number', __( 'Please enter a number.', 'bandhan-community' ) );
 				},
 			],
 			'email' => [
-				'label'       => __( 'Email', 'buddycommunity' ),
+				'label'       => __( 'Email', 'bandhan-community' ),
 				'has_options' => false,
 				'multi'       => false,
 				'input'       => 'text',
@@ -88,11 +88,11 @@ class FieldTypes {
 					if ( '' === trim( (string) $v ) || is_email( (string) $v ) ) {
 						return true;
 					}
-					return new \WP_Error( 'bc_pf_email', __( 'Please enter a valid email address.', 'buddycommunity' ) );
+					return new \WP_Error( 'bc_pf_email', __( 'Please enter a valid email address.', 'bandhan-community' ) );
 				},
 			],
 			'url' => [
-				'label'       => __( 'URL', 'buddycommunity' ),
+				'label'       => __( 'URL', 'bandhan-community' ),
 				'has_options' => false,
 				'multi'       => false,
 				'input'       => 'text',
@@ -103,11 +103,11 @@ class FieldTypes {
 					if ( '' === $v || false !== filter_var( $v, FILTER_VALIDATE_URL ) ) {
 						return true;
 					}
-					return new \WP_Error( 'bc_pf_url', __( 'Please enter a valid URL (including https://).', 'buddycommunity' ) );
+					return new \WP_Error( 'bc_pf_url', __( 'Please enter a valid URL (including https://).', 'bandhan-community' ) );
 				},
 			],
 			'phone' => [
-				'label'       => __( 'Phone', 'buddycommunity' ),
+				'label'       => __( 'Phone', 'bandhan-community' ),
 				'has_options' => false,
 				'multi'       => false,
 				'input'       => 'text',
@@ -118,11 +118,11 @@ class FieldTypes {
 					if ( '' === $v || preg_match( '/^[0-9+\-().\s]{5,30}$/', $v ) ) {
 						return true;
 					}
-					return new \WP_Error( 'bc_pf_phone', __( 'Please enter a valid phone number.', 'buddycommunity' ) );
+					return new \WP_Error( 'bc_pf_phone', __( 'Please enter a valid phone number.', 'bandhan-community' ) );
 				},
 			],
 			'date' => [
-				'label'       => __( 'Date', 'buddycommunity' ),
+				'label'       => __( 'Date', 'bandhan-community' ),
 				'has_options' => false,
 				'multi'       => false,
 				'input'       => 'text',
@@ -137,11 +137,11 @@ class FieldTypes {
 					if ( $dt && $dt->format( 'Y-m-d' ) === $v ) {
 						return true;
 					}
-					return new \WP_Error( 'bc_pf_date', __( 'Please enter a valid date.', 'buddycommunity' ) );
+					return new \WP_Error( 'bc_pf_date', __( 'Please enter a valid date.', 'bandhan-community' ) );
 				},
 			],
 			'select' => [
-				'label'       => __( 'Select (dropdown)', 'buddycommunity' ),
+				'label'       => __( 'Select (dropdown)', 'bandhan-community' ),
 				'has_options' => true,
 				'multi'       => false,
 				'input'       => 'select',
@@ -150,7 +150,7 @@ class FieldTypes {
 				'validate'    => '__return_true', // Choice whitelist enforced by FieldValidator.
 			],
 			'multiselect' => [
-				'label'       => __( 'Multi-select', 'buddycommunity' ),
+				'label'       => __( 'Multi-select', 'bandhan-community' ),
 				'has_options' => true,
 				'multi'       => true,
 				'input'       => 'select',
@@ -159,7 +159,7 @@ class FieldTypes {
 				'validate'    => '__return_true',
 			],
 			'radio' => [
-				'label'       => __( 'Radio buttons', 'buddycommunity' ),
+				'label'       => __( 'Radio buttons', 'bandhan-community' ),
 				'has_options' => true,
 				'multi'       => false,
 				'input'       => 'choices',
@@ -168,7 +168,7 @@ class FieldTypes {
 				'validate'    => '__return_true',
 			],
 			'checkbox' => [
-				'label'       => __( 'Checkboxes', 'buddycommunity' ),
+				'label'       => __( 'Checkboxes', 'bandhan-community' ),
 				'has_options' => true,
 				'multi'       => true,
 				'input'       => 'choices',
@@ -177,7 +177,7 @@ class FieldTypes {
 				'validate'    => '__return_true',
 			],
 			'toggle' => [
-				'label'       => __( 'Toggle (yes/no)', 'buddycommunity' ),
+				'label'       => __( 'Toggle (yes/no)', 'bandhan-community' ),
 				'has_options' => false,
 				'multi'       => false,
 				'input'       => 'toggle',

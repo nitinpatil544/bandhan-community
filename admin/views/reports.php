@@ -6,7 +6,7 @@
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
-if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied.', 'buddycommunity' ) );
+if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied.', 'bandhan-community' ) );
 
 global $wpdb;
 
@@ -45,10 +45,10 @@ $tab_counts = [
 ];
 
 $tab_labels = [
-	'pending'   => __( 'Pending',   'buddycommunity' ),
-	'resolved'  => __( 'Resolved',  'buddycommunity' ),
-	'dismissed' => __( 'Dismissed', 'buddycommunity' ),
-	'all'       => __( 'All',       'buddycommunity' ),
+	'pending'   => __( 'Pending',   'bandhan-community' ),
+	'resolved'  => __( 'Resolved',  'bandhan-community' ),
+	'dismissed' => __( 'Dismissed', 'bandhan-community' ),
+	'all'       => __( 'All',       'bandhan-community' ),
 ];
 ?>
 <div class="wrap bc-admin-wrap">
@@ -61,12 +61,12 @@ $tab_labels = [
 			</div>
 			<div>
 				<h1 class="bc-page-header__title">
-					<?php esc_html_e( 'Moderation Queue', 'buddycommunity' ); ?>
+					<?php esc_html_e( 'Moderation Queue', 'bandhan-community' ); ?>
 					<?php if ( $pending_count > 0 ) : ?>
 					<span class="bc-pill bc-pill--count bc-ml-8 bc-valign-mid"><?php echo esc_html( $pending_count ); ?></span>
 					<?php endif; ?>
 				</h1>
-				<p class="bc-page-header__subtitle"><?php esc_html_e( 'Review and action community reports', 'buddycommunity' ); ?></p>
+				<p class="bc-page-header__subtitle"><?php esc_html_e( 'Review and action community reports', 'bandhan-community' ); ?></p>
 			</div>
 		</div>
 	</div>
@@ -93,7 +93,7 @@ $tab_labels = [
 			<thead>
 				<tr>
 					<th class="bc-th-checkbox">
-						<input type="checkbox" id="cb-select-all" aria-label="<?php esc_attr_e( 'Select all', 'buddycommunity' ); ?>">
+						<input type="checkbox" id="cb-select-all" aria-label="<?php esc_attr_e( 'Select all', 'bandhan-community' ); ?>">
 					</th>
 					<?php
 					// Only shown when something actually annotated the rows, so
@@ -105,16 +105,16 @@ $tab_labels = [
 					);
 					?>
 					<?php if ( $bc_has_severity ) : ?>
-						<th title="<?php esc_attr_e( 'How serious the AI judged this report. Advisory only.', 'buddycommunity' ); ?>">
-							<?php esc_html_e( 'Severity', 'buddycommunity' ); ?>
+						<th title="<?php esc_attr_e( 'How serious the AI judged this report. Advisory only.', 'bandhan-community' ); ?>">
+							<?php esc_html_e( 'Severity', 'bandhan-community' ); ?>
 						</th>
 					<?php endif; ?>
-					<th><?php esc_html_e( 'Content', 'buddycommunity' ); ?></th>
-					<th><?php esc_html_e( 'Reporter', 'buddycommunity' ); ?></th>
-					<th><?php esc_html_e( 'Reason', 'buddycommunity' ); ?></th>
-					<th><?php esc_html_e( 'Status', 'buddycommunity' ); ?></th>
-					<th><?php esc_html_e( 'Date', 'buddycommunity' ); ?></th>
-					<th><?php esc_html_e( 'Actions', 'buddycommunity' ); ?></th>
+					<th><?php esc_html_e( 'Content', 'bandhan-community' ); ?></th>
+					<th><?php esc_html_e( 'Reporter', 'bandhan-community' ); ?></th>
+					<th><?php esc_html_e( 'Reason', 'bandhan-community' ); ?></th>
+					<th><?php esc_html_e( 'Status', 'bandhan-community' ); ?></th>
+					<th><?php esc_html_e( 'Date', 'bandhan-community' ); ?></th>
+					<th><?php esc_html_e( 'Actions', 'bandhan-community' ); ?></th>
 				</tr>
 			</thead>
 			<tbody>
@@ -128,7 +128,7 @@ $tab_labels = [
 				// of the reported content so moderators can review before acting.
 				$obj_type = (string) ( $report->object_type ?? '' );
 				$obj_id   = (int) ( $report->object_id ?? 0 );
-				$type     = $obj_type ? ucfirst( $obj_type ) : __( 'Unknown', 'buddycommunity' );
+				$type     = $obj_type ? ucfirst( $obj_type ) : __( 'Unknown', 'bandhan-community' );
 				$snippet  = '';
 				$link     = '';
 				if ( $obj_id > 0 ) {
@@ -181,12 +181,12 @@ $tab_labels = [
 								title="<?php echo esc_attr(
 									$bc_cats
 										? implode( ', ', $bc_cats )
-										: __( 'Nothing flagged', 'buddycommunity' )
+										: __( 'Nothing flagged', 'bandhan-community' )
 								); ?>">
 								<?php echo esc_html( number_format_i18n( $bc_score, 2 ) ); ?>
 							</span>
 						<?php else : ?>
-							<span class="bc-text-faint" title="<?php esc_attr_e( 'Not scored yet', 'buddycommunity' ); ?>">—</span>
+							<span class="bc-text-faint" title="<?php esc_attr_e( 'Not scored yet', 'bandhan-community' ); ?>">—</span>
 						<?php endif; ?>
 					</td>
 				<?php endif; ?>
@@ -207,13 +207,13 @@ $tab_labels = [
 						</div>
 					<?php elseif ( $obj_id ) : ?>
 						<div class="bc-text-faint bc-text-faint--sm bc-italic">
-							<?php esc_html_e( '(content removed or unavailable)', 'buddycommunity' ); ?>
+							<?php esc_html_e( '(content removed or unavailable)', 'bandhan-community' ); ?>
 						</div>
 					<?php endif; ?>
 				</td>
 				<td>
 					<span class="bc-text-13">
-						<?php echo esc_html( $report->reporter_name ?? __( 'Unknown', 'buddycommunity' ) ); ?>
+						<?php echo esc_html( $report->reporter_name ?? __( 'Unknown', 'bandhan-community' ) ); ?>
 					</span>
 				</td>
 				<td>
@@ -235,12 +235,12 @@ $tab_labels = [
 						<button class="bc-action-btn bc-action-btn--primary"
 							data-bc-mod-action="resolve"
 							data-report-id="<?php echo esc_attr( $report->id ); ?>">
-							<?php esc_html_e( 'Resolve', 'buddycommunity' ); ?>
+							<?php esc_html_e( 'Resolve', 'bandhan-community' ); ?>
 						</button>
 						<button class="bc-action-btn bc-action-btn--ghost"
 							data-bc-mod-action="dismiss"
 							data-report-id="<?php echo esc_attr( $report->id ); ?>">
-							<?php esc_html_e( 'Dismiss', 'buddycommunity' ); ?>
+							<?php esc_html_e( 'Dismiss', 'bandhan-community' ); ?>
 						</button>
 						<?php // "Delete & resolve" only applies to content reports — a reported
 						// member has no single piece of content to delete (moderators can
@@ -249,13 +249,13 @@ $tab_labels = [
 						<button class="bc-action-btn bc-action-btn--danger"
 							data-bc-mod-action="delete_content"
 							data-report-id="<?php echo esc_attr( $report->id ); ?>"
-							title="<?php esc_attr_e( 'Delete the reported content and resolve', 'buddycommunity' ); ?>">
-							<?php esc_html_e( 'Delete & resolve', 'buddycommunity' ); ?>
+							title="<?php esc_attr_e( 'Delete the reported content and resolve', 'bandhan-community' ); ?>">
+							<?php esc_html_e( 'Delete & resolve', 'bandhan-community' ); ?>
 						</button>
 						<?php endif; ?>
 					</div>
 					<?php else : ?>
-					<span class="bc-text-faint bc-text-faint--sm"><?php esc_html_e( 'Actioned', 'buddycommunity' ); ?></span>
+					<span class="bc-text-faint bc-text-faint--sm"><?php esc_html_e( 'Actioned', 'bandhan-community' ); ?></span>
 					<?php endif; ?>
 				</td>
 			</tr>
@@ -270,12 +270,12 @@ $tab_labels = [
 		<div class="bc-empty-state">
 			<?php if ( $status === 'pending' ) : ?>
 				<span class="bc-empty-state__icon dashicons dashicons-yes-alt bc-text-success"></span>
-				<h3><?php esc_html_e( 'All clear!', 'buddycommunity' ); ?></h3>
-				<p><?php esc_html_e( 'No pending reports. Your community is in good shape.', 'buddycommunity' ); ?></p>
+				<h3><?php esc_html_e( 'All clear!', 'bandhan-community' ); ?></h3>
+				<p><?php esc_html_e( 'No pending reports. Your community is in good shape.', 'bandhan-community' ); ?></p>
 			<?php else : ?>
 				<span class="bc-empty-state__icon dashicons dashicons-flag"></span>
-				<h3><?php esc_html_e( 'No reports found', 'buddycommunity' ); ?></h3>
-				<p><?php esc_html_e( 'No reports match the current filter.', 'buddycommunity' ); ?></p>
+				<h3><?php esc_html_e( 'No reports found', 'bandhan-community' ); ?></h3>
+				<p><?php esc_html_e( 'No reports match the current filter.', 'bandhan-community' ); ?></p>
 			<?php endif; ?>
 		</div>
 	</div>
@@ -289,8 +289,8 @@ $tab_labels = [
 		echo wp_kses_post( paginate_links( [
 			'base'      => add_query_arg( 'paged', '%#%' ),
 			'format'    => '',
-			'prev_text' => '&laquo; ' . __( 'Prev', 'buddycommunity' ),
-			'next_text' => __( 'Next', 'buddycommunity' ) . ' &raquo;',
+			'prev_text' => '&laquo; ' . __( 'Prev', 'bandhan-community' ),
+			'next_text' => __( 'Next', 'bandhan-community' ) . ' &raquo;',
 			'total'     => $total_pages,
 			'current'   => $paged,
 			'type'      => 'plain',

@@ -1,6 +1,6 @@
 <?php
 /**
- * Blocks Module — registers BuddyCommunity as native Gutenberg blocks, so any
+ * Blocks Module — registers Bandhan Community as native Gutenberg blocks, so any
  * feature that already exists as a shortcode can also be inserted from the
  * block inserter, and — automatically, since WordPress 5.8 — placed in any
  * block-based widget area (Appearance → Widgets) or template part with no
@@ -57,12 +57,12 @@ class BlocksModule implements Module {
 		'groups'  => [
 			'title'       => 'Community Groups',
 			'icon'        => 'groups',
-			'description' => 'Displays the BuddyCommunity groups directory.',
+			'description' => 'Displays the Bandhan Community groups directory.',
 		],
 		'members' => [
 			'title'       => 'Community Members',
 			'icon'        => 'admin-users',
-			'description' => 'Displays the BuddyCommunity members directory.',
+			'description' => 'Displays the Bandhan Community members directory.',
 		],
 	];
 
@@ -100,7 +100,7 @@ class BlocksModule implements Module {
 			[
 				[
 					'slug'  => 'buddycommunity',
-					'title' => __( 'BuddyCommunity', 'buddycommunity' ),
+					'title' => __( 'Bandhan Community', 'bandhan-community' ),
 					'icon'  => 'groups',
 				],
 			],

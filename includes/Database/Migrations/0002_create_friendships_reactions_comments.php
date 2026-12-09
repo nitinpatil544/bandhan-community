@@ -19,14 +19,14 @@ return new class() implements MigrationContract {
 
 		// ---- bc_friendships ----
 		$friendships = $wpdb->prefix . 'bc_friendships';
-		$sql_friendships = "CREATE TABLE IF NOT EXISTS {$friendships} (
+		$sql_friendships = "CREATE TABLE {$friendships} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			initiator_id BIGINT UNSIGNED NOT NULL,
 			friend_id   BIGINT UNSIGNED NOT NULL,
 			status      ENUM('pending','accepted','rejected','blocked','restricted') NOT NULL DEFAULT 'pending',
 			created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			UNIQUE KEY unique_pair (initiator_id, friend_id),
 			KEY friend_id   (friend_id),
 			KEY status      (status)
@@ -34,7 +34,7 @@ return new class() implements MigrationContract {
 
 		// ---- bc_reactions ----
 		$reactions = $wpdb->prefix . 'bc_reactions';
-		$sql_reactions = "CREATE TABLE IF NOT EXISTS {$reactions} (
+		$sql_reactions = "CREATE TABLE {$reactions} (
 			id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id       BIGINT UNSIGNED NOT NULL,
 			object_type   VARCHAR(50)     NOT NULL,
@@ -49,7 +49,7 @@ return new class() implements MigrationContract {
 
 		// ---- bc_comments ----
 		$comments = $wpdb->prefix . 'bc_comments';
-		$sql_comments = "CREATE TABLE IF NOT EXISTS {$comments} (
+		$sql_comments = "CREATE TABLE {$comments} (
 			id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			activity_id   BIGINT UNSIGNED NOT NULL,
 			user_id       BIGINT UNSIGNED NOT NULL,

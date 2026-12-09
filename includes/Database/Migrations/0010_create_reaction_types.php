@@ -22,7 +22,7 @@ return new class() implements MigrationContract {
 		$charset = $wpdb->get_charset_collate();
 		$table   = $wpdb->prefix . 'bc_reaction_types';
 
-		$sql = "CREATE TABLE IF NOT EXISTS {$table} (
+		$sql = "CREATE TABLE {$table} (
 			id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			slug       VARCHAR(50)     NOT NULL,
 			label      VARCHAR(100)    NOT NULL,
@@ -31,8 +31,8 @@ return new class() implements MigrationContract {
 			sort_order INT             NOT NULL DEFAULT 0,
 			is_active  TINYINT(1)      NOT NULL DEFAULT 1,
 			created_at DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
-			UNIQUE KEY slug (slug),
+			PRIMARY KEY  (id),
+			UNIQUE KEY slug (slug(191)),
 			KEY is_active (is_active),
 			KEY sort_order (sort_order)
 		) {$charset};";

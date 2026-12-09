@@ -122,8 +122,15 @@ class FriendsModule implements Module {
 	// REST handlers
 	// -------------------------------------------------------------------------
 
-	public function rest_get_friends( \WP_REST_Request $request ): \WP_REST_Response {
+	public function rest_get_friends( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$user_id = (int) $request->get_param( 'id' );
+		// Friend lists are for signed-in members of an existing user only.
+		if ( ! is_user_logged_in() ) {
+			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+		}
+		if ( ! get_userdata( $user_id ) ) {
+			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+		}
 		$friends = $this->repository->get_friends( $user_id );
 		return rest_ensure_response( [ 'success' => true, 'data' => $friends ] );
 	}
@@ -142,28 +149,28 @@ class FriendsModule implements Module {
 		// "follow & connect" is one plan capability covering both following
 		// and sending friend requests (see the Pro add-on documentation).
 		if ( ! (bool) apply_filters( 'bc_user_can_follow', true, $sender_id ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include sending connection requests.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_forbidden', __( 'Your plan does not include sending connection requests.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		if ( $sender_id === $receiver_id )
-			return new \WP_Error( 'bc_invalid', __( 'You cannot send a request to yourself.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_invalid', __( 'You cannot send a request to yourself.', 'bandhan-community' ), [ 'status' => 400 ] );
 		if ( ! get_userdata( $receiver_id ) )
-			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 
 		$status = $this->repository->get_friendship_status( $sender_id, $receiver_id );
 		if ( 'accepted' === $status )
-			return new \WP_Error( 'bc_conflict', __( 'You are already friends.', 'buddycommunity' ), [ 'status' => 409 ] );
+			return new \WP_Error( 'bc_conflict', __( 'You are already friends.', 'bandhan-community' ), [ 'status' => 409 ] );
 		if ( 'blocked' === $status )
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot send a request to this user.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_forbidden', __( 'You cannot send a request to this user.', 'bandhan-community' ), [ 'status' => 403 ] );
 		if ( in_array( $status, [ 'request_sent', 'request_received' ], true ) )
-			return new \WP_Error( 'bc_conflict', __( 'A friend request already exists.', 'buddycommunity' ), [ 'status' => 409 ] );
+			return new \WP_Error( 'bc_conflict', __( 'A friend request already exists.', 'bandhan-community' ), [ 'status' => 409 ] );
 
 		$this->repository->send_request( $sender_id, $receiver_id );
 
 		/** @since 1.0.0 */
 		do_action( 'bc_friend_request_sent', $sender_id, $receiver_id );
 
-		return rest_ensure_response( [ 'success' => true, 'message' => __( 'Friend request sent!', 'buddycommunity' ) ] );
+		return rest_ensure_response( [ 'success' => true, 'message' => __( 'Friend request sent!', 'bandhan-community' ) ] );
 	}
 
 	public function rest_respond_request( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
@@ -175,7 +182,7 @@ class FriendsModule implements Module {
 		if ( 'accept' === $action ) {
 			$this->repository->accept_request( $current_user, $sender_id );
 			do_action( 'bc_friend_request_accepted', $current_user, $sender_id );
-			return rest_ensure_response( [ 'success' => true, 'message' => __( 'Friend request accepted!', 'buddycommunity' ) ] );
+			return rest_ensure_response( [ 'success' => true, 'message' => __( 'Friend request accepted!', 'bandhan-community' ) ] );
 		}
 
 		$this->repository->reject_request( $current_user, $sender_id );
@@ -223,10 +230,10 @@ class FriendsModule implements Module {
 		$blocked_id = (int) $request->get_param( 'id' );
 
 		if ( $blocker_id === $blocked_id ) {
-			return new \WP_Error( 'bc_invalid', __( 'You cannot block yourself.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_invalid', __( 'You cannot block yourself.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 		if ( ! get_userdata( $blocked_id ) ) {
-			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		$this->repository->block_user( $blocker_id, $blocked_id );
@@ -234,12 +241,12 @@ class FriendsModule implements Module {
 		/** @since 1.0.0 */
 		do_action( 'bc_user_blocked', $blocker_id, $blocked_id );
 
-		return rest_ensure_response( [ 'success' => true, 'message' => __( 'User blocked.', 'buddycommunity' ) ] );
+		return rest_ensure_response( [ 'success' => true, 'message' => __( 'User blocked.', 'bandhan-community' ) ] );
 	}
 
 	public function rest_unblock_user( \WP_REST_Request $request ): \WP_REST_Response {
 		$this->repository->unblock_user( get_current_user_id(), (int) $request->get_param( 'id' ) );
-		return rest_ensure_response( [ 'success' => true, 'message' => __( 'User unblocked.', 'buddycommunity' ) ] );
+		return rest_ensure_response( [ 'success' => true, 'message' => __( 'User unblocked.', 'bandhan-community' ) ] );
 	}
 
 	public function rest_blocked_list( \WP_REST_Request $request ): \WP_REST_Response {
@@ -254,20 +261,20 @@ class FriendsModule implements Module {
 		$target_id = (int) $request->get_param( 'id' );
 
 		if ( $user_id === $target_id ) {
-			return new \WP_Error( 'bc_invalid', __( 'You cannot mute yourself.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_invalid', __( 'You cannot mute yourself.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 		if ( ! get_userdata( $target_id ) ) {
-			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		bc_mute_user( $user_id, $target_id );
 
-		return rest_ensure_response( [ 'success' => true, 'message' => __( 'User muted. You will no longer see their posts.', 'buddycommunity' ) ] );
+		return rest_ensure_response( [ 'success' => true, 'message' => __( 'User muted. You will no longer see their posts.', 'bandhan-community' ) ] );
 	}
 
 	public function rest_unmute_user( \WP_REST_Request $request ): \WP_REST_Response {
 		bc_unmute_user( get_current_user_id(), (int) $request->get_param( 'id' ) );
-		return rest_ensure_response( [ 'success' => true, 'message' => __( 'User unmuted.', 'buddycommunity' ) ] );
+		return rest_ensure_response( [ 'success' => true, 'message' => __( 'User unmuted.', 'bandhan-community' ) ] );
 	}
 
 	// -------------------------------------------------------------------------
@@ -298,7 +305,7 @@ class FriendsModule implements Module {
 	// -------------------------------------------------------------------------
 
 	public function rest_require_login(): bool|\WP_Error {
-		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+		if ( ! is_user_logged_in() ) return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		return true;
 	}
 
@@ -308,7 +315,7 @@ class FriendsModule implements Module {
 		$receiver_id = absint( wp_unslash( $_POST['user_id'] ?? 0 ) );
 		$this->repository->send_request( get_current_user_id(), $receiver_id );
 		do_action( 'bc_friend_request_sent', get_current_user_id(), $receiver_id );
-		wp_send_json_success( [ 'message' => __( 'Friend request sent!', 'buddycommunity' ) ] );
+		wp_send_json_success( [ 'message' => __( 'Friend request sent!', 'bandhan-community' ) ] );
 	}
 
 	public function ajax_accept_request(): void {
@@ -317,7 +324,7 @@ class FriendsModule implements Module {
 		$sender_id = absint( wp_unslash( $_POST['user_id'] ?? 0 ) );
 		$this->repository->accept_request( get_current_user_id(), $sender_id );
 		do_action( 'bc_friend_request_accepted', get_current_user_id(), $sender_id );
-		wp_send_json_success( [ 'message' => __( 'Friend request accepted!', 'buddycommunity' ) ] );
+		wp_send_json_success( [ 'message' => __( 'Friend request accepted!', 'bandhan-community' ) ] );
 	}
 
 	public function ajax_reject_request(): void {

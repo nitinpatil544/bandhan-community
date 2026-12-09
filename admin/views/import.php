@@ -2,7 +2,7 @@
 /**
  * Import screen — migrate a BuddyPress or BuddyBoss community.
  *
- * Vanilla JS only: BuddyCommunity admin screens do not load Alpine, so any
+ * Vanilla JS only: Bandhan Community admin screens do not load Alpine, so any
  * x-data here would silently do nothing.
  *
  * @package BuddyCommunity\Admin
@@ -15,13 +15,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! current_user_can( 'manage_options' ) ) {
-	wp_die( esc_html__( 'You do not have permission to view this page.', 'buddycommunity' ) );
+	wp_die( esc_html__( 'You do not have permission to view this page.', 'bandhan-community' ) );
 }
 
 $bc_runner  = new \BuddyCommunity\Import\ImportRunner();
 $bc_dry     = $bc_runner->dry_run();
 $bc_state   = $bc_runner->state();
-$bc_source  = $bc_dry['source'] ?: __( 'BuddyPress', 'buddycommunity' );
+$bc_source  = $bc_dry['source'] ?: __( 'BuddyPress', 'bandhan-community' );
 $bc_started = $bc_runner->map()->has_any();
 ?>
 <div class="wrap bc-admin-wrap">
@@ -31,12 +31,12 @@ $bc_started = $bc_runner->map()->has_any();
 		<div class="bc-page-header__left">
 			<span class="bc-page-header__icon"><span class="dashicons dashicons-database-import"></span></span>
 			<div>
-				<h1 class="bc-page-header__title"><?php esc_html_e( 'Import', 'buddycommunity' ); ?></h1>
+				<h1 class="bc-page-header__title"><?php esc_html_e( 'Import', 'bandhan-community' ); ?></h1>
 				<p class="bc-page-header__subtitle">
 					<?php
 					printf(
 						/* translators: %s: BuddyPress or BuddyBoss */
-						esc_html__( 'Bring your %s community across to BuddyCommunity', 'buddycommunity' ),
+						esc_html__( 'Bring your %s community across to Bandhan Community', 'bandhan-community' ),
 						esc_html( $bc_source )
 					);
 					?>
@@ -48,7 +48,7 @@ $bc_started = $bc_runner->map()->has_any();
 	<?php if ( ! $bc_dry['available'] ) : ?>
 
 		<div class="bc-card">
-			<p class="bc-m-0"><?php esc_html_e( 'No BuddyPress or BuddyBoss tables were found on this site, so there is nothing to import.', 'buddycommunity' ); ?></p>
+			<p class="bc-m-0"><?php esc_html_e( 'No BuddyPress or BuddyBoss tables were found on this site, so there is nothing to import.', 'bandhan-community' ); ?></p>
 		</div>
 
 	<?php else : ?>
@@ -60,7 +60,7 @@ $bc_started = $bc_runner->map()->has_any();
 					<div class="bc-card__header bc-card__header--flush">
 						<h2 class="bc-card__title">
 							<span class="dashicons dashicons-list-view bc-section-icon"></span>
-							<?php esc_html_e( 'What will be imported', 'buddycommunity' ); ?>
+							<?php esc_html_e( 'What will be imported', 'bandhan-community' ); ?>
 						</h2>
 						<span class="bc-pill bc-pill--neutral" id="bc-import-source"><?php echo esc_html( $bc_source ); ?></span>
 					</div>
@@ -68,10 +68,10 @@ $bc_started = $bc_runner->map()->has_any();
 					<table class="widefat bc-card--bare">
 						<thead>
 							<tr>
-								<th class="bc-th-eyebrow"><?php esc_html_e( 'Content', 'buddycommunity' ); ?></th>
-								<th class="bc-th-eyebrow bc-th-center"><?php esc_html_e( 'Found', 'buddycommunity' ); ?></th>
-								<th class="bc-th-eyebrow bc-th-center"><?php esc_html_e( 'Imported', 'buddycommunity' ); ?></th>
-								<th class="bc-th-eyebrow"><?php esc_html_e( 'Status', 'buddycommunity' ); ?></th>
+								<th class="bc-th-eyebrow"><?php esc_html_e( 'Content', 'bandhan-community' ); ?></th>
+								<th class="bc-th-eyebrow bc-th-center"><?php esc_html_e( 'Found', 'bandhan-community' ); ?></th>
+								<th class="bc-th-eyebrow bc-th-center"><?php esc_html_e( 'Imported', 'bandhan-community' ); ?></th>
+								<th class="bc-th-eyebrow"><?php esc_html_e( 'Status', 'bandhan-community' ); ?></th>
 							</tr>
 						</thead>
 						<tbody id="bc-import-rows">
@@ -85,26 +85,26 @@ $bc_started = $bc_runner->map()->has_any();
 									switch ( $bc_step['status'] ) {
 										case 'blocked':
 											?>
-											<span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Skipped', 'buddycommunity' ); ?></span>
+											<span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Skipped', 'bandhan-community' ); ?></span>
 											<p class="bc-text-faint--sm bc-mt-4"><?php echo esc_html( $bc_step['reason'] ); ?></p>
 											<?php
 											break;
 
 										case 'empty':
 											?>
-											<span class="bc-pill bc-pill--neutral"><?php esc_html_e( 'Nothing to import', 'buddycommunity' ); ?></span>
+											<span class="bc-pill bc-pill--neutral"><?php esc_html_e( 'Nothing to import', 'bandhan-community' ); ?></span>
 											<?php
 											break;
 
 										case 'running':
 											?>
-											<span class="bc-pill bc-pill--primary"><?php esc_html_e( 'Importing…', 'buddycommunity' ); ?></span>
+											<span class="bc-pill bc-pill--primary"><?php esc_html_e( 'Importing…', 'bandhan-community' ); ?></span>
 											<?php
 											break;
 
 										case 'done':
 											?>
-											<span class="bc-pill bc-pill--success"><?php esc_html_e( 'Done', 'buddycommunity' ); ?></span>
+											<span class="bc-pill bc-pill--success"><?php esc_html_e( 'Done', 'bandhan-community' ); ?></span>
 											<?php
 											// A step can finish having deliberately left rows behind —
 											// content whose author no longer exists, most often. Saying so
@@ -116,7 +116,7 @@ $bc_started = $bc_runner->map()->has_any();
 													<?php
 													printf(
 														/* translators: %s: number of rows skipped */
-														esc_html( _n( '%s row skipped — its author or recipient no longer exists.', '%s rows skipped — their authors or recipients no longer exist.', (int) $bc_step['skipped'], 'buddycommunity' ) ),
+														esc_html( _n( '%s row skipped — its author or recipient no longer exists.', '%s rows skipped — their authors or recipients no longer exist.', (int) $bc_step['skipped'], 'bandhan-community' ) ),
 														esc_html( number_format_i18n( $bc_step['skipped'] ) )
 													);
 													?>
@@ -127,13 +127,13 @@ $bc_started = $bc_runner->map()->has_any();
 
 										case 'partial':
 											?>
-											<span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Partly done', 'buddycommunity' ); ?></span>
+											<span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Partly done', 'bandhan-community' ); ?></span>
 											<?php
 											break;
 
 										default:
 											?>
-											<span class="bc-pill bc-pill--neutral"><?php esc_html_e( 'Not started', 'buddycommunity' ); ?></span>
+											<span class="bc-pill bc-pill--neutral"><?php esc_html_e( 'Not started', 'bandhan-community' ); ?></span>
 											<?php
 									}
 									?>
@@ -148,7 +148,7 @@ $bc_started = $bc_runner->map()->has_any();
 					<div class="bc-card__header">
 						<h2 class="bc-card__title">
 							<span class="dashicons dashicons-update bc-section-icon"></span>
-							<?php esc_html_e( 'Progress', 'buddycommunity' ); ?>
+							<?php esc_html_e( 'Progress', 'bandhan-community' ); ?>
 						</h2>
 						<span class="bc-pill bc-pill--primary" id="bc-import-current">—</span>
 					</div>
@@ -161,42 +161,42 @@ $bc_started = $bc_runner->map()->has_any();
 			<div class="bc-stack">
 				<div class="bc-card">
 					<div class="bc-card__header">
-						<h2 class="bc-card__title"><?php esc_html_e( 'Run the import', 'buddycommunity' ); ?></h2>
+						<h2 class="bc-card__title"><?php esc_html_e( 'Run the import', 'bandhan-community' ); ?></h2>
 					</div>
 
 					<p class="bc-card-desc">
-						<?php esc_html_e( 'Your BuddyPress data is only read, never changed or deleted. Members are matched by their WordPress account, so nobody needs to sign up again.', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Your BuddyPress data is only read, never changed or deleted. Members are matched by their WordPress account, so nobody needs to sign up again.', 'bandhan-community' ); ?>
 					</p>
 					<p class="bc-card-desc">
-						<?php esc_html_e( 'Anything already imported is skipped, so it is safe to run this more than once — including after a timeout.', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Anything already imported is skipped, so it is safe to run this more than once — including after a timeout.', 'bandhan-community' ); ?>
 					</p>
 
 					<p class="bc-mb-12">
 						<button type="button" class="button button-primary bc-btn--md" id="bc-import-start">
 							<?php echo $bc_started
-								? esc_html__( 'Continue import', 'buddycommunity' )
-								: esc_html__( 'Start import', 'buddycommunity' ); ?>
+								? esc_html__( 'Continue import', 'bandhan-community' )
+								: esc_html__( 'Start import', 'bandhan-community' ); ?>
 						</button>
 						<button type="button" class="button bc-btn--md" id="bc-import-stop" hidden>
-							<?php esc_html_e( 'Stop', 'buddycommunity' ); ?>
+							<?php esc_html_e( 'Stop', 'bandhan-community' ); ?>
 						</button>
 					</p>
 
 					<p class="bc-inline-warning">
-						<?php esc_html_e( 'Back up your database first. An import writes a lot of rows, and while it can be undone, a backup is the only thing that protects you from the unexpected.', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Back up your database first. An import writes a lot of rows, and while it can be undone, a backup is the only thing that protects you from the unexpected.', 'bandhan-community' ); ?>
 					</p>
 				</div>
 
 				<?php if ( $bc_started ) : ?>
 				<div class="bc-card">
 					<div class="bc-card__header">
-						<h2 class="bc-card__title bc-text-error"><?php esc_html_e( 'Undo', 'buddycommunity' ); ?></h2>
+						<h2 class="bc-card__title bc-text-error"><?php esc_html_e( 'Undo', 'bandhan-community' ); ?></h2>
 					</div>
 					<p class="bc-card-desc">
-						<?php esc_html_e( 'Removes everything this importer created, and nothing else. Content written in BuddyCommunity since the import is left alone.', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Removes everything this importer created, and nothing else. Content written in Bandhan Community since the import is left alone.', 'bandhan-community' ); ?>
 					</p>
 					<button type="button" class="button bc-btn--md bc-btn--danger-ghost" id="bc-import-rollback">
-						<?php esc_html_e( 'Undo import', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Undo import', 'bandhan-community' ); ?>
 					</button>
 				</div>
 				<?php endif; ?>
@@ -206,7 +206,7 @@ $bc_started = $bc_runner->map()->has_any();
 	<?php endif; ?>
 </div>
 
-<script>
+<?php bc_inline_start(); ?>
 ( function () {
 	var root  = '<?php echo esc_js( rest_url( BC_REST_NS ) ); ?>';
 	var nonce = '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>';
@@ -259,17 +259,17 @@ $bc_started = $bc_runner->map()->has_any();
 			};
 
 			if ( step.current ) {
-				pill( 'primary', '<?php echo esc_js( __( 'Importing…', 'buddycommunity' ) ); ?>' );
+				pill( 'primary', '<?php echo esc_js( __( 'Importing…', 'bandhan-community' ) ); ?>' );
 			} else if ( step.total === 0 ) {
-				pill( 'neutral', '<?php echo esc_js( __( 'Nothing to import', 'buddycommunity' ) ); ?>' );
+				pill( 'neutral', '<?php echo esc_js( __( 'Nothing to import', 'bandhan-community' ) ); ?>' );
 			} else if ( ( step.processed || 0 ) >= step.total ) {
-				pill( 'success', '<?php echo esc_js( __( 'Done', 'buddycommunity' ) ); ?>' );
+				pill( 'success', '<?php echo esc_js( __( 'Done', 'bandhan-community' ) ); ?>' );
 			} else if ( ( step.processed || 0 ) > 0 ) {
-				pill( 'warning', '<?php echo esc_js( __( 'Partly done', 'buddycommunity' ) ); ?>' );
+				pill( 'warning', '<?php echo esc_js( __( 'Partly done', 'bandhan-community' ) ); ?>' );
 			}
 		} );
 
-		current.textContent = label || '<?php echo esc_js( __( 'Finishing…', 'buddycommunity' ) ); ?>';
+		current.textContent = label || '<?php echo esc_js( __( 'Finishing…', 'bandhan-community' ) ); ?>';
 		bar.style.width = ( total ? Math.round( ( done / total ) * 100 ) : 100 ) + '%';
 		log.textContent = done.toLocaleString() + ' / ' + total.toLocaleString();
 	}
@@ -280,7 +280,7 @@ $bc_started = $bc_runner->map()->has_any();
 		post( '/import/batch' ).then( function ( json ) {
 			if ( ! json || ! json.success ) {
 				running = false;
-				log.textContent = ( json && json.message ) || '<?php echo esc_js( __( 'The import stopped unexpectedly.', 'buddycommunity' ) ); ?>';
+				log.textContent = ( json && json.message ) || '<?php echo esc_js( __( 'The import stopped unexpectedly.', 'bandhan-community' ) ); ?>';
 				finish();
 				return;
 			}
@@ -293,20 +293,20 @@ $bc_started = $bc_runner->map()->has_any();
 				setTimeout( step, 150 );
 			} else {
 				running = false;
-				current.textContent = '<?php echo esc_js( __( 'Complete', 'buddycommunity' ) ); ?>';
+				current.textContent = '<?php echo esc_js( __( 'Complete', 'bandhan-community' ) ); ?>';
 				bar.style.width = '100%';
 				finish();
 			}
 		} ).catch( function () {
 			running = false;
-			log.textContent = '<?php echo esc_js( __( 'Lost connection. Reload and continue — nothing already imported will be repeated.', 'buddycommunity' ) ); ?>';
+			log.textContent = '<?php echo esc_js( __( 'Lost connection. Reload and continue — nothing already imported will be repeated.', 'bandhan-community' ) ); ?>';
 			finish();
 		} );
 	}
 
 	function finish() {
 		startBtn.disabled = false;
-		startBtn.textContent = '<?php echo esc_js( __( 'Continue import', 'buddycommunity' ) ); ?>';
+		startBtn.textContent = '<?php echo esc_js( __( 'Continue import', 'bandhan-community' ) ); ?>';
 		stopBtn.hidden = true;
 	}
 
@@ -316,7 +316,7 @@ $bc_started = $bc_runner->map()->has_any();
 		startBtn.disabled = true;
 		stopBtn.hidden = false;
 		card.hidden = false;
-		log.textContent = '<?php echo esc_js( __( 'Starting…', 'buddycommunity' ) ); ?>';
+		log.textContent = '<?php echo esc_js( __( 'Starting…', 'bandhan-community' ) ); ?>';
 
 		post( '/import/start' ).then( function ( json ) {
 			if ( json && json.success ) { paint( json.data ); step(); }
@@ -331,17 +331,17 @@ $bc_started = $bc_runner->map()->has_any();
 
 	if ( rollBtn ) {
 		rollBtn.addEventListener( 'click', function () {
-			if ( ! window.confirm( '<?php echo esc_js( __( 'Remove everything this importer created? Content added in BuddyCommunity since the import will be kept.', 'buddycommunity' ) ); ?>' ) ) { return; }
+			if ( ! window.confirm( '<?php echo esc_js( __( 'Remove everything this importer created? Content added in Bandhan Community since the import will be kept.', 'bandhan-community' ) ); ?>' ) ) { return; }
 
 			rollBtn.disabled = true;
 			card.hidden = false;
-			current.textContent = '<?php echo esc_js( __( 'Undoing', 'buddycommunity' ) ); ?>';
+			current.textContent = '<?php echo esc_js( __( 'Undoing', 'bandhan-community' ) ); ?>';
 
 			( function sweep() {
 				post( '/import/rollback' ).then( function ( json ) {
 					if ( ! json || ! json.success ) { rollBtn.disabled = false; return; }
 
-					log.textContent = json.data.remaining.toLocaleString() + ' <?php echo esc_js( __( 'rows left to remove', 'buddycommunity' ) ); ?>';
+					log.textContent = json.data.remaining.toLocaleString() + ' <?php echo esc_js( __( 'rows left to remove', 'bandhan-community' ) ); ?>';
 
 					if ( json.data.remaining > 0 && json.data.deleted > 0 ) {
 						setTimeout( sweep, 150 );
@@ -353,4 +353,4 @@ $bc_started = $bc_runner->map()->has_any();
 		} );
 	}
 } )();
-</script>
+<?php bc_inline_end( 'script' ); ?>

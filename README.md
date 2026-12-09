@@ -1,4 +1,4 @@
-# BuddyCommunity
+# Bandhan Community
 
 A modern, hook-driven WordPress community plugin — profiles, feeds, groups, messaging, and more.
 
@@ -30,7 +30,7 @@ npm run build
 
 ```
 buddycommunity/
-├── buddycommunity.php          # Entry point, constants, requirement checks
+├── bandhan-community.php          # Entry point, constants, requirement checks
 ├── includes/
 │   ├── Core/                   # Bootstrap, Loader, Activator, Options, Assets
 │   ├── Modules/                # Feature modules (Profile, Feed, Groups…)

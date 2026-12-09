@@ -23,12 +23,12 @@ return new class() implements MigrationContract {
 		$charset = $wpdb->get_charset_collate();
 		$table   = $wpdb->prefix . 'bc_bookmarks';
 
-		$sql = "CREATE TABLE IF NOT EXISTS {$table} (
+		$sql = "CREATE TABLE {$table} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id     BIGINT UNSIGNED NOT NULL,
 			activity_id BIGINT UNSIGNED NOT NULL,
 			created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			UNIQUE KEY user_activity (user_id, activity_id),
 			KEY user_id (user_id),
 			KEY activity_id (activity_id)

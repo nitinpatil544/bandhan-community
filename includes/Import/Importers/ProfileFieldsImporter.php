@@ -3,7 +3,7 @@
  * ProfileFieldsImporter — bp_xprofile_fields into bc_profile_fields.
  *
  * BuddyPress stores select/radio/checkbox choices as child rows in the same
- * table (parent_id pointing at the field). BuddyCommunity keeps them in a JSON
+ * table (parent_id pointing at the field). Bandhan Community keeps them in a JSON
  * options column, so the children are collapsed into their parent here and are
  * not imported as fields in their own right.
  *
@@ -19,7 +19,7 @@ use BuddyCommunity\Import\AbstractImporter;
 class ProfileFieldsImporter extends AbstractImporter {
 
 	/**
-	 * BuddyPress field type => BuddyCommunity field type.
+	 * BuddyPress field type => Bandhan Community field type.
 	 *
 	 * Anything unlisted falls back to text, which always renders and never
 	 * loses the stored value.
@@ -44,7 +44,7 @@ class ProfileFieldsImporter extends AbstractImporter {
 	}
 
 	public function label(): string {
-		return __( 'Profile fields', 'buddycommunity' );
+		return __( 'Profile fields', 'bandhan-community' );
 	}
 
 	public function total(): int {

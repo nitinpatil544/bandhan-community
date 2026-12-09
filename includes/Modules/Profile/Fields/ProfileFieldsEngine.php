@@ -204,7 +204,7 @@ class ProfileFieldsEngine {
 					'bc_forbidden',
 					sprintf(
 						/* translators: %d = field limit */
-						__( 'Your plan allows filling in up to %d optional profile fields.', 'buddycommunity' ),
+						__( 'Your plan allows filling in up to %d optional profile fields.', 'bandhan-community' ),
 						$field_limit
 					),
 					[ 'status' => 403 ]
@@ -279,7 +279,7 @@ class ProfileFieldsEngine {
 				if ( $member_privacy_on && $field->member_privacy ) {
 					printf(
 						'<label class="bc-pf-privacy"><span>%s</span><select class="bc-input bc-input--sm" x-model="form.fields_privacy[%d]">%s</select></label>',
-						esc_html__( 'Who can see this', 'buddycommunity' ),
+						esc_html__( 'Who can see this', 'bandhan-community' ),
 						(int) $field->id,
 						$this->privacy_options_html( $field->privacy ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					);
@@ -373,17 +373,17 @@ class ProfileFieldsEngine {
 
 	public function rest_set_privacy( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		if ( ! (bool) get_option( 'bc_pf_member_privacy_enabled', true ) ) {
-			return new \WP_Error( 'bc_pf_privacy_disabled', __( 'Per-field privacy is not enabled on this site.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_pf_privacy_disabled', __( 'Per-field privacy is not enabled on this site.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$field = $this->fields->find( (int) $request->get_param( 'field_id' ) );
 		if ( ! $field || ! $field->member_privacy ) {
-			return new \WP_Error( 'bc_pf_not_allowed', __( 'This field does not allow a personal privacy setting.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_pf_not_allowed', __( 'This field does not allow a personal privacy setting.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$level = (string) $request->get_param( 'privacy' );
 		if ( '' !== $level && ! in_array( $level, FieldRepository::PRIVACY_LEVELS, true ) ) {
-			return new \WP_Error( 'bc_pf_bad_privacy', __( 'Unknown privacy level.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_pf_bad_privacy', __( 'Unknown privacy level.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		$this->values->set_privacy( get_current_user_id(), $field->id, $level );
@@ -414,11 +414,11 @@ class ProfileFieldsEngine {
 	 */
 	public function group_label( string $group ): string {
 		$presets = [
-			'general'      => __( 'More about you', 'buddycommunity' ),
-			'personal'     => __( 'Personal', 'buddycommunity' ),
-			'social'       => __( 'Social', 'buddycommunity' ),
-			'professional' => __( 'Professional', 'buddycommunity' ),
-			'gaming'       => __( 'Gaming', 'buddycommunity' ),
+			'general'      => __( 'More about you', 'bandhan-community' ),
+			'personal'     => __( 'Personal', 'bandhan-community' ),
+			'social'       => __( 'Social', 'bandhan-community' ),
+			'professional' => __( 'Professional', 'bandhan-community' ),
+			'gaming'       => __( 'Gaming', 'bandhan-community' ),
 		];
 		return $presets[ $group ] ?? ucwords( str_replace( [ '_', '-' ], ' ', $group ) );
 	}
@@ -427,7 +427,7 @@ class ProfileFieldsEngine {
 		$labels = [
 			''        => sprintf(
 				/* translators: %s = the field's default privacy label */
-				__( 'Default (%s)', 'buddycommunity' ),
+				__( 'Default (%s)', 'bandhan-community' ),
 				$this->privacy_label( $field_default )
 			),
 			'public'  => $this->privacy_label( 'public' ),
@@ -444,11 +444,11 @@ class ProfileFieldsEngine {
 
 	public function privacy_label( string $level ): string {
 		return match ( $level ) {
-			'members' => __( 'Members only', 'buddycommunity' ),
-			'friends' => __( 'Friends', 'buddycommunity' ),
-			'private' => __( 'Only me', 'buddycommunity' ),
-			'admin'   => __( 'Admins only', 'buddycommunity' ),
-			default   => __( 'Everyone', 'buddycommunity' ),
+			'members' => __( 'Members only', 'bandhan-community' ),
+			'friends' => __( 'Friends', 'bandhan-community' ),
+			'private' => __( 'Only me', 'bandhan-community' ),
+			'admin'   => __( 'Admins only', 'bandhan-community' ),
+			default   => __( 'Everyone', 'bandhan-community' ),
 		};
 	}
 }

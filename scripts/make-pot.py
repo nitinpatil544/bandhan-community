@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Generate languages/buddycommunity.pot from the plugin's PHP source.
+"""Generate languages/bandhan-community.pot from the plugin's PHP source.
 
 Usage:  python3 scripts/make-pot.py
-(WP-CLI `wp i18n make-pot . languages/buddycommunity.pot` is the standard tool;
+(WP-CLI `wp i18n make-pot . languages/bandhan-community.pot` is the standard tool;
 this script is a dependency-free fallback.)
 """
 import os, re, sys, datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DOMAIN = 'buddycommunity'
+DOMAIN = 'bandhan-community'
 SKIP = {'vendor', 'node_modules', 'tests', 'tools', 'dist', 'docs', '.git', 'scripts', 'src', 'build', 'languages'}
 # function -> argument layout
 FUNCS = {
@@ -62,16 +62,16 @@ for p in sorted(files):
         comment = ' '.join(cm.group(1).split()) if cm else ''
         add(msgid, plural, ctx, f'{rel}:{line}', comment)
 # plugin header strings
-hdr = open(os.path.join(ROOT, 'buddycommunity.php'), encoding='utf8').read()
+hdr = open(os.path.join(ROOT, 'bandhan-community.php'), encoding='utf8').read()
 for field in ('Plugin Name', 'Description'):
     m = re.search(r'^\s*\*\s*' + field + r':\s*(.+)$', hdr, re.M)
-    if m: add(m.group(1).strip(), None, None, 'buddycommunity.php', field)
+    if m: add(m.group(1).strip(), None, None, 'bandhan-community.php', field)
 ver = re.search(r'Version:\s*(\S+)', hdr).group(1)
 out = ['# Copyright (C) %d Nitin Patil' % datetime.date.today().year,
- '# This file is distributed under the same license as the BuddyCommunity plugin.',
+ '# This file is distributed under the same license as the Bandhan Community plugin.',
  'msgid ""', 'msgstr ""',
- f'"Project-Id-Version: BuddyCommunity {ver}\\n"',
- '"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/buddycommunity\\n"',
+ f'"Project-Id-Version: Bandhan Community {ver}\\n"',
+ '"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/bandhan-community\\n"',
  '"MIME-Version: 1.0\\n"', '"Content-Type: text/plain; charset=UTF-8\\n"',
  '"Content-Transfer-Encoding: 8bit\\n"',
  '"POT-Creation-Date: %s\\n"' % datetime.datetime.utcnow().strftime('%Y-%m-%d %H:%M+0000'),

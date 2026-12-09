@@ -27,7 +27,7 @@ return new class() implements MigrationContract {
 		// One row per browser/device push endpoint. device_type already covers
 		// 'android'/'ios' so future mobile channels reuse this same table.
 		$subs = $wpdb->prefix . 'bc_push_subscriptions';
-		$sql_subs = "CREATE TABLE IF NOT EXISTS {$subs} (
+		$sql_subs = "CREATE TABLE {$subs} (
 			id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id        BIGINT UNSIGNED NOT NULL,
 			endpoint       VARCHAR(500)    NOT NULL,
@@ -39,7 +39,7 @@ return new class() implements MigrationContract {
 			is_active      TINYINT(1)      NOT NULL DEFAULT 1,
 			created_at     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			last_seen_at   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			UNIQUE KEY user_endpoint (user_id, endpoint_hash),
 			KEY user_id   (user_id),
 			KEY is_active (is_active)
@@ -49,7 +49,7 @@ return new class() implements MigrationContract {
 		// Every send — an event-triggered type definition or an admin
 		// custom/scheduled broadcast. audience_json holds targeting params.
 		$campaigns = $wpdb->prefix . 'bc_push_campaigns';
-		$sql_campaigns = "CREATE TABLE IF NOT EXISTS {$campaigns} (
+		$sql_campaigns = "CREATE TABLE {$campaigns} (
 			id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			source            ENUM('event','admin') NOT NULL DEFAULT 'admin',
 			event_type        VARCHAR(100)    NULL DEFAULT NULL,
@@ -68,7 +68,7 @@ return new class() implements MigrationContract {
 			clicked_count     INT UNSIGNED    NOT NULL DEFAULT 0,
 			created_at        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			sent_at           DATETIME        NULL DEFAULT NULL,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			KEY status       (status),
 			KEY event_type   (event_type),
 			KEY scheduled_at (scheduled_at)
@@ -78,7 +78,7 @@ return new class() implements MigrationContract {
 		// One row per recipient per attempt — the shared delivery ledger every
 		// channel writes to (web push today; android/ios/sms/webhook later).
 		$log = $wpdb->prefix . 'bc_push_notification_log';
-		$sql_log = "CREATE TABLE IF NOT EXISTS {$log} (
+		$sql_log = "CREATE TABLE {$log} (
 			id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			campaign_id      BIGINT UNSIGNED NULL DEFAULT NULL,
 			user_id          BIGINT UNSIGNED NOT NULL,
@@ -91,7 +91,7 @@ return new class() implements MigrationContract {
 			error_message    VARCHAR(255)    NULL DEFAULT NULL,
 			created_at       DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			sent_at          DATETIME        NULL DEFAULT NULL,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			KEY campaign_id           (campaign_id),
 			KEY user_id               (user_id),
 			KEY status_next_retry     (status, next_retry_at)

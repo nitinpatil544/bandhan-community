@@ -27,7 +27,7 @@ return new class() implements MigrationContract {
 
 		// ---- bc_group_membership_tiers ----
 		$tiers     = $wpdb->prefix . 'bc_group_membership_tiers';
-		$sql_tiers = "CREATE TABLE IF NOT EXISTS {$tiers} (
+		$sql_tiers = "CREATE TABLE {$tiers} (
 			id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			group_id          BIGINT UNSIGNED NOT NULL,
 			name              VARCHAR(150)    NOT NULL,
@@ -47,7 +47,7 @@ return new class() implements MigrationContract {
 
 		// ---- bc_group_membership_subscriptions ----
 		$subs     = $wpdb->prefix . 'bc_group_membership_subscriptions';
-		$sql_subs = "CREATE TABLE IF NOT EXISTS {$subs} (
+		$sql_subs = "CREATE TABLE {$subs} (
 			id                    BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			tier_id               BIGINT UNSIGNED NOT NULL,
 			group_id              BIGINT UNSIGNED NOT NULL,

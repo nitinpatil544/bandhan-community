@@ -52,7 +52,7 @@ return new class() implements MigrationContract {
 		// same string can legitimately appear as both a restricted term and an
 		// allow-list entry on different sites, and one table keeps the matcher
 		// to a single read.
-		$sql = "CREATE TABLE IF NOT EXISTS {$terms} (
+		$sql = "CREATE TABLE {$terms} (
 			id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			term       VARCHAR(190)    NOT NULL,
 			severity   VARCHAR(10)     NOT NULL DEFAULT 'block',
@@ -60,7 +60,7 @@ return new class() implements MigrationContract {
 			is_allow   TINYINT(1)      NOT NULL DEFAULT 0,
 			created_by BIGINT UNSIGNED NOT NULL DEFAULT 0,
 			created_at DATETIME        NOT NULL,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			UNIQUE KEY  term_kind (term, is_allow),
 			KEY         kind (is_allow),
 			KEY         severity (severity)
@@ -72,7 +72,7 @@ return new class() implements MigrationContract {
 		// stored and has no id. That is the common case, so the column is
 		// nullable-by-default rather than the log being reserved for content
 		// that survived.
-		$sql = "CREATE TABLE IF NOT EXISTS {$log} (
+		$sql = "CREATE TABLE {$log} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id     BIGINT UNSIGNED NOT NULL DEFAULT 0,
 			object_type VARCHAR(30)     NOT NULL DEFAULT '',
@@ -83,7 +83,7 @@ return new class() implements MigrationContract {
 			severity    VARCHAR(10)     NOT NULL DEFAULT '',
 			excerpt     TEXT            NULL,
 			created_at  DATETIME        NOT NULL,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			KEY         action_time (action, created_at),
 			KEY         user_time (user_id, created_at),
 			KEY         object (object_type, object_id)

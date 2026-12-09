@@ -18,7 +18,7 @@ class FriendshipsImporter extends AbstractImporter {
 	}
 
 	public function label(): string {
-		return __( 'Friend connections', 'buddycommunity' );
+		return __( 'Friend connections', 'bandhan-community' );
 	}
 
 	public function total(): int {

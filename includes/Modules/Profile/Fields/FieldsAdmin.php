@@ -2,7 +2,7 @@
 /**
  * FieldsAdmin — the "Profile Fields" admin manager.
  *
- * One screen (BuddyCommunity → Profile Fields) with:
+ * One screen (Bandhan Community → Profile Fields) with:
  *  - the field list grouped by field group, drag-and-drop ordering
  *  - add / edit form with progressive disclosure for advanced settings
  *  - enable/disable, delete (with stored-value count warning)
@@ -44,8 +44,8 @@ class FieldsAdmin {
 	public function register_menu(): void {
 		add_submenu_page(
 			'buddycommunity',
-			__( 'Profile Fields', 'buddycommunity' ),
-			__( 'Profile Fields', 'buddycommunity' ),
+			__( 'Profile Fields', 'bandhan-community' ),
+			__( 'Profile Fields', 'bandhan-community' ),
 			'manage_options',
 			self::MENU_SLUG,
 			[ $this, 'render_page' ]
@@ -58,7 +58,7 @@ class FieldsAdmin {
 
 	private function guard(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Access denied.', 'buddycommunity' ) );
+			wp_die( esc_html__( 'Access denied.', 'bandhan-community' ) );
 		}
 		check_admin_referer( self::NONCE );
 	}
@@ -95,7 +95,7 @@ class FieldsAdmin {
 				'max_length'     => absint( $_POST['pf_max_length'] ?? 0 ),
 				'min'            => sanitize_text_field( wp_unslash( (string) ( $_POST['pf_min'] ?? '' ) ) ),
 				'max'            => sanitize_text_field( wp_unslash( (string) ( $_POST['pf_max'] ?? '' ) ) ),
-				'regex'          => (string) wp_unslash( (string) ( $_POST['pf_regex'] ?? '' ) ),
+				'regex'          => $this->clean_regex( sanitize_text_field( wp_unslash( (string) ( $_POST['pf_regex'] ?? '' ) ) ) ),
 				'unique'         => ! empty( $_POST['pf_unique'] ),
 				'required_scope' => sanitize_key( wp_unslash( (string) ( $_POST['pf_required_scope'] ?? 'always' ) ) ),
 			],
@@ -133,7 +133,7 @@ class FieldsAdmin {
 		$json = trim( (string) wp_unslash( (string) ( $_POST['pf_import_json'] ?? '' ) ) );
 
 		if ( '' === $json ) {
-			set_transient( 'bc_pf_admin_error', __( 'Paste the JSON export into the box before clicking Import.', 'buddycommunity' ), MINUTE_IN_SECONDS );
+			set_transient( 'bc_pf_admin_error', __( 'Paste the JSON export into the box before clicking Import.', 'bandhan-community' ), MINUTE_IN_SECONDS );
 			$this->back( [ 'bc_notice' => 'error' ] );
 		}
 
@@ -143,7 +143,7 @@ class FieldsAdmin {
 				'bc_pf_admin_error',
 				sprintf(
 					/* translators: %s = technical JSON parser error, e.g. "Syntax error" */
-					__( 'That is not valid JSON (%s). Use "Download definitions" on another site to get a valid file, or check for missing quotes/brackets.', 'buddycommunity' ),
+					__( 'That is not valid JSON (%s). Use "Download definitions" on another site to get a valid file, or check for missing quotes/brackets.', 'bandhan-community' ),
 					json_last_error_msg()
 				),
 				MINUTE_IN_SECONDS
@@ -197,7 +197,7 @@ class FieldsAdmin {
 
 	public function render_page(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Access denied.', 'buddycommunity' ) );
+			wp_die( esc_html__( 'Access denied.', 'bandhan-community' ) );
 		}
 
 		$engine  = ProfileFieldsEngine::instance();
@@ -228,5 +228,19 @@ class FieldsAdmin {
 	public function nonce(): string {
 		return self::NONCE;
 	}
+
+	/**
+	 * Keep a custom validation pattern only when it is short and compiles.
+	 *
+	 * @param string $pattern Pattern body without delimiters.
+	 */
+	private function clean_regex( string $pattern ): string {
+		$pattern = substr( $pattern, 0, 200 );
+		if ( '' === $pattern ) {
+			return '';
+		}
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- an invalid pattern must be rejected, not raise a warning.
+		$ok = @preg_match( '/' . str_replace( '/', '\\/', $pattern ) . '/u', '' );
+		return false === $ok ? '' : $pattern;
+	}
 }
-// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized

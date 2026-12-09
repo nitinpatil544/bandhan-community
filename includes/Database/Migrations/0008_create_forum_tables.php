@@ -24,7 +24,7 @@ return new class() implements MigrationContract {
 
 		// ---- bc_forums (categories / boards; parent_id allows sub-forums) ----
 		$forums = $wpdb->prefix . 'bc_forums';
-		$sql_forums = "CREATE TABLE IF NOT EXISTS {$forums} (
+		$sql_forums = "CREATE TABLE {$forums} (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			parent_id    BIGINT UNSIGNED NULL DEFAULT NULL,
 			creator_id   BIGINT UNSIGNED NOT NULL,
@@ -40,7 +40,7 @@ return new class() implements MigrationContract {
 			updated_at   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 			deleted_at   DATETIME        NULL DEFAULT NULL,
 			PRIMARY KEY  (id),
-			UNIQUE KEY slug (slug),
+			UNIQUE KEY slug (slug(191)),
 			KEY parent_id  (parent_id),
 			KEY creator_id (creator_id),
 			KEY status     (status)
@@ -50,7 +50,7 @@ return new class() implements MigrationContract {
 		// is_sticky / is_locked / is_solved / solved_reply_id are written by the
 		// Pro module; they default to 0/NULL so the free module ignores them.
 		$topics = $wpdb->prefix . 'bc_topics';
-		$sql_topics = "CREATE TABLE IF NOT EXISTS {$topics} (
+		$sql_topics = "CREATE TABLE {$topics} (
 			id                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			forum_id           BIGINT UNSIGNED NOT NULL,
 			user_id            BIGINT UNSIGNED NOT NULL,
@@ -72,7 +72,7 @@ return new class() implements MigrationContract {
 			updated_at         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 			deleted_at         DATETIME        NULL DEFAULT NULL,
 			PRIMARY KEY        (id),
-			UNIQUE KEY slug (slug),
+			UNIQUE KEY slug (slug(191)),
 			KEY forum_id     (forum_id),
 			KEY user_id      (user_id),
 			KEY status       (status),
@@ -82,7 +82,7 @@ return new class() implements MigrationContract {
 
 		// ---- bc_replies (threaded via parent_id; is_best_answer set by Pro) ----
 		$replies = $wpdb->prefix . 'bc_replies';
-		$sql_replies = "CREATE TABLE IF NOT EXISTS {$replies} (
+		$sql_replies = "CREATE TABLE {$replies} (
 			id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			topic_id       BIGINT UNSIGNED NOT NULL,
 			user_id        BIGINT UNSIGNED NOT NULL,
@@ -104,25 +104,25 @@ return new class() implements MigrationContract {
 
 		// ---- bc_topic_subscriptions (Pro: notify on new replies) ----
 		$subs = $wpdb->prefix . 'bc_topic_subscriptions';
-		$sql_subs = "CREATE TABLE IF NOT EXISTS {$subs} (
+		$sql_subs = "CREATE TABLE {$subs} (
 			id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			topic_id   BIGINT UNSIGNED NOT NULL,
 			user_id    BIGINT UNSIGNED NOT NULL,
 			created_at DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			UNIQUE KEY unique_subscription (topic_id, user_id),
 			KEY user_id (user_id)
 		) {$charset};";
 
 		// ---- bc_topic_tags (Pro: lightweight tagging) ----
 		$tags = $wpdb->prefix . 'bc_topic_tags';
-		$sql_tags = "CREATE TABLE IF NOT EXISTS {$tags} (
+		$sql_tags = "CREATE TABLE {$tags} (
 			id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			topic_id   BIGINT UNSIGNED NOT NULL,
 			tag        VARCHAR(80)     NOT NULL,
 			slug       VARCHAR(80)     NOT NULL,
 			created_at DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			UNIQUE KEY unique_topic_tag (topic_id, slug),
 			KEY topic_id (topic_id),
 			KEY slug     (slug)

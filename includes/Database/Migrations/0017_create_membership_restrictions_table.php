@@ -24,7 +24,7 @@ return new class() implements MigrationContract {
 		$charset = $wpdb->get_charset_collate();
 
 		$table = $wpdb->prefix . 'bc_membership_restrictions';
-		$sql   = "CREATE TABLE IF NOT EXISTS {$table} (
+		$sql   = "CREATE TABLE {$table} (
 			id                  BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			object_type         VARCHAR(40)     NOT NULL,
 			object_id           BIGINT UNSIGNED NOT NULL,

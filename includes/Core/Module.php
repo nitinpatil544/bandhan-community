@@ -1,6 +1,6 @@
 <?php
 /**
- * Module contract — every BuddyCommunity module must implement this interface.
+ * Module contract — every Bandhan Community module must implement this interface.
  *
  * @package BuddyCommunity\Core
  */

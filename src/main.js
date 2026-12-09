@@ -1,5 +1,5 @@
 /**
- * BuddyCommunity — Public JavaScript bundle.
+ * Bandhan Community — Public JavaScript bundle.
  *
  * Bootstraps Alpine.js with plugins, registers global stores and magic
  * helpers, and exposes shared utilities on window so inline template

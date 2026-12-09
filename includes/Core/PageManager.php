@@ -1,6 +1,6 @@
 <?php
 /**
- * Page Manager — the WordPress pages BuddyCommunity owns.
+ * Page Manager — the WordPress pages Bandhan Community owns.
  *
  * @package BuddyCommunity
  */
@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace BuddyCommunity\Core;
 
 /**
- * Keeps track of BuddyCommunity's pages and shares them with any other plugin
+ * Keeps track of Bandhan Community's pages and shares them with any other plugin
  * that speaks the same Page Manager contract (BuddyLearn ships the same module
  * under its own prefix).
  *
@@ -27,10 +27,10 @@ namespace BuddyCommunity\Core;
  *   that is not in the trash, and nothing else.
  * - One create path: create_page() restores a trashed page instead of
  *   creating a duplicate, and is what Admin::create_community_page() calls.
- * - A warning on the Dashboard, Plugins, Pages and BuddyCommunity screens
+ * - A warning on the Dashboard, Plugins, Pages and Bandhan Community screens
  *   when an assigned page has been trashed or deleted, with a one-click,
  *   nonce-protected fix.
- * - "BuddyCommunity: Members"-style labels in the Pages list.
+ * - "Bandhan Community: Members"-style labels in the Pages list.
  * - WPML / Polylang resolution through get_page_id() / bc_get_page_url().
  * - The shared contract below.
  *
@@ -42,7 +42,7 @@ namespace BuddyCommunity\Core;
  *     'id'              => 'buddycommunity/members',
  *     'key'             => 'members',
  *     'plugin'          => 'buddycommunity',
- *     'plugin_label'    => 'BuddyCommunity',
+ *     'plugin_label'    => 'Bandhan Community',
  *     'label'           => 'Members',
  *     'description'     => '',
  *     'shortcode'       => 'bc_members',
@@ -53,7 +53,7 @@ namespace BuddyCommunity\Core;
  *     'create_callback' => callable(): int|WP_Error,
  *
  * Optional: 'layouts', 'get_layout_callback', 'set_layout_callback'.
- * BuddyCommunity does not offer layouts yet — its pages always render
+ * Bandhan Community does not offer layouts yet — its pages always render
  * standalone (see Dashboard).
  *
  * Writes always go through the owner's callbacks, after the owner's
@@ -87,7 +87,7 @@ final class PageManager {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * BuddyCommunity's pages, keyed by option name.
+	 * Bandhan Community's pages, keyed by option name.
 	 *
 	 * @return array<string,array{title:string,shortcode:string,slug?:string}>
 	 */
@@ -134,7 +134,7 @@ final class PageManager {
 		}
 
 		/**
-		 * Filter the page ID BuddyCommunity uses for one of its pages.
+		 * Filter the page ID Bandhan Community uses for one of its pages.
 		 *
 		 * @since 1.0.0
 		 * @param int    $page_id   Page ID, or 0.
@@ -258,7 +258,7 @@ final class PageManager {
 
 		if ( $previous !== $page_id ) {
 			/**
-			 * Fires after a BuddyCommunity page is reassigned.
+			 * Fires after a Bandhan Community page is reassigned.
 			 *
 			 * @since 1.0.0
 			 * @param string $option   Option name, e.g. 'bc_page_members'.
@@ -285,7 +285,7 @@ final class PageManager {
 		$definitions = self::definitions();
 
 		if ( ! isset( $definitions[ $option ] ) ) {
-			return new \WP_Error( 'bc_unknown_page', __( 'This page is not registered.', 'buddycommunity' ) );
+			return new \WP_Error( 'bc_unknown_page', __( 'This page is not registered.', 'bandhan-community' ) );
 		}
 
 		$definition = $definitions[ $option ];
@@ -321,13 +321,13 @@ final class PageManager {
 		}
 
 		if ( ! $page_id ) {
-			return new \WP_Error( 'bc_page_not_created', __( 'The page could not be created.', 'buddycommunity' ) );
+			return new \WP_Error( 'bc_page_not_created', __( 'The page could not be created.', 'bandhan-community' ) );
 		}
 
 		self::set_page_id( $option, (int) $page_id );
 
 		/**
-		 * Fires after BuddyCommunity creates or restores one of its pages.
+		 * Fires after Bandhan Community creates or restores one of its pages.
 		 *
 		 * @since 1.0.0
 		 * @param string $option   Option name, e.g. 'bc_page_members'.
@@ -344,7 +344,7 @@ final class PageManager {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * Add BuddyCommunity's pages to the shared contract.
+	 * Add Bandhan Community's pages to the shared contract.
 	 *
 	 * @param mixed $pages Pages registered so far.
 	 * @return array<string,array<string,mixed>>
@@ -361,7 +361,7 @@ final class PageManager {
 				'id'              => $id,
 				'key'             => $key,
 				'plugin'          => self::PLUGIN,
-				'plugin_label'    => __( 'BuddyCommunity', 'buddycommunity' ),
+				'plugin_label'    => __( 'Bandhan Community', 'bandhan-community' ),
 				'label'           => (string) ( $definition['title'] ?? $key ),
 				'description'     => '',
 				'shortcode'       => self::shortcode_tag( $definition ),
@@ -380,7 +380,7 @@ final class PageManager {
 	 * Every page in the shared contract that belongs to another plugin, validated.
 	 *
 	 * Entries without the expected shape are dropped, so a broken copy of
-	 * the module elsewhere can never break BuddyCommunity's Pages tab.
+	 * the module elsewhere can never break Bandhan Community's Pages tab.
 	 *
 	 * @return array<string,array<string,mixed>>
 	 */
@@ -420,7 +420,7 @@ final class PageManager {
 	// -------------------------------------------------------------------------
 
 	/**
-	 * Label BuddyCommunity's pages in the Pages list.
+	 * Label Bandhan Community's pages in the Pages list.
 	 *
 	 * @param mixed $states Post states.
 	 * @param mixed $post   Post in the row.
@@ -438,7 +438,7 @@ final class PageManager {
 
 			if ( $page_id && ( (int) $post->ID === $page_id || (int) $post->ID === self::translate( $page_id ) ) ) {
 				/* translators: %s: page name, e.g. "Members". */
-				$states[ $option ] = sprintf( __( 'BuddyCommunity: %s', 'buddycommunity' ), (string) ( $definition['title'] ?? '' ) );
+				$states[ $option ] = sprintf( __( 'Bandhan Community: %s', 'bandhan-community' ), (string) ( $definition['title'] ?? '' ) );
 			}
 		}
 
@@ -446,10 +446,10 @@ final class PageManager {
 	}
 
 	/**
-	 * Warn about BuddyCommunity pages that are trashed or deleted.
+	 * Warn about Bandhan Community pages that are trashed or deleted.
 	 *
 	 * Shown on the Dashboard, Plugins and Pages screens and on
-	 * BuddyCommunity's own screens (Admin re-attaches it after removing other
+	 * Bandhan Community's own screens (Admin re-attaches it after removing other
 	 * plugins' notices there), but not on the Pages tab, which shows the same
 	 * thing row by row.
 	 */
@@ -464,7 +464,7 @@ final class PageManager {
 			return;
 		}
 
-		$is_bc_screen = false !== strpos( $screen->id, 'buddycommunity' );
+		$is_bc_screen = false !== strpos( $screen->id, 'bandhan-community' );
 		$relevant     = $is_bc_screen || in_array( $screen->id, [ 'dashboard', 'plugins', 'edit-page' ], true );
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
@@ -489,7 +489,7 @@ final class PageManager {
 		?>
 		<div class="notice notice-warning">
 			<p>
-				<strong><?php esc_html_e( 'BuddyCommunity', 'buddycommunity' ); ?>:</strong>
+				<strong><?php esc_html_e( 'Bandhan Community', 'bandhan-community' ); ?>:</strong>
 				<?php
 				echo esc_html(
 					sprintf(
@@ -498,7 +498,7 @@ final class PageManager {
 							'This page is missing or in the trash: %s. Links to it will not work until it is fixed.',
 							'These pages are missing or in the trash: %s. Links to them will not work until they are fixed.',
 							count( $names ),
-							'buddycommunity'
+							'bandhan-community'
 						),
 						implode( ', ', $names )
 					)
@@ -509,8 +509,8 @@ final class PageManager {
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::FIX_ACTION ); ?>">
 				<?php wp_nonce_field( self::FIX_ACTION ); ?>
 				<p>
-					<button type="submit" class="button button-primary"><?php esc_html_e( 'Create or restore pages', 'buddycommunity' ); ?></button>
-					<a class="button" href="<?php echo esc_url( add_query_arg( [ 'page' => 'bc-settings', 'tab' => 'pages' ], admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Choose other pages', 'buddycommunity' ); ?></a>
+					<button type="submit" class="button button-primary"><?php esc_html_e( 'Create or restore pages', 'bandhan-community' ); ?></button>
+					<a class="button" href="<?php echo esc_url( add_query_arg( [ 'page' => 'bc-settings', 'tab' => 'pages' ], admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Choose other pages', 'bandhan-community' ); ?></a>
 				</p>
 			</form>
 		</div>
@@ -518,13 +518,13 @@ final class PageManager {
 	}
 
 	/**
-	 * Create or restore every trashed or deleted BuddyCommunity page.
+	 * Create or restore every trashed or deleted Bandhan Community page.
 	 */
 	public function handle_fix(): void {
 		check_admin_referer( self::FIX_ACTION );
 
 		if ( ! current_user_can( self::CAPABILITY ) ) {
-			wp_die( esc_html__( 'You are not allowed to change these pages.', 'buddycommunity' ), '', [ 'response' => 403 ] );
+			wp_die( esc_html__( 'You are not allowed to change these pages.', 'bandhan-community' ), '', [ 'response' => 403 ] );
 		}
 
 		foreach ( array_keys( self::problem_pages() ) as $option ) {

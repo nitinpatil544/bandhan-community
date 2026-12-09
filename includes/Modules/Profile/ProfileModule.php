@@ -399,7 +399,7 @@ class ProfileModule implements Module {
 		$user    = get_userdata( $user_id );
 
 		if ( ! $user ) {
-			return new \WP_Error( 'bc_user_not_found', __( 'User not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_user_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		$profile_data = $this->repository->get_profile( $user_id );
@@ -557,18 +557,25 @@ class ProfileModule implements Module {
 		$user_id = (int) $request->get_param( 'id' );
 
 		if ( ! is_user_logged_in() ) {
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		}
 
 		if ( get_current_user_id() !== $user_id && ! current_user_can( 'manage_options' ) ) {
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot edit this profile.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_forbidden', __( 'You cannot edit this profile.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		return true;
 	}
 
-	public function rest_get_friends( \WP_REST_Request $request ): \WP_REST_Response {
+	public function rest_get_friends( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$user_id = (int) $request->get_param( 'id' );
+		// Friend lists are for signed-in members of an existing user only.
+		if ( ! is_user_logged_in() ) {
+			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+		}
+		if ( ! get_userdata( $user_id ) ) {
+			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+		}
 		$friends = $this->repository->get_friends( $user_id );
 
 		return rest_ensure_response( [
@@ -657,32 +664,32 @@ class ProfileModule implements Module {
 		// ---- collect field states ----
 		$checks = [
 			'photo'    => [
-				'label' => __( 'Add a profile photo', 'buddycommunity' ),
+				'label' => __( 'Add a profile photo', 'bandhan-community' ),
 				'done'  => '' !== (string) get_user_meta( $user_id, 'bc_avatar_url', true ),
 			],
 			'cover'    => [
-				'label' => __( 'Upload a cover photo', 'buddycommunity' ),
+				'label' => __( 'Upload a cover photo', 'bandhan-community' ),
 				'done'  => '' !== (string) get_user_meta( $user_id, 'bc_cover_url', true ),
 			],
 			'name'     => [
-				'label' => __( 'Set your full name', 'buddycommunity' ),
+				'label' => __( 'Set your full name', 'bandhan-community' ),
 				'done'  => '' !== trim( (string) get_user_meta( $user_id, 'first_name', true ) )
 				        || $user->display_name !== $user->user_login,
 			],
 			'bio'      => [
-				'label' => __( 'Write a short bio', 'buddycommunity' ),
+				'label' => __( 'Write a short bio', 'bandhan-community' ),
 				'done'  => '' !== (string) get_user_meta( $user_id, 'bc_bio', true ),
 			],
 			'headline' => [
-				'label' => __( 'Add a headline', 'buddycommunity' ),
+				'label' => __( 'Add a headline', 'bandhan-community' ),
 				'done'  => '' !== (string) get_user_meta( $user_id, 'bc_headline', true ),
 			],
 			'location' => [
-				'label' => __( 'Add your location', 'buddycommunity' ),
+				'label' => __( 'Add your location', 'bandhan-community' ),
 				'done'  => '' !== (string) get_user_meta( $user_id, 'bc_location', true ),
 			],
 			'social'   => [
-				'label' => __( 'Connect a social link', 'buddycommunity' ),
+				'label' => __( 'Connect a social link', 'bandhan-community' ),
 				'done'  => '' !== (string) get_user_meta( $user_id, 'bc_social_x', true )
 				        || '' !== (string) get_user_meta( $user_id, 'bc_social_instagram', true )
 				        || '' !== (string) get_user_meta( $user_id, 'bc_social_linkedin', true )
@@ -719,8 +726,7 @@ class ProfileModule implements Module {
 		static $css_printed = false;
 		if ( ! $css_printed ) {
 			$css_printed = true;
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo '<style id="bc-completion-css">
+			bc_inline_add( '
 .bc-completion__ring-wrap{display:flex;justify-content:center;padding:18px 0 8px}
 .bc-completion__ring{position:relative;width:96px;height:96px}
 .bc-completion__ring svg{transform:rotate(-90deg);display:block}
@@ -746,11 +752,11 @@ class ProfileModule implements Module {
 .bc-completion__success-sub{font-size:12px;color:var(--bc-text-muted,#9ca3af);margin:0 0 14px}
 .bc-completion__profile-link{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--bc-primary,#2563eb);text-decoration:none;font-weight:500}
 .bc-completion__profile-link:hover{text-decoration:underline}
-</style>';
+', 'style' );
 		}
 
 		echo '<div class="bc-dash-card bc-dash-card--pad bc-completion">';
-		echo '<p class="bc-dash-eyebrow">' . esc_html__( 'Profile strength', 'buddycommunity' ) . '</p>';
+		echo '<p class="bc-dash-eyebrow">' . esc_html__( 'Profile strength', 'bandhan-community' ) . '</p>';
 
 		if ( $done_all ) {
 			// ---- 100% success state ----
@@ -758,17 +764,17 @@ class ProfileModule implements Module {
 			echo '<div class="bc-completion__success-ring">';
 			echo '<svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><path d="M5 13l5.5 5.5L21 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 			echo '</div>';
-			echo '<p class="bc-completion__success-title">' . esc_html__( 'Profile complete!', 'buddycommunity' ) . '</p>';
+			echo '<p class="bc-completion__success-title">' . esc_html__( 'Profile complete!', 'bandhan-community' ) . '</p>';
 			printf(
 				'<p class="bc-completion__success-sub">%s</p>',
 				esc_html( sprintf(
 					/* translators: %d: total fields */
-					__( 'All %d fields are filled in. Great job!', 'buddycommunity' ),
+					__( 'All %d fields are filled in. Great job!', 'bandhan-community' ),
 					$total
 				) )
 			);
 			echo '<a class="bc-completion__profile-link" href="' . esc_url( $base_url ) . '">';
-			echo esc_html__( 'View your profile', 'buddycommunity' );
+			echo esc_html__( 'View your profile', 'bandhan-community' );
 			echo ' <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 			echo '</a>';
 			echo '</div>';
@@ -793,7 +799,7 @@ class ProfileModule implements Module {
 			echo '<p class="bc-completion__count">';
 			printf(
 				/* translators: 1: completed, 2: total */
-				esc_html__( '%1$d of %2$d fields complete', 'buddycommunity' ),
+				esc_html__( '%1$d of %2$d fields complete', 'bandhan-community' ),
 				(int) $complete,
 				(int) $total
 			);
@@ -822,7 +828,7 @@ class ProfileModule implements Module {
 
 			// CTA button.
 			echo '<a class="bc-completion__cta" href="' . esc_url( $base_url ) . '">';
-			echo esc_html__( 'Complete your profile', 'buddycommunity' );
+			echo esc_html__( 'Complete your profile', 'bandhan-community' );
 			echo ' <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M3 7h8M8 4l3 3-3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 			echo '</a>';
 		}
@@ -838,9 +844,9 @@ class ProfileModule implements Module {
 		check_ajax_referer( 'bc_profile_nonce', 'nonce' );
 
 		if ( ! is_user_logged_in() ) {
-			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'buddycommunity' ) ], 401 );
+			wp_send_json_error( [ 'message' => __( 'Not logged in.', 'bandhan-community' ) ], 401 );
 		}
 
-		wp_send_json_success( [ 'message' => __( 'Profile updated.', 'buddycommunity' ) ] );
+		wp_send_json_success( [ 'message' => __( 'Profile updated.', 'bandhan-community' ) ] );
 	}
 }

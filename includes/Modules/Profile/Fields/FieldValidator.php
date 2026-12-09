@@ -42,7 +42,7 @@ class FieldValidator {
 		$required = $field->is_required
 			&& ( 'always' === ( $settings['required_scope'] ?? 'always' ) || $context === ( $settings['required_scope'] ?? '' ) );
 		if ( $required && $is_empty ) {
-			return $this->err( $field, /* translators: %s: field label or limit value. */ __( '%s is required.', 'buddycommunity' ) );
+			return $this->err( $field, /* translators: %s: field label or limit value. */ __( '%s is required.', 'bandhan-community' ) );
 		}
 		if ( $is_empty ) {
 			return true; // Nothing else to check on an empty optional value.
@@ -52,7 +52,7 @@ class FieldValidator {
 		if ( $type && ! empty( $type['has_options'] ) ) {
 			foreach ( (array) ( $is_multi ? $value : [ $value ] ) as $choice ) {
 				if ( ! in_array( (string) $choice, $field->options, true ) ) {
-					return $this->err( $field, /* translators: %s: field label or limit value. */ __( '%s contains an invalid choice.', 'buddycommunity' ) );
+					return $this->err( $field, /* translators: %s: field label or limit value. */ __( '%s contains an invalid choice.', 'bandhan-community' ) );
 				}
 			}
 		}
@@ -73,14 +73,14 @@ class FieldValidator {
 		if ( ! empty( $settings['min_length'] ) && $len < (int) $settings['min_length'] ) {
 			return $this->err( $field, sprintf(
 				/* translators: 1: field name placeholder handled by err(), 2: min length */
-				__( '%%s must be at least %d characters.', 'buddycommunity' ),
+				__( '%%s must be at least %d characters.', 'bandhan-community' ),
 				(int) $settings['min_length']
 			) );
 		}
 		if ( ! empty( $settings['max_length'] ) && $len > (int) $settings['max_length'] ) {
 			return $this->err( $field, sprintf(
 				/* translators: %d = max length */
-				__( '%%s must be no longer than %d characters.', 'buddycommunity' ),
+				__( '%%s must be no longer than %d characters.', 'bandhan-community' ),
 				(int) $settings['max_length']
 			) );
 		}
@@ -88,10 +88,10 @@ class FieldValidator {
 		// -- Numeric range ------------------------------------------------------
 		if ( 'number' === $field->type && is_numeric( $string_value ) ) {
 			if ( '' !== (string) ( $settings['min'] ?? '' ) && (float) $string_value < (float) $settings['min'] ) {
-				return $this->err( $field, sprintf( /* translators: %s: field label or limit value. */ __( '%%s must be at least %s.', 'buddycommunity' ), $settings['min'] ) );
+				return $this->err( $field, sprintf( /* translators: %s: field label or limit value. */ __( '%%s must be at least %s.', 'bandhan-community' ), $settings['min'] ) );
 			}
 			if ( '' !== (string) ( $settings['max'] ?? '' ) && (float) $string_value > (float) $settings['max'] ) {
-				return $this->err( $field, sprintf( /* translators: %s: field label or limit value. */ __( '%%s must be at most %s.', 'buddycommunity' ), $settings['max'] ) );
+				return $this->err( $field, sprintf( /* translators: %s: field label or limit value. */ __( '%%s must be at most %s.', 'bandhan-community' ), $settings['max'] ) );
 			}
 		}
 
@@ -99,7 +99,7 @@ class FieldValidator {
 		if ( ! empty( $settings['regex'] ) ) {
 			$pattern = '/' . str_replace( '/', '\/', (string) $settings['regex'] ) . '/u';
 			if ( ! @preg_match( $pattern, $string_value ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors
-				return $this->err( $field, /* translators: %s: field label or limit value. */ __( '%s has an invalid format.', 'buddycommunity' ) );
+				return $this->err( $field, /* translators: %s: field label or limit value. */ __( '%s has an invalid format.', 'bandhan-community' ) );
 			}
 		}
 
@@ -107,7 +107,7 @@ class FieldValidator {
 		if ( ! empty( $settings['unique'] ) && ! $is_multi ) {
 			$sanitized = $type ? call_user_func( $type['sanitize'], $value, $field ) : sanitize_text_field( $string_value );
 			if ( '' !== (string) $sanitized && $this->values->value_taken( $field, (string) $sanitized, $user_id ) ) {
-				return $this->err( $field, /* translators: %s: field label or limit value. */ __( '%s is already used by another member.', 'buddycommunity' ) );
+				return $this->err( $field, /* translators: %s: field label or limit value. */ __( '%s is already used by another member.', 'bandhan-community' ) );
 			}
 		}
 

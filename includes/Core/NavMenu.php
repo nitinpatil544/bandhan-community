@@ -66,10 +66,10 @@ class NavMenu {
 	 */
 	public static function visibility_labels(): array {
 		return [
-			'everyone'   => __( 'Everyone', 'buddycommunity' ),
-			'logged_in'  => __( 'Logged-in members', 'buddycommunity' ),
-			'logged_out' => __( 'Visitors (logged out)', 'buddycommunity' ),
-			'admins'     => __( 'Administrators', 'buddycommunity' ),
+			'everyone'   => __( 'Everyone', 'bandhan-community' ),
+			'logged_in'  => __( 'Logged-in members', 'bandhan-community' ),
+			'logged_out' => __( 'Visitors (logged out)', 'bandhan-community' ),
+			'admins'     => __( 'Administrators', 'bandhan-community' ),
 		];
 	}
 
@@ -315,14 +315,14 @@ class NavMenu {
 				}
 
 				if ( '' === $label ) {
-					$errors[] = __( 'A link was skipped because it has no label.', 'buddycommunity' );
+					$errors[] = __( 'A link was skipped because it has no label.', 'bandhan-community' );
 					continue;
 				}
 
 				if ( '' === $url ) {
 					$errors[] = sprintf(
 						/* translators: %s: link label */
-						__( '"%s" was skipped: its link must start with https://, http://, mailto:, tel: or a single /.', 'buddycommunity' ),
+						__( '"%s" was skipped: its link must start with https://, http://, mailto:, tel: or a single /.', 'bandhan-community' ),
 						$label
 					);
 					continue;
@@ -354,8 +354,8 @@ class NavMenu {
 			if ( count( $list ) > $limit ) {
 				$errors[] = sprintf(
 					/* translators: 1: menu name, 2: maximum item count */
-					__( 'The %1$s menu holds at most %2$d items; the extras were removed.', 'buddycommunity' ),
-					'header' === $location ? __( 'header', 'buddycommunity' ) : __( 'sidebar', 'buddycommunity' ),
+					__( 'The %1$s menu holds at most %2$d items; the extras were removed.', 'bandhan-community' ),
+					'header' === $location ? __( 'header', 'bandhan-community' ) : __( 'sidebar', 'bandhan-community' ),
 					$limit
 				);
 				$list = array_slice( $list, 0, $limit );

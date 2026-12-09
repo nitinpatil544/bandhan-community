@@ -41,7 +41,7 @@ class Activator {
 		self::set_activation_flag();
 
 		/**
-		 * Fires after BuddyCommunity has been activated on a single site.
+		 * Fires after Bandhan Community has been activated on a single site.
 		 *
 		 * @since 1.0.0
 		 */
@@ -137,22 +137,22 @@ class Activator {
 	private static function create_plugin_pages(): void {
 		$pages = [
 			'bc_page_feed'     => [
-				'title'   => __( 'Community Feed', 'buddycommunity' ),
+				'title'   => __( 'Community Feed', 'bandhan-community' ),
 				'slug'    => 'community',
 				'content' => '[bc_feed]',
 			],
 			'bc_page_members'  => [
-				'title'   => __( 'Members', 'buddycommunity' ),
+				'title'   => __( 'Members', 'bandhan-community' ),
 				'slug'    => 'members',
 				'content' => '[bc_members]',
 			],
 			'bc_page_groups'   => [
-				'title'   => __( 'Groups', 'buddycommunity' ),
+				'title'   => __( 'Groups', 'bandhan-community' ),
 				'slug'    => 'groups',
 				'content' => '[bc_groups]',
 			],
 			'bc_page_messages' => [
-				'title'   => __( 'Messages', 'buddycommunity' ),
+				'title'   => __( 'Messages', 'bandhan-community' ),
 				'slug'    => 'messages',
 				'content' => '[bc_messages]',
 			],

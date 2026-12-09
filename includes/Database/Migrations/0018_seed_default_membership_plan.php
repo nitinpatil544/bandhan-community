@@ -32,9 +32,9 @@ return new class() implements MigrationContract {
 			$wpdb->insert(
 				$plans,
 				[
-					'name'             => __( 'Free', 'buddycommunity' ),
+					'name'             => __( 'Free', 'bandhan-community' ),
 					'slug'             => 'free',
-					'description'      => __( 'Default plan — automatically assigned to every member.', 'buddycommunity' ),
+					'description'      => __( 'Default plan — automatically assigned to every member.', 'bandhan-community' ),
 					'price'            => 0.00,
 					'billing_interval' => 'one_time',
 					'trial_days'       => 0,

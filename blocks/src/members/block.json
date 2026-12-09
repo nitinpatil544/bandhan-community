@@ -6,9 +6,9 @@
 	"title": "Community Members",
 	"category": "buddycommunity",
 	"icon": "admin-users",
-	"description": "Displays the BuddyCommunity members directory.",
+	"description": "Displays the Bandhan Community members directory.",
 	"keywords": [ "community", "members", "directory", "buddycommunity" ],
-	"textdomain": "buddycommunity",
+	"textdomain": "bandhan-community",
 	"supports": {
 		"html": false,
 		"multiple": true,

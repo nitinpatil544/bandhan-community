@@ -8,7 +8,7 @@
 use BuddyCommunity\Modules\Auth\AuthModule;
 
 if ( ! defined( 'ABSPATH' ) ) exit;
-if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied.', 'buddycommunity' ) );
+if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied.', 'bandhan-community' ) );
 
 global $wpdb;
 
@@ -52,10 +52,10 @@ $total_pages = (int) ceil( $total_users / $per_page );
 			</div>
 			<div>
 				<h1 class="bc-page-header__title">
-					<?php esc_html_e( 'Members', 'buddycommunity' ); ?>
+					<?php esc_html_e( 'Members', 'bandhan-community' ); ?>
 					<span class="bc-pill bc-pill--primary bc-text-faint--sm bc-ml-8 bc-valign-mid"><?php echo esc_html( number_format_i18n( $total_users ) ); ?></span>
 				</h1>
-				<p class="bc-page-header__subtitle"><?php esc_html_e( 'Manage your community members', 'buddycommunity' ); ?></p>
+				<p class="bc-page-header__subtitle"><?php esc_html_e( 'Manage your community members', 'bandhan-community' ); ?></p>
 			</div>
 		</div>
 	</div>
@@ -63,13 +63,13 @@ $total_pages = (int) ceil( $total_users / $per_page );
 	<?php
 	$bc_done = isset( $_GET['bc_member_action'] ) ? sanitize_key( $_GET['bc_member_action'] ) : '';
 	if ( 'approved' === $bc_done ) : ?>
-		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Member approved. They can now log in.', 'buddycommunity' ); ?></p></div>
+		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Member approved. They can now log in.', 'bandhan-community' ); ?></p></div>
 	<?php elseif ( 'rejected' === $bc_done ) : ?>
-		<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Member rejected. They are blocked from logging in.', 'buddycommunity' ); ?></p></div>
+		<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Member rejected. They are blocked from logging in.', 'bandhan-community' ); ?></p></div>
 	<?php elseif ( 'verified' === $bc_done ) : ?>
-		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Member verified. Their badge is now visible across the community.', 'buddycommunity' ); ?></p></div>
+		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Member verified. Their badge is now visible across the community.', 'bandhan-community' ); ?></p></div>
 	<?php elseif ( 'unverified' === $bc_done ) : ?>
-		<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Verification removed. The record is kept for your audit history.', 'buddycommunity' ); ?></p></div>
+		<div class="notice notice-warning is-dismissible"><p><?php esc_html_e( 'Verification removed. The record is kept for your audit history.', 'bandhan-community' ); ?></p></div>
 	<?php endif; ?>
 
 	<!-- Status filter -->
@@ -81,11 +81,11 @@ $total_pages = (int) ceil( $total_users / $per_page );
 	<nav class="bc-filter-tabs bc-mb-16">
 		<a href="<?php echo esc_url( $bc_all_url ); ?>"
 			class="bc-filter-tab <?php echo 'pending' !== $status ? 'bc-filter-tab--active' : ''; ?>">
-			<?php esc_html_e( 'All members', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'All members', 'bandhan-community' ); ?>
 		</a>
 		<a href="<?php echo esc_url( $bc_pend_url ); ?>"
 			class="bc-filter-tab <?php echo 'pending' === $status ? 'bc-filter-tab--active' : ''; ?>">
-			<?php esc_html_e( 'Pending approval', 'buddycommunity' ); ?>
+			<?php esc_html_e( 'Pending approval', 'bandhan-community' ); ?>
 			<?php if ( $pending_total > 0 ) : ?>
 				<span class="bc-pill bc-pill--warning bc-ml-6"><?php echo esc_html( number_format_i18n( $pending_total ) ); ?></span>
 			<?php endif; ?>
@@ -102,13 +102,13 @@ $total_pages = (int) ceil( $total_users / $per_page );
 				<input type="search"
 					name="s"
 					value="<?php echo esc_attr( $search ); ?>"
-					placeholder="<?php esc_attr_e( 'Search by name, username, or email…', 'buddycommunity' ); ?>"
-					aria-label="<?php esc_attr_e( 'Search members', 'buddycommunity' ); ?>">
+					placeholder="<?php esc_attr_e( 'Search by name, username, or email…', 'bandhan-community' ); ?>"
+					aria-label="<?php esc_attr_e( 'Search members', 'bandhan-community' ); ?>">
 			</div>
-			<button type="submit" class="bc-action-btn bc-action-btn--primary"><?php esc_html_e( 'Search', 'buddycommunity' ); ?></button>
+			<button type="submit" class="bc-action-btn bc-action-btn--primary"><?php esc_html_e( 'Search', 'bandhan-community' ); ?></button>
 			<?php if ( $search ) : ?>
 			<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-members' ) ); ?>" class="bc-action-btn bc-action-btn--ghost">
-				<?php esc_html_e( 'Clear', 'buddycommunity' ); ?>
+				<?php esc_html_e( 'Clear', 'bandhan-community' ); ?>
 			</a>
 			<?php endif; ?>
 		</div>
@@ -119,13 +119,13 @@ $total_pages = (int) ceil( $total_users / $per_page );
 		<table class="bc-admin-table" id="bc-members-table">
 			<thead>
 				<tr>
-					<th><?php esc_html_e( 'Member', 'buddycommunity' ); ?></th>
-					<th><?php esc_html_e( 'Email', 'buddycommunity' ); ?></th>
-					<th class="bc-th-center"><?php esc_html_e( 'Posts', 'buddycommunity' ); ?></th>
-					<th class="bc-th-center"><?php esc_html_e( 'Friends', 'buddycommunity' ); ?></th>
-					<th><?php esc_html_e( 'Joined', 'buddycommunity' ); ?></th>
-					<th><?php esc_html_e( 'Status', 'buddycommunity' ); ?></th>
-					<th><?php esc_html_e( 'Actions', 'buddycommunity' ); ?></th>
+					<th><?php esc_html_e( 'Member', 'bandhan-community' ); ?></th>
+					<th><?php esc_html_e( 'Email', 'bandhan-community' ); ?></th>
+					<th class="bc-th-center"><?php esc_html_e( 'Posts', 'bandhan-community' ); ?></th>
+					<th class="bc-th-center"><?php esc_html_e( 'Friends', 'bandhan-community' ); ?></th>
+					<th><?php esc_html_e( 'Joined', 'bandhan-community' ); ?></th>
+					<th><?php esc_html_e( 'Status', 'bandhan-community' ); ?></th>
+					<th><?php esc_html_e( 'Actions', 'bandhan-community' ); ?></th>
 				</tr>
 			</thead>
 			<tbody>
@@ -164,11 +164,11 @@ $total_pages = (int) ceil( $total_users / $per_page );
 					<?php $bc_status = AuthModule::user_status( $user->ID ); ?>
 					<td>
 						<?php if ( AuthModule::STATUS_PENDING === $bc_status ) : ?>
-							<span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Pending', 'buddycommunity' ); ?></span>
+							<span class="bc-pill bc-pill--warning"><?php esc_html_e( 'Pending', 'bandhan-community' ); ?></span>
 						<?php elseif ( AuthModule::STATUS_REJECTED === $bc_status ) : ?>
-							<span class="bc-pill bc-pill--error"><?php esc_html_e( 'Rejected', 'buddycommunity' ); ?></span>
+							<span class="bc-pill bc-pill--error"><?php esc_html_e( 'Rejected', 'bandhan-community' ); ?></span>
 						<?php else : ?>
-							<span class="bc-pill bc-pill--success"><?php esc_html_e( 'Approved', 'buddycommunity' ); ?></span>
+							<span class="bc-pill bc-pill--success"><?php esc_html_e( 'Approved', 'bandhan-community' ); ?></span>
 						<?php endif; ?>
 					</td>
 					<td>
@@ -176,14 +176,14 @@ $total_pages = (int) ceil( $total_users / $per_page );
 							<?php if ( AuthModule::STATUS_APPROVED !== $bc_status ) : ?>
 								<a href="<?php echo esc_url( AuthModule::action_url( 'approve', $user->ID ) ); ?>"
 									class="bc-action-btn bc-action-btn--primary">
-									<?php esc_html_e( 'Approve', 'buddycommunity' ); ?>
+									<?php esc_html_e( 'Approve', 'bandhan-community' ); ?>
 								</a>
 							<?php endif; ?>
 							<?php if ( AuthModule::STATUS_PENDING === $bc_status ) : ?>
 								<a href="<?php echo esc_url( AuthModule::action_url( 'reject', $user->ID ) ); ?>"
 									class="bc-action-btn bc-action-btn--ghost"
-									onclick="return confirm('<?php echo esc_js( __( 'Reject this registration? The user will be blocked from logging in.', 'buddycommunity' ) ); ?>');">
-									<?php esc_html_e( 'Reject', 'buddycommunity' ); ?>
+									onclick="return confirm('<?php echo esc_js( __( 'Reject this registration? The user will be blocked from logging in.', 'bandhan-community' ) ); ?>');">
+									<?php esc_html_e( 'Reject', 'bandhan-community' ); ?>
 								</a>
 							<?php endif; ?>
 
@@ -199,24 +199,24 @@ $total_pages = (int) ceil( $total_users / $per_page );
 								<?php if ( $bc_verified ) : ?>
 									<a href="<?php echo esc_url( \BuddyCommunity\Modules\Verification\VerificationModule::action_url( 'unverify', $user->ID ) ); ?>"
 										class="bc-action-btn bc-action-btn--ghost"
-										onclick="return confirm('<?php echo esc_js( __( 'Remove this member\'s verified badge?', 'buddycommunity' ) ); ?>');">
-										<?php esc_html_e( 'Unverify', 'buddycommunity' ); ?>
+										onclick="return confirm('<?php echo esc_js( __( 'Remove this member\'s verified badge?', 'bandhan-community' ) ); ?>');">
+										<?php esc_html_e( 'Unverify', 'bandhan-community' ); ?>
 									</a>
 								<?php else : ?>
 									<a href="<?php echo esc_url( \BuddyCommunity\Modules\Verification\VerificationModule::action_url( 'verify', $user->ID ) ); ?>"
 										class="bc-action-btn bc-action-btn--ghost">
-										<?php esc_html_e( 'Verify', 'buddycommunity' ); ?>
+										<?php esc_html_e( 'Verify', 'bandhan-community' ); ?>
 									</a>
 								<?php endif; ?>
 							<?php endif; ?>
 							<a href="<?php echo esc_url( bc_member_url( $user->user_login ) ); ?>"
 								target="_blank"
 								class="bc-action-btn bc-action-btn--ghost">
-								<?php esc_html_e( 'Profile', 'buddycommunity' ); ?>
+								<?php esc_html_e( 'Profile', 'bandhan-community' ); ?>
 							</a>
 							<a href="<?php echo esc_url( get_edit_user_link( $user->ID ) ); ?>"
 								class="bc-action-btn bc-action-btn--ghost">
-								<?php esc_html_e( 'Edit', 'buddycommunity' ); ?>
+								<?php esc_html_e( 'Edit', 'bandhan-community' ); ?>
 							</a>
 						</div>
 					</td>
@@ -227,8 +227,8 @@ $total_pages = (int) ceil( $total_users / $per_page );
 					<td colspan="7">
 						<div class="bc-empty-state">
 							<span class="bc-empty-state__icon dashicons dashicons-admin-users"></span>
-							<h3><?php esc_html_e( 'No members found', 'buddycommunity' ); ?></h3>
-							<p><?php echo $search ? esc_html__( 'Try a different search term.', 'buddycommunity' ) : esc_html__( 'No community members yet.', 'buddycommunity' ); ?></p>
+							<h3><?php esc_html_e( 'No members found', 'bandhan-community' ); ?></h3>
+							<p><?php echo $search ? esc_html__( 'Try a different search term.', 'bandhan-community' ) : esc_html__( 'No community members yet.', 'bandhan-community' ); ?></p>
 						</div>
 					</td>
 				</tr>
@@ -239,20 +239,20 @@ $total_pages = (int) ceil( $total_users / $per_page );
 
 	<!-- Pagination -->
 	<?php if ( $total_pages > 1 ) : ?>
-	<style>
+	<?php bc_inline_start(); ?>
 	.bc-admin-pagination{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:16px;flex-wrap:wrap}
 	.bc-admin-pagination .page-numbers{display:inline-flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 8px;border-radius:6px;font-size:13px;font-weight:500;text-decoration:none;line-height:1;border:1px solid #ddd;background:#fff;color:#2271b1;transition:background .15s,color .15s}
 	.bc-admin-pagination .page-numbers:hover{background:#f0f6fc;border-color:#2271b1}
 	.bc-admin-pagination .page-numbers.current{background:#2271b1;color:#fff;border-color:#2271b1;cursor:default}
 	.bc-admin-pagination .page-numbers.dots{border:none;background:none;color:#666;min-width:auto;padding:0 4px}
-	</style>
+	<?php bc_inline_end( 'style' ); ?>
 	<div class="bc-admin-pagination">
 		<?php
 		echo wp_kses_post( paginate_links( [
 			'base'      => add_query_arg( 'paged', '%#%' ),
 			'format'    => '',
-			'prev_text' => '&laquo; ' . __( 'Prev', 'buddycommunity' ),
-			'next_text' => __( 'Next', 'buddycommunity' ) . ' &raquo;',
+			'prev_text' => '&laquo; ' . __( 'Prev', 'bandhan-community' ),
+			'next_text' => __( 'Next', 'bandhan-community' ) . ' &raquo;',
 			'total'     => $total_pages,
 			'current'   => $paged,
 			'type'      => 'plain',

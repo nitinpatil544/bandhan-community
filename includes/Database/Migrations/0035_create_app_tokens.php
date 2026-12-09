@@ -50,7 +50,7 @@ return new class() implements MigrationContract {
 		// last_ip is VARCHAR(45) to hold a full IPv6 address; 15 would silently
 		// truncate one, and a truncated address in a security list is worse than
 		// no address because it looks authoritative.
-		$sql = "CREATE TABLE IF NOT EXISTS {$table} (
+		$sql = "CREATE TABLE {$table} (
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			user_id      BIGINT UNSIGNED NOT NULL,
 			token_hash   CHAR(64)        NOT NULL,
@@ -61,7 +61,7 @@ return new class() implements MigrationContract {
 			last_ip      VARCHAR(45)     NOT NULL DEFAULT '',
 			expires_at   DATETIME        NULL,
 			created_at   DATETIME        NOT NULL,
-			PRIMARY KEY (id),
+			PRIMARY KEY  (id),
 			UNIQUE KEY  token_hash (token_hash),
 			KEY         user_id (user_id),
 			KEY         expires_at (expires_at)

@@ -1,6 +1,6 @@
 <?php
 /**
- * Template: BuddyCommunity auth modal (login / register popup).
+ * Template: Bandhan Community auth modal (login / register popup).
  *
  * A tabbed card (Log in / Register) driven by Alpine.js. Used in two ways:
  *  - As a centred full-screen card on the login wall (auth-wall.php).
@@ -52,7 +52,7 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 	<div class="bc-auth__dialog" x-show="open" x-transition role="dialog" aria-modal="true" aria-labelledby="bc-auth-title">
 
 		<?php if ( ! $bc_auth_wall ) : ?>
-			<button type="button" class="bc-auth__close" @click="close()" aria-label="<?php esc_attr_e( 'Close', 'buddycommunity' ); ?>">
+			<button type="button" class="bc-auth__close" @click="close()" aria-label="<?php esc_attr_e( 'Close', 'bandhan-community' ); ?>">
 				<?php bc_icon( 'x', '', 18 ); ?>
 			</button>
 		<?php endif; ?>
@@ -62,26 +62,26 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 			<h2 class="bc-auth__title" id="bc-auth-title">
 				<span x-show="tab === 'login'"><?php
 					/* translators: %s: site name */
-					printf( esc_html__( 'Welcome back to %s', 'buddycommunity' ), esc_html( $bc_site_name ) );
+					printf( esc_html__( 'Welcome back to %s', 'bandhan-community' ), esc_html( $bc_site_name ) );
 				?></span>
 				<span x-show="tab === 'register'" x-cloak><?php
 					/* translators: %s: site name */
-					printf( esc_html__( 'Join %s', 'buddycommunity' ), esc_html( $bc_site_name ) );
+					printf( esc_html__( 'Join %s', 'bandhan-community' ), esc_html( $bc_site_name ) );
 				?></span>
 			</h2>
 			<p class="bc-auth__subtitle">
-				<span x-show="tab === 'login'"><?php esc_html_e( 'Log in to continue to the community.', 'buddycommunity' ); ?></span>
-				<span x-show="tab === 'register'" x-cloak><?php esc_html_e( 'Create your account in seconds.', 'buddycommunity' ); ?></span>
+				<span x-show="tab === 'login'"><?php esc_html_e( 'Log in to continue to the community.', 'bandhan-community' ); ?></span>
+				<span x-show="tab === 'register'" x-cloak><?php esc_html_e( 'Create your account in seconds.', 'bandhan-community' ); ?></span>
 			</p>
 		</div>
 
 		<?php if ( $bc_auth_can_register ) : ?>
 			<div class="bc-auth__tabs" role="tablist">
 				<button type="button" class="bc-auth__tab" :class="{ 'is-active': tab === 'login' }" @click="tab = 'login'" :aria-selected="tab === 'login'">
-					<?php esc_html_e( 'Log in', 'buddycommunity' ); ?>
+					<?php esc_html_e( 'Log in', 'bandhan-community' ); ?>
 				</button>
 				<button type="button" class="bc-auth__tab" :class="{ 'is-active': tab === 'register' }" @click="tab = 'register'" :aria-selected="tab === 'register'">
-					<?php esc_html_e( 'Register', 'buddycommunity' ); ?>
+					<?php esc_html_e( 'Register', 'bandhan-community' ); ?>
 				</button>
 			</div>
 		<?php endif; ?>
@@ -95,21 +95,21 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 		<!-- ============ Login form ============ -->
 		<form class="bc-auth__form" x-show="tab === 'login'" @submit.prevent="submitLogin()">
 			<label class="bc-auth__field">
-				<span class="bc-auth__label"><?php esc_html_e( 'Username or email', 'buddycommunity' ); ?></span>
+				<span class="bc-auth__label"><?php esc_html_e( 'Username or email', 'bandhan-community' ); ?></span>
 				<span class="bc-auth__control">
 					<?php bc_icon( 'user', 'bc-auth__icon', 18 ); ?>
 					<input type="text" name="log" x-model="login.log" autocomplete="username" required
-						placeholder="<?php esc_attr_e( 'you@example.com', 'buddycommunity' ); ?>">
+						placeholder="<?php esc_attr_e( 'you@example.com', 'bandhan-community' ); ?>">
 				</span>
 			</label>
 
 			<label class="bc-auth__field">
-				<span class="bc-auth__label"><?php esc_html_e( 'Password', 'buddycommunity' ); ?></span>
+				<span class="bc-auth__label"><?php esc_html_e( 'Password', 'bandhan-community' ); ?></span>
 				<span class="bc-auth__control">
 					<?php bc_icon( 'lock', 'bc-auth__icon', 18 ); ?>
 					<input :type="showPass ? 'text' : 'password'" name="pwd" x-model="login.pwd" autocomplete="current-password" required
-						placeholder="<?php esc_attr_e( 'Your password', 'buddycommunity' ); ?>">
-					<button type="button" class="bc-auth__reveal" @click="showPass = !showPass" :aria-label="showPass ? '<?php esc_attr_e( 'Hide password', 'buddycommunity' ); ?>' : '<?php esc_attr_e( 'Show password', 'buddycommunity' ); ?>'">
+						placeholder="<?php esc_attr_e( 'Your password', 'bandhan-community' ); ?>">
+					<button type="button" class="bc-auth__reveal" @click="showPass = !showPass" :aria-label="showPass ? '<?php esc_attr_e( 'Hide password', 'bandhan-community' ); ?>' : '<?php esc_attr_e( 'Show password', 'bandhan-community' ); ?>'">
 						<?php bc_icon( 'eye', '', 18 ); ?>
 					</button>
 				</span>
@@ -119,39 +119,39 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 			     has 2FA enabled (require2fa toggled by submitLogin()). -->
 			<div x-show="require2fa" x-cloak>
 				<label class="bc-auth__field">
-					<span class="bc-auth__label"><?php esc_html_e( 'Two-factor code', 'buddycommunity' ); ?></span>
+					<span class="bc-auth__label"><?php esc_html_e( 'Two-factor code', 'bandhan-community' ); ?></span>
 					<span class="bc-auth__control">
 						<?php bc_icon( 'shield', 'bc-auth__icon', 18 ); ?>
 						<input type="text" x-model="twofa" inputmode="numeric" autocomplete="one-time-code"
 							x-ref="twofaInput" x-effect="if (require2fa) $nextTick(() => $refs.twofaInput.focus())"
-							placeholder="<?php esc_attr_e( '123456 or a backup code', 'buddycommunity' ); ?>">
+							placeholder="<?php esc_attr_e( '123456 or a backup code', 'bandhan-community' ); ?>">
 					</span>
 				</label>
 				<p class="bc-auth__hint" x-show="twofaVia === 'email'">
-					<?php esc_html_e( 'We emailed you a code.', 'buddycommunity' ); ?>
-					<button type="button" class="bc-auth__link" x-on:click="twofa=''; submitLogin()"><?php esc_html_e( 'Resend', 'buddycommunity' ); ?></button>
+					<?php esc_html_e( 'We emailed you a code.', 'bandhan-community' ); ?>
+					<button type="button" class="bc-auth__link" x-on:click="twofa=''; submitLogin()"><?php esc_html_e( 'Resend', 'bandhan-community' ); ?></button>
 				</p>
 			</div>
 
 			<div class="bc-auth__row" x-show="!require2fa">
 				<label class="bc-auth__check">
 					<input type="checkbox" x-model="login.remember">
-					<span><?php esc_html_e( 'Remember me', 'buddycommunity' ); ?></span>
+					<span><?php esc_html_e( 'Remember me', 'bandhan-community' ); ?></span>
 				</label>
 				<a class="bc-auth__link" href="<?php echo esc_url( wp_lostpassword_url() ); ?>">
-					<?php esc_html_e( 'Forgot password?', 'buddycommunity' ); ?>
+					<?php esc_html_e( 'Forgot password?', 'bandhan-community' ); ?>
 				</a>
 			</div>
 
 			<button type="submit" class="bc-btn bc-btn--primary bc-btn--full" :disabled="busy" :class="{ 'bc-btn--loading': busy }">
-				<span x-show="!busy"><span x-text="require2fa ? '<?php echo esc_js( __( 'Verify', 'buddycommunity' ) ); ?>' : '<?php echo esc_js( __( 'Log in', 'buddycommunity' ) ); ?>'"></span></span>
-				<span x-show="busy" x-cloak><?php esc_html_e( 'Logging in…', 'buddycommunity' ); ?></span>
+				<span x-show="!busy"><span x-text="require2fa ? '<?php echo esc_js( __( 'Verify', 'bandhan-community' ) ); ?>' : '<?php echo esc_js( __( 'Log in', 'bandhan-community' ) ); ?>'"></span></span>
+				<span x-show="busy" x-cloak><?php esc_html_e( 'Logging in…', 'bandhan-community' ); ?></span>
 			</button>
 
 			<?php if ( $bc_auth_can_register ) : ?>
 				<p class="bc-auth__switch">
-					<?php esc_html_e( "Don't have an account?", 'buddycommunity' ); ?>
-					<button type="button" class="bc-auth__link" @click="tab = 'register'"><?php esc_html_e( 'Create one', 'buddycommunity' ); ?></button>
+					<?php esc_html_e( "Don't have an account?", 'bandhan-community' ); ?>
+					<button type="button" class="bc-auth__link" @click="tab = 'register'"><?php esc_html_e( 'Create one', 'bandhan-community' ); ?></button>
 				</p>
 			<?php endif; ?>
 		</form>
@@ -160,30 +160,30 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 		<?php if ( $bc_auth_can_register ) : ?>
 			<form class="bc-auth__form" x-show="tab === 'register'" x-cloak @submit.prevent="submitRegister()">
 				<label class="bc-auth__field">
-					<span class="bc-auth__label"><?php esc_html_e( 'Username', 'buddycommunity' ); ?> <span class="bc-pf-required" aria-hidden="true">*</span></span>
+					<span class="bc-auth__label"><?php esc_html_e( 'Username', 'bandhan-community' ); ?> <span class="bc-pf-required" aria-hidden="true">*</span></span>
 					<span class="bc-auth__control">
 						<?php bc_icon( 'user', 'bc-auth__icon', 18 ); ?>
 						<input type="text" name="user_login" x-model="reg.user_login" autocomplete="username" required
-							placeholder="<?php esc_attr_e( 'Choose a username', 'buddycommunity' ); ?>">
+							placeholder="<?php esc_attr_e( 'Choose a username', 'bandhan-community' ); ?>">
 					</span>
 				</label>
 
 				<label class="bc-auth__field">
-					<span class="bc-auth__label"><?php esc_html_e( 'Email', 'buddycommunity' ); ?> <span class="bc-pf-required" aria-hidden="true">*</span></span>
+					<span class="bc-auth__label"><?php esc_html_e( 'Email', 'bandhan-community' ); ?> <span class="bc-pf-required" aria-hidden="true">*</span></span>
 					<span class="bc-auth__control">
 						<?php bc_icon( 'mail', 'bc-auth__icon', 18 ); ?>
 						<input type="email" name="user_email" x-model="reg.user_email" autocomplete="email" required
-							placeholder="<?php esc_attr_e( 'you@example.com', 'buddycommunity' ); ?>">
+							placeholder="<?php esc_attr_e( 'you@example.com', 'bandhan-community' ); ?>">
 					</span>
 				</label>
 
 				<label class="bc-auth__field">
-					<span class="bc-auth__label"><?php esc_html_e( 'Password', 'buddycommunity' ); ?> <span class="bc-pf-required" aria-hidden="true">*</span></span>
+					<span class="bc-auth__label"><?php esc_html_e( 'Password', 'bandhan-community' ); ?> <span class="bc-pf-required" aria-hidden="true">*</span></span>
 					<span class="bc-auth__control">
 						<?php bc_icon( 'lock', 'bc-auth__icon', 18 ); ?>
 						<input :type="showPass ? 'text' : 'password'" name="user_pass" x-model="reg.user_pass" autocomplete="new-password" required minlength="6"
-							placeholder="<?php esc_attr_e( 'At least 6 characters', 'buddycommunity' ); ?>">
-						<button type="button" class="bc-auth__reveal" @click="showPass = !showPass" :aria-label="showPass ? '<?php esc_attr_e( 'Hide password', 'buddycommunity' ); ?>' : '<?php esc_attr_e( 'Show password', 'buddycommunity' ); ?>'">
+							placeholder="<?php esc_attr_e( 'At least 6 characters', 'bandhan-community' ); ?>">
+						<button type="button" class="bc-auth__reveal" @click="showPass = !showPass" :aria-label="showPass ? '<?php esc_attr_e( 'Hide password', 'bandhan-community' ); ?>' : '<?php esc_attr_e( 'Show password', 'bandhan-community' ); ?>'">
 							<?php bc_icon( 'eye', '', 18 ); ?>
 						</button>
 					</span>
@@ -219,13 +219,13 @@ $bc_open_init = ( $bc_auth_wall || '' !== $bc_auth_open_tab ) ? 'true' : 'false'
 				<button type="submit" class="bc-btn bc-btn--primary bc-btn--full"
 					:disabled="busy<?php echo bc_legal_consent_required() ? ' || ! consent' : ''; ?>"
 					:class="{ 'bc-btn--loading': busy }">
-					<span x-show="!busy"><?php esc_html_e( 'Create account', 'buddycommunity' ); ?></span>
-					<span x-show="busy" x-cloak><?php esc_html_e( 'Creating…', 'buddycommunity' ); ?></span>
+					<span x-show="!busy"><?php esc_html_e( 'Create account', 'bandhan-community' ); ?></span>
+					<span x-show="busy" x-cloak><?php esc_html_e( 'Creating…', 'bandhan-community' ); ?></span>
 				</button>
 
 				<p class="bc-auth__switch">
-					<?php esc_html_e( 'Already have an account?', 'buddycommunity' ); ?>
-					<button type="button" class="bc-auth__link" @click="tab = 'login'"><?php esc_html_e( 'Log in', 'buddycommunity' ); ?></button>
+					<?php esc_html_e( 'Already have an account?', 'bandhan-community' ); ?>
+					<button type="button" class="bc-auth__link" @click="tab = 'login'"><?php esc_html_e( 'Log in', 'bandhan-community' ); ?></button>
 				</p>
 				<?php
 				// Informational mode keeps its original position as fine print.

@@ -20,7 +20,7 @@ return new class() implements MigrationContract {
 
 		// ---- bc_activities ----
 		$activities = $wpdb->prefix . 'bc_activities';
-		$sql_activities = "CREATE TABLE IF NOT EXISTS {$activities} (
+		$sql_activities = "CREATE TABLE {$activities} (
 			id            BIGINT UNSIGNED  NOT NULL AUTO_INCREMENT,
 			user_id       BIGINT UNSIGNED  NOT NULL,
 			type          VARCHAR(100)     NOT NULL DEFAULT 'status',
@@ -49,7 +49,7 @@ return new class() implements MigrationContract {
 
 		// ---- bc_activity_meta ----
 		$activity_meta = $wpdb->prefix . 'bc_activity_meta';
-		$sql_meta = "CREATE TABLE IF NOT EXISTS {$activity_meta} (
+		$sql_meta = "CREATE TABLE {$activity_meta} (
 			meta_id      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			activity_id  BIGINT UNSIGNED NOT NULL,
 			meta_key     VARCHAR(255)    NOT NULL,

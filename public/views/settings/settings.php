@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! is_user_logged_in() ) {
 	echo '<div class="bc-notice bc-notice--info">'
 		. '<span class="bc-notice__icon" aria-hidden="true">' . bc_icon_html( 'info', '', 18 ) . '</span>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted inline SVG markup.
-		. '<span class="bc-notice__text">' . esc_html__( 'Please log in to manage your settings.', 'buddycommunity' ) . '</span>'
+		. '<span class="bc-notice__text">' . esc_html__( 'Please log in to manage your settings.', 'bandhan-community' ) . '</span>'
 		. '</div>';
 	return;
 }
@@ -32,49 +32,49 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	data-nonce="<?php echo esc_attr( $bc_nonce ); ?>">
 
 	<div class="bc-settings-app__header">
-		<h2 class="bc-settings-app__title"><?php esc_html_e( 'Settings', 'buddycommunity' ); ?></h2>
-		<p class="bc-settings-app__subtitle"><?php esc_html_e( 'Manage your notifications and privacy.', 'buddycommunity' ); ?></p>
+		<h2 class="bc-settings-app__title"><?php esc_html_e( 'Settings', 'bandhan-community' ); ?></h2>
+		<p class="bc-settings-app__subtitle"><?php esc_html_e( 'Manage your notifications and privacy.', 'bandhan-community' ); ?></p>
 	</div>
 
 	<template x-if="loading">
 		<div class="bc-empty-state">
 			<div class="bc-empty-state__icon" aria-hidden="true"><?php bc_icon( 'settings', '', 32 ); ?></div>
-			<h3><?php esc_html_e( 'Loading…', 'buddycommunity' ); ?></h3>
+			<h3><?php esc_html_e( 'Loading…', 'bandhan-community' ); ?></h3>
 		</div>
 	</template>
 
 	<div x-show="! loading" x-cloak>
 		<!-- Notifications -->
 		<div class="bc-card bc-settings-card">
-			<h3 class="bc-settings-card__title"><?php bc_icon( 'bell', '', 16 ); ?> <?php esc_html_e( 'Notifications', 'buddycommunity' ); ?></h3>
+			<h3 class="bc-settings-card__title"><?php bc_icon( 'bell', '', 16 ); ?> <?php esc_html_e( 'Notifications', 'bandhan-community' ); ?></h3>
 
 			<label class="bc-setting-row">
 				<span class="bc-setting-row__main">
-					<span class="bc-setting-row__label"><?php esc_html_e( 'Email notifications', 'buddycommunity' ); ?></span>
-					<span class="bc-setting-row__hint"><?php esc_html_e( 'Receive emails for community activity.', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Email notifications', 'bandhan-community' ); ?></span>
+					<span class="bc-setting-row__hint"><?php esc_html_e( 'Receive emails for community activity.', 'bandhan-community' ); ?></span>
 				</span>
 				<input type="checkbox" class="bc-switch" x-model="form.email_notifications">
 			</label>
 
 			<div class="bc-setting-group" :class="{ 'bc-setting-group--off': ! form.email_notifications }">
 				<label class="bc-setting-row">
-					<span class="bc-setting-row__label"><?php esc_html_e( 'Friend requests & accepts', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Friend requests & accepts', 'bandhan-community' ); ?></span>
 					<input type="checkbox" class="bc-switch" x-model="form.notify_friends">
 				</label>
 				<label class="bc-setting-row">
-					<span class="bc-setting-row__label"><?php esc_html_e( 'Comments on my posts', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Comments on my posts', 'bandhan-community' ); ?></span>
 					<input type="checkbox" class="bc-switch" x-model="form.notify_comments">
 				</label>
 				<label class="bc-setting-row">
-					<span class="bc-setting-row__label"><?php esc_html_e( 'Reactions on my posts', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Reactions on my posts', 'bandhan-community' ); ?></span>
 					<input type="checkbox" class="bc-switch" x-model="form.notify_reactions">
 				</label>
 				<label class="bc-setting-row">
-					<span class="bc-setting-row__label"><?php esc_html_e( 'Group invites & activity', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Group invites & activity', 'bandhan-community' ); ?></span>
 					<input type="checkbox" class="bc-switch" x-model="form.notify_groups">
 				</label>
 				<label class="bc-setting-row">
-					<span class="bc-setting-row__label"><?php esc_html_e( 'Direct messages', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Direct messages', 'bandhan-community' ); ?></span>
 					<input type="checkbox" class="bc-switch" x-model="form.notify_messages">
 				</label>
 			</div>
@@ -88,8 +88,8 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 			?>
 			<label class="bc-setting-row" style="margin-top:8px">
 				<span class="bc-setting-row__main">
-					<span class="bc-setting-row__label"><?php esc_html_e( 'Notification sound', 'buddycommunity' ); ?></span>
-					<span class="bc-setting-row__hint"><?php esc_html_e( 'Play a sound when a new notification or message arrives.', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Notification sound', 'bandhan-community' ); ?></span>
+					<span class="bc-setting-row__hint"><?php esc_html_e( 'Play a sound when a new notification or message arrives.', 'bandhan-community' ); ?></span>
 				</span>
 				<input type="checkbox" class="bc-switch" x-model="form.notification_sound">
 			</label>
@@ -110,46 +110,46 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 
 		<!-- Privacy -->
 		<div class="bc-card bc-settings-card">
-			<h3 class="bc-settings-card__title"><?php bc_icon( 'lock', '', 16 ); ?> <?php esc_html_e( 'Privacy', 'buddycommunity' ); ?></h3>
+			<h3 class="bc-settings-card__title"><?php bc_icon( 'lock', '', 16 ); ?> <?php esc_html_e( 'Privacy', 'bandhan-community' ); ?></h3>
 
 			<div class="bc-setting-row">
 				<span class="bc-setting-row__main">
-					<span class="bc-setting-row__label"><?php esc_html_e( 'Default post visibility', 'buddycommunity' ); ?></span>
-					<span class="bc-setting-row__hint"><?php esc_html_e( 'Who can see new posts you create.', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Default post visibility', 'bandhan-community' ); ?></span>
+					<span class="bc-setting-row__hint"><?php esc_html_e( 'Who can see new posts you create.', 'bandhan-community' ); ?></span>
 				</span>
 				<select class="bc-select" x-model="form.default_privacy">
-					<option value="public"><?php esc_html_e( 'Public', 'buddycommunity' ); ?></option>
-					<option value="friends"><?php esc_html_e( 'Friends only', 'buddycommunity' ); ?></option>
-					<option value="private"><?php esc_html_e( 'Only me', 'buddycommunity' ); ?></option>
+					<option value="public"><?php esc_html_e( 'Public', 'bandhan-community' ); ?></option>
+					<option value="friends"><?php esc_html_e( 'Friends only', 'bandhan-community' ); ?></option>
+					<option value="private"><?php esc_html_e( 'Only me', 'bandhan-community' ); ?></option>
 				</select>
 			</div>
 
 			<div class="bc-setting-row">
 				<span class="bc-setting-row__main">
-					<span class="bc-setting-row__label"><?php esc_html_e( 'Profile visibility', 'buddycommunity' ); ?></span>
-					<span class="bc-setting-row__hint"><?php esc_html_e( 'Who can view your profile.', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Profile visibility', 'bandhan-community' ); ?></span>
+					<span class="bc-setting-row__hint"><?php esc_html_e( 'Who can view your profile.', 'bandhan-community' ); ?></span>
 				</span>
 				<select class="bc-select" x-model="form.profile_visibility">
-					<option value="everyone"><?php esc_html_e( 'Everyone', 'buddycommunity' ); ?></option>
-					<option value="members"><?php esc_html_e( 'Logged-in members', 'buddycommunity' ); ?></option>
-					<option value="friends"><?php esc_html_e( 'Friends only', 'buddycommunity' ); ?></option>
+					<option value="everyone"><?php esc_html_e( 'Everyone', 'bandhan-community' ); ?></option>
+					<option value="members"><?php esc_html_e( 'Logged-in members', 'bandhan-community' ); ?></option>
+					<option value="friends"><?php esc_html_e( 'Friends only', 'bandhan-community' ); ?></option>
 				</select>
 			</div>
 
 			<div class="bc-setting-row">
 				<span class="bc-setting-row__main">
-					<span class="bc-setting-row__label"><?php esc_html_e( 'Who can message me', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Who can message me', 'bandhan-community' ); ?></span>
 				</span>
 				<select class="bc-select" x-model="form.messages_from">
-					<option value="everyone"><?php esc_html_e( 'Everyone', 'buddycommunity' ); ?></option>
-					<option value="friends"><?php esc_html_e( 'Friends only', 'buddycommunity' ); ?></option>
+					<option value="everyone"><?php esc_html_e( 'Everyone', 'bandhan-community' ); ?></option>
+					<option value="friends"><?php esc_html_e( 'Friends only', 'bandhan-community' ); ?></option>
 				</select>
 			</div>
 
 			<label class="bc-setting-row">
 				<span class="bc-setting-row__main">
-					<span class="bc-setting-row__label"><?php esc_html_e( 'Show when I\'m online', 'buddycommunity' ); ?></span>
-					<span class="bc-setting-row__hint"><?php esc_html_e( 'Display your online status to others.', 'buddycommunity' ); ?></span>
+					<span class="bc-setting-row__label"><?php esc_html_e( 'Show when I\'m online', 'bandhan-community' ); ?></span>
+					<span class="bc-setting-row__hint"><?php esc_html_e( 'Display your online status to others.', 'bandhan-community' ); ?></span>
 				</span>
 				<input type="checkbox" class="bc-switch" x-model="form.show_online">
 			</label>
@@ -169,14 +169,14 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 
 		<!-- Blocked members -->
 		<div class="bc-card bc-settings-card">
-			<h3 class="bc-settings-card__title"><?php bc_icon( 'shield', '', 16 ); ?> <?php esc_html_e( 'Blocked members', 'buddycommunity' ); ?></h3>
+			<h3 class="bc-settings-card__title"><?php bc_icon( 'shield', '', 16 ); ?> <?php esc_html_e( 'Blocked members', 'bandhan-community' ); ?></h3>
 			<p class="bc-setting-row__hint" style="margin:0 0 var(--bc-space-3,12px)">
-				<?php esc_html_e( 'Blocked members cannot see your posts or message you, and you will not see theirs. Unblock someone to restore visibility for both of you.', 'buddycommunity' ); ?>
+				<?php esc_html_e( 'Blocked members cannot see your posts or message you, and you will not see theirs. Unblock someone to restore visibility for both of you.', 'bandhan-community' ); ?>
 			</p>
 
 			<template x-if="blockedLoaded && blocked.length === 0">
 				<p style="font-size:var(--bc-text-sm);color:var(--bc-text-muted);margin:0">
-					<?php esc_html_e( 'You have not blocked anyone.', 'buddycommunity' ); ?>
+					<?php esc_html_e( 'You have not blocked anyone.', 'bandhan-community' ); ?>
 				</p>
 			</template>
 
@@ -192,7 +192,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 					// looking dead (see the AbortController timeout in unblock()). ?>
 					<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm"
 						x-on:click="unblock(b)">
-						<?php esc_html_e( 'Unblock', 'buddycommunity' ); ?>
+						<?php esc_html_e( 'Unblock', 'bandhan-community' ); ?>
 					</button>
 				</div>
 			</template>
@@ -200,7 +200,7 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 
 		<!-- Security (two-factor authentication, etc.) -->
 		<div class="bc-card bc-settings-card">
-			<h3 class="bc-settings-card__title"><?php bc_icon( 'shield', '', 16 ); ?> <?php esc_html_e( 'Security', 'buddycommunity' ); ?></h3>
+			<h3 class="bc-settings-card__title"><?php bc_icon( 'shield', '', 16 ); ?> <?php esc_html_e( 'Security', 'bandhan-community' ); ?></h3>
 			<?php
 			/**
 			 * Fires inside the Security card. The Two-Factor module renders its
@@ -214,14 +214,14 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 
 		<div class="bc-settings-app__actions">
 			<button class="bc-btn bc-btn--primary" :disabled="saving" x-on:click="save()">
-				<span x-show="! saving"><?php esc_html_e( 'Save settings', 'buddycommunity' ); ?></span>
-				<span x-show="saving"><?php esc_html_e( 'Saving…', 'buddycommunity' ); ?></span>
+				<span x-show="! saving"><?php esc_html_e( 'Save settings', 'bandhan-community' ); ?></span>
+				<span x-show="saving"><?php esc_html_e( 'Saving…', 'bandhan-community' ); ?></span>
 			</button>
 		</div>
 	</div>
 </div>
 
-<style>
+<?php bc_inline_start(); ?>
 	[x-cloak] { display:none !important; }
 	.bc-settings-app__header { margin-bottom:var(--bc-space-5,20px); }
 	.bc-settings-app__title { margin:0; font-size:var(--bc-text-xl,1.25rem); font-weight:700; color:var(--bc-text); }
@@ -248,9 +248,8 @@ $bc_nonce    = wp_create_nonce( 'wp_rest' );
 	.bc-switch::after { content:''; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .15s ease; box-shadow:0 1px 2px rgba(0,0,0,.2); }
 	.bc-switch:checked { background:var(--bc-primary); }
 	.bc-switch:checked::after { transform:translateX(18px); }
-</style>
-
-<script>
+<?php bc_inline_end( 'style' ); ?>
+<?php bc_inline_start(); ?>
 function bcMemberSettings() {
 	return {
 		restUrl: '',
@@ -314,14 +313,14 @@ function bcMemberSettings() {
 				const json = await res.json();
 				if (json.success) {
 					this.blocked = this.blocked.filter(x => x.user_id !== b.user_id);
-					this.notify(true, json.message || '<?php echo esc_js( __( 'User unblocked.', 'buddycommunity' ) ); ?>');
+					this.notify(true, json.message || '<?php echo esc_js( __( 'User unblocked.', 'bandhan-community' ) ); ?>');
 				} else {
-					console.error('[BuddyCommunity] unblock failed', res.status, json);
-					this.notify(false, json.message || '<?php echo esc_js( __( 'Something went wrong.', 'buddycommunity' ) ); ?>');
+					console.error('[Bandhan Community] unblock failed', res.status, json);
+					this.notify(false, json.message || '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>');
 				}
 			} catch (e) {
-				console.error('[BuddyCommunity] unblock request error', e);
-				this.notify(false, '<?php echo esc_js( __( 'Could not reach the server. Please try again.', 'buddycommunity' ) ); ?>');
+				console.error('[Bandhan Community] unblock request error', e);
+				this.notify(false, '<?php echo esc_js( __( 'Could not reach the server. Please try again.', 'bandhan-community' ) ); ?>');
 			} finally {
 				clearTimeout(timer);
 				b._busy = false;
@@ -339,15 +338,15 @@ function bcMemberSettings() {
 				const json = await res.json();
 				if (json.success) {
 					this.form = json.data;
-					if (window.bcToast) bcToast.success('<?php echo esc_js( __( 'Settings saved.', 'buddycommunity' ) ); ?>');
+					if (window.bcToast) bcToast.success('<?php echo esc_js( __( 'Settings saved.', 'bandhan-community' ) ); ?>');
 				} else if (window.bcToast) {
-					bcToast.error('<?php echo esc_js( __( 'Could not save settings.', 'buddycommunity' ) ); ?>');
+					bcToast.error('<?php echo esc_js( __( 'Could not save settings.', 'bandhan-community' ) ); ?>');
 				}
 			} catch (e) {
-				if (window.bcToast) bcToast.error('<?php echo esc_js( __( 'Network error. Please try again.', 'buddycommunity' ) ); ?>');
+				if (window.bcToast) bcToast.error('<?php echo esc_js( __( 'Network error. Please try again.', 'bandhan-community' ) ); ?>');
 			} finally { this.saving = false; }
 		},
 	};
 }
 window.bcMemberSettings = bcMemberSettings;
-</script>
+<?php bc_inline_end( 'script' ); ?>

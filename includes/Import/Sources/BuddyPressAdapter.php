@@ -91,7 +91,7 @@ class BuddyPressAdapter implements SourceAdapter {
 	}
 
 	public function label(): string {
-		return __( 'BuddyPress', 'buddycommunity' );
+		return __( 'BuddyPress', 'bandhan-community' );
 	}
 
 	/**

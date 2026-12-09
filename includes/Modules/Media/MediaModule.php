@@ -153,7 +153,7 @@ class MediaModule implements Module {
 
 	public function rest_upload( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		if ( empty( $_FILES['file'] ) ) {
-			return new \WP_Error( 'bc_no_file', __( 'No file received.', 'buddycommunity' ), [ 'status' => 400 ] );
+			return new \WP_Error( 'bc_no_file', __( 'No file received.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
 		$file = $_FILES['file'];
@@ -170,7 +170,7 @@ class MediaModule implements Module {
 		}
 
 		if ( null === $media_type ) {
-			return new \WP_Error( 'bc_invalid_type', __( 'File type not allowed.', 'buddycommunity' ), [ 'status' => 415 ] );
+			return new \WP_Error( 'bc_invalid_type', __( 'File type not allowed.', 'bandhan-community' ), [ 'status' => 415 ] );
 		}
 
 		// Photos and videos are always available on the main feed. Document
@@ -181,7 +181,7 @@ class MediaModule implements Module {
 		if ( null !== $context_param && ! bc_context_media_enabled() ) {
 			return new \WP_Error(
 				'bc_media_unavailable',
-				__( 'Attaching media to comments, forum posts, and messages is not available on this site.', 'buddycommunity' ),
+				__( 'Attaching media to comments, forum posts, and messages is not available on this site.', 'bandhan-community' ),
 				[ 'status' => 403 ]
 			);
 		}
@@ -189,7 +189,7 @@ class MediaModule implements Module {
 		if ( 'document' === $media_type && null === $context_param && ! bc_media_files_enabled() ) {
 			return new \WP_Error(
 				'bc_media_unavailable',
-				__( 'File attachments are not available on this site. You can still post photos and videos.', 'buddycommunity' ),
+				__( 'File attachments are not available on this site. You can still post photos and videos.', 'bandhan-community' ),
 				[ 'status' => 403 ]
 			);
 		}
@@ -211,7 +211,7 @@ class MediaModule implements Module {
 						'bc_too_many_files',
 						sprintf(
 							/* translators: %d = max attachment count */
-							__( 'You can attach up to %d files here.', 'buddycommunity' ),
+							__( 'You can attach up to %d files here.', 'bandhan-community' ),
 							self::MAX_CONTEXT_MEDIA
 						),
 						[ 'status' => 400 ]
@@ -225,7 +225,7 @@ class MediaModule implements Module {
 		if ( $file['size'] > $max_size ) {
 			return new \WP_Error( 'bc_file_too_large', sprintf(
 				/* translators: %s = file size limit */
-				__( 'File too large. Maximum size: %s.', 'buddycommunity' ),
+				__( 'File too large. Maximum size: %s.', 'bandhan-community' ),
 				size_format( $max_size )
 			), [ 'status' => 413 ] );
 		}
@@ -319,7 +319,7 @@ class MediaModule implements Module {
 			wp_delete_attachment( (int) $attachment_id, true );
 			return new \WP_Error(
 				'bc_media_save_failed',
-				__( 'The file uploaded but could not be saved. Please try again or contact the site admin.', 'buddycommunity' ),
+				__( 'The file uploaded but could not be saved. Please try again or contact the site admin.', 'bandhan-community' ),
 				[ 'status' => 500 ]
 			);
 		}
@@ -479,7 +479,7 @@ class MediaModule implements Module {
 	public function rest_delete( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$media = $this->repository->find( (int) $request->get_param( 'id' ) );
 		if ( ! $media ) {
-			return new \WP_Error( 'bc_not_found', __( 'Media not found.', 'buddycommunity' ), [ 'status' => 404 ] );
+			return new \WP_Error( 'bc_not_found', __( 'Media not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
 		// Remove WP attachment.
@@ -497,17 +497,17 @@ class MediaModule implements Module {
 
 	public function rest_require_login(): bool|\WP_Error {
 		if ( ! is_user_logged_in() )
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		return true;
 	}
 
 	public function rest_can_delete( \WP_REST_Request $request ): bool|\WP_Error {
 		if ( ! is_user_logged_in() )
-			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'buddycommunity' ), [ 'status' => 401 ] );
+			return new \WP_Error( 'bc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		$media = $this->repository->find( (int) $request->get_param( 'id' ) );
 		if ( ! $media ) return true; // handled in callback
 		if ( (int) $media->user_id !== get_current_user_id() && ! current_user_can( 'manage_options' ) )
-			return new \WP_Error( 'bc_forbidden', __( 'You cannot delete this media.', 'buddycommunity' ), [ 'status' => 403 ] );
+			return new \WP_Error( 'bc_forbidden', __( 'You cannot delete this media.', 'bandhan-community' ), [ 'status' => 403 ] );
 		return true;
 	}
 
@@ -578,7 +578,7 @@ class MediaModule implements Module {
 					$inner = sprintf(
 						'<img src="%s" alt="%s" loading="lazy">',
 						esc_url( $src ),
-						esc_attr( $item['alt_text'] ?: __( 'Photo', 'buddycommunity' ) )
+						esc_attr( $item['alt_text'] ?: __( 'Photo', 'bandhan-community' ) )
 					);
 				}
 
@@ -634,7 +634,7 @@ class MediaModule implements Module {
 			esc_html( $ext ?: 'FILE' ),
 			esc_html( $name ),
 			esc_html( $meta ),
-			esc_html__( 'Download', 'buddycommunity' )
+			esc_html__( 'Download', 'bandhan-community' )
 		);
 	}
 
@@ -733,8 +733,8 @@ class MediaModule implements Module {
 
 	public function render_media_button( string $context ): void {
 		$label = bc_media_files_enabled()
-			? __( 'Add a photo, video or document', 'buddycommunity' )
-			: __( 'Add a photo or video', 'buddycommunity' );
+			? __( 'Add a photo, video or document', 'bandhan-community' )
+			: __( 'Add a photo or video', 'bandhan-community' );
 
 		echo '<button type="button" class="bc-composer__tool-btn" id="bc-media-btn"
 			x-on:click="openMediaPicker()"
@@ -742,7 +742,7 @@ class MediaModule implements Module {
 			title="' . esc_attr( $label ) . '"
 			aria-label="' . esc_attr( $label ) . '">'
 			. bc_icon_html( 'image', '', 18 ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted inline SVG markup.
-			. '<span class="bc-composer__tool-label">' . esc_html__( 'Media', 'buddycommunity' ) . '</span>'
+			. '<span class="bc-composer__tool-label">' . esc_html__( 'Media', 'bandhan-community' ) . '</span>'
 			. '</button>';
 	}
 
@@ -750,6 +750,6 @@ class MediaModule implements Module {
 	public function handle_upload(): void {
 		check_ajax_referer( 'bc_media_nonce', 'nonce' );
 		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
-		wp_send_json_success( [ 'message' => __( 'Use REST API /media endpoint.', 'buddycommunity' ) ] );
+		wp_send_json_success( [ 'message' => __( 'Use REST API /media endpoint.', 'bandhan-community' ) ] );
 	}
 }

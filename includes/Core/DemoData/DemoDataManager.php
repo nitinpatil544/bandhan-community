@@ -111,7 +111,7 @@ class DemoDataManager {
 		if ( empty( $categories ) ) {
 			return new \WP_Error(
 				'bc_demo_no_categories',
-				__( 'Select at least one data category to import.', 'buddycommunity' )
+				__( 'Select at least one data category to import.', 'bandhan-community' )
 			);
 		}
 
@@ -119,7 +119,7 @@ class DemoDataManager {
 			if ( ! $force ) {
 				return new \WP_Error(
 					'bc_demo_already_installed',
-					__( 'Demo data is already installed. Remove it first, or reinstall to refresh it.', 'buddycommunity' )
+					__( 'Demo data is already installed. Remove it first, or reinstall to refresh it.', 'bandhan-community' )
 				);
 			}
 			$this->uninstall();
@@ -155,7 +155,7 @@ class DemoDataManager {
 		if ( count( $state['users'] ) < 2 ) {
 			return new \WP_Error(
 				'bc_demo_users_failed',
-				__( 'Could not create demo member accounts. Check that user registration is not blocked at the WordPress level.', 'buddycommunity' )
+				__( 'Could not create demo member accounts. Check that user registration is not blocked at the WordPress level.', 'bandhan-community' )
 			);
 		}
 
@@ -550,10 +550,6 @@ class DemoDataManager {
 	 * @return int[] Newly created demo user IDs.
 	 */
 	private function create_demo_users(): array {
-		if ( ! function_exists( 'wp_insert_user' ) ) {
-			require_once ABSPATH . 'wp-includes/registration.php';
-		}
-
 		$profiles = [
 			[ 'first' => 'Ava',    'last' => 'Bennett',  'bio' => 'Product designer who loves clean UI and strong coffee.' ],
 			[ 'first' => 'Liam',   'last' => 'Carter',   'bio' => 'Full-stack developer, WordPress enthusiast, weekend hiker.' ],
@@ -1034,7 +1030,7 @@ class DemoDataManager {
 					'mime_type'     => 'image/jpeg',
 					'width'         => 900,
 					'height'        => 600,
-					'alt_text'      => __( 'Demo photo', 'buddycommunity' ),
+					'alt_text'      => __( 'Demo photo', 'bandhan-community' ),
 					'sort_order'    => (int) $sort,
 				], [ '%d', '%d', '%d', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%d' ] );
 			}

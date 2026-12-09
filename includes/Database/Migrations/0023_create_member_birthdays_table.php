@@ -24,7 +24,7 @@ return new class() implements MigrationContract {
 		$charset = $wpdb->get_charset_collate();
 		$table   = $wpdb->prefix . 'bc_member_birthdays';
 
-		$sql = "CREATE TABLE IF NOT EXISTS {$table} (
+		$sql = "CREATE TABLE {$table} (
 			user_id     BIGINT UNSIGNED NOT NULL,
 			birth_month TINYINT UNSIGNED NOT NULL,
 			birth_day   TINYINT UNSIGNED NOT NULL,
@@ -32,7 +32,7 @@ return new class() implements MigrationContract {
 			show_year   TINYINT(1) NOT NULL DEFAULT 0,
 			privacy     VARCHAR(10) NOT NULL DEFAULT 'friends',
 			updated_at  DATETIME NOT NULL,
-			PRIMARY KEY (user_id),
+			PRIMARY KEY  (user_id),
 			KEY month_day (birth_month, birth_day)
 		) {$charset};";
 

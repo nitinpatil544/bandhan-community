@@ -36,7 +36,7 @@ return new class() implements MigrationContract {
 		$charset = $wpdb->get_charset_collate();
 
 		$coupons = $wpdb->prefix . 'bc_membership_coupons';
-		$sql_coupons = "CREATE TABLE IF NOT EXISTS {$coupons} (
+		$sql_coupons = "CREATE TABLE {$coupons} (
 			id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			code            VARCHAR(64)     NOT NULL,
 			discount_type   ENUM('percent','fixed','free') NOT NULL DEFAULT 'percent',
@@ -57,7 +57,7 @@ return new class() implements MigrationContract {
 		) {$charset};";
 
 		$redemptions = $wpdb->prefix . 'bc_coupon_redemptions';
-		$sql_redemptions = "CREATE TABLE IF NOT EXISTS {$redemptions} (
+		$sql_redemptions = "CREATE TABLE {$redemptions} (
 			id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			coupon_id        BIGINT UNSIGNED NOT NULL,
 			user_id          BIGINT UNSIGNED NOT NULL,

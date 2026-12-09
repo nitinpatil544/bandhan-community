@@ -1,6 +1,6 @@
 <?php
 /**
- * BuddyCommunity global helper functions.
+ * Bandhan Community global helper functions.
  *
  * Loaded via Composer's autoload.files, so these functions are available
  * everywhere without requiring a specific class instance.
@@ -124,7 +124,7 @@ if ( ! function_exists( 'bc_current_user_id' ) ) {
 
 if ( ! function_exists( 'bc_pro_url' ) ) {
 	/**
-	 * URL of the page where the BuddyCommunity Pro add-on is offered.
+	 * URL of the page where the Bandhan Community Pro add-on is offered.
 	 * Empty by default, so no upgrade link is shown until a real page exists.
 	 *
 	 * @since 1.0.0
@@ -150,7 +150,7 @@ if ( ! function_exists( 'bc_is_pro' ) ) {
 	 * Whether an add-on has unlocked its extra features.
 	 *
 	 * The free plugin contains no licence logic. An add-on such as
-	 * BuddyCommunity Pro reports its own status through this filter.
+	 * Bandhan Community Pro reports its own status through this filter.
 	 *
 	 * @since 1.0.0
 	 * @return bool True when an add-on reports itself as active.
@@ -186,7 +186,23 @@ if ( ! function_exists( 'bc_media_document_types' ) ) {
 		 *     @type string[]             $extensions Lower-case extensions without the dot.
 		 * }
 		 */
-		$types = (array) apply_filters( 'bc_media_document_types', [ 'mimes' => [], 'extensions' => [] ] );
+		$types = (array) apply_filters(
+			'bc_media_document_types',
+			[
+				'mimes'      => [
+					'application/pdf'    => 'document',
+					'application/msword' => 'document',
+					'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'document',
+					'application/vnd.ms-excel' => 'document',
+					'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'document',
+					'application/vnd.ms-powerpoint' => 'document',
+					'application/vnd.openxmlformats-officedocument.presentationml.presentation' => 'document',
+					'text/plain'         => 'document',
+					'text/csv'           => 'document',
+				],
+				'extensions' => [ 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv' ],
+			]
+		);
 
 		return [
 			'mimes'      => isset( $types['mimes'] ) ? (array) $types['mimes'] : [],
@@ -208,7 +224,7 @@ if ( ! function_exists( 'bc_media_files_enabled' ) ) {
 if ( ! function_exists( 'bc_context_media_enabled' ) ) {
 	/**
 	 * Whether media can be attached to comments, forum topics/replies and
-	 * direct messages. Off by default; an add-on can turn it on.
+	 * direct messages. On by default; a site can turn it off with the filter.
 	 *
 	 * @since 1.13.0
 	 */
@@ -218,9 +234,9 @@ if ( ! function_exists( 'bc_context_media_enabled' ) ) {
 		 * posts and messages.
 		 *
 		 * @since 1.0.0
-		 * @param bool $enabled Default false.
+		 * @param bool $enabled Default true.
 		 */
-		return (bool) apply_filters( 'bc_context_media_enabled', false );
+		return (bool) apply_filters( 'bc_context_media_enabled', true );
 	}
 }
 
@@ -313,7 +329,7 @@ if ( ! function_exists( 'bc_verify_nonce' ) ) {
 	function bc_verify_nonce( string $action ): void {
 		$nonce = sanitize_text_field( wp_unslash( $_REQUEST['bc_nonce'] ?? $_REQUEST['nonce'] ?? '' ) );
 		if ( ! wp_verify_nonce( $nonce, $action ) ) {
-			wp_die( esc_html__( 'Security check failed.', 'buddycommunity' ), 403 );
+			wp_die( esc_html__( 'Security check failed.', 'bandhan-community' ), 403 );
 		}
 	}
 }
@@ -410,7 +426,7 @@ if ( ! function_exists( 'bc_rate_limit' ) ) {
 	 */
 	function bc_rate_limit( string $action, int $limit, int $window ) {
 		/**
-		 * Master switch for BuddyCommunity rate limiting.
+		 * Master switch for Bandhan Community rate limiting.
 		 *
 		 * @since 1.0.0
 		 * @param bool $enabled Default true.
@@ -440,7 +456,7 @@ if ( ! function_exists( 'bc_rate_limit' ) ) {
 		if ( $count >= $limit ) {
 			return new \WP_Error(
 				'bc_rate_limited',
-				__( 'You are doing that too often. Please wait a moment and try again.', 'buddycommunity' ),
+				__( 'You are doing that too often. Please wait a moment and try again.', 'bandhan-community' ),
 				[ 'status' => 429 ]
 			);
 		}
@@ -480,7 +496,8 @@ if ( ! function_exists( 'bc_rate_limit_key' ) ) {
 			 * @since 1.0.0
 			 * @param string $identity Default: the REMOTE_ADDR client IP.
 			 */
-			$identity = (string) apply_filters( 'bc_rate_limit_identity', (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- hashed below, never output.
+			$remote_addr = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+			$identity    = (string) apply_filters( 'bc_rate_limit_identity', $remote_addr );
 			$who      = 'ip' . md5( $identity );
 		}
 
@@ -748,7 +765,7 @@ if ( ! function_exists( 'bc_forbidden_error' ) ) {
 	function bc_forbidden_error( string $code = 'bc_not_found', string $message = '' ): \WP_Error {
 		return new \WP_Error(
 			$code,
-			'' !== $message ? $message : __( 'Not found.', 'buddycommunity' ),
+			'' !== $message ? $message : __( 'Not found.', 'bandhan-community' ),
 			[ 'status' => 404 ]
 		);
 	}
@@ -949,12 +966,12 @@ if ( ! function_exists( 'bc_log' ) ) {
 	 * plugin-review expectations: development functions like error_log() must
 	 * not run unconditionally in released code.
 	 *
-	 * @param string $message The message (the "[BuddyCommunity]" prefix is added here).
+	 * @param string $message The message (the "[Bandhan Community]" prefix is added here).
 	 */
 	function bc_log( string $message ): void {
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- intentionally gated behind WP_DEBUG.
-			error_log( '[BuddyCommunity] ' . $message );
+			error_log( '[Bandhan Community] ' . $message );
 		}
 	}
 }
@@ -1422,7 +1439,7 @@ if ( ! function_exists( 'bc_legal_notice' ) ) {
 			$parts[] = sprintf(
 				'<a href="%s" target="_blank" rel="noopener">%s</a>',
 				esc_url( $links['terms'] ),
-				esc_html__( 'Terms', 'buddycommunity' )
+				esc_html__( 'Terms', 'bandhan-community' )
 			);
 		}
 
@@ -1430,7 +1447,7 @@ if ( ! function_exists( 'bc_legal_notice' ) ) {
 			$parts[] = sprintf(
 				'<a href="%s" target="_blank" rel="noopener">%s</a>',
 				esc_url( $links['privacy'] ),
-				esc_html__( 'Privacy Policy', 'buddycommunity' )
+				esc_html__( 'Privacy Policy', 'bandhan-community' )
 			);
 		}
 
@@ -1439,7 +1456,7 @@ if ( ! function_exists( 'bc_legal_notice' ) ) {
 		if ( empty( $parts ) ) {
 			printf(
 				'<p class="bc-auth__fineprint">%s</p>',
-				esc_html__( 'By registering you agree to the site terms.', 'buddycommunity' )
+				esc_html__( 'By registering you agree to the site terms.', 'bandhan-community' )
 			);
 			return;
 		}
@@ -1447,13 +1464,13 @@ if ( ! function_exists( 'bc_legal_notice' ) ) {
 		$joined = 1 === count( $parts )
 			? $parts[0]
 			/* translators: %1$s: Terms link, %2$s: Privacy Policy link. */
-			: sprintf( __( '%1$s and %2$s', 'buddycommunity' ), $parts[0], $parts[1] );
+			: sprintf( __( '%1$s and %2$s', 'bandhan-community' ), $parts[0], $parts[1] );
 
 		if ( bc_legal_consent_required() ) {
 			printf(
 				'<label class="bc-auth__consent"><input type="checkbox" name="bc_legal_consent" value="1" x-model="consent" required> <span>%s</span></label>',
 				/* translators: %s: one or two links to the Terms and Privacy Policy. */
-				wp_kses( sprintf( __( 'I agree to the %s.', 'buddycommunity' ), $joined ), [ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ] )
+				wp_kses( sprintf( __( 'I agree to the %s.', 'bandhan-community' ), $joined ), [ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ] )
 			);
 			return;
 		}
@@ -1461,7 +1478,7 @@ if ( ! function_exists( 'bc_legal_notice' ) ) {
 		printf(
 			'<p class="bc-auth__fineprint">%s</p>',
 			/* translators: %s: one or two links to the Terms and Privacy Policy. */
-			wp_kses( sprintf( __( 'By registering you agree to the %s.', 'buddycommunity' ), $joined ), [ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ] )
+			wp_kses( sprintf( __( 'By registering you agree to the %s.', 'bandhan-community' ), $joined ), [ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ] )
 		);
 	}
 }
@@ -1515,8 +1532,8 @@ if ( ! function_exists( 'bc_verified_badge' ) ) {
 
 		printf(
 			'<span class="bc-verified" title="%s" aria-label="%s">%s</span>',
-			esc_attr__( 'Verified', 'buddycommunity' ),
-			esc_attr__( 'Verified member', 'buddycommunity' ),
+			esc_attr__( 'Verified', 'bandhan-community' ),
+			esc_attr__( 'Verified member', 'bandhan-community' ),
 			bc_icon_html( $icon, 'bc-verified__icon', $size ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bc_icon_html escapes its own attributes.
 		);
 	}
@@ -1557,8 +1574,8 @@ if ( ! function_exists( 'bc_verified_badge_alpine' ) ) {
 		printf(
 			'<span class="bc-verified" x-show="%s" x-cloak title="%s" aria-label="%s">%s</span>',
 			esc_attr( $expr ),
-			esc_attr__( 'Verified', 'buddycommunity' ),
-			esc_attr__( 'Verified member', 'buddycommunity' ),
+			esc_attr__( 'Verified', 'bandhan-community' ),
+			esc_attr__( 'Verified member', 'bandhan-community' ),
 			bc_icon_html( (string) get_option( 'bc_verification_icon', 'check-circle' ), 'bc-verified__icon', $size ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- bc_icon_html escapes its own attributes.
 		);
 	}
@@ -1597,10 +1614,10 @@ if ( ! function_exists( 'bc_time_ago' ) ) {
 		$diff = time() - $timestamp;
 
 		if ( $diff < 60 ) {
-			return __( 'Just now', 'buddycommunity' );
+			return __( 'Just now', 'bandhan-community' );
 		}
 
-		return human_time_diff( $timestamp, time() ) . ' ' . __( 'ago', 'buddycommunity' );
+		return human_time_diff( $timestamp, time() ) . ' ' . __( 'ago', 'bandhan-community' );
 	}
 }
 
@@ -1732,7 +1749,8 @@ if ( ! function_exists( 'bc_render_rich_text' ) ) {
 			'/```[^\n`]*\n(.*?)\n?```/su',
 			static function ( array $m ) use ( &$placeholders, $escape_code ): string {
 				$key  = "\x1A" . count( $placeholders ) . "\x1A";
-				$code = $escape_code ? htmlspecialchars( $m[1], ENT_QUOTES, 'UTF-8' ) : $m[1];
+				// Always escape: already-escaped input is decoded first so it is never double-escaped.
+				$code = htmlspecialchars( $escape_code ? $m[1] : htmlspecialchars_decode( $m[1], ENT_QUOTES ), ENT_QUOTES, 'UTF-8' );
 				$placeholders[ $key ] = '<pre class="bc-rt-pre"><code>' . $code . '</code></pre>';
 				return $key;
 			},
@@ -1744,9 +1762,10 @@ if ( ! function_exists( 'bc_render_rich_text' ) ) {
 		//    char) is removed from input by bc_sanitize_post_content().
 		$text = (string) preg_replace_callback(
 			'/`([^`\n]+)`/u',
-			static function ( array $m ) use ( &$placeholders ): string {
+			static function ( array $m ) use ( &$placeholders, $escape_code ): string {
 				$key                  = "\x1A" . count( $placeholders ) . "\x1A";
-				$placeholders[ $key ] = '<code class="bc-rt-code">' . $m[1] . '</code>';
+				$inline               = htmlspecialchars( $escape_code ? $m[1] : htmlspecialchars_decode( $m[1], ENT_QUOTES ), ENT_QUOTES, 'UTF-8' );
+				$placeholders[ $key ] = '<code class="bc-rt-code">' . $inline . '</code>';
 				return $key;
 			},
 			$text
@@ -1879,26 +1898,26 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 	 */
 	function bc_toggleable_modules(): array {
 		$modules = [
-			'groups'     => [ 'label' => __( 'Groups', 'buddycommunity' ),            'desc' => __( 'Member-created groups with their own feeds.', 'buddycommunity' ),            'pro' => false, 'icon' => '👥' ],
-			'forum'      => [ 'label' => __( 'Forum', 'buddycommunity' ),             'desc' => __( 'Discussion forums, topics and replies.', 'buddycommunity' ),                  'pro' => false, 'icon' => '💬' ],
-			'messaging'  => [ 'label' => __( 'Messages', 'buddycommunity' ),          'desc' => __( 'Private direct messaging between members.', 'buddycommunity' ),               'pro' => false, 'icon' => '✉️' ],
-			'friends'    => [ 'label' => __( 'Friends', 'buddycommunity' ),           'desc' => __( 'Friend requests and connections.', 'buddycommunity' ),                        'pro' => false, 'icon' => '🤝' ],
-			'media'      => [ 'label' => __( 'Media', 'buddycommunity' ),             'desc' => __( 'Photo and video attachments on posts. File attachments are available through add-ons.', 'buddycommunity' ), 'pro' => false, 'icon' => '🖼️' ],
-			'polls'      => [ 'label' => __( 'Polls', 'buddycommunity' ),             'desc' => __( 'Attach polls to posts.', 'buddycommunity' ),                                  'pro' => true,  'icon' => '📊' ],
-			'reactions'  => [ 'label' => __( 'Reactions', 'buddycommunity' ),         'desc' => __( 'Custom emoji reactions beyond a simple like.', 'buddycommunity' ),            'pro' => true,  'icon' => '❤️' ],
-			'stories'    => [ 'label' => __( 'Stories', 'buddycommunity' ),           'desc' => __( 'Facebook-style 24h stories.', 'buddycommunity' ),                             'pro' => true,  'icon' => '📸' ],
-			'events'     => [ 'label' => __( 'Events', 'buddycommunity' ),            'desc' => __( 'Community events with RSVP and reminders.', 'buddycommunity' ),               'pro' => true,  'icon' => '📅' ],
-			'feelings'   => [ 'label' => __( 'Feelings & activity', 'buddycommunity' ), 'desc' => __( 'Add a feeling or activity to a post.', 'buddycommunity' ),                  'pro' => true,  'icon' => '😊' ],
-			'scheduling' => [ 'label' => __( 'Scheduled posts', 'buddycommunity' ),   'desc' => __( 'Schedule posts to publish later.', 'buddycommunity' ),                        'pro' => true,  'icon' => '⏰' ],
-			'bookmarks'  => [ 'label' => __( 'Bookmarks', 'buddycommunity' ),         'desc' => __( 'Let members save posts and browse them later.', 'buddycommunity' ),          'pro' => true,  'icon' => '🔖' ],
-			'reshare'    => [ 'label' => __( 'Reshare', 'buddycommunity' ),           'desc' => __( 'Let members reshare posts to their own feed.', 'buddycommunity' ),           'pro' => true,  'icon' => '🔁' ],
-			'gif'        => [ 'label' => __( 'GIF Picker', 'buddycommunity' ),          'desc' => __( 'Search and attach animated GIFs to posts (Giphy).', 'buddycommunity' ),       'pro' => true,  'icon' => '🎞️' ],
-			'location'   => [ 'label' => __( 'Location / Check-in', 'buddycommunity' ), 'desc' => __( 'Tag a location on posts with an interactive map.', 'buddycommunity' ),         'pro' => true,  'icon' => '📍' ],
-			'tags'       => [ 'label' => __( 'Tag friends', 'buddycommunity' ),          'desc' => __( 'Mention members with @username autocomplete.', 'buddycommunity' ),              'pro' => true,  'icon' => '🏷️' ],
-			'link_preview' => [ 'label' => __( 'Link previews', 'buddycommunity' ),      'desc' => __( 'Show a title/image preview card for links shared in posts.', 'buddycommunity' ), 'pro' => true,  'icon' => '🔗' ],
-			'push_notifications' => [ 'label' => __( 'Push Notifications', 'buddycommunity' ), 'desc' => __( 'Browser push notifications for activity, membership events, and admin broadcasts.', 'buddycommunity' ), 'pro' => true, 'icon' => '🔔' ],
-			'profile_views' => [ 'label' => __( 'Profile Views', 'buddycommunity' ), 'desc' => __( 'Track and show members who viewed their profile, with stats and a trend chart.', 'buddycommunity' ), 'pro' => true, 'icon' => '👁️' ],
-			'birthdays'  => [ 'label' => __( 'Birthdays', 'buddycommunity' ),         'desc' => __( 'A sidebar widget showing today\'s and upcoming member birthdays.', 'buddycommunity' ), 'pro' => false, 'icon' => '🎂' ],
+			'groups'     => [ 'label' => __( 'Groups', 'bandhan-community' ),            'desc' => __( 'Member-created groups with their own feeds.', 'bandhan-community' ),            'pro' => false, 'icon' => '👥' ],
+			'forum'      => [ 'label' => __( 'Forum', 'bandhan-community' ),             'desc' => __( 'Discussion forums, topics and replies.', 'bandhan-community' ),                  'pro' => false, 'icon' => '💬' ],
+			'messaging'  => [ 'label' => __( 'Messages', 'bandhan-community' ),          'desc' => __( 'Private direct messaging between members.', 'bandhan-community' ),               'pro' => false, 'icon' => '✉️' ],
+			'friends'    => [ 'label' => __( 'Friends', 'bandhan-community' ),           'desc' => __( 'Friend requests and connections.', 'bandhan-community' ),                        'pro' => false, 'icon' => '🤝' ],
+			'media'      => [ 'label' => __( 'Media', 'bandhan-community' ),             'desc' => __( 'Photo and video attachments on posts. File attachments are available through add-ons.', 'bandhan-community' ), 'pro' => false, 'icon' => '🖼️' ],
+			'polls'      => [ 'label' => __( 'Polls', 'bandhan-community' ),             'desc' => __( 'Attach polls to posts.', 'bandhan-community' ),                                  'pro' => true,  'icon' => '📊' ],
+			'reactions'  => [ 'label' => __( 'Reactions', 'bandhan-community' ),         'desc' => __( 'Custom emoji reactions beyond a simple like.', 'bandhan-community' ),            'pro' => true,  'icon' => '❤️' ],
+			'stories'    => [ 'label' => __( 'Stories', 'bandhan-community' ),           'desc' => __( 'Facebook-style 24h stories.', 'bandhan-community' ),                             'pro' => true,  'icon' => '📸' ],
+			'events'     => [ 'label' => __( 'Events', 'bandhan-community' ),            'desc' => __( 'Community events with RSVP and reminders.', 'bandhan-community' ),               'pro' => true,  'icon' => '📅' ],
+			'feelings'   => [ 'label' => __( 'Feelings & activity', 'bandhan-community' ), 'desc' => __( 'Add a feeling or activity to a post.', 'bandhan-community' ),                  'pro' => true,  'icon' => '😊' ],
+			'scheduling' => [ 'label' => __( 'Scheduled posts', 'bandhan-community' ),   'desc' => __( 'Schedule posts to publish later.', 'bandhan-community' ),                        'pro' => true,  'icon' => '⏰' ],
+			'bookmarks'  => [ 'label' => __( 'Bookmarks', 'bandhan-community' ),         'desc' => __( 'Let members save posts and browse them later.', 'bandhan-community' ),          'pro' => true,  'icon' => '🔖' ],
+			'reshare'    => [ 'label' => __( 'Reshare', 'bandhan-community' ),           'desc' => __( 'Let members reshare posts to their own feed.', 'bandhan-community' ),           'pro' => true,  'icon' => '🔁' ],
+			'gif'        => [ 'label' => __( 'GIF Picker', 'bandhan-community' ),          'desc' => __( 'Search and attach animated GIFs to posts (Giphy).', 'bandhan-community' ),       'pro' => true,  'icon' => '🎞️' ],
+			'location'   => [ 'label' => __( 'Location / Check-in', 'bandhan-community' ), 'desc' => __( 'Tag a location on posts with an interactive map.', 'bandhan-community' ),         'pro' => true,  'icon' => '📍' ],
+			'tags'       => [ 'label' => __( 'Tag friends', 'bandhan-community' ),          'desc' => __( 'Mention members with @username autocomplete.', 'bandhan-community' ),              'pro' => true,  'icon' => '🏷️' ],
+			'link_preview' => [ 'label' => __( 'Link previews', 'bandhan-community' ),      'desc' => __( 'Show a title/image preview card for links shared in posts.', 'bandhan-community' ), 'pro' => true,  'icon' => '🔗' ],
+			'push_notifications' => [ 'label' => __( 'Push Notifications', 'bandhan-community' ), 'desc' => __( 'Browser push notifications for activity, membership events, and admin broadcasts.', 'bandhan-community' ), 'pro' => true, 'icon' => '🔔' ],
+			'profile_views' => [ 'label' => __( 'Profile Views', 'bandhan-community' ), 'desc' => __( 'Track and show members who viewed their profile, with stats and a trend chart.', 'bandhan-community' ), 'pro' => true, 'icon' => '👁️' ],
+			'birthdays'  => [ 'label' => __( 'Birthdays', 'bandhan-community' ),         'desc' => __( 'A sidebar widget showing today\'s and upcoming member birthdays.', 'bandhan-community' ), 'pro' => false, 'icon' => '🎂' ],
 			// Pin Posts and Membership MUST be listed here statically (like every
 			// other Pro module) rather than added via the bc_toggleable_modules
 			// filter from their module classes: a disabled module doesn't load,
@@ -1906,13 +1925,13 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 			// moment it's switched off — making it impossible to re-enable, and
 			// causing the next "Save modules" (which recomputes bc_disabled_modules
 			// from the visible cards) to silently re-enable it.
-			'pin_posts'  => [ 'label' => __( 'Pin Posts', 'buddycommunity' ),         'desc' => __( 'Let admins and group admins pin posts to the top of their feeds.', 'buddycommunity' ), 'pro' => true, 'icon' => '📌' ],
-			'workspaces' => [ 'label' => __( 'Workspaces', 'buddycommunity' ),        'desc' => __( 'Shared workspaces with collaborative documents and task boards.', 'buddycommunity' ), 'pro' => true, 'icon' => '🗂️' ],
-			'membership' => [ 'label' => __( 'Membership', 'buddycommunity' ),        'desc' => __( 'Paid membership plans/tiers with gated content and feature limits.', 'buddycommunity' ), 'pro' => true, 'icon' => '💳' ],
-			'ads'        => [ 'label' => __( 'Advertising', 'buddycommunity' ),       'desc' => __( 'Sponsored cards in the feed and sidebar with scheduling, caps and click stats.', 'buddycommunity' ), 'pro' => true, 'icon' => '📢' ],
-			'verification' => [ 'label' => __( 'Verification', 'buddycommunity' ),   'desc' => __( 'Verified badges for members you have vetted, granted from the Members screen.', 'buddycommunity' ), 'pro' => true, 'icon' => '✅' ],
-			'ai'         => [ 'label' => __( 'AI Assistant', 'buddycommunity' ),      'desc' => __( 'Moderation, report triage and writing help. Needs your own API key and is off until you enable it.', 'buddycommunity' ), 'pro' => true, 'icon' => '✨' ],
-			'app'        => [ 'label' => __( 'App Support', 'buddycommunity' ),       'desc' => __( 'Let a mobile app sign in. Adds token authentication, a device list members control, and a versioned API for whoever builds the client.', 'buddycommunity' ), 'pro' => true, 'icon' => '📱' ],
+			'pin_posts'  => [ 'label' => __( 'Pin Posts', 'bandhan-community' ),         'desc' => __( 'Let admins and group admins pin posts to the top of their feeds.', 'bandhan-community' ), 'pro' => true, 'icon' => '📌' ],
+			'workspaces' => [ 'label' => __( 'Workspaces', 'bandhan-community' ),        'desc' => __( 'Shared workspaces with collaborative documents and task boards.', 'bandhan-community' ), 'pro' => true, 'icon' => '🗂️' ],
+			'membership' => [ 'label' => __( 'Membership', 'bandhan-community' ),        'desc' => __( 'Paid membership plans/tiers with gated content and feature limits.', 'bandhan-community' ), 'pro' => true, 'icon' => '💳' ],
+			'ads'        => [ 'label' => __( 'Advertising', 'bandhan-community' ),       'desc' => __( 'Sponsored cards in the feed and sidebar with scheduling, caps and click stats.', 'bandhan-community' ), 'pro' => true, 'icon' => '📢' ],
+			'verification' => [ 'label' => __( 'Verification', 'bandhan-community' ),   'desc' => __( 'Verified badges for members you have vetted, granted from the Members screen.', 'bandhan-community' ), 'pro' => true, 'icon' => '✅' ],
+			'ai'         => [ 'label' => __( 'AI Assistant', 'bandhan-community' ),      'desc' => __( 'Moderation, report triage and writing help. Needs your own API key and is off until you enable it.', 'bandhan-community' ), 'pro' => true, 'icon' => '✨' ],
+			'app'        => [ 'label' => __( 'App Support', 'bandhan-community' ),       'desc' => __( 'Let a mobile app sign in. Adds token authentication, a device list members control, and a versioned API for whoever builds the client.', 'bandhan-community' ), 'pro' => true, 'icon' => '📱' ],
 		];
 
 		/**
@@ -1954,23 +1973,23 @@ if ( ! function_exists( 'bc_module_settings_panels' ) ) {
 		$panels = [
 			'groups'    => [
 				'dashicon' => 'groups',
-				'intro'    => __( 'Limits and privacy rules for member-created groups.', 'buddycommunity' ),
+				'intro'    => __( 'Limits and privacy rules for member-created groups.', 'bandhan-community' ),
 			],
 			'forum'     => [
 				'dashicon' => 'format-chat',
-				'intro'    => __( 'Discussion forum behaviour. Pro adds tags, best answer, reply reactions, subscriptions and group forums.', 'buddycommunity' ),
+				'intro'    => __( 'Discussion forum behaviour. Pro adds tags, best answer, reply reactions, subscriptions and group forums.', 'bandhan-community' ),
 			],
 			'messaging' => [
 				'dashicon' => 'email',
-				'intro'    => __( 'Private messaging between members.', 'buddycommunity' ),
+				'intro'    => __( 'Private messaging between members.', 'bandhan-community' ),
 			],
 			'media'     => [
 				'dashicon' => 'format-image',
-				'intro'    => __( 'Upload limits for photo, GIF, video and document attachments.', 'buddycommunity' ),
+				'intro'    => __( 'Upload limits for photo, GIF, video and document attachments.', 'bandhan-community' ),
 			],
 			'birthdays' => [
 				'dashicon' => 'buddicons-community',
-				'intro'    => __( 'The birthdays sidebar widget and [bc_birthdays] shortcode.', 'buddycommunity' ),
+				'intro'    => __( 'The birthdays sidebar widget and [bc_birthdays] shortcode.', 'bandhan-community' ),
 			],
 		];
 
@@ -2019,12 +2038,12 @@ if ( ! function_exists( 'bc_community_pages' ) ) {
 	 */
 	function bc_community_pages(): array {
 		$pages = [
-			'bc_page_feed'          => [ 'title' => __( 'Community Feed',   'buddycommunity' ), 'shortcode' => '[bc_feed]' ],
-			'bc_page_members'       => [ 'title' => __( 'Members',          'buddycommunity' ), 'shortcode' => '[bc_members]' ],
-			'bc_page_groups'        => [ 'title' => __( 'Groups',           'buddycommunity' ), 'shortcode' => '[bc_groups]' ],
-			'bc_page_messages'      => [ 'title' => __( 'Messages',         'buddycommunity' ), 'shortcode' => '[bc_messages]' ],
-			'bc_page_notifications' => [ 'title' => __( 'Notifications',    'buddycommunity' ), 'shortcode' => '[bc_notifications]' ],
-			'bc_page_search'        => [ 'title' => __( 'Community Search', 'buddycommunity' ), 'shortcode' => '[bc_search]' ],
+			'bc_page_feed'          => [ 'title' => __( 'Community Feed',   'bandhan-community' ), 'shortcode' => '[bc_feed]' ],
+			'bc_page_members'       => [ 'title' => __( 'Members',          'bandhan-community' ), 'shortcode' => '[bc_members]' ],
+			'bc_page_groups'        => [ 'title' => __( 'Groups',           'bandhan-community' ), 'shortcode' => '[bc_groups]' ],
+			'bc_page_messages'      => [ 'title' => __( 'Messages',         'bandhan-community' ), 'shortcode' => '[bc_messages]' ],
+			'bc_page_notifications' => [ 'title' => __( 'Notifications',    'bandhan-community' ), 'shortcode' => '[bc_notifications]' ],
+			'bc_page_search'        => [ 'title' => __( 'Community Search', 'bandhan-community' ), 'shortcode' => '[bc_search]' ],
 		];
 
 		/**
@@ -2039,7 +2058,7 @@ if ( ! function_exists( 'bc_community_pages' ) ) {
 
 if ( ! function_exists( 'bc_get_page_id' ) ) {
 	/**
-	 * ID of one of BuddyCommunity's pages, in the current language.
+	 * ID of one of Bandhan Community's pages, in the current language.
 	 *
 	 * Resolves through WPML / Polylang when either is active. Existing code
 	 * that reads get_option( 'bc_page_members' ) keeps working; this is the
@@ -2055,7 +2074,7 @@ if ( ! function_exists( 'bc_get_page_id' ) ) {
 
 if ( ! function_exists( 'bc_get_page_url' ) ) {
 	/**
-	 * URL of one of BuddyCommunity's pages.
+	 * URL of one of Bandhan Community's pages.
 	 *
 	 * An empty string means the page cannot be visited (not set, trashed,
 	 * deleted or unpublished) — leave the link out rather than print it.
@@ -2118,78 +2137,78 @@ if ( ! function_exists( 'bc_demo_data_categories' ) ) {
 	function bc_demo_data_categories(): array {
 		$categories = [
 			'members'    => [
-				'label'    => __( 'Members & Friendships', 'buddycommunity' ),
-				'desc'     => __( 'Demo member accounts with profiles and bios, connected as friends.', 'buddycommunity' ),
+				'label'    => __( 'Members & Friendships', 'bandhan-community' ),
+				'desc'     => __( 'Demo member accounts with profiles and bios, connected as friends.', 'bandhan-community' ),
 				'pro'      => false,
 				'required' => true,
 				'icon'     => '👤',
 			],
 			'groups'     => [
-				'label'    => __( 'Groups', 'buddycommunity' ),
-				'desc'     => __( 'Sample groups with the demo members joined as admins and members.', 'buddycommunity' ),
+				'label'    => __( 'Groups', 'bandhan-community' ),
+				'desc'     => __( 'Sample groups with the demo members joined as admins and members.', 'bandhan-community' ),
 				'pro'      => false,
 				'required' => false,
 				'icon'     => '👥',
 			],
 			'activities' => [
-				'label'    => __( 'Feed posts', 'buddycommunity' ),
-				'desc'     => __( 'Sample feed posts, with likes and comments from the demo members.', 'buddycommunity' ),
+				'label'    => __( 'Feed posts', 'bandhan-community' ),
+				'desc'     => __( 'Sample feed posts, with likes and comments from the demo members.', 'bandhan-community' ),
 				'pro'      => false,
 				'required' => false,
 				'icon'     => '📝',
 			],
 			'forum'      => [
-				'label'    => __( 'Forum', 'buddycommunity' ),
-				'desc'     => __( 'Sample forums, topics and replies.', 'buddycommunity' ),
+				'label'    => __( 'Forum', 'bandhan-community' ),
+				'desc'     => __( 'Sample forums, topics and replies.', 'bandhan-community' ),
 				'pro'      => false,
 				'required' => false,
 				'icon'     => '💬',
 			],
 			'messages'   => [
-				'label'    => __( 'Messages', 'buddycommunity' ),
-				'desc'     => __( 'Direct message conversations between the demo members.', 'buddycommunity' ),
+				'label'    => __( 'Messages', 'bandhan-community' ),
+				'desc'     => __( 'Direct message conversations between the demo members.', 'bandhan-community' ),
 				'pro'      => false,
 				'required' => false,
 				'icon'     => '✉️',
 			],
 			'reshare'    => [
-				'label'    => __( 'Reshare', 'buddycommunity' ),
-				'desc'     => __( 'A couple of seeded posts reshared by other demo members. Requires Feed posts.', 'buddycommunity' ),
+				'label'    => __( 'Reshare', 'bandhan-community' ),
+				'desc'     => __( 'A couple of seeded posts reshared by other demo members. Requires Feed posts.', 'bandhan-community' ),
 				'pro'      => true,
 				'required' => false,
 				'icon'     => '🔁',
 			],
 			'follows'    => [
-				'label'    => __( 'Follows', 'buddycommunity' ),
-				'desc'     => __( 'Demo members follow each other, so Follow buttons, follower counts and the Following feed tab have data.', 'buddycommunity' ),
+				'label'    => __( 'Follows', 'bandhan-community' ),
+				'desc'     => __( 'Demo members follow each other, so Follow buttons, follower counts and the Following feed tab have data.', 'bandhan-community' ),
 				'pro'      => false,
 				'required' => false,
 				'icon'     => '👣',
 			],
 			'birthdays'  => [
-				'label'    => __( 'Birthdays', 'buddycommunity' ),
-				'desc'     => __( 'Gives demo members birthdays — some today, some upcoming — so the Birthdays widget shows content.', 'buddycommunity' ),
+				'label'    => __( 'Birthdays', 'bandhan-community' ),
+				'desc'     => __( 'Gives demo members birthdays — some today, some upcoming — so the Birthdays widget shows content.', 'bandhan-community' ),
 				'pro'      => false,
 				'required' => false,
 				'icon'     => '🎂',
 			],
 			'hashtags'   => [
-				'label'    => __( 'Hashtags', 'buddycommunity' ),
-				'desc'     => __( 'A few posts full of #tags, indexed so tag links and the Trending widget work.', 'buddycommunity' ),
+				'label'    => __( 'Hashtags', 'bandhan-community' ),
+				'desc'     => __( 'A few posts full of #tags, indexed so tag links and the Trending widget work.', 'bandhan-community' ),
 				'pro'      => false,
 				'required' => false,
 				'icon'     => '#️⃣',
 			],
 			'media'      => [
-				'label'    => __( 'Photos', 'buddycommunity' ),
-				'desc'     => __( 'Generated placeholder photos attached to a few posts, so the feed gallery, lightbox and Media tabs have content.', 'buddycommunity' ),
+				'label'    => __( 'Photos', 'bandhan-community' ),
+				'desc'     => __( 'Generated placeholder photos attached to a few posts, so the feed gallery, lightbox and Media tabs have content.', 'bandhan-community' ),
 				'pro'      => false,
 				'required' => false,
 				'icon'     => '🖼️',
 			],
 			'profile_fields' => [
-				'label'    => __( 'Profile fields', 'buddycommunity' ),
-				'desc'     => __( 'Sample custom profile fields (City, Skill, Interests) with values for the demo members, shown on About tabs and directory cards.', 'buddycommunity' ),
+				'label'    => __( 'Profile fields', 'bandhan-community' ),
+				'desc'     => __( 'Sample custom profile fields (City, Skill, Interests) with values for the demo members, shown on About tabs and directory cards.', 'bandhan-community' ),
 				'pro'      => false,
 				'required' => false,
 				'icon'     => '🪪',
@@ -2209,8 +2228,8 @@ if ( ! function_exists( 'bc_demo_data_categories' ) ) {
 if ( ! function_exists( 'bc_uninstall_table_list' ) ) {
 	/**
 	 * The full list of database tables (without the WordPress prefix) that
-	 * BuddyCommunity creates across all of its migrations, and which
-	 * uninstall.php drops when "Delete ALL BuddyCommunity data on uninstall"
+	 * Bandhan Community creates across all of its migrations, and which
+	 * uninstall.php drops when "Delete ALL Bandhan Community data on uninstall"
 	 * is enabled.
 	 *
 	 * This is the SINGLE SOURCE OF TRUTH for that list — uninstall.php reads
@@ -2350,25 +2369,25 @@ if ( ! function_exists( 'bc_pro_features' ) ) {
 	 */
 	function bc_pro_features(): array {
 		$features = [
-			'gamification' => [ 'label' => __( 'Gamification', 'buddycommunity' ),       'desc' => __( 'Points, badges, levels & leaderboard.', 'buddycommunity' ),          'icon' => '🏆' ],
-			'media_files'  => [ 'label' => __( 'File attachments', 'buddycommunity' ),    'desc' => __( 'Attach PDFs and Office documents to posts (photos & videos are free).', 'buddycommunity' ), 'icon' => '📎' ],
-			'polls'        => [ 'label' => __( 'Polls', 'buddycommunity' ),               'desc' => __( 'Single and multiple-choice polls in the feed.', 'buddycommunity' ),   'icon' => '📊' ],
-			'reactions'    => [ 'label' => __( 'Reactions', 'buddycommunity' ),           'desc' => __( 'Custom emoji reactions beyond a simple like.', 'buddycommunity' ),    'icon' => '❤️' ],
-			'stories'      => [ 'label' => __( 'Stories', 'buddycommunity' ),             'desc' => __( '24-hour ephemeral posts — Instagram-style stories.', 'buddycommunity' ), 'icon' => '✨' ],
-			'events'       => [ 'label' => __( 'Events', 'buddycommunity' ),              'desc' => __( 'Community events with RSVP and reminders.', 'buddycommunity' ),       'icon' => '📅' ],
-			'feelings'     => [ 'label' => __( 'Feelings & activity', 'buddycommunity' ), 'desc' => __( 'Add a feeling or activity to a post.', 'buddycommunity' ),             'icon' => '😊' ],
-			'scheduling'   => [ 'label' => __( 'Scheduled posts', 'buddycommunity' ),     'desc' => __( 'Schedule posts to publish later.', 'buddycommunity' ),                'icon' => '⏰' ],
-			'bookmarks'    => [ 'label' => __( 'Bookmarks', 'buddycommunity' ),           'desc' => __( 'Members can save posts and browse them later.', 'buddycommunity' ),   'icon' => '🔖' ],
-			'reshare'      => [ 'label' => __( 'Reshare', 'buddycommunity' ),             'desc' => __( 'Members can reshare posts to their own feed.', 'buddycommunity' ),    'icon' => '🔁' ],
-			'gif'          => [ 'label' => __( 'GIF Picker', 'buddycommunity' ),           'desc' => __( 'Search and attach animated GIFs to posts via Giphy.', 'buddycommunity' ), 'icon' => '🎞️' ],
-			'location'     => [ 'label' => __( 'Location / Check-in', 'buddycommunity' ),  'desc' => __( 'Tag a location on posts with an interactive map popup.', 'buddycommunity' ), 'icon' => '📍' ],
-			'tags'         => [ 'label' => __( 'Tag friends', 'buddycommunity' ),           'desc' => __( 'Mention members with @username autocomplete in posts.', 'buddycommunity' ), 'icon' => '🏷️' ],
-			'forum_pro'    => [ 'label' => __( 'Forum (Pro)', 'buddycommunity' ),         'desc' => __( 'Subscriptions, tags, best answer & sticky topics.', 'buddycommunity' ), 'icon' => '💬' ],
-			'member_types' => [ 'label' => __( 'Member types', 'buddycommunity' ),        'desc' => __( 'Categorise members into custom types.', 'buddycommunity' ),           'icon' => '🏷️' ],
-			'group_types'  => [ 'label' => __( 'Group types', 'buddycommunity' ),         'desc' => __( 'Categorise groups into custom types.', 'buddycommunity' ),            'icon' => '🏷️' ],
-			'woocommerce'  => [ 'label' => __( 'WooCommerce Bridge', 'buddycommunity' ),  'desc' => __( 'Sell group access, badges & point bundles.', 'buddycommunity' ),      'icon' => '🛒' ],
-			'push_notifications' => [ 'label' => __( 'Push Notifications', 'buddycommunity' ), 'desc' => __( 'Browser push for activity, membership, billing, security & admin broadcasts.', 'buddycommunity' ), 'icon' => '🔔' ],
-			'profile_views' => [ 'label' => __( 'Profile Views', 'buddycommunity' ), 'desc' => __( 'See who viewed your profile, with stats and a trend chart.', 'buddycommunity' ), 'icon' => '👁️' ],
+			'gamification' => [ 'label' => __( 'Gamification', 'bandhan-community' ),       'desc' => __( 'Points, badges, levels & leaderboard.', 'bandhan-community' ),          'icon' => '🏆' ],
+			'media_files'  => [ 'label' => __( 'File attachments', 'bandhan-community' ),    'desc' => __( 'Attach PDFs and Office documents to posts (photos & videos are free).', 'bandhan-community' ), 'icon' => '📎' ],
+			'polls'        => [ 'label' => __( 'Polls', 'bandhan-community' ),               'desc' => __( 'Single and multiple-choice polls in the feed.', 'bandhan-community' ),   'icon' => '📊' ],
+			'reactions'    => [ 'label' => __( 'Reactions', 'bandhan-community' ),           'desc' => __( 'Custom emoji reactions beyond a simple like.', 'bandhan-community' ),    'icon' => '❤️' ],
+			'stories'      => [ 'label' => __( 'Stories', 'bandhan-community' ),             'desc' => __( '24-hour ephemeral posts — Instagram-style stories.', 'bandhan-community' ), 'icon' => '✨' ],
+			'events'       => [ 'label' => __( 'Events', 'bandhan-community' ),              'desc' => __( 'Community events with RSVP and reminders.', 'bandhan-community' ),       'icon' => '📅' ],
+			'feelings'     => [ 'label' => __( 'Feelings & activity', 'bandhan-community' ), 'desc' => __( 'Add a feeling or activity to a post.', 'bandhan-community' ),             'icon' => '😊' ],
+			'scheduling'   => [ 'label' => __( 'Scheduled posts', 'bandhan-community' ),     'desc' => __( 'Schedule posts to publish later.', 'bandhan-community' ),                'icon' => '⏰' ],
+			'bookmarks'    => [ 'label' => __( 'Bookmarks', 'bandhan-community' ),           'desc' => __( 'Members can save posts and browse them later.', 'bandhan-community' ),   'icon' => '🔖' ],
+			'reshare'      => [ 'label' => __( 'Reshare', 'bandhan-community' ),             'desc' => __( 'Members can reshare posts to their own feed.', 'bandhan-community' ),    'icon' => '🔁' ],
+			'gif'          => [ 'label' => __( 'GIF Picker', 'bandhan-community' ),           'desc' => __( 'Search and attach animated GIFs to posts via Giphy.', 'bandhan-community' ), 'icon' => '🎞️' ],
+			'location'     => [ 'label' => __( 'Location / Check-in', 'bandhan-community' ),  'desc' => __( 'Tag a location on posts with an interactive map popup.', 'bandhan-community' ), 'icon' => '📍' ],
+			'tags'         => [ 'label' => __( 'Tag friends', 'bandhan-community' ),           'desc' => __( 'Mention members with @username autocomplete in posts.', 'bandhan-community' ), 'icon' => '🏷️' ],
+			'forum_pro'    => [ 'label' => __( 'Forum (Pro)', 'bandhan-community' ),         'desc' => __( 'Subscriptions, tags, best answer & sticky topics.', 'bandhan-community' ), 'icon' => '💬' ],
+			'member_types' => [ 'label' => __( 'Member types', 'bandhan-community' ),        'desc' => __( 'Categorise members into custom types.', 'bandhan-community' ),           'icon' => '🏷️' ],
+			'group_types'  => [ 'label' => __( 'Group types', 'bandhan-community' ),         'desc' => __( 'Categorise groups into custom types.', 'bandhan-community' ),            'icon' => '🏷️' ],
+			'woocommerce'  => [ 'label' => __( 'WooCommerce Bridge', 'bandhan-community' ),  'desc' => __( 'Sell group access, badges & point bundles.', 'bandhan-community' ),      'icon' => '🛒' ],
+			'push_notifications' => [ 'label' => __( 'Push Notifications', 'bandhan-community' ), 'desc' => __( 'Browser push for activity, membership, billing, security & admin broadcasts.', 'bandhan-community' ), 'icon' => '🔔' ],
+			'profile_views' => [ 'label' => __( 'Profile Views', 'bandhan-community' ), 'desc' => __( 'See who viewed your profile, with stats and a trend chart.', 'bandhan-community' ), 'icon' => '👁️' ],
 		];
 
 		/**
@@ -2474,7 +2493,7 @@ if ( ! function_exists( 'bc_pin_active' ) ) {
 // ActivityStreamModule and WordPressPostsModule record their auto-activities
 // through private methods. These functions give other plugins (BuddyLearn,
 // for example) the same ability without reaching into internal classes, so
-// BuddyCommunity can change its repositories without breaking them.
+// Bandhan Community can change its repositories without breaking them.
 //
 // The pattern for a plugin is:
 //   1. bc_add_activity()     — record the event, with meta that links it back
@@ -2488,8 +2507,8 @@ if ( ! function_exists( 'bc_pin_active' ) ) {
 
 if ( ! function_exists( 'bc_reserved_activity_types' ) ) {
 	/**
-	 * Activity types BuddyCommunity itself writes. bc_add_activity() refuses
-	 * them, so another plugin cannot create rows that BuddyCommunity's own
+	 * Activity types Bandhan Community itself writes. bc_add_activity() refuses
+	 * them, so another plugin cannot create rows that Bandhan Community's own
 	 * modules would then misread.
 	 *
 	 * @since 1.0.0
@@ -2879,5 +2898,68 @@ if ( ! function_exists( 'bc_remove_group_member' ) ) {
 		do_action( 'bc_member_left_group', $user_id, $group_id );
 
 		return true;
+	}
+}
+
+if ( ! function_exists( 'bc_inline_start' ) ) {
+	/**
+	 * Start capturing a template's inline JS/CSS so it can be attached to an
+	 * enqueued handle with wp_add_inline_script() / wp_add_inline_style().
+	 */
+	function bc_inline_start(): void {
+		ob_start();
+	}
+}
+
+if ( ! function_exists( 'bc_inline_add' ) ) {
+	/**
+	 * Attach inline code to the plugin's inline handle.
+	 *
+	 * @param string $code Raw JS or CSS (no wrapping tags).
+	 * @param string $type 'script' or 'style'.
+	 */
+	function bc_inline_add( string $code, string $type = 'script' ): void {
+		$code = trim( $code );
+		if ( '' === $code ) {
+			return;
+		}
+
+		if ( 'style' === $type ) {
+			if ( ! wp_style_is( 'bc-inline', 'registered' ) ) {
+				wp_register_style( 'bc-inline', false, [], BC_VERSION );
+			}
+			wp_enqueue_style( 'bc-inline' );
+			wp_add_inline_style( 'bc-inline', $code );
+			return;
+		}
+
+		if ( ! wp_script_is( 'bc-inline', 'registered' ) ) {
+			wp_register_script( 'bc-inline', false, [], BC_VERSION, true );
+		}
+		wp_enqueue_script( 'bc-inline' );
+		wp_add_inline_script( 'bc-inline', $code );
+	}
+}
+
+if ( ! function_exists( 'bc_inline_end' ) ) {
+	/**
+	 * Stop capturing and attach the captured code to the plugin's inline handle.
+	 *
+	 * @param string $type 'script' or 'style'.
+	 */
+	function bc_inline_end( string $type = 'script' ): void {
+		bc_inline_add( (string) ob_get_clean(), $type );
+	}
+}
+
+if ( ! function_exists( 'bc_enqueue_emoji_picker' ) ) {
+	/**
+	 * Enqueue the locally bundled emoji-picker web component (ES module).
+	 */
+	function bc_enqueue_emoji_picker(): void {
+		if ( ! wp_script_is( 'bc-emoji-picker', 'registered' ) ) {
+			wp_register_script( 'bc-emoji-picker', BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/index.js', [], BC_VERSION, true );
+		}
+		wp_enqueue_script( 'bc-emoji-picker' );
 	}
 }

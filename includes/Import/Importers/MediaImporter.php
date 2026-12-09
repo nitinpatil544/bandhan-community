@@ -31,7 +31,7 @@ class MediaImporter extends AbstractImporter {
 	}
 
 	public function label(): string {
-		return __( 'Media', 'buddycommunity' );
+		return __( 'Media', 'bandhan-community' );
 	}
 
 	/**
@@ -68,7 +68,7 @@ class MediaImporter extends AbstractImporter {
 
 		return $this->is_ready()
 			? ''
-			: __( 'The BuddyCommunity media table is missing. Deactivate and reactivate BuddyCommunity to finish its database setup, then try again.', 'buddycommunity' );
+			: __( 'The Bandhan Community media table is missing. Deactivate and reactivate Bandhan Community to finish its database setup, then try again.', 'bandhan-community' );
 	}
 
 	public function total(): int {

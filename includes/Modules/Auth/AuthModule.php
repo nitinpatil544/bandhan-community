@@ -3,7 +3,7 @@
  * Auth module — styled login / register popup + optional login wall.
  *
  * Provides a self-contained, theme-independent authentication experience that
- * matches the BuddyCommunity dashboard:
+ * matches the Bandhan Community dashboard:
  *
  *  - A login / register popup (Alpine.js modal) injected on the community pages.
  *  - An optional "login wall": logged-out visitors are shown the auth screen
@@ -271,14 +271,14 @@ final class AuthModule implements Module {
 		$site    = get_bloginfo( 'name' );
 		$subject = sprintf(
 			/* translators: %s: site name */
-			__( 'Your %s account has been approved', 'buddycommunity' ),
+			__( 'Your %s account has been approved', 'bandhan-community' ),
 			$site
 		);
 		$login_url = self::redirect_url();
 
 		$message = sprintf(
 			/* translators: 1: display name, 2: site name, 3: login URL */
-			__( "Hi %1\$s,\n\nGood news — your account on %2\$s has been approved. You can now log in and join the community:\n%3\$s\n\nSee you there!", 'buddycommunity' ),
+			__( "Hi %1\$s,\n\nGood news — your account on %2\$s has been approved. You can now log in and join the community:\n%3\$s\n\nSee you there!", 'bandhan-community' ),
 			$user->display_name,
 			$site,
 			$login_url
@@ -287,21 +287,21 @@ final class AuthModule implements Module {
 		// Branded HTML with the original message retained as the plain-text part,
 		// so recipients whose client blocks HTML still get the same wording.
 		$card = EmailTemplate::simple_card(
-			__( 'Your account has been approved', 'buddycommunity' ),
+			__( 'Your account has been approved', 'bandhan-community' ),
 			[
 				sprintf(
 					/* translators: %s: display name */
-					__( 'Hi %s,', 'buddycommunity' ),
+					__( 'Hi %s,', 'bandhan-community' ),
 					$user->display_name
 				),
 				sprintf(
 					/* translators: %s: site name */
-					__( 'Good news — your account on %s has been approved. You can now log in and join the community.', 'buddycommunity' ),
+					__( 'Good news — your account on %s has been approved. You can now log in and join the community.', 'bandhan-community' ),
 					$site
 				),
 			],
 			$login_url,
-			__( 'Log in', 'buddycommunity' )
+			__( 'Log in', 'bandhan-community' )
 		);
 
 		EmailTemplate::send(
@@ -312,7 +312,7 @@ final class AuthModule implements Module {
 				$card,
 				sprintf(
 					/* translators: %s: site name */
-					__( 'You are receiving this because an account was created for you on %s.', 'buddycommunity' ),
+					__( 'You are receiving this because an account was created for you on %s.', 'bandhan-community' ),
 					$site
 				)
 			),
@@ -354,14 +354,14 @@ final class AuthModule implements Module {
 		if ( self::is_pending( $user->ID ) ) {
 			return new \WP_Error(
 				'bc_pending_approval',
-				__( 'Your account is awaiting administrator approval. You will be able to log in once it is approved.', 'buddycommunity' )
+				__( 'Your account is awaiting administrator approval. You will be able to log in once it is approved.', 'bandhan-community' )
 			);
 		}
 
 		if ( self::is_rejected( $user->ID ) ) {
 			return new \WP_Error(
 				'bc_rejected',
-				__( 'Your account registration was not approved. Please contact the site administrator.', 'buddycommunity' )
+				__( 'Your account registration was not approved. Please contact the site administrator.', 'bandhan-community' )
 			);
 		}
 
@@ -705,13 +705,13 @@ final class AuthModule implements Module {
 				'wall'     => self::login_wall_enabled(),
 				'canRegister' => self::registration_enabled(),
 				'i18n'     => [
-					'genericError'   => __( 'Something went wrong. Please try again.', 'buddycommunity' ),
-					'fillFields'     => __( 'Please fill in all required fields.', 'buddycommunity' ),
-					'working'        => __( 'Please wait…', 'buddycommunity' ),
-					'passwordWeak'    => __( 'Weak', 'buddycommunity' ),
-					'passwordMedium'  => __( 'Medium', 'buddycommunity' ),
-					'passwordStrong'  => __( 'Strong', 'buddycommunity' ),
-					'passwordTooWeak' => __( 'Your password is too weak. Try adding numbers, symbols, or uppercase letters.', 'buddycommunity' ),
+					'genericError'   => __( 'Something went wrong. Please try again.', 'bandhan-community' ),
+					'fillFields'     => __( 'Please fill in all required fields.', 'bandhan-community' ),
+					'working'        => __( 'Please wait…', 'bandhan-community' ),
+					'passwordWeak'    => __( 'Weak', 'bandhan-community' ),
+					'passwordMedium'  => __( 'Medium', 'bandhan-community' ),
+					'passwordStrong'  => __( 'Strong', 'bandhan-community' ),
+					'passwordTooWeak' => __( 'Your password is too weak. Try adding numbers, symbols, or uppercase letters.', 'bandhan-community' ),
 				],
 			]
 		);
@@ -841,7 +841,7 @@ final class AuthModule implements Module {
 		$remember = ! empty( $_POST['rememberme'] );
 
 		if ( '' === $login || '' === $password ) {
-			wp_send_json_error( [ 'message' => __( 'Please enter your username and password.', 'buddycommunity' ) ], 400 );
+			wp_send_json_error( [ 'message' => __( 'Please enter your username and password.', 'bandhan-community' ) ], 400 );
 		}
 
 		$user = wp_signon(
@@ -874,7 +874,7 @@ final class AuthModule implements Module {
 			}
 
 			wp_send_json_error(
-				[ 'message' => __( 'Invalid username or password. Please try again.', 'buddycommunity' ) ],
+				[ 'message' => __( 'Invalid username or password. Please try again.', 'bandhan-community' ) ],
 				401
 			);
 		}
@@ -888,7 +888,7 @@ final class AuthModule implements Module {
 
 		wp_send_json_success(
 			[
-				'message'  => __( 'Welcome back! Redirecting…', 'buddycommunity' ),
+				'message'  => __( 'Welcome back! Redirecting…', 'bandhan-community' ),
 				'redirect' => self::redirect_url(),
 			]
 		);
@@ -901,7 +901,7 @@ final class AuthModule implements Module {
 		check_ajax_referer( self::NONCE, 'nonce' );
 
 		if ( ! self::registration_enabled() ) {
-			wp_send_json_error( [ 'message' => __( 'Registration is currently disabled.', 'buddycommunity' ) ], 403 );
+			wp_send_json_error( [ 'message' => __( 'Registration is currently disabled.', 'bandhan-community' ) ], 403 );
 		}
 
 		// Anti-spam: 5 account registrations / hour per IP.
@@ -920,7 +920,7 @@ final class AuthModule implements Module {
 
 		// Basic validation.
 		if ( '' === $username || '' === $email || '' === $password ) {
-			wp_send_json_error( [ 'message' => __( 'Please fill in all fields.', 'buddycommunity' ) ], 400 );
+			wp_send_json_error( [ 'message' => __( 'Please fill in all fields.', 'bandhan-community' ) ], 400 );
 		}
 
 		// Terms agreement. Checked here rather than trusting the form: the
@@ -930,24 +930,24 @@ final class AuthModule implements Module {
 		$consented = ! empty( $_POST['bc_legal_consent'] );
 		if ( bc_legal_consent_required() && ! $consented ) {
 			wp_send_json_error(
-				[ 'message' => __( 'Please agree to the terms before creating your account.', 'buddycommunity' ) ],
+				[ 'message' => __( 'Please agree to the terms before creating your account.', 'bandhan-community' ) ],
 				400
 			);
 		}
 		if ( ! validate_username( $username ) ) {
-			wp_send_json_error( [ 'message' => __( 'That username is not valid. Use letters and numbers only.', 'buddycommunity' ) ], 400 );
+			wp_send_json_error( [ 'message' => __( 'That username is not valid. Use letters and numbers only.', 'bandhan-community' ) ], 400 );
 		}
 		if ( username_exists( $username ) ) {
-			wp_send_json_error( [ 'message' => __( 'That username is already taken.', 'buddycommunity' ) ], 409 );
+			wp_send_json_error( [ 'message' => __( 'That username is already taken.', 'bandhan-community' ) ], 409 );
 		}
 		if ( ! is_email( $email ) ) {
-			wp_send_json_error( [ 'message' => __( 'Please enter a valid email address.', 'buddycommunity' ) ], 400 );
+			wp_send_json_error( [ 'message' => __( 'Please enter a valid email address.', 'bandhan-community' ) ], 400 );
 		}
 		if ( email_exists( $email ) ) {
-			wp_send_json_error( [ 'message' => __( 'An account already exists with that email.', 'buddycommunity' ) ], 409 );
+			wp_send_json_error( [ 'message' => __( 'An account already exists with that email.', 'bandhan-community' ) ], 409 );
 		}
 		if ( strlen( $password ) < 6 ) {
-			wp_send_json_error( [ 'message' => __( 'Password must be at least 6 characters.', 'buddycommunity' ) ], 400 );
+			wp_send_json_error( [ 'message' => __( 'Password must be at least 6 characters.', 'bandhan-community' ) ], 400 );
 		}
 
 		/**
@@ -974,7 +974,7 @@ final class AuthModule implements Module {
 		$user_id = wp_create_user( $username, $password, $email );
 		if ( is_wp_error( $user_id ) ) {
 			wp_send_json_error(
-				[ 'message' => __( 'Could not create your account. Please try again.', 'buddycommunity' ) ],
+				[ 'message' => __( 'Could not create your account. Please try again.', 'bandhan-community' ) ],
 				500
 			);
 		}
@@ -999,7 +999,7 @@ final class AuthModule implements Module {
 		$user->set_role( $role );
 
 		/**
-		 * Fires after a user registers through the BuddyCommunity auth popup.
+		 * Fires after a user registers through the Bandhan Community auth popup.
 		 *
 		 * @since 1.2.0
 		 * @param int $user_id The new user ID.
@@ -1025,7 +1025,7 @@ final class AuthModule implements Module {
 			wp_send_json_success(
 				[
 					'pending' => true,
-					'message' => __( 'Thanks for registering! Your account is awaiting administrator approval. You will be able to log in once it is approved.', 'buddycommunity' ),
+					'message' => __( 'Thanks for registering! Your account is awaiting administrator approval. You will be able to log in once it is approved.', 'bandhan-community' ),
 				]
 			);
 		}
@@ -1037,7 +1037,7 @@ final class AuthModule implements Module {
 
 		wp_send_json_success(
 			[
-				'message'  => __( 'Account created! Redirecting…', 'buddycommunity' ),
+				'message'  => __( 'Account created! Redirecting…', 'bandhan-community' ),
 				'redirect' => self::redirect_url(),
 			]
 		);
@@ -1074,14 +1074,14 @@ final class AuthModule implements Module {
 	 */
 	private function verify_member_action( string $action ): int {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You are not allowed to do that.', 'buddycommunity' ), 403 );
+			wp_die( esc_html__( 'You are not allowed to do that.', 'bandhan-community' ), 403 );
 		}
 
 		$user_id = isset( $_GET['user'] ) ? absint( wp_unslash( $_GET['user'] ) ) : 0;
 		check_admin_referer( $action . '_' . $user_id );
 
 		if ( ! $user_id || ! get_userdata( $user_id ) ) {
-			wp_die( esc_html__( 'That user could not be found.', 'buddycommunity' ), 404 );
+			wp_die( esc_html__( 'That user could not be found.', 'bandhan-community' ), 404 );
 		}
 
 		return $user_id;

@@ -3,7 +3,7 @@
 # build-release.sh  —  BuddyCommunity production release builder
 #
 # Produces:
-#   dist/buddycommunity.zip      – Free plugin (minified CSS/JS, readable PHP)
+#   dist/bandhan-community.zip      – Free plugin (minified CSS/JS, readable PHP)
 #   dist/buddycommunity-pro.zip  – Pro plugin  (PHP-stripped)
 #
 # Requirements (must be in PATH):
@@ -30,7 +30,7 @@ STAGING_ROOT="/tmp/bc-release-$$"
 FREE_STAGING="$STAGING_ROOT/free/buddycommunity"
 PRO_STAGING="$STAGING_ROOT/pro/buddycommunity-pro"
 
-FREE_ZIP="$DIST_DIR/buddycommunity.zip"
+FREE_ZIP="$DIST_DIR/bandhan-community.zip"
 PRO_ZIP="$DIST_DIR/buddycommunity-pro.zip"
 
 # ---------------------------------------------------------------------------
@@ -291,7 +291,7 @@ echo_step "8. Create ZIP packages"
 
 # Some network/FUSE filesystems do not allow zip to write directly to the
 # destination path (O_CREAT + rename race). We zip into /tmp and then move.
-TMP_FREE_ZIP="$STAGING_ROOT/buddycommunity.zip"
+TMP_FREE_ZIP="$STAGING_ROOT/bandhan-community.zip"
 TMP_PRO_ZIP="$STAGING_ROOT/buddycommunity-pro.zip"
 
 # Note: we do NOT rm the existing ZIPs first — the mnt filesystem does not
@@ -302,7 +302,7 @@ TMP_PRO_ZIP="$STAGING_ROOT/buddycommunity-pro.zip"
 (cd "$STAGING_ROOT/free" && zip -qr "$TMP_FREE_ZIP" buddycommunity/)
 cp -f "$TMP_FREE_ZIP" "$FREE_ZIP"
 FREE_SIZE=$(du -sh "$FREE_ZIP" | awk '{print $1}')
-echo_ok "buddycommunity.zip  →  $FREE_SIZE"
+echo_ok "bandhan-community.zip  →  $FREE_SIZE"
 
 # Pro plugin ZIP
 (cd "$STAGING_ROOT/pro" && zip -qr "$TMP_PRO_ZIP" buddycommunity-pro/)
@@ -324,7 +324,7 @@ echo
 echo "═══════════════════════════════════════════════"
 echo "  Release packages ready in:  dist/"
 echo
-echo "  buddycommunity.zip     →  $FREE_SIZE"
+echo "  bandhan-community.zip     →  $FREE_SIZE"
 echo "  buddycommunity-pro.zip →  $PRO_SIZE"
 echo "═══════════════════════════════════════════════"
 echo

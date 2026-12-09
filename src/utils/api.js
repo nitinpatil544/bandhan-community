@@ -1,5 +1,5 @@
 /**
- * BuddyCommunity REST API client.
+ * Bandhan Community REST API client.
  *
  * Wraps fetch with nonce auth, consistent error handling,
  * and the bcData globals injected by wp_localize_script.

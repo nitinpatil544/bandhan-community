@@ -19,10 +19,10 @@
 				blockProps,
 				el( Placeholder, {
 					icon: 'groups',
-					label: __( 'Community Groups', 'buddycommunity' ),
+					label: __( 'Community Groups', 'bandhan-community' ),
 					instructions: __(
-						'Shows the BuddyCommunity groups directory here. This preview is a placeholder only; the live directory renders on the published page.',
-						'buddycommunity'
+						'Shows the Bandhan Community groups directory here. This preview is a placeholder only; the live directory renders on the published page.',
+						'bandhan-community'
 					),
 				} )
 			);

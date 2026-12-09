@@ -36,7 +36,7 @@ return new class() implements MigrationContract {
 		$charset = $wpdb->get_charset_collate();
 		$table   = $wpdb->prefix . 'bc_import_map';
 
-		$sql = "CREATE TABLE IF NOT EXISTS {$table} (
+		$sql = "CREATE TABLE {$table} (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			source      VARCHAR(20)     NOT NULL DEFAULT 'buddypress',
 			object_type VARCHAR(40)     NOT NULL,

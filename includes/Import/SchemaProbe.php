@@ -302,7 +302,7 @@ class SchemaProbe {
 				'ready'   => false,
 				'reason'  => sprintf(
 					/* translators: %s: comma-separated list of table names */
-					__( 'Source table not found: %s. This usually means the component was never enabled.', 'buddycommunity' ),
+					__( 'Source table not found: %s. This usually means the component was never enabled.', 'bandhan-community' ),
 					implode( ', ', $absent )
 				),
 				'missing' => [],
@@ -320,7 +320,7 @@ class SchemaProbe {
 				'ready'   => false,
 				'reason'  => sprintf(
 					/* translators: %s: table name followed by missing column names */
-					__( 'Unexpected schema — missing columns in %s. Skipping this step rather than risk importing incorrect data.', 'buddycommunity' ),
+					__( 'Unexpected schema — missing columns in %s. Skipping this step rather than risk importing incorrect data.', 'bandhan-community' ),
 					implode( '; ', $parts )
 				),
 				'missing' => $missing,

@@ -1,6 +1,6 @@
 <?php
 /**
- * ImportMap — records which source row produced which BuddyCommunity row.
+ * ImportMap — records which source row produced which Bandhan Community row.
  *
  * See migration 0029 for why this exists. In short: it is what makes the
  * import idempotent, resumable, referential and reversible.

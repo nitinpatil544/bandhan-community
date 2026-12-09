@@ -4,7 +4,7 @@
  *
  * Deliberately narrow. A canonical format that models everything every platform
  * can express is a format nobody can implement and nobody can validate; this
- * one models only what BuddyCommunity can actually store. Anything a source has
+ * one models only what Bandhan Community can actually store. Anything a source has
  * that we cannot keep is reported as skipped rather than carried around in a
  * field no writer reads — the plugin already has a habit of values written and
  * never read, and this is a good place not to add another.

@@ -29,7 +29,7 @@ class ActivitiesImporter extends AbstractImporter {
 	 *
 	 * Anything outside this list is skipped by default: system records like
 	 * joined_group or friendship_created are already represented natively in
-	 * BuddyCommunity by the membership and friendship rows themselves, so
+	 * Bandhan Community by the membership and friendship rows themselves, so
 	 * importing them would duplicate the same fact in two places.
 	 *
 	 * @var string[]
@@ -41,7 +41,7 @@ class ActivitiesImporter extends AbstractImporter {
 	}
 
 	public function label(): string {
-		return __( 'Activity posts', 'buddycommunity' );
+		return __( 'Activity posts', 'bandhan-community' );
 	}
 
 	public function depends_on(): array {
