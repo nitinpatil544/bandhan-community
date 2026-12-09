@@ -32,7 +32,7 @@ return new class() implements MigrationContract {
 			sort_order  INT             NOT NULL DEFAULT 0,
 			created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
-			UNIQUE KEY slug (slug(191)),
+			UNIQUE KEY slug (slug),
 			KEY sort_order (sort_order)
 		) {$charset};";
 
@@ -59,7 +59,7 @@ return new class() implements MigrationContract {
 			sort_order  INT             NOT NULL DEFAULT 0,
 			created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
-			UNIQUE KEY slug (slug(191)),
+			UNIQUE KEY slug (slug),
 			KEY sort_order (sort_order)
 		) {$charset};";
 

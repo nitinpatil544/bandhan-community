@@ -32,7 +32,7 @@ return new class() implements MigrationContract {
 			is_active  TINYINT(1)      NOT NULL DEFAULT 1,
 			created_at DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
-			UNIQUE KEY slug (slug(191)),
+			UNIQUE KEY slug (slug),
 			KEY is_active (is_active),
 			KEY sort_order (sort_order)
 		) {$charset};";

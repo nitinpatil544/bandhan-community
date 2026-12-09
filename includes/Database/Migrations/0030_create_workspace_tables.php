@@ -74,7 +74,7 @@ return new class() implements MigrationContract {
 			updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 			deleted_at  DATETIME NULL DEFAULT NULL,
 			PRIMARY KEY  (id),
-			UNIQUE KEY slug (slug(191)),
+			UNIQUE KEY slug (slug),
 			KEY owner_id (owner_id),
 			KEY group_id (group_id),
 			KEY status (status),

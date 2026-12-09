@@ -44,7 +44,7 @@ return new class() implements MigrationContract {
 			created_at        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			updated_at        DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
-			UNIQUE KEY slug (slug(191)),
+			UNIQUE KEY slug (slug),
 			KEY status (status),
 			KEY level  (level)
 		) {$charset};";
