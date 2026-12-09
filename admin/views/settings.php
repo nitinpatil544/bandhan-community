@@ -131,7 +131,7 @@ foreach ( $page_map as $opt => $p ) {
 	<!-- Sticky topbar: brand, version, instant search, save -->
 	<div class="bc-settings-topbar">
 		<div class="bc-settings-topbar__brand">
-			<span class="bc-settings-topbar__logo dashicons dashicons-groups" aria-hidden="true"></span>
+			<span class="bc-settings-topbar__logo" aria-hidden="true"><img src="<?php echo esc_url( bc_brand_mark_url() ); ?>" alt="" width="20" height="20"></span>
 			<strong><?php esc_html_e( 'Bandhan Community', 'bandhan-community' ); ?></strong>
 			<?php if ( defined( 'BC_VERSION' ) ) : ?>
 				<span class="bc-pill bc-pill--primary">v<?php echo esc_html( BC_VERSION ); ?></span>

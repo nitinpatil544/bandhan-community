@@ -102,6 +102,22 @@
   line-height: 1;
 }
 
+.bc-page-header__icon--brand {
+  background: linear-gradient(135deg, #7280F7, #4350D4);
+}
+
+.bc-page-header__icon img {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.bc-settings-topbar__logo img {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
 .bc-page-header__title {
   margin: 0;
   font-size: 20px;
@@ -1313,7 +1329,7 @@
   display: inline-flex; align-items: center; justify-content: center;
   font-size: 17px;
   color: #fff;
-  background: linear-gradient(135deg, var(--bc-a-primary), var(--bc-a-accent));
+  background: linear-gradient(135deg, #7280F7, #4350D4);
   border-radius: var(--bc-a-radius-sm);
 }
 

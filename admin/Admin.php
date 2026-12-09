@@ -280,7 +280,7 @@ class Admin {
 			'manage_options',
 			'bandhan-community',
 			[ $this, 'render_dashboard' ],
-			'dashicons-groups',
+			bc_admin_menu_icon(),
 			30
 		);
 

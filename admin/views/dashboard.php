@@ -60,8 +60,8 @@ $pages = [
 	<!-- Page header -->
 	<div class="bc-page-header">
 		<div class="bc-page-header__left">
-			<div class="bc-page-header__icon">
-				<span class="dashicons dashicons-groups"></span>
+			<div class="bc-page-header__icon bc-page-header__icon--brand">
+				<img src="<?php echo esc_url( bc_brand_mark_url() ); ?>" alt="" width="24" height="24">
 			</div>
 			<div>
 				<h1 class="bc-page-header__title">Bandhan Community</h1>

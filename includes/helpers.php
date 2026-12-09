@@ -134,6 +134,42 @@ if ( ! function_exists( 'bc_pro_url' ) ) {
 	}
 }
 
+if ( ! function_exists( 'bc_brand_mark_url' ) ) {
+	/**
+	 * URL of the Bandhan Community mark (two linked rings), or '' if missing.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_brand_mark_url(): string {
+		$file = BC_PLUGIN_DIR . 'public/assets/images/menu-icon.svg';
+		return file_exists( $file )
+			? BC_PLUGIN_URL . 'public/assets/images/menu-icon.svg?ver=' . filemtime( $file )
+			: '';
+	}
+}
+
+if ( ! function_exists( 'bc_admin_menu_icon' ) ) {
+	/**
+	 * Icon for the Bandhan Community item in the WordPress admin menu.
+	 *
+	 * Two linked rings (coral and amber), served as an image so the colours
+	 * are kept. Falls back to a dashicon if the file is missing.
+	 *
+	 * @since 1.0.0
+	 */
+	function bc_admin_menu_icon(): string {
+		$icon = '' !== bc_brand_mark_url() ? bc_brand_mark_url() : 'dashicons-groups';
+
+		/**
+		 * Filters the admin menu icon (a dashicon class or an image URL).
+		 *
+		 * @since 1.0.0
+		 * @param string $icon Icon value passed to add_menu_page().
+		 */
+		return (string) apply_filters( 'bc_admin_menu_icon', $icon );
+	}
+}
+
 if ( ! function_exists( 'bc_docs_url' ) ) {
 	/**
 	 * URL of the plugin documentation.
