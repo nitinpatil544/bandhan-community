@@ -136,8 +136,8 @@ class ProfileFieldsEngine {
 	/** @return array<int,mixed> field_id => raw value from $_POST['bc_pf']. */
 	private function read_post_fields(): array {
 		// Nonce is verified by AuthModule::ajax_register before these hooks run.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value is sanitized per field type by FieldValidator before saving.
-		$raw = isset( $_POST['bc_pf'] ) && is_array( $_POST['bc_pf'] ) ? wp_unslash( $_POST['bc_pf'] ) : [];
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- see above; values are sanitized right below.
+		$raw = isset( $_POST['bc_pf'] ) && is_array( $_POST['bc_pf'] ) ? map_deep( wp_unslash( $_POST['bc_pf'] ), 'sanitize_textarea_field' ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$out = [];
 		foreach ( $raw as $id => $value ) {
 			$out[ (int) $id ] = $value;

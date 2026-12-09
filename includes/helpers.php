@@ -649,10 +649,16 @@ if ( ! function_exists( 'bc_user_can_view_activity' ) ) {
 		$privacy = (string) ( $activity->privacy ?? 'public' );
 		$can     = false;
 
+		$status = (string) ( $activity->status ?? 'published' );
+
 		if ( $user_id > 0 && $user_id === $author ) {
 			$can = true;
 		} elseif ( $user_id > 0 && user_can( $user_id, 'manage_options' ) ) {
 			$can = true;
+		} elseif ( 'published' !== $status ) {
+			// Drafts, scheduled and held posts are visible to their author
+			// and to site administrators only, whatever their privacy is.
+			$can = false;
 		} elseif ( 'public' === $privacy ) {
 			$can = true;
 		} elseif ( 'friends' === $privacy && $user_id > 0 ) {
@@ -1902,7 +1908,7 @@ if ( ! function_exists( 'bc_toggleable_modules' ) ) {
 			'forum'      => [ 'label' => __( 'Forum', 'bandhan-community' ),             'desc' => __( 'Discussion forums, topics and replies.', 'bandhan-community' ),                  'pro' => false, 'icon' => '💬' ],
 			'messaging'  => [ 'label' => __( 'Messages', 'bandhan-community' ),          'desc' => __( 'Private direct messaging between members.', 'bandhan-community' ),               'pro' => false, 'icon' => '✉️' ],
 			'friends'    => [ 'label' => __( 'Friends', 'bandhan-community' ),           'desc' => __( 'Friend requests and connections.', 'bandhan-community' ),                        'pro' => false, 'icon' => '🤝' ],
-			'media'      => [ 'label' => __( 'Media', 'bandhan-community' ),             'desc' => __( 'Photo and video attachments on posts. File attachments are available through add-ons.', 'bandhan-community' ), 'pro' => false, 'icon' => '🖼️' ],
+			'media'      => [ 'label' => __( 'Media', 'bandhan-community' ),             'desc' => __( 'Photo, video and document attachments on posts, comments, forum posts and messages.', 'bandhan-community' ), 'pro' => false, 'icon' => '🖼️' ],
 			'polls'      => [ 'label' => __( 'Polls', 'bandhan-community' ),             'desc' => __( 'Attach polls to posts.', 'bandhan-community' ),                                  'pro' => true,  'icon' => '📊' ],
 			'reactions'  => [ 'label' => __( 'Reactions', 'bandhan-community' ),         'desc' => __( 'Custom emoji reactions beyond a simple like.', 'bandhan-community' ),            'pro' => true,  'icon' => '❤️' ],
 			'stories'    => [ 'label' => __( 'Stories', 'bandhan-community' ),           'desc' => __( 'Facebook-style 24h stories.', 'bandhan-community' ),                             'pro' => true,  'icon' => '📸' ],
@@ -2961,5 +2967,52 @@ if ( ! function_exists( 'bc_enqueue_emoji_picker' ) ) {
 			wp_register_script( 'bc-emoji-picker', BC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/index.js', [], BC_VERSION, true );
 		}
 		wp_enqueue_script( 'bc-emoji-picker' );
+	}
+}
+
+if ( ! function_exists( 'bc_user_can_view_friend_list' ) ) {
+	/**
+	 * Whether the current viewer may see a member's friend list.
+	 *
+	 * Signed-in members only. When the site's default profile visibility is
+	 * "friends only", the list is limited to the owner, their friends and
+	 * administrators.
+	 *
+	 * @param int $owner_id The member whose friends are listed.
+	 */
+	function bc_user_can_view_friend_list( int $owner_id ): bool {
+		$viewer = get_current_user_id();
+		if ( $viewer < 1 ) {
+			return false;
+		}
+		if ( $viewer === $owner_id || current_user_can( 'manage_options' ) ) {
+			return true;
+		}
+		if ( 'friends' === get_option( 'bc_default_privacy', 'public' ) ) {
+			return ( new \BuddyCommunity\Modules\Friends\FriendRepository() )->are_friends( $viewer, $owner_id );
+		}
+		return true;
+	}
+}
+
+if ( ! function_exists( 'bc_escape_code_fences' ) ) {
+	/**
+	 * Escape the HTML kept inside ``` fenced blocks.
+	 *
+	 * Posts saved while text formatting was on may hold HTML tags inside code
+	 * fences. When formatting is later switched off those tags must be shown
+	 * as text, never run as markup.
+	 *
+	 * @param string $text Stored post content.
+	 */
+	function bc_escape_code_fences( string $text ): string {
+		if ( ! str_contains( $text, '```' ) ) {
+			return $text;
+		}
+		return (string) preg_replace_callback(
+			'/(```[^\n`]*\n)(.*?)(\n?```)/su',
+			static fn( array $m ): string => $m[1] . htmlspecialchars( htmlspecialchars_decode( $m[2], ENT_QUOTES ), ENT_QUOTES, 'UTF-8' ) . $m[3],
+			$text
+		);
 	}
 }

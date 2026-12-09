@@ -63,7 +63,7 @@ class FeedModule implements Module {
 	 * bc_activity_content callback: convert formatting markers to HTML.
 	 */
 	public function render_rich_text( string $content ): string {
-		return bc_rich_text_enabled() ? bc_render_rich_text( $content ) : $content;
+		return bc_rich_text_enabled() ? bc_render_rich_text( $content ) : bc_escape_code_fences( $content );
 	}
 
 	/**
@@ -176,12 +176,19 @@ class FeedModule implements Module {
 		// Who reacted is part of the post's audience too. Without this, the
 		// names of everyone who liked a private post are readable by anyone who
 		// knows its id — the post stays hidden while its readership does not.
+		if ( ! in_array( $object_type, [ 'activity', 'comment' ], true ) ) {
+			return rest_ensure_response( [ 'success' => true, 'data' => [] ] );
+		}
+
 		if ( 'activity' === $object_type ) {
 			$activity = $this->repository->get_activity( $object_id );
+		} else {
+			$comment  = $this->repository->get_comment( $object_id );
+			$activity = $comment ? $this->repository->get_activity( (int) $comment->activity_id ) : null;
+		}
 
-			if ( ! $activity || ! bc_user_can_view_activity( $activity ) ) {
-				return rest_ensure_response( [ 'success' => true, 'data' => [] ] );
-			}
+		if ( ! $activity || ! bc_user_can_view_activity( $activity ) ) {
+			return rest_ensure_response( [ 'success' => true, 'data' => [] ] );
 		}
 
 		$rows = $this->repository->get_reactors( $object_id, $object_type, 100 );

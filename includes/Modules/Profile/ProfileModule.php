@@ -576,6 +576,9 @@ class ProfileModule implements Module {
 		if ( ! get_userdata( $user_id ) ) {
 			return new \WP_Error( 'bc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
+		if ( ! bc_user_can_view_friend_list( $user_id ) ) {
+			return bc_forbidden_error();
+		}
 		$friends = $this->repository->get_friends( $user_id );
 
 		return rest_ensure_response( [

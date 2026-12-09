@@ -623,7 +623,18 @@ class ForumModule implements Module {
 		 * @param int            $forum_id The forum being viewed.
 		 * @param int            $user_id  Current user ID (0 if logged out).
 		 */
-		$allowed = apply_filters( 'bc_forum_can_view', true, $forum_id, get_current_user_id() );
+		$default = true;
+		$forum   = $this->repository->get_forum( $forum_id );
+		if ( $forum ) {
+			$visibility = (string) ( $forum->visibility ?? 'public' );
+			if ( 'private' === $visibility ) {
+				$default = is_user_logged_in();
+			} elseif ( 'hidden' === $visibility ) {
+				$default = current_user_can( 'manage_options' );
+			}
+		}
+
+		$allowed = apply_filters( 'bc_forum_can_view', $default, $forum_id, get_current_user_id() );
 
 		if ( is_wp_error( $allowed ) ) {
 			return $allowed;

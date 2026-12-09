@@ -125,8 +125,10 @@ function bc_load(): void {
 
 /**
  * Activation hook.
+ *
+ * @param bool $network_wide Whether the plugin is network-activated on Multisite.
  */
-function bc_activate(): void {
+function bc_activate( $network_wide = false ): void {
 	if ( ! bc_check_requirements() ) {
 		deactivate_plugins( BC_PLUGIN_BASE );
 		wp_die(
@@ -158,7 +160,7 @@ function bc_activate(): void {
 	}
 
 	require_once BC_PLUGIN_DIR . 'includes/Core/Activator.php';
-	\BuddyCommunity\Core\Activator::activate();
+	\BuddyCommunity\Core\Activator::activate( (bool) $network_wide );
 }
 
 /**

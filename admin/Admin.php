@@ -28,9 +28,6 @@ class Admin {
 		add_action( 'admin_init',            [ $this, 'maybe_redirect_legacy_tab' ] );
 		add_action( 'admin_notices',         [ $this, 'show_welcome_notice' ] );
 		add_action( 'wp_ajax_bc_dismiss_welcome', [ $this, 'ajax_dismiss_welcome' ] );
-		// Keep Bandhan Community admin screens clean: hide notices that other
-		// plugins and themes (e.g. theme "recommended plugins" prompts) inject.
-		add_action( 'admin_head', [ $this, 'hide_foreign_admin_notices' ], 1 );
 
 		// Plugins-page row links. This is also the only lasting way back to the
 		// setup wizard: the welcome notice that points at it is a one-hour
@@ -1688,59 +1685,6 @@ class Admin {
 	// -------------------------------------------------------------------------
 	// Notices
 	// -------------------------------------------------------------------------
-
-	/**
-	 * Remove admin notices queued by other plugins and themes on Bandhan Community
-	 * screens, so the plugin's own pages stay free of unrelated clutter (such as
-	 * theme "recommended plugins" prompts). Bandhan Community's own notices are kept.
-	 *
-	 * Runs on `admin_head` (before notices are printed in the page body) so the
-	 * foreign callbacks are unhooked in time.
-	 */
-	public function hide_foreign_admin_notices(): void {
-		if ( ! $this->is_bc_admin_screen() ) {
-			return;
-		}
-
-		/**
-		 * Allow disabling the notice cleanup on Bandhan Community admin screens.
-		 *
-		 * @since 1.1.0
-		 * @param bool $hide Whether to strip foreign admin notices. Default true.
-		 */
-		if ( ! apply_filters( 'bc_hide_foreign_admin_notices', true ) ) {
-			return;
-		}
-
-		remove_all_actions( 'admin_notices' );
-		remove_all_actions( 'all_admin_notices' );
-		remove_all_actions( 'user_admin_notices' );
-		remove_all_actions( 'network_admin_notices' );
-
-		// Re-attach Bandhan Community's own notices after the purge.
-		add_action( 'admin_notices', [ $this, 'show_welcome_notice' ] );
-		add_action( 'admin_notices', [ new PageManager(), 'problem_notice' ] );
-	}
-
-	/**
-	 * Whether the current admin screen belongs to Bandhan Community (the top-level
-	 * page or any of its submenus).
-	 */
-	private function is_bc_admin_screen(): bool {
-		if ( ! function_exists( 'get_current_screen' ) ) {
-			return false;
-		}
-
-		$screen = get_current_screen();
-		if ( ! $screen instanceof \WP_Screen ) {
-			return false;
-		}
-
-		// Top-level: "toplevel_page_buddycommunity"; submenus:
-		// "buddycommunity_page_bc-settings", "…_bc-members", "…_bc-reports".
-		return false !== strpos( $screen->id, 'bandhan-community' )
-			|| false !== strpos( $screen->id, '_page_bc-' );
-	}
 
 	/** User meta set when someone dismisses the welcome notice. */
 	private const WELCOME_DISMISSED_META = 'bc_welcome_dismissed';

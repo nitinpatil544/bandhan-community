@@ -464,7 +464,7 @@ final class PageManager {
 			return;
 		}
 
-		$is_bc_screen = false !== strpos( $screen->id, 'bandhan-community' );
+		$is_bc_screen = false !== strpos( $screen->id, 'buddycommunity' );
 		$relevant     = $is_bc_screen || in_array( $screen->id, [ 'dashboard', 'plugins', 'edit-page' ], true );
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.

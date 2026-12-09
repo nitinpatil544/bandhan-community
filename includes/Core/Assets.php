@@ -619,7 +619,7 @@ JS;
 		// — the setup wizard — gets "admin_page_bc-setup", which matches
 		// neither the slug nor its parent, so it was loading with no styles at
 		// all. Match the bc- page prefix too, mirroring Admin::is_bc_screen().
-		return str_contains( $hook_suffix, 'bandhan-community' )
+		return str_contains( $hook_suffix, 'buddycommunity' )
 			|| str_contains( $hook_suffix, '_page_bc-' );
 	}
 }
