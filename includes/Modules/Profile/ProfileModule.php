@@ -2,16 +2,16 @@
 /**
  * Profile Module — user profiles, avatars, and custom profile fields.
  *
- * @package BuddyCommunity\Modules\Profile
+ * @package BandhanCommunity\Modules\Profile
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Profile;
+namespace BandhanCommunity\Modules\Profile;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 /**
  * Class ProfileModule
@@ -615,9 +615,9 @@ class ProfileModule implements Module {
 			return $template;
 		}
 
-		// Theme override: theme authors can create buddycommunity/profile-page.php
+		// Theme override: theme authors can create bandhan-community/profile-page.php
 		// which should call get_header(), the profile template, then get_footer().
-		$custom = locate_template( 'buddycommunity/profile-page.php' );
+		$custom = locate_template( 'bandhan-community/profile-page.php' );
 		if ( $custom ) {
 			return $custom;
 		}

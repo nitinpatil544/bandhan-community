@@ -2,14 +2,14 @@
 /**
  * ModerationRepository — database access for content reports.
  *
- * @package BuddyCommunity\Modules\Moderation
+ * @package BandhanCommunity\Modules\Moderation
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Moderation;
+namespace BandhanCommunity\Modules\Moderation;
 
-use BuddyCommunity\Database\Repository;
+use BandhanCommunity\Database\Repository;
 
 class ModerationRepository extends Repository {
 

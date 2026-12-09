@@ -5,14 +5,14 @@
  * Tests the typed option wrapper without touching the database —
  * we stub WordPress option functions using Brain\Monkey.
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
-use BuddyCommunity\Core\Options;
+use BandhanCommunity\Core\Options;
 use Brain\Monkey\Functions;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\TestCase;

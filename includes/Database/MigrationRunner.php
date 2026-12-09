@@ -9,12 +9,12 @@
  *
  * Each file must return an anonymous class implementing Migration.
  *
- * @package BuddyCommunity\Database
+ * @package BandhanCommunity\Database
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Database;
+namespace BandhanCommunity\Database;
 
 /**
  * Class MigrationRunner

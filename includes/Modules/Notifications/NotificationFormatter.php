@@ -6,12 +6,12 @@
  * REST API (notifications page + bell dropdown) and the transactional/digest
  * emails always agree on what a notification "looks like".
  *
- * @package BuddyCommunity\Modules\Notifications
+ * @package BandhanCommunity\Modules\Notifications
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Notifications;
+namespace BandhanCommunity\Modules\Notifications;
 
 class NotificationFormatter {
 

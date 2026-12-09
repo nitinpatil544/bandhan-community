@@ -30,16 +30,16 @@
  * exhaust memory or time out — deleting erasers always read page 1 again
  * because deletion shrinks the result set.
  *
- * @package BuddyCommunity\Modules\Privacy
+ * @package BandhanCommunity\Modules\Privacy
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Privacy;
+namespace BandhanCommunity\Modules\Privacy;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 class PrivacyModule implements Module {
 
@@ -69,14 +69,14 @@ class PrivacyModule implements Module {
 	 * @return array<string, array{exporter_friendly_name:string, callback:callable}>
 	 */
 	public function register_exporters( array $exporters ): array {
-		$exporters['buddycommunity-profile']     = [ 'exporter_friendly_name' => __( 'Community Profile', 'bandhan-community' ), 'callback' => [ $this, 'export_profile' ] ];
-		$exporters['buddycommunity-activities']  = [ 'exporter_friendly_name' => __( 'Community Posts', 'bandhan-community' ), 'callback' => [ $this, 'export_activities' ] ];
-		$exporters['buddycommunity-comments']    = [ 'exporter_friendly_name' => __( 'Community Comments', 'bandhan-community' ), 'callback' => [ $this, 'export_comments' ] ];
-		$exporters['buddycommunity-messages']    = [ 'exporter_friendly_name' => __( 'Community Messages', 'bandhan-community' ), 'callback' => [ $this, 'export_messages' ] ];
-		$exporters['buddycommunity-connections'] = [ 'exporter_friendly_name' => __( 'Community Connections', 'bandhan-community' ), 'callback' => [ $this, 'export_connections' ] ];
-		$exporters['buddycommunity-groups']      = [ 'exporter_friendly_name' => __( 'Community Group Memberships', 'bandhan-community' ), 'callback' => [ $this, 'export_group_memberships' ] ];
-		$exporters['buddycommunity-forum']       = [ 'exporter_friendly_name' => __( 'Community Forum Contributions', 'bandhan-community' ), 'callback' => [ $this, 'export_forum' ] ];
-		$exporters['buddycommunity-reports']     = [ 'exporter_friendly_name' => __( 'Community Reports Filed', 'bandhan-community' ), 'callback' => [ $this, 'export_reports' ] ];
+		$exporters['bandhan-community-profile']     = [ 'exporter_friendly_name' => __( 'Community Profile', 'bandhan-community' ), 'callback' => [ $this, 'export_profile' ] ];
+		$exporters['bandhan-community-activities']  = [ 'exporter_friendly_name' => __( 'Community Posts', 'bandhan-community' ), 'callback' => [ $this, 'export_activities' ] ];
+		$exporters['bandhan-community-comments']    = [ 'exporter_friendly_name' => __( 'Community Comments', 'bandhan-community' ), 'callback' => [ $this, 'export_comments' ] ];
+		$exporters['bandhan-community-messages']    = [ 'exporter_friendly_name' => __( 'Community Messages', 'bandhan-community' ), 'callback' => [ $this, 'export_messages' ] ];
+		$exporters['bandhan-community-connections'] = [ 'exporter_friendly_name' => __( 'Community Connections', 'bandhan-community' ), 'callback' => [ $this, 'export_connections' ] ];
+		$exporters['bandhan-community-groups']      = [ 'exporter_friendly_name' => __( 'Community Group Memberships', 'bandhan-community' ), 'callback' => [ $this, 'export_group_memberships' ] ];
+		$exporters['bandhan-community-forum']       = [ 'exporter_friendly_name' => __( 'Community Forum Contributions', 'bandhan-community' ), 'callback' => [ $this, 'export_forum' ] ];
+		$exporters['bandhan-community-reports']     = [ 'exporter_friendly_name' => __( 'Community Reports Filed', 'bandhan-community' ), 'callback' => [ $this, 'export_reports' ] ];
 		return $exporters;
 	}
 
@@ -85,14 +85,14 @@ class PrivacyModule implements Module {
 	 * @return array<string, array{eraser_friendly_name:string, callback:callable}>
 	 */
 	public function register_erasers( array $erasers ): array {
-		$erasers['buddycommunity-profile']     = [ 'eraser_friendly_name' => __( 'Community Profile', 'bandhan-community' ), 'callback' => [ $this, 'erase_profile' ] ];
-		$erasers['buddycommunity-activities']  = [ 'eraser_friendly_name' => __( 'Community Posts', 'bandhan-community' ), 'callback' => [ $this, 'erase_activities' ] ];
-		$erasers['buddycommunity-comments']    = [ 'eraser_friendly_name' => __( 'Community Comments', 'bandhan-community' ), 'callback' => [ $this, 'erase_comments' ] ];
-		$erasers['buddycommunity-messages']    = [ 'eraser_friendly_name' => __( 'Community Messages', 'bandhan-community' ), 'callback' => [ $this, 'erase_messages' ] ];
-		$erasers['buddycommunity-connections'] = [ 'eraser_friendly_name' => __( 'Community Connections', 'bandhan-community' ), 'callback' => [ $this, 'erase_connections' ] ];
-		$erasers['buddycommunity-groups']      = [ 'eraser_friendly_name' => __( 'Community Group Memberships', 'bandhan-community' ), 'callback' => [ $this, 'erase_group_memberships' ] ];
-		$erasers['buddycommunity-forum']       = [ 'eraser_friendly_name' => __( 'Community Forum Contributions', 'bandhan-community' ), 'callback' => [ $this, 'erase_forum' ] ];
-		$erasers['buddycommunity-engagement']  = [ 'eraser_friendly_name' => __( 'Community Engagement Data', 'bandhan-community' ), 'callback' => [ $this, 'erase_engagement' ] ];
+		$erasers['bandhan-community-profile']     = [ 'eraser_friendly_name' => __( 'Community Profile', 'bandhan-community' ), 'callback' => [ $this, 'erase_profile' ] ];
+		$erasers['bandhan-community-activities']  = [ 'eraser_friendly_name' => __( 'Community Posts', 'bandhan-community' ), 'callback' => [ $this, 'erase_activities' ] ];
+		$erasers['bandhan-community-comments']    = [ 'eraser_friendly_name' => __( 'Community Comments', 'bandhan-community' ), 'callback' => [ $this, 'erase_comments' ] ];
+		$erasers['bandhan-community-messages']    = [ 'eraser_friendly_name' => __( 'Community Messages', 'bandhan-community' ), 'callback' => [ $this, 'erase_messages' ] ];
+		$erasers['bandhan-community-connections'] = [ 'eraser_friendly_name' => __( 'Community Connections', 'bandhan-community' ), 'callback' => [ $this, 'erase_connections' ] ];
+		$erasers['bandhan-community-groups']      = [ 'eraser_friendly_name' => __( 'Community Group Memberships', 'bandhan-community' ), 'callback' => [ $this, 'erase_group_memberships' ] ];
+		$erasers['bandhan-community-forum']       = [ 'eraser_friendly_name' => __( 'Community Forum Contributions', 'bandhan-community' ), 'callback' => [ $this, 'erase_forum' ] ];
+		$erasers['bandhan-community-engagement']  = [ 'eraser_friendly_name' => __( 'Community Engagement Data', 'bandhan-community' ), 'callback' => [ $this, 'erase_engagement' ] ];
 		return $erasers;
 	}
 

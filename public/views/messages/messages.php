@@ -2,9 +2,9 @@
 /**
  * Template: Messages / Direct Chat
  *
- * Override: {theme}/buddycommunity/messages/messages.php
+ * Override: {theme}/bandhan-community/messages/messages.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;

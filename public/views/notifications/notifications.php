@@ -2,9 +2,9 @@
 /**
  * Template: Notifications Page
  *
- * Override: {theme}/buddycommunity/notifications/notifications.php
+ * Override: {theme}/bandhan-community/notifications/notifications.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;

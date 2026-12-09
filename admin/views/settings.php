@@ -2,7 +2,7 @@
 /**
  * Admin view: Settings
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
@@ -47,7 +47,7 @@ $page_map = bc_community_pages();
 // per-row Create/Restore button come back for it.
 $all_set = true;
 foreach ( $page_map as $opt => $p ) {
-	if ( \BuddyCommunity\Core\PageManager::needs_page( \BuddyCommunity\Core\PageManager::page_state( (int) get_option( $opt ) ) ) ) { $all_set = false; break; }
+	if ( \BandhanCommunity\Core\PageManager::needs_page( \BandhanCommunity\Core\PageManager::page_state( (int) get_option( $opt ) ) ) ) { $all_set = false; break; }
 }
 ?>
 <div class="wrap bc-admin-wrap">
@@ -510,7 +510,7 @@ foreach ( $page_map as $opt => $p ) {
 					// One query for every dropdown on this tab (wp_dropdown_pages()
 					// would run one per row). Trashed pages are left out: a
 					// trashed page cannot be assigned.
-					$bc_pm        = '\BuddyCommunity\Core\PageManager';
+					$bc_pm        = '\BandhanCommunity\Core\PageManager';
 					$bc_all_pages = get_pages( [ 'post_status' => [ 'publish', 'private', 'draft', 'pending', 'future' ], 'sort_column' => 'menu_order,post_title' ] );
 					$bc_listed    = array_map( static fn( $bc_p ) => (int) $bc_p->ID, $bc_all_pages );
 					$bc_states    = [
@@ -587,7 +587,7 @@ foreach ( $page_map as $opt => $p ) {
 
 					<?php
 					// Pages other plugins register through the shared Page Manager
-					// contract (wbcom_page_manager_pages) — BuddyLearn's learner
+					// contract (bc_page_manager_pages) — another plugin's learner
 					// dashboard, for example. Saved through that plugin's own
 					// callbacks; see Admin::handle_settings_forms().
 					$bc_foreign = $bc_pm::foreign_pages();
@@ -614,10 +614,10 @@ foreach ( $page_map as $opt => $p ) {
 							</td>
 							<td>
 								<?php if ( $bc_can ) : ?>
-									<?php $bc_page_select( 'wbcom_pages[' . $bc_id . ']', $bc_fid, $bc_fstate ); ?>
+									<?php $bc_page_select( 'bc_foreign_pages[' . $bc_id . ']', $bc_fid, $bc_fstate ); ?>
 									<?php if ( ! empty( $bc_entry['layouts'] ) ) : ?>
 										<?php $bc_layout = (string) call_user_func( $bc_entry['get_layout_callback'] ); ?>
-										<select name="<?php echo esc_attr( 'wbcom_layouts[' . $bc_id . ']' ); ?>" aria-label="<?php esc_attr_e( 'Layout', 'bandhan-community' ); ?>" class="bc-mt-2">
+										<select name="<?php echo esc_attr( 'bc_foreign_layouts[' . $bc_id . ']' ); ?>" aria-label="<?php esc_attr_e( 'Layout', 'bandhan-community' ); ?>" class="bc-mt-2">
 											<?php foreach ( (array) $bc_entry['layouts'] as $bc_value => $bc_label ) : ?>
 												<option value="<?php echo esc_attr( (string) $bc_value ); ?>" <?php selected( (string) $bc_value, $bc_layout ); ?>><?php echo esc_html( (string) $bc_label ); ?></option>
 											<?php endforeach; ?>
@@ -888,7 +888,7 @@ foreach ( $page_map as $opt => $p ) {
 			} )();
 			<?php bc_inline_end( 'script' ); ?>
 			<?php elseif ( $active_tab === 'demo-data' ) :
-				$bc_demo_manager      = new \BuddyCommunity\Core\DemoData\DemoDataManager();
+				$bc_demo_manager      = new \BandhanCommunity\Core\DemoData\DemoDataManager();
 				$bc_demo_summary      = $bc_demo_manager->get_summary();
 				$bc_demo_full_catalog = bc_demo_data_categories();
 				$bc_demo_catalog      = $bc_demo_full_catalog;

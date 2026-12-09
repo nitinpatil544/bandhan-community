@@ -1,19 +1,19 @@
 {
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
-	"name": "buddycommunity/members",
+	"name": "bandhan-community/members",
 	"version": "1.0.0",
 	"title": "Community Members",
-	"category": "buddycommunity",
+	"category": "bandhan-community",
 	"icon": "admin-users",
 	"description": "Displays the Bandhan Community members directory.",
-	"keywords": [ "community", "members", "directory", "buddycommunity" ],
+	"keywords": [ "community", "members", "directory", "bandhan-community" ],
 	"textdomain": "bandhan-community",
 	"supports": {
 		"html": false,
 		"multiple": true,
 		"align": [ "wide", "full" ]
 	},
-	"editorScript": "buddycommunity-block-members-editor",
+	"editorScript": "bandhan-community-block-members-editor",
 	"render": "file:./render.php"
 }

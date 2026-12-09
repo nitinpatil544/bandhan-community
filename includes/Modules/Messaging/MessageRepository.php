@@ -2,14 +2,14 @@
 /**
  * MessageRepository — database access for conversations and messages.
  *
- * @package BuddyCommunity\Modules\Messaging
+ * @package BandhanCommunity\Modules\Messaging
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Messaging;
+namespace BandhanCommunity\Modules\Messaging;
 
-use BuddyCommunity\Database\Repository;
+use BandhanCommunity\Database\Repository;
 
 class MessageRepository extends Repository {
 

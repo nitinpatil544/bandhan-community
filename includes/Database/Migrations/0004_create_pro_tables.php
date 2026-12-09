@@ -2,12 +2,12 @@
 /**
  * Migration 0004 — Pro module tables: gamification, media, polls, stories.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

@@ -2,12 +2,12 @@
 /**
  * Integration test: Groups REST API
  *
- * @package BuddyCommunity\Tests\Integration
+ * @package BandhanCommunity\Tests\Integration
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Integration;
+namespace BandhanCommunity\Tests\Integration;
 
 use WP_REST_Request;
 use WP_UnitTestCase;
@@ -42,14 +42,14 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_list_groups_is_publicly_accessible(): void {
-		$request  = new WP_REST_Request( 'GET', '/buddycommunity/v1/groups' );
+		$request  = new WP_REST_Request( 'GET', '/bandhan-community/v1/groups' );
 		$response = $this->server->dispatch( $request );
 
 		$this->assertSame( 200, $response->get_status() );
 	}
 
 	public function test_list_groups_returns_array(): void {
-		$request  = new WP_REST_Request( 'GET', '/buddycommunity/v1/groups' );
+		$request  = new WP_REST_Request( 'GET', '/bandhan-community/v1/groups' );
 		$response = $this->server->dispatch( $request );
 		$data     = $response->get_data();
 
@@ -62,7 +62,7 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_create_group_returns_401_for_guests(): void {
-		$request = new WP_REST_Request( 'POST', '/buddycommunity/v1/groups' );
+		$request = new WP_REST_Request( 'POST', '/bandhan-community/v1/groups' );
 		$request->set_header( 'Content-Type', 'application/json' );
 		$request->set_body( wp_json_encode( [ 'name' => 'Test Group' ] ) );
 
@@ -75,7 +75,7 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 		wp_set_current_user( $this->user_id );
 		$name = 'Test Group ' . uniqid();
 
-		$request = new WP_REST_Request( 'POST', '/buddycommunity/v1/groups' );
+		$request = new WP_REST_Request( 'POST', '/bandhan-community/v1/groups' );
 		$request->set_header( 'Content-Type', 'application/json' );
 		$request->set_body( wp_json_encode( [
 			'name'        => $name,
@@ -95,7 +95,7 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 	public function test_create_group_returns_400_without_name(): void {
 		wp_set_current_user( $this->user_id );
 
-		$request = new WP_REST_Request( 'POST', '/buddycommunity/v1/groups' );
+		$request = new WP_REST_Request( 'POST', '/bandhan-community/v1/groups' );
 		$request->set_header( 'Content-Type', 'application/json' );
 		$request->set_body( wp_json_encode( [ 'description' => 'No name provided' ] ) );
 
@@ -116,7 +116,7 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 
 		// Create 2 groups (should succeed).
 		for ( $i = 0; $i < 2; $i++ ) {
-			$req = new WP_REST_Request( 'POST', '/buddycommunity/v1/groups' );
+			$req = new WP_REST_Request( 'POST', '/bandhan-community/v1/groups' );
 			$req->set_header( 'Content-Type', 'application/json' );
 			$req->set_body( wp_json_encode( [ 'name' => 'Group ' . $i ] ) );
 			$this->server->dispatch( $req );
@@ -125,7 +125,7 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 		// Third group should be rejected (if Pro is not active).
 		// We skip this assertion when Pro is active, since limit doesn't apply.
 		if ( ! bc_is_pro() ) {
-			$req = new WP_REST_Request( 'POST', '/buddycommunity/v1/groups' );
+			$req = new WP_REST_Request( 'POST', '/bandhan-community/v1/groups' );
 			$req->set_header( 'Content-Type', 'application/json' );
 			$req->set_body( wp_json_encode( [ 'name' => 'Group Over Limit' ] ) );
 			$response = $this->server->dispatch( $req );
@@ -146,14 +146,14 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 	public function test_creator_is_auto_added_as_admin_member(): void {
 		wp_set_current_user( $this->user_id );
 
-		$req = new WP_REST_Request( 'POST', '/buddycommunity/v1/groups' );
+		$req = new WP_REST_Request( 'POST', '/bandhan-community/v1/groups' );
 		$req->set_header( 'Content-Type', 'application/json' );
 		$req->set_body( wp_json_encode( [ 'name' => 'Member Test Group ' . uniqid() ] ) );
 		$create_response = $this->server->dispatch( $req );
 		$group_id        = $create_response->get_data()['data']['id'];
 
 		// Get members.
-		$members_req = new WP_REST_Request( 'GET', "/buddycommunity/v1/groups/{$group_id}/members" );
+		$members_req = new WP_REST_Request( 'GET', "/bandhan-community/v1/groups/{$group_id}/members" );
 		$members_res = $this->server->dispatch( $members_req );
 		$members     = $members_res->get_data()['data'];
 
@@ -174,7 +174,7 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 		$name = 'Single Group Test ' . uniqid();
 
 		// Create.
-		$req = new WP_REST_Request( 'POST', '/buddycommunity/v1/groups' );
+		$req = new WP_REST_Request( 'POST', '/bandhan-community/v1/groups' );
 		$req->set_header( 'Content-Type', 'application/json' );
 		$req->set_body( wp_json_encode( [ 'name' => $name ] ) );
 		$create_response = $this->server->dispatch( $req );
@@ -182,7 +182,7 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 
 		// Get.
 		wp_set_current_user( 0 );
-		$get_req  = new WP_REST_Request( 'GET', "/buddycommunity/v1/groups/{$group_id}" );
+		$get_req  = new WP_REST_Request( 'GET', "/bandhan-community/v1/groups/{$group_id}" );
 		$response = $this->server->dispatch( $get_req );
 
 		$this->assertSame( 200, $response->get_status() );
@@ -190,7 +190,7 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 	}
 
 	public function test_get_nonexistent_group_returns_404(): void {
-		$request  = new WP_REST_Request( 'GET', '/buddycommunity/v1/groups/999999' );
+		$request  = new WP_REST_Request( 'GET', '/bandhan-community/v1/groups/999999' );
 		$response = $this->server->dispatch( $request );
 
 		$this->assertSame( 404, $response->get_status() );

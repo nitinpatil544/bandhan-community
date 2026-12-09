@@ -2,13 +2,13 @@
 /**
  * Notifications Module — bell notifications, email delivery, and read state.
  *
- * @package BuddyCommunity\Modules\Notifications
+ * @package BandhanCommunity\Modules\Notifications
  */
 declare( strict_types=1 );
-namespace BuddyCommunity\Modules\Notifications;
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+namespace BandhanCommunity\Modules\Notifications;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 class NotificationsModule implements Module {
 

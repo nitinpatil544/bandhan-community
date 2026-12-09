@@ -11,14 +11,14 @@
  * arbitrarily long and batching must stay bounded. Conversations are therefore
  * created lazily and reused across batches through the map.
  *
- * @package BuddyCommunity\Import\Importers
+ * @package BandhanCommunity\Import\Importers
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import\Importers;
+namespace BandhanCommunity\Import\Importers;
 
-use BuddyCommunity\Import\AbstractImporter;
+use BandhanCommunity\Import\AbstractImporter;
 
 class MessagesImporter extends AbstractImporter {
 

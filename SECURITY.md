@@ -1,7 +1,7 @@
 # Security policy
 
 ## Supported versions
-Only the latest release of BuddyCommunity receives security fixes.
+Only the latest release of Bandhan Community receives security fixes.
 
 ## Reporting a vulnerability
 Please do **not** open a public issue for a security problem.

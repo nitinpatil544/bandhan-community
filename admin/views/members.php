@@ -2,10 +2,10 @@
 /**
  * Admin view: Members
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
-use BuddyCommunity\Modules\Auth\AuthModule;
+use BandhanCommunity\Modules\Auth\AuthModule;
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied.', 'bandhan-community' ) );
@@ -193,17 +193,17 @@ $total_pages = (int) ceil( $total_users / $per_page );
 							 * bc_is_pro() so the column degrades quietly if the module is
 							 * switched off in Settings → Modules while the licence is active.
 							 */
-							if ( class_exists( '\BuddyCommunity\Modules\Verification\VerificationModule' ) ) :
+							if ( class_exists( '\BandhanCommunity\Modules\Verification\VerificationModule' ) ) :
 								$bc_verified = bc_is_user_verified( $user->ID );
 								?>
 								<?php if ( $bc_verified ) : ?>
-									<a href="<?php echo esc_url( \BuddyCommunity\Modules\Verification\VerificationModule::action_url( 'unverify', $user->ID ) ); ?>"
+									<a href="<?php echo esc_url( \BandhanCommunity\Modules\Verification\VerificationModule::action_url( 'unverify', $user->ID ) ); ?>"
 										class="bc-action-btn bc-action-btn--ghost"
 										onclick="return confirm('<?php echo esc_js( __( 'Remove this member\'s verified badge?', 'bandhan-community' ) ); ?>');">
 										<?php esc_html_e( 'Unverify', 'bandhan-community' ); ?>
 									</a>
 								<?php else : ?>
-									<a href="<?php echo esc_url( \BuddyCommunity\Modules\Verification\VerificationModule::action_url( 'verify', $user->ID ) ); ?>"
+									<a href="<?php echo esc_url( \BandhanCommunity\Modules\Verification\VerificationModule::action_url( 'verify', $user->ID ) ); ?>"
 										class="bc-action-btn bc-action-btn--ghost">
 										<?php esc_html_e( 'Verify', 'bandhan-community' ); ?>
 									</a>

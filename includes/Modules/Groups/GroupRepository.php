@@ -2,14 +2,14 @@
 /**
  * GroupRepository — database access for groups and membership.
  *
- * @package BuddyCommunity\Modules\Groups
+ * @package BandhanCommunity\Modules\Groups
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Groups;
+namespace BandhanCommunity\Modules\Groups;
 
-use BuddyCommunity\Database\Repository;
+use BandhanCommunity\Database\Repository;
 
 class GroupRepository extends Repository {
 

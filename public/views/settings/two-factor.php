@@ -8,7 +8,7 @@
  * chart service — the secret is shown for manual key entry and the
  * otpauth:// link opens directly in authenticator apps on mobile.
  *
- * @package BuddyCommunity\Modules\TwoFactor
+ * @package BandhanCommunity\Modules\TwoFactor
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

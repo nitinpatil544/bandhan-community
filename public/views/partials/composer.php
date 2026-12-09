@@ -13,7 +13,7 @@
  *   $bc_group_id int     Group id to post into (0 = not a group post).
  *   $bc_uid      int     Current user id.
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }

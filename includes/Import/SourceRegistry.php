@@ -2,13 +2,13 @@
 /**
  * SourceRegistry — which migration sources exist, and which one is present.
  *
- * @package BuddyCommunity\Import
+ * @package BandhanCommunity\Import
  * @since   1.0.0
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import;
+namespace BandhanCommunity\Import;
 
 class SourceRegistry {
 

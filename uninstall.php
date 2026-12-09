@@ -2,7 +2,7 @@
 /**
  * Runs when the plugin is deleted (not deactivated).
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 declare( strict_types=1 );
@@ -32,7 +32,7 @@ if ( file_exists( $bc_autoloader ) ) {
 	// Manual install without `composer install` — register a minimal PSR-4
 	// autoloader, matching the fallback used in the main plugin file.
 	spl_autoload_register( static function ( string $class ): void {
-		$prefix = 'BuddyCommunity\\';
+		$prefix = 'BandhanCommunity\\';
 		if ( strncmp( $class, $prefix, strlen( $prefix ) ) !== 0 ) {
 			return;
 		}
@@ -43,10 +43,10 @@ if ( file_exists( $bc_autoloader ) ) {
 	} );
 }
 
-if ( class_exists( \BuddyCommunity\Core\DemoData\DemoDataManager::class )
-	&& get_option( \BuddyCommunity\Core\DemoData\DemoDataManager::OPTION_STATE )
+if ( class_exists( \BandhanCommunity\Core\DemoData\DemoDataManager::class )
+	&& get_option( \BandhanCommunity\Core\DemoData\DemoDataManager::OPTION_STATE )
 ) {
-	( new \BuddyCommunity\Core\DemoData\DemoDataManager() )->uninstall();
+	( new \BandhanCommunity\Core\DemoData\DemoDataManager() )->uninstall();
 }
 
 // Only remove the plugin's own data when the admin has opted in.

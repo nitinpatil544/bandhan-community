@@ -12,17 +12,17 @@
  * refuses to run twice unless $force is passed (in which case it uninstalls
  * the previous run first).
  *
- * @package BuddyCommunity\Core\DemoData
+ * @package BandhanCommunity\Core\DemoData
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Core\DemoData;
+namespace BandhanCommunity\Core\DemoData;
 
-use BuddyCommunity\Modules\Feed\FeedRepository;
-use BuddyCommunity\Modules\Groups\GroupRepository;
-use BuddyCommunity\Modules\Friends\FriendRepository;
-use BuddyCommunity\Modules\Forum\ForumSeeder;
+use BandhanCommunity\Modules\Feed\FeedRepository;
+use BandhanCommunity\Modules\Groups\GroupRepository;
+use BandhanCommunity\Modules\Friends\FriendRepository;
+use BandhanCommunity\Modules\Forum\ForumSeeder;
 
 class DemoDataManager {
 
@@ -503,8 +503,8 @@ class DemoDataManager {
 
 		// Profile field definitions this tool created (never an admin's own
 		// fields — only slugs that were free at install time are tracked).
-		if ( ! empty( $state['profile_fields'] ) && class_exists( \BuddyCommunity\Modules\Profile\Fields\FieldRepository::class ) ) {
-			$field_repository = new \BuddyCommunity\Modules\Profile\Fields\FieldRepository();
+		if ( ! empty( $state['profile_fields'] ) && class_exists( \BandhanCommunity\Modules\Profile\Fields\FieldRepository::class ) ) {
+			$field_repository = new \BandhanCommunity\Modules\Profile\Fields\FieldRepository();
 			foreach ( array_map( 'intval', (array) $state['profile_fields'] ) as $field_id ) {
 				if ( $field_id > 0 ) {
 					$field_repository->delete( $field_id );
@@ -777,7 +777,7 @@ class DemoDataManager {
 	//
 	// These tables have no repository class available in the free plugin (the
 	// Pro module code that owns them lives in the separate Pro plugin — see
-	// buddycommunity-pro-plugin-split), so writes go through $wpdb directly
+	// bandhan-community-pro-plugin-split), so writes go through $wpdb directly
 	// against the schema defined in includes/Database/Migrations/, the same
 	// way uninstall() already does for cleanup. Every method is defensive: it
 	// no-ops on missing prerequisites rather than erroring, since these are
@@ -939,8 +939,8 @@ class DemoDataManager {
 			'Cooked my way through half the market haul today. #foodie #homecooking #recipes',
 		];
 
-		$hashtags     = class_exists( \BuddyCommunity\Modules\Hashtags\HashtagRepository::class )
-			? new \BuddyCommunity\Modules\Hashtags\HashtagRepository()
+		$hashtags     = class_exists( \BandhanCommunity\Modules\Hashtags\HashtagRepository::class )
+			? new \BandhanCommunity\Modules\Hashtags\HashtagRepository()
 			: null;
 		$activity_ids = [];
 
@@ -1093,12 +1093,12 @@ class DemoDataManager {
 	 *               alone and not tracked, so uninstall never touches them).
 	 */
 	private function create_demo_profile_fields( array $user_ids ): array {
-		if ( ! class_exists( \BuddyCommunity\Modules\Profile\Fields\FieldRepository::class ) ) {
+		if ( ! class_exists( \BandhanCommunity\Modules\Profile\Fields\FieldRepository::class ) ) {
 			return [];
 		}
 
-		$fields = new \BuddyCommunity\Modules\Profile\Fields\FieldRepository();
-		$values = new \BuddyCommunity\Modules\Profile\Fields\FieldValueRepository( $fields );
+		$fields = new \BandhanCommunity\Modules\Profile\Fields\FieldRepository();
+		$values = new \BandhanCommunity\Modules\Profile\Fields\FieldValueRepository( $fields );
 
 		$definitions = [
 			[

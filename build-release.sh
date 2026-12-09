@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # =============================================================================
-# build-release.sh  —  BuddyCommunity production release builder
+# build-release.sh  —  Bandhan Community production release builder
 #
 # Produces:
 #   dist/bandhan-community.zip      – Free plugin (minified CSS/JS, readable PHP)
-#   dist/buddycommunity-pro.zip  – Pro plugin  (PHP-stripped)
+#   dist/bandhan-community-pro.zip  – Pro plugin  (PHP-stripped)
 #
 # Requirements (must be in PATH):
 #   node, npm, zip
 #
 # Usage:
-#   cd /path/to/plugins/buddycommunity
+#   cd /path/to/plugins/bandhan-community
 #   bash build-release.sh
 # =============================================================================
 
@@ -20,18 +20,18 @@ set -euo pipefail
 # Paths
 # ---------------------------------------------------------------------------
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-FREE_DIR="$SCRIPT_DIR"                        # buddycommunity/
-PRO_DIR="$(dirname "$FREE_DIR")/buddycommunity-pro"  # buddycommunity-pro/
+FREE_DIR="$SCRIPT_DIR"                        # bandhan-community/
+PRO_DIR="$(dirname "$FREE_DIR")/bandhan-community-pro"  # bandhan-community-pro/
 DIST_DIR="$FREE_DIR/dist"
 
 # All staging is done in /tmp (sandbox-native fs) to avoid cross-mount
 # permission issues. Only the final ZIPs are moved into dist/.
 STAGING_ROOT="/tmp/bc-release-$$"
-FREE_STAGING="$STAGING_ROOT/free/buddycommunity"
-PRO_STAGING="$STAGING_ROOT/pro/buddycommunity-pro"
+FREE_STAGING="$STAGING_ROOT/free/bandhan-community"
+PRO_STAGING="$STAGING_ROOT/pro/bandhan-community-pro"
 
 FREE_ZIP="$DIST_DIR/bandhan-community.zip"
-PRO_ZIP="$DIST_DIR/buddycommunity-pro.zip"
+PRO_ZIP="$DIST_DIR/bandhan-community-pro.zip"
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -72,9 +72,9 @@ fi
 # ---------------------------------------------------------------------------
 REQUIRED_ARTEFACTS=(
   "$FREE_DIR/vendor/autoload.php"
-  "$FREE_DIR/public/assets/js/buddycommunity.js"
+  "$FREE_DIR/public/assets/js/bandhan-community.js"
   "$FREE_DIR/public/assets/js/polyfills-legacy.js"
-  "$FREE_DIR/public/assets/css/buddycommunity.css"
+  "$FREE_DIR/public/assets/css/bandhan-community.css"
   "$FREE_DIR/public/assets/css/dashboard.css"
   "$FREE_DIR/public/assets/icons/sprite.svg"
 )
@@ -292,23 +292,23 @@ echo_step "8. Create ZIP packages"
 # Some network/FUSE filesystems do not allow zip to write directly to the
 # destination path (O_CREAT + rename race). We zip into /tmp and then move.
 TMP_FREE_ZIP="$STAGING_ROOT/bandhan-community.zip"
-TMP_PRO_ZIP="$STAGING_ROOT/buddycommunity-pro.zip"
+TMP_PRO_ZIP="$STAGING_ROOT/bandhan-community-pro.zip"
 
 # Note: we do NOT rm the existing ZIPs first — the mnt filesystem does not
 # allow unlink. Instead we zip into /tmp (sandbox-native) then cp -f to
 # overwrite in-place (which the mnt filesystem DOES allow).
 
 # Free plugin ZIP (staged in /tmp — no cross-mount issues)
-(cd "$STAGING_ROOT/free" && zip -qr "$TMP_FREE_ZIP" buddycommunity/)
+(cd "$STAGING_ROOT/free" && zip -qr "$TMP_FREE_ZIP" bandhan-community/)
 cp -f "$TMP_FREE_ZIP" "$FREE_ZIP"
 FREE_SIZE=$(du -sh "$FREE_ZIP" | awk '{print $1}')
 echo_ok "bandhan-community.zip  →  $FREE_SIZE"
 
 # Pro plugin ZIP
-(cd "$STAGING_ROOT/pro" && zip -qr "$TMP_PRO_ZIP" buddycommunity-pro/)
+(cd "$STAGING_ROOT/pro" && zip -qr "$TMP_PRO_ZIP" bandhan-community-pro/)
 cp -f "$TMP_PRO_ZIP" "$PRO_ZIP"
 PRO_SIZE=$(du -sh "$PRO_ZIP" | awk '{print $1}')
-echo_ok "buddycommunity-pro.zip  →  $PRO_SIZE"
+echo_ok "bandhan-community-pro.zip  →  $PRO_SIZE"
 
 # ---------------------------------------------------------------------------
 # 9. Cleanup staging
@@ -325,6 +325,6 @@ echo "════════════════════════�
 echo "  Release packages ready in:  dist/"
 echo
 echo "  bandhan-community.zip     →  $FREE_SIZE"
-echo "  buddycommunity-pro.zip →  $PRO_SIZE"
+echo "  bandhan-community-pro.zip →  $PRO_SIZE"
 echo "═══════════════════════════════════════════════"
 echo

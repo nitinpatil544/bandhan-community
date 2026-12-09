@@ -1,19 +1,19 @@
 {
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
-	"name": "buddycommunity/groups",
+	"name": "bandhan-community/groups",
 	"version": "1.0.0",
 	"title": "Community Groups",
-	"category": "buddycommunity",
+	"category": "bandhan-community",
 	"icon": "groups",
 	"description": "Displays the Bandhan Community groups directory.",
-	"keywords": [ "community", "groups", "buddycommunity" ],
+	"keywords": [ "community", "groups", "bandhan-community" ],
 	"textdomain": "bandhan-community",
 	"supports": {
 		"html": false,
 		"multiple": true,
 		"align": [ "wide", "full" ]
 	},
-	"editorScript": "buddycommunity-block-groups-editor",
+	"editorScript": "bandhan-community-block-groups-editor",
 	"render": "file:./render.php"
 }

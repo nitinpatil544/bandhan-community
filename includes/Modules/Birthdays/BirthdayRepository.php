@@ -13,15 +13,15 @@
  * birthday from today?" via DateTimeImmutable, which naturally rolls into
  * next year when this year's date has already passed.
  *
- * @package BuddyCommunity\Modules\Birthdays
+ * @package BandhanCommunity\Modules\Birthdays
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Birthdays;
+namespace BandhanCommunity\Modules\Birthdays;
 
-use BuddyCommunity\Database\Repository;
-use BuddyCommunity\Modules\Friends\FriendRepository;
+use BandhanCommunity\Database\Repository;
+use BandhanCommunity\Modules\Friends\FriendRepository;
 
 /**
  * Class BirthdayRepository

@@ -4,7 +4,7 @@
  * Run with: npx playwright test tests/E2E/feed.spec.ts
  * Requires: WP_BASE_URL env var pointing to a running WordPress install.
  *
- * @package BuddyCommunity\Tests\E2E
+ * @package BandhanCommunity\Tests\E2E
  */
 
 import { test, expect, type Page } from '@playwright/test';
@@ -110,7 +110,7 @@ test.describe( 'Community Feed', () => {
 
 	test( 'feed shows skeleton loaders while loading', async ( { page } ) => {
 		// Intercept the feed API to simulate slow response.
-		await page.route( '**/buddycommunity/v1/feed*', async route => {
+		await page.route( '**/bandhan-community/v1/feed*', async route => {
 			await page.waitForTimeout( 1000 );
 			await route.continue();
 		} );
@@ -123,7 +123,7 @@ test.describe( 'Community Feed', () => {
 
 	test( 'empty state shows when no posts exist', async ( { page } ) => {
 		// Mock an empty feed response.
-		await page.route( '**/buddycommunity/v1/feed*', async route => {
+		await page.route( '**/bandhan-community/v1/feed*', async route => {
 			await route.fulfill( {
 				status:      200,
 				contentType: 'application/json',

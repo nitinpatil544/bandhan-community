@@ -1,8 +1,8 @@
-# BuddyCommunity Feature Documentation
+# Bandhan Community Feature Documentation
 
-One file per feature. Each doc covers usage (members + admins) and a developer reference (REST routes on the `buddycommunity/v1` namespace, hooks, database tables, shortcodes).
+One file per feature. Each doc covers usage (members + admins) and a developer reference (REST routes on the `bandhan-community/v1` namespace, hooks, database tables, shortcodes).
 
-## Free features (BuddyCommunity)
+## Free features (Bandhan Community)
 
 | Feature | Doc |
 |---|---|
@@ -26,7 +26,7 @@ One file per feature. Each doc covers usage (members + admins) and a developer r
 
 ## Pro features
 
-Documentation for the BuddyCommunity Pro add-on lives in the Pro plugin's own repository.
+Documentation for the Bandhan Community Pro add-on lives in the Pro plugin's own repository.
 
 ## Other docs
 

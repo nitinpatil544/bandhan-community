@@ -2,16 +2,16 @@
 /**
  * Unit test: Core\Plugin singleton and DI container.
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
-use BuddyCommunity\Core\Plugin;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Loader;
+use BandhanCommunity\Core\Plugin;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Loader;
 use PHPUnit\Framework\TestCase;
 use Brain\Monkey\Functions;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;

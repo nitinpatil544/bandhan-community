@@ -5,15 +5,15 @@
  * Tests migration discovery and execution in isolation
  * using temporary migration files.
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
-use BuddyCommunity\Database\MigrationRunner;
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationRunner;
+use BandhanCommunity\Database\MigrationContract;
 use WP_UnitTestCase;
 
 class MigrationRunnerTest extends WP_UnitTestCase {

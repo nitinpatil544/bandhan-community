@@ -2,12 +2,12 @@
 /**
  * Options — typed wrapper around WordPress get_option / update_option.
  *
- * @package BuddyCommunity\Core
+ * @package BandhanCommunity\Core
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Core;
+namespace BandhanCommunity\Core;
 
 /**
  * Class Options

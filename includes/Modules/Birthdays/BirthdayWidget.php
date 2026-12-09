@@ -7,12 +7,12 @@
  * widget area, and via the "Legacy Widget" block in the block-based widget
  * editor — same pattern as the Pro EventsWidget.
  *
- * @package BuddyCommunity\Modules\Birthdays
+ * @package BandhanCommunity\Modules\Birthdays
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Birthdays;
+namespace BandhanCommunity\Modules\Birthdays;
 
 /**
  * Class BirthdayWidget

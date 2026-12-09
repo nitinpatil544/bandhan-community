@@ -5,12 +5,12 @@
  * Member types: admin-defined labels assigned to users (e.g. "Student", "Staff").
  * Group types:  admin-defined categories assigned to groups (e.g. "Interest", "Study").
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

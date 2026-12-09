@@ -1,5 +1,5 @@
 /**
- * Editor UI for buddycommunity/members. See feed/index.js for the
+ * Editor UI for bandhan-community/members. See feed/index.js for the
  * no-build-step rationale — this file follows the same plain-script pattern.
  */
 ( function ( blocks, element, blockEditor, i18n, components ) {
@@ -8,7 +8,7 @@
 	var useBlockProps = blockEditor.useBlockProps;
 	var Placeholder = components.Placeholder;
 
-	blocks.registerBlockType( 'buddycommunity/members', {
+	blocks.registerBlockType( 'bandhan-community/members', {
 		edit: function () {
 			var blockProps = useBlockProps( { className: 'bc-block-editor-placeholder' } );
 

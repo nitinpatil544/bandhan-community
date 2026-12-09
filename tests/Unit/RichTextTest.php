@@ -5,12 +5,12 @@
  * The renderer is a pure function (no WordPress dependencies), so these tests
  * run without the WP test suite, same as the other Unit tests.
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use Brain\Monkey\Functions;

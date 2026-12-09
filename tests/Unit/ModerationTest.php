@@ -4,15 +4,15 @@
  *
  * Tests the content filter in isolation using Brain\Monkey stubs.
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
-use BuddyCommunity\Modules\Moderation\ModerationModule;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Modules\Moderation\ModerationModule;
+use BandhanCommunity\Core\Plugin;
 use PHPUnit\Framework\TestCase;
 use Brain\Monkey\Functions;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;

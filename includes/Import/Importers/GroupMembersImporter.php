@@ -2,14 +2,14 @@
 /**
  * GroupMembersImporter — bp_groups_members into bc_group_members.
  *
- * @package BuddyCommunity\Import\Importers
+ * @package BandhanCommunity\Import\Importers
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import\Importers;
+namespace BandhanCommunity\Import\Importers;
 
-use BuddyCommunity\Import\AbstractImporter;
+use BandhanCommunity\Import\AbstractImporter;
 
 class GroupMembersImporter extends AbstractImporter {
 

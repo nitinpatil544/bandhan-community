@@ -24,12 +24,12 @@
  * lapsed licence stops app logins without destroying the record of which
  * devices were signed in.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

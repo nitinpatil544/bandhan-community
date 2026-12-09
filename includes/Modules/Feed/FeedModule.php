@@ -2,16 +2,16 @@
 /**
  * Feed Module — activity feed, posts, reactions, and comments.
  *
- * @package BuddyCommunity\Modules\Feed
+ * @package BandhanCommunity\Modules\Feed
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Feed;
+namespace BandhanCommunity\Modules\Feed;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 /**
  * Class FeedModule
@@ -660,7 +660,7 @@ class FeedModule implements Module {
 			$gid = (int) $activity->group_id;
 
 			if ( ! array_key_exists( $gid, $group_cache ) ) {
-				$group_repo          = new \BuddyCommunity\Modules\Groups\GroupRepository();
+				$group_repo          = new \BandhanCommunity\Modules\Groups\GroupRepository();
 				$group_cache[ $gid ] = $group_repo->get_group( $gid );
 			}
 

@@ -9,14 +9,14 @@
  * app, etc.) strip <style> blocks and ignore flexbox/grid, so inline styles
  * are the only reliable way to control rendering.
  *
- * @package BuddyCommunity\Modules\Notifications
+ * @package BandhanCommunity\Modules\Notifications
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Notifications;
+namespace BandhanCommunity\Modules\Notifications;
 
-use BuddyCommunity\Email\EmailTemplate;
+use BandhanCommunity\Email\EmailTemplate;
 
 class NotificationSender {
 

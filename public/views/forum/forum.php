@@ -5,11 +5,11 @@
  * A single self-contained forum app: forum/category list → topic list →
  * single topic with threaded replies and a reply composer. Driven by Alpine.js
  * (component defined inline below, matching the bcGroups() convention) and the
- * Bandhan Community REST API under buddycommunity/v1.
+ * Bandhan Community REST API under bandhan-community/v1.
  *
- * Override: {theme}/buddycommunity/forum/forum.php
+ * Override: {theme}/bandhan-community/forum/forum.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

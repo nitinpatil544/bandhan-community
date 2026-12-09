@@ -10,9 +10,9 @@
  * and is visually isolated via public/assets/css/dashboard.css. Colours come
  * from the shared design tokens, so light/dark mode work automatically.
  *
- * Override by copying to: {your-theme}/buddycommunity/dashboard/dashboard.php
+ * Override by copying to: {your-theme}/bandhan-community/dashboard/dashboard.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  * @var array  $bc_sections Section map (key => [label, icon, shortcode]).
  * @var string $bc_current  Current section key.
  * @var string $bc_base     Permalink of the page hosting the dashboard.
@@ -22,8 +22,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use BuddyCommunity\Core\Dashboard;
-use BuddyCommunity\Core\NavMenu;
+use BandhanCommunity\Core\Dashboard;
+use BandhanCommunity\Core\NavMenu;
 
 $bc_sections = isset( $bc_sections ) && is_array( $bc_sections ) ? $bc_sections : Dashboard::sections();
 $bc_current  = isset( $bc_current ) ? (string) $bc_current : 'feed';

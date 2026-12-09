@@ -2,15 +2,15 @@
 /**
  * Unit test: Modules\Feed\FeedModule — permission callbacks and content validation.
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
-use BuddyCommunity\Modules\Feed\FeedModule;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Modules\Feed\FeedModule;
+use BandhanCommunity\Core\Plugin;
 use PHPUnit\Framework\TestCase;
 use Brain\Monkey\Functions;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;

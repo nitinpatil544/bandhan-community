@@ -2,12 +2,12 @@
 /**
  * Plugin deactivation handler.
  *
- * @package BuddyCommunity\Core
+ * @package BandhanCommunity\Core
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Core;
+namespace BandhanCommunity\Core;
 
 /**
  * Class Deactivator

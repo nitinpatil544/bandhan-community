@@ -5,7 +5,7 @@ The dashboard is the standalone community app shell. The whole front-end app liv
 ## How to use
 
 - **Members:** visit the community page. The left sidebar switches sections; the header shows search, notifications, and messages dropdowns. Light/dark theme follows the admin "Theme mode" setting.
-- **Admins:** create the page automatically from **BuddyCommunity → Settings → Pages** ("Create pages"). Page assignments are stored per shortcode (`bc_page_*` options).
+- **Admins:** create the page automatically from **Bandhan Community → Settings → Pages** ("Create pages"). Page assignments are stored per shortcode (`bc_page_*` options).
 
 ## Admin settings
 

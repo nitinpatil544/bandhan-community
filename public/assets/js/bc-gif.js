@@ -15,7 +15,7 @@
  *  4. User picks a GIF → attachedGif is set → preview shown in composer.
  *  5. On submitPost(), the GIF is attached to the new activity via REST.
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 ( function () {
 	'use strict';
@@ -207,7 +207,7 @@
 		};
 	}
 
-	// buddycommunity.js loads as type="module" (ES module), which is ALWAYS
+	// bandhan-community.js loads as type="module" (ES module), which is ALWAYS
 	// deferred — it executes AFTER all classic <script> tags regardless of
 	// where they appear in the document.  Classic scripts (like this one)
 	// therefore run BEFORE window.bcFeed / window.bcComposerKit are defined,

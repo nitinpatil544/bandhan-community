@@ -11,14 +11,14 @@
  * Weaker than TOTP (an attacker who controls the inbox is in), so it's
  * offered as an opt-in alternative, never the default.
  *
- * @package BuddyCommunity\Modules\TwoFactor
+ * @package BandhanCommunity\Modules\TwoFactor
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\TwoFactor;
+namespace BandhanCommunity\Modules\TwoFactor;
 
-use BuddyCommunity\Email\EmailTemplate;
+use BandhanCommunity\Email\EmailTemplate;
 
 final class EmailOtp {
 

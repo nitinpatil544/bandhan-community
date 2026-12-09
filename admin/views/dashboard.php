@@ -2,7 +2,7 @@
 /**
  * Admin view: Dashboard
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;

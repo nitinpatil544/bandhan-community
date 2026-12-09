@@ -8,12 +8,12 @@
  * backfilled from the legacy `is_public` flag, which stays in place (legacy
  * readers) but the engine treats `privacy` as the source of truth.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

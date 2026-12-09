@@ -5,12 +5,12 @@
  * Runs against a real WordPress + database environment.
  * Requires the WP test suite (set up via tests/bin/install-wp-tests.sh).
  *
- * @package BuddyCommunity\Tests\Integration
+ * @package BandhanCommunity\Tests\Integration
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Integration;
+namespace BandhanCommunity\Tests\Integration;
 
 use WP_REST_Request;
 use WP_UnitTestCase;
@@ -50,7 +50,7 @@ class FeedRestApiTest extends WP_UnitTestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_get_feed_returns_200_for_guests(): void {
-		$request  = new WP_REST_Request( 'GET', '/buddycommunity/v1/feed' );
+		$request  = new WP_REST_Request( 'GET', '/bandhan-community/v1/feed' );
 		$response = $this->server->dispatch( $request );
 
 		$this->assertSame( 200, $response->get_status(),
@@ -58,7 +58,7 @@ class FeedRestApiTest extends WP_UnitTestCase {
 	}
 
 	public function test_get_feed_response_has_success_key(): void {
-		$request  = new WP_REST_Request( 'GET', '/buddycommunity/v1/feed' );
+		$request  = new WP_REST_Request( 'GET', '/bandhan-community/v1/feed' );
 		$response = $this->server->dispatch( $request );
 		$data     = $response->get_data();
 
@@ -67,7 +67,7 @@ class FeedRestApiTest extends WP_UnitTestCase {
 	}
 
 	public function test_get_feed_response_has_data_and_meta(): void {
-		$request  = new WP_REST_Request( 'GET', '/buddycommunity/v1/feed' );
+		$request  = new WP_REST_Request( 'GET', '/bandhan-community/v1/feed' );
 		$response = $this->server->dispatch( $request );
 		$data     = $response->get_data();
 
@@ -77,7 +77,7 @@ class FeedRestApiTest extends WP_UnitTestCase {
 	}
 
 	public function test_get_feed_returns_empty_array_when_no_posts(): void {
-		$request  = new WP_REST_Request( 'GET', '/buddycommunity/v1/feed' );
+		$request  = new WP_REST_Request( 'GET', '/bandhan-community/v1/feed' );
 		$response = $this->server->dispatch( $request );
 		$data     = $response->get_data();
 
@@ -90,7 +90,7 @@ class FeedRestApiTest extends WP_UnitTestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_create_post_returns_401_for_guests(): void {
-		$request = new WP_REST_Request( 'POST', '/buddycommunity/v1/feed' );
+		$request = new WP_REST_Request( 'POST', '/bandhan-community/v1/feed' );
 		$request->set_header( 'Content-Type', 'application/json' );
 		$request->set_body( wp_json_encode( [ 'content' => 'Hello world' ] ) );
 
@@ -103,7 +103,7 @@ class FeedRestApiTest extends WP_UnitTestCase {
 	public function test_create_post_succeeds_for_authenticated_user(): void {
 		wp_set_current_user( $this->user_id );
 
-		$request = new WP_REST_Request( 'POST', '/buddycommunity/v1/feed' );
+		$request = new WP_REST_Request( 'POST', '/bandhan-community/v1/feed' );
 		$request->set_header( 'Content-Type', 'application/json' );
 		$request->set_body( wp_json_encode( [
 			'content' => 'Integration test post',
@@ -124,7 +124,7 @@ class FeedRestApiTest extends WP_UnitTestCase {
 		wp_set_current_user( $this->user_id );
 		$content = 'My integration test content ' . uniqid();
 
-		$request = new WP_REST_Request( 'POST', '/buddycommunity/v1/feed' );
+		$request = new WP_REST_Request( 'POST', '/bandhan-community/v1/feed' );
 		$request->set_header( 'Content-Type', 'application/json' );
 		$request->set_body( wp_json_encode( [ 'content' => $content, 'privacy' => 'public' ] ) );
 
@@ -138,7 +138,7 @@ class FeedRestApiTest extends WP_UnitTestCase {
 	public function test_create_post_returns_400_for_empty_content(): void {
 		wp_set_current_user( $this->user_id );
 
-		$request = new WP_REST_Request( 'POST', '/buddycommunity/v1/feed' );
+		$request = new WP_REST_Request( 'POST', '/bandhan-community/v1/feed' );
 		$request->set_header( 'Content-Type', 'application/json' );
 		$request->set_body( wp_json_encode( [ 'content' => '', 'privacy' => 'public' ] ) );
 
@@ -151,7 +151,7 @@ class FeedRestApiTest extends WP_UnitTestCase {
 		wp_set_current_user( $this->user_id );
 		update_option( 'bc_max_post_length', 10 );
 
-		$request = new WP_REST_Request( 'POST', '/buddycommunity/v1/feed' );
+		$request = new WP_REST_Request( 'POST', '/bandhan-community/v1/feed' );
 		$request->set_header( 'Content-Type', 'application/json' );
 		$request->set_body( wp_json_encode( [
 			'content' => str_repeat( 'a', 20 ),
@@ -173,14 +173,14 @@ class FeedRestApiTest extends WP_UnitTestCase {
 
 		// Create 5 posts.
 		for ( $i = 0; $i < 5; $i++ ) {
-			$req = new WP_REST_Request( 'POST', '/buddycommunity/v1/feed' );
+			$req = new WP_REST_Request( 'POST', '/bandhan-community/v1/feed' );
 			$req->set_header( 'Content-Type', 'application/json' );
 			$req->set_body( wp_json_encode( [ 'content' => "Post #{$i}", 'privacy' => 'public' ] ) );
 			$this->server->dispatch( $req );
 		}
 
 		wp_set_current_user( 0 );
-		$request = new WP_REST_Request( 'GET', '/buddycommunity/v1/feed' );
+		$request = new WP_REST_Request( 'GET', '/bandhan-community/v1/feed' );
 		$request->set_param( 'per_page', 3 );
 		$response = $this->server->dispatch( $request );
 		$data     = $response->get_data();
@@ -197,7 +197,7 @@ class FeedRestApiTest extends WP_UnitTestCase {
 		wp_set_current_user( $this->user_id );
 
 		// Create a post as user 1.
-		$req = new WP_REST_Request( 'POST', '/buddycommunity/v1/feed' );
+		$req = new WP_REST_Request( 'POST', '/bandhan-community/v1/feed' );
 		$req->set_header( 'Content-Type', 'application/json' );
 		$req->set_body( wp_json_encode( [ 'content' => 'Will be protected', 'privacy' => 'public' ] ) );
 		$create_response = $this->server->dispatch( $req );
@@ -207,7 +207,7 @@ class FeedRestApiTest extends WP_UnitTestCase {
 		$other_user = $this->factory->user->create( [ 'role' => 'subscriber' ] );
 		wp_set_current_user( $other_user );
 
-		$delete_request = new WP_REST_Request( 'DELETE', "/buddycommunity/v1/feed/{$activity_id}" );
+		$delete_request = new WP_REST_Request( 'DELETE', "/bandhan-community/v1/feed/{$activity_id}" );
 		$response       = $this->server->dispatch( $delete_request );
 
 		$this->assertSame( 403, $response->get_status() );
@@ -218,14 +218,14 @@ class FeedRestApiTest extends WP_UnitTestCase {
 		wp_set_current_user( $this->user_id );
 
 		// Create a post.
-		$req = new WP_REST_Request( 'POST', '/buddycommunity/v1/feed' );
+		$req = new WP_REST_Request( 'POST', '/bandhan-community/v1/feed' );
 		$req->set_header( 'Content-Type', 'application/json' );
 		$req->set_body( wp_json_encode( [ 'content' => 'Delete me', 'privacy' => 'public' ] ) );
 		$create_response = $this->server->dispatch( $req );
 		$activity_id     = $create_response->get_data()['data']['id'];
 
 		// Delete it.
-		$delete_request = new WP_REST_Request( 'DELETE', "/buddycommunity/v1/feed/{$activity_id}" );
+		$delete_request = new WP_REST_Request( 'DELETE', "/bandhan-community/v1/feed/{$activity_id}" );
 		$response       = $this->server->dispatch( $delete_request );
 
 		$this->assertSame( 200, $response->get_status() );

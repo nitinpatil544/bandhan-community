@@ -2,12 +2,12 @@
 /**
  * MigrationContract — interface that every migration file must implement.
  *
- * @package BuddyCommunity\Database
+ * @package BandhanCommunity\Database
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Database;
+namespace BandhanCommunity\Database;
 
 /**
  * Interface MigrationContract

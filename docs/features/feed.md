@@ -15,7 +15,7 @@ The main news feed: text posts, media, comments, likes, colored-background "quot
 
 ## Developer reference
 
-- REST (`buddycommunity/v1`): `GET /feed`, `GET/POST /feed/{id}`, `POST /feed/{id}/share`, `GET/POST /feed/{id}/comments`, `/comments/{id}`, `/reactions`…
+- REST (`bandhan-community/v1`): `GET /feed`, `GET/POST /feed/{id}`, `POST /feed/{id}/share`, `GET/POST /feed/{id}/comments`, `/comments/{id}`, `/reactions`…
 - Filters: `bc_feed_items`, `bc_feed_query_args`, `bc_feed_response`, `bc_activity_content`, `bc_activity_create_data`, `bc_activity_editable`, `bc_activity_formatted`, `bc_format_single_activity`, `bc_post_backgrounds`, `bc_post_background_max_chars`.
 - Actions: `bc_before_activity_posted`, `bc_after_activity_posted`, `bc_activity_updated`, `bc_activity_deleted`, `bc_activity_liked`, `bc_activity_unliked`, `bc_comment_added`.
 - Tables: `bc_activities`, `bc_activity_meta`, `bc_comments`, `bc_reactions`.

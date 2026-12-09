@@ -7,7 +7,7 @@
  * header/footer so that wp_head(), wp_footer(), and all asset
  * enqueue hooks fire correctly.
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;

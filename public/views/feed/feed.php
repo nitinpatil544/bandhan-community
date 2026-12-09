@@ -3,9 +3,9 @@
  * Template: Community Feed
  *
  * Override this template by copying it to:
- *   {your-theme}/buddycommunity/feed/feed.php
+ *   {your-theme}/bandhan-community/feed/feed.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  * @var array $atts Shortcode attributes.
  */
 

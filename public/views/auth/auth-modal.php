@@ -9,9 +9,9 @@
  * Colours come from the shared --bc-* design tokens, so it matches light/dark
  * mode automatically.
  *
- * Override by copying to: {your-theme}/buddycommunity/auth/auth-modal.php
+ * Override by copying to: {your-theme}/bandhan-community/auth/auth-modal.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  * @var bool   $bc_auth_wall         Whether rendered as the full-screen wall.
  * @var bool   $bc_auth_can_register Whether the register tab is available.
  * @var string $bc_auth_redirect     Redirect URL after success.

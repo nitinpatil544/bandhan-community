@@ -11,18 +11,18 @@
  * don't spam the feed, and can be disabled via the bc_activity_stream_enabled
  * filter.
  *
- * @package BuddyCommunity\Modules\ActivityStream
+ * @package BandhanCommunity\Modules\ActivityStream
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\ActivityStream;
+namespace BandhanCommunity\Modules\ActivityStream;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
-use BuddyCommunity\Modules\Feed\FeedRepository;
-use BuddyCommunity\Modules\Groups\GroupRepository;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
+use BandhanCommunity\Modules\Feed\FeedRepository;
+use BandhanCommunity\Modules\Groups\GroupRepository;
 
 class ActivityStreamModule implements Module {
 
@@ -55,10 +55,10 @@ class ActivityStreamModule implements Module {
 		// Expose structured fields (inline phrase + image) to the feed.
 		$loader->add_filter( 'bc_activity_formatted', $this, 'format_stream_activity', 10, 2 );
 
-		// Diagnostic: `wp buddycommunity activity-test` creates one of each
+		// Diagnostic: `wp bandhan-community activity-test` creates one of each
 		// activity type for the current/first admin (bypassing the throttle).
 		if ( defined( 'WP_CLI' ) && \WP_CLI ) {
-			\WP_CLI::add_command( 'buddycommunity activity-test', [ $this, 'cli_test' ] );
+			\WP_CLI::add_command( 'bandhan-community activity-test', [ $this, 'cli_test' ] );
 		}
 	}
 

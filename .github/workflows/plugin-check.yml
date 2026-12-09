@@ -32,11 +32,11 @@ jobs:
 
       - name: Assemble the plugin folder exactly as WordPress.org will receive it
         run: |
-          mkdir -p build/buddycommunity
-          rsync -a --exclude-from=.distignore ./ build/buddycommunity/
+          mkdir -p build/bandhan-community
+          rsync -a --exclude-from=.distignore ./ build/bandhan-community/
 
       - name: Run Plugin Check
         uses: wordpress/plugin-check-action@v1
         with:
-          build-dir: './build/buddycommunity'
-          slug: 'buddycommunity'
+          build-dir: './build/bandhan-community'
+          slug: 'bandhan-community'

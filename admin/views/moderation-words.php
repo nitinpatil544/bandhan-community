@@ -10,7 +10,7 @@
  *
  * Rendered by ModerationModule::render_words_page(), which supplies $view.
  *
- * @package BuddyCommunity\Admin
+ * @package BandhanCommunity\Admin
  */
 
 declare( strict_types=1 );
@@ -22,9 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** @var string $view */
 $view = $view ?? 'terms';
 
-$bc_terms_repo = new \BuddyCommunity\Modules\Moderation\TermRepository();
-$bc_log_repo   = new \BuddyCommunity\Modules\Moderation\ModerationLogRepository();
-$bc_word_filter = new \BuddyCommunity\Modules\Moderation\WordFilter( $bc_terms_repo );
+$bc_terms_repo = new \BandhanCommunity\Modules\Moderation\TermRepository();
+$bc_log_repo   = new \BandhanCommunity\Modules\Moderation\ModerationLogRepository();
+$bc_word_filter = new \BandhanCommunity\Modules\Moderation\WordFilter( $bc_terms_repo );
 
 $bc_base     = admin_url( 'admin.php?page=bc-words' );
 $bc_action   = admin_url( 'admin-post.php' );

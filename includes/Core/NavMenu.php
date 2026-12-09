@@ -28,13 +28,13 @@
  * (to the sidebar; the header stays curated, because it has room for only a few
  * and an admin who trimmed it did so deliberately).
  *
- * @package BuddyCommunity\Core
+ * @package BandhanCommunity\Core
  * @since   1.0.0
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Core;
+namespace BandhanCommunity\Core;
 
 class NavMenu {
 

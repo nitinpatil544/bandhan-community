@@ -10,15 +10,15 @@
  * renumbers the field names on submit, so the server only has to read the
  * rows back in the order they arrive.
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use BuddyCommunity\Core\Dashboard;
-use BuddyCommunity\Core\NavMenu;
+use BandhanCommunity\Core\Dashboard;
+use BandhanCommunity\Core\NavMenu;
 
 if ( ! current_user_can( 'manage_options' ) ) {
 	wp_die( esc_html__( 'Access denied.', 'bandhan-community' ) );

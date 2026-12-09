@@ -2,13 +2,13 @@
 /**
  * Moderation Module — content reporting, admin queue, and word filter.
  *
- * @package BuddyCommunity\Modules\Moderation
+ * @package BandhanCommunity\Modules\Moderation
  */
 declare( strict_types=1 );
-namespace BuddyCommunity\Modules\Moderation;
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+namespace BandhanCommunity\Modules\Moderation;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 class ModerationModule implements Module {
 
@@ -237,7 +237,7 @@ class ModerationModule implements Module {
 
 	public function register_words_menu(): void {
 		add_submenu_page(
-			'buddycommunity',
+			'bandhan-community',
 			__( 'Restricted words', 'bandhan-community' ),
 			__( 'Restricted words', 'bandhan-community' ),
 			'manage_options',
@@ -471,7 +471,7 @@ class ModerationModule implements Module {
 			: '';
 
 		add_submenu_page(
-			'buddycommunity',
+			'bandhan-community',
 			__( 'Reports', 'bandhan-community' ),
 			__( 'Reports', 'bandhan-community' ) . $badge,
 			'manage_options',

@@ -8,12 +8,12 @@
  * every stat (total views, unique visitors, daily trend) is a single indexed
  * range query. See ProfileViewRepository::record_view() in the Pro plugin.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

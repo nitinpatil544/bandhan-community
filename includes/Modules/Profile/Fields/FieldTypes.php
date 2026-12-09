@@ -20,12 +20,12 @@
  * registry, renderer and storage are shaped so it can be added as one entry
  * plus one renderer template without schema changes.
  *
- * @package BuddyCommunity\Modules\Profile\Fields
+ * @package BandhanCommunity\Modules\Profile\Fields
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Profile\Fields;
+namespace BandhanCommunity\Modules\Profile\Fields;
 
 class FieldTypes {
 

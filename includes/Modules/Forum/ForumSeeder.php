@@ -10,12 +10,12 @@
  * Safe to run more than once: pass $force = false (default) to skip seeding
  * when sample forums already exist.
  *
- * @package BuddyCommunity\Modules\Forum
+ * @package BandhanCommunity\Modules\Forum
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Forum;
+namespace BandhanCommunity\Modules\Forum;
 
 class ForumSeeder {
 

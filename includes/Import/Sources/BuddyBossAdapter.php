@@ -13,16 +13,16 @@
  * table name alone. Without the detection below, a BuddyBoss site reports
  * itself as BuddyPress and everything BuddyBoss added is silently skipped.
  *
- * @package BuddyCommunity\Import
+ * @package BandhanCommunity\Import
  * @since   1.0.0
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import\Sources;
+namespace BandhanCommunity\Import\Sources;
 
-use BuddyCommunity\Import\Canonical;
-use BuddyCommunity\Import\SourceInfo;
+use BandhanCommunity\Import\Canonical;
+use BandhanCommunity\Import\SourceInfo;
 
 class BuddyBossAdapter extends BuddyPressAdapter {
 

@@ -1,5 +1,5 @@
 /**
- * Playwright configuration for BuddyCommunity E2E tests.
+ * Playwright configuration for Bandhan Community E2E tests.
  *
  * Usage:
  *   WP_BASE_URL=http://astro.local npx playwright test

@@ -12,12 +12,12 @@
  * licence — the module registers no routes without one, so every test skips
  * rather than failing if Pro is not loaded.
  *
- * @package BuddyCommunity\Tests\Integration
+ * @package BandhanCommunity\Tests\Integration
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Integration;
+namespace BandhanCommunity\Tests\Integration;
 
 use WP_REST_Request;
 use WP_UnitTestCase;

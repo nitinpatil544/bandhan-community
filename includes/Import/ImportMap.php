@@ -5,12 +5,12 @@
  * See migration 0029 for why this exists. In short: it is what makes the
  * import idempotent, resumable, referential and reversible.
  *
- * @package BuddyCommunity\Import
+ * @package BandhanCommunity\Import
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import;
+namespace BandhanCommunity\Import;
 
 class ImportMap {
 

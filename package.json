@@ -1,14 +1,14 @@
 {
-  "name": "buddycommunity",
+  "name": "bandhan-community",
   "version": "1.0.0",
-  "description": "BuddyCommunity WordPress Plugin — Frontend Assets",
+  "description": "Bandhan Community WordPress Plugin — Frontend Assets",
   "private": true,
   "scripts": {
     "dev": "vite build --watch",
     "build": "vite build",
     "build:prod": "NODE_ENV=production vite build",
     "lint:js": "eslint src/**/*.js",
-    "lint:css": "stylelint public/assets/css/buddycommunity.css admin/assets/css/admin.css",
+    "lint:css": "stylelint public/assets/css/bandhan-community.css admin/assets/css/admin.css",
     "test:js": "jest",
     "e2e": "playwright test"
   },

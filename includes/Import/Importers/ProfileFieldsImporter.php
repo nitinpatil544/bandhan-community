@@ -7,14 +7,14 @@
  * options column, so the children are collapsed into their parent here and are
  * not imported as fields in their own right.
  *
- * @package BuddyCommunity\Import\Importers
+ * @package BandhanCommunity\Import\Importers
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import\Importers;
+namespace BandhanCommunity\Import\Importers;
 
-use BuddyCommunity\Import\AbstractImporter;
+use BandhanCommunity\Import\AbstractImporter;
 
 class ProfileFieldsImporter extends AbstractImporter {
 

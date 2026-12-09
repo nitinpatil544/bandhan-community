@@ -2,9 +2,9 @@
 /**
  * Template: Members Directory
  *
- * Override: {theme}/buddycommunity/profile/members.php
+ * Override: {theme}/bandhan-community/profile/members.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;

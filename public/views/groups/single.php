@@ -2,9 +2,9 @@
 /**
  * Template: Single Group Page
  *
- * Override: {theme}/buddycommunity/groups/single.php
+ * Override: {theme}/bandhan-community/groups/single.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 $bc_slug      = sanitize_title( get_query_var( 'bc_group' ) );
 $bc_group_tab = sanitize_key( get_query_var( 'bc_group_tab', 'feed' ) );
 
-$bc_repo  = new \BuddyCommunity\Modules\Groups\GroupRepository();
+$bc_repo  = new \BandhanCommunity\Modules\Groups\GroupRepository();
 $bc_group = $bc_repo->get_group_by_slug( $bc_slug );
 
 if ( ! $bc_group ) {
@@ -112,7 +112,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 	// The only inline styling on this page, and it carries no styling rules —
 	// just the two generated colours, handed over as custom properties. A
 	// per-group colour cannot live in a static stylesheet, and passing it as
-	// variables keeps every actual declaration in buddycommunity.css where a
+	// variables keeps every actual declaration in bandhan-community.css where a
 	// theme can still override it. This also let a much longer inline style be
 	// deleted from the avatar below.
 	?>
@@ -245,7 +245,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						&& function_exists( 'bc_is_pro' ) && bc_is_pro()
 						&& ! empty( $bc_group->type_id )
 					) {
-						$bc_gt_repo = new \BuddyCommunity\Modules\GroupTypes\GroupTypeRepository();
+						$bc_gt_repo = new \BandhanCommunity\Modules\GroupTypes\GroupTypeRepository();
 						$bc_gt      = $bc_gt_repo->get( (int) $bc_group->type_id );
 						if ( $bc_gt ) {
 							$bc_gt_color = esc_attr( $bc_gt->color );

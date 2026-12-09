@@ -5,7 +5,7 @@
  * Loaded via Composer's autoload.files, so these functions are available
  * everywhere without requiring a specific class instance.
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 declare( strict_types=1 );
@@ -61,14 +61,14 @@ if ( ! function_exists( 'bc_get_template' ) ) {
 	 * Load a plugin template, with theme override support.
 	 *
 	 * Theme authors can override any plugin template by creating a file at:
-	 *   {theme}/buddycommunity/{template}.php
+	 *   {theme}/bandhan-community/{template}.php
 	 *
 	 * @param string               $template Relative template path (e.g. 'feed/feed.php').
 	 * @param array<string, mixed> $args     Variables to extract into the template scope.
 	 */
 	function bc_get_template( string $template, array $args = [] ): void {
 		// Allow themes to override templates.
-		$theme_override = locate_template( 'buddycommunity/' . $template );
+		$theme_override = locate_template( 'bandhan-community/' . $template );
 
 		if ( $theme_override ) {
 			$file = $theme_override;
@@ -265,8 +265,8 @@ if ( ! function_exists( 'bc_get_user_pref' ) ) {
 	 * @return mixed
 	 */
 	function bc_get_user_pref( int $user_id, string $key, mixed $default = null ): mixed {
-		if ( class_exists( \BuddyCommunity\Modules\MemberSettings\MemberSettingsModule::class ) ) {
-			$prefs = \BuddyCommunity\Modules\MemberSettings\MemberSettingsModule::get( $user_id );
+		if ( class_exists( \BandhanCommunity\Modules\MemberSettings\MemberSettingsModule::class ) ) {
+			$prefs = \BandhanCommunity\Modules\MemberSettings\MemberSettingsModule::get( $user_id );
 			if ( array_key_exists( $key, $prefs ) ) {
 				return $prefs[ $key ];
 			}
@@ -581,7 +581,7 @@ if ( ! function_exists( 'bc_user_can_view_group' ) ) {
 		$user_id = null === $user_id ? get_current_user_id() : $user_id;
 
 		if ( is_numeric( $group ) ) {
-			$group = ( new \BuddyCommunity\Modules\Groups\GroupRepository() )->get_group( (int) $group );
+			$group = ( new \BandhanCommunity\Modules\Groups\GroupRepository() )->get_group( (int) $group );
 		}
 
 		if ( ! is_object( $group ) || empty( $group->id ) ) {
@@ -604,7 +604,7 @@ if ( ! function_exists( 'bc_user_can_view_group' ) ) {
 		if ( ! isset( $cache[ $key ] ) ) {
 			// Memoised because a feed render can ask about the same group for
 			// every item on the page; without it this is one query per post.
-			$cache[ $key ] = ( new \BuddyCommunity\Modules\Groups\GroupRepository() )->is_member( $group_id, $user_id )
+			$cache[ $key ] = ( new \BandhanCommunity\Modules\Groups\GroupRepository() )->is_member( $group_id, $user_id )
 				|| user_can( $user_id, 'manage_options' );
 		}
 
@@ -662,7 +662,7 @@ if ( ! function_exists( 'bc_user_can_view_activity' ) ) {
 		} elseif ( 'public' === $privacy ) {
 			$can = true;
 		} elseif ( 'friends' === $privacy && $user_id > 0 ) {
-			$can = ( new \BuddyCommunity\Modules\Friends\FriendRepository() )->are_friends( $user_id, $author );
+			$can = ( new \BandhanCommunity\Modules\Friends\FriendRepository() )->are_friends( $user_id, $author );
 		}
 		// 'private' for anyone but the author falls through as false.
 
@@ -1066,7 +1066,7 @@ if ( ! function_exists( 'bc_moderate_text' ) ) {
 		}
 
 		if ( null === $filter ) {
-			$filter = new \BuddyCommunity\Modules\Moderation\WordFilter();
+			$filter = new \BandhanCommunity\Modules\Moderation\WordFilter();
 		}
 
 		$result = $filter->inspect( $text );
@@ -1347,7 +1347,7 @@ if ( ! function_exists( 'bc_notif_category_map' ) ) {
 			return $map;
 		}
 
-		$map = \BuddyCommunity\Modules\Notifications\NotificationsModule::filter_category_types();
+		$map = \BandhanCommunity\Modules\Notifications\NotificationsModule::filter_category_types();
 
 		return $map;
 	}
@@ -2074,7 +2074,7 @@ if ( ! function_exists( 'bc_get_page_id' ) ) {
 	 * @return int Page ID, or 0 when none is assigned.
 	 */
 	function bc_get_page_id( string $key ): int {
-		return \BuddyCommunity\Core\PageManager::get_page_id( $key );
+		return \BandhanCommunity\Core\PageManager::get_page_id( $key );
 	}
 }
 
@@ -2088,7 +2088,7 @@ if ( ! function_exists( 'bc_get_page_url' ) ) {
 	 * @param string $key 'members' or 'bc_page_members'.
 	 */
 	function bc_get_page_url( string $key ): string {
-		return \BuddyCommunity\Core\PageManager::get_url( $key );
+		return \BandhanCommunity\Core\PageManager::get_url( $key );
 	}
 }
 
@@ -2497,7 +2497,7 @@ if ( ! function_exists( 'bc_pin_active' ) ) {
 // Public activity API for other plugins
 //
 // ActivityStreamModule and WordPressPostsModule record their auto-activities
-// through private methods. These functions give other plugins (BuddyLearn,
+// through private methods. These functions give other plugins (an LMS plugin,
 // for example) the same ability without reaching into internal classes, so
 // Bandhan Community can change its repositories without breaking them.
 //
@@ -2535,9 +2535,9 @@ if ( ! function_exists( 'bc_add_activity' ) ) {
 	 * @since 1.0.0
 	 *
 	 * @param array{user_id: int, type: string, content: string, privacy?: string, meta?: array<string, scalar>} $args Activity data.
-	 *        - type should carry the plugin's prefix, e.g. 'buddylearn_course_completed'.
+	 *        - type should carry the plugin's prefix, e.g. 'myplugin_course_completed'.
 	 *        - privacy is 'public' (default), 'friends' or 'private'.
-	 *        - meta is stored in bc_activity_meta, e.g. [ 'buddylearn_course' => 12 ].
+	 *        - meta is stored in bc_activity_meta, e.g. [ 'myplugin_course' => 12 ].
 	 * @return int New activity ID, or 0 when the activity was not recorded.
 	 */
 	function bc_add_activity( array $args ): int {
@@ -2579,7 +2579,7 @@ if ( ! function_exists( 'bc_add_activity' ) ) {
 			return 0;
 		}
 
-		$activity_id = ( new \BuddyCommunity\Modules\Feed\FeedRepository() )->create_activity( [
+		$activity_id = ( new \BandhanCommunity\Modules\Feed\FeedRepository() )->create_activity( [
 			'user_id' => $user_id,
 			'type'    => $type,
 			'content' => $content,
@@ -2666,7 +2666,7 @@ if ( ! function_exists( 'bc_delete_activity' ) ) {
 	 */
 	function bc_delete_activity( int $activity_id ): void {
 		if ( $activity_id > 0 ) {
-			( new \BuddyCommunity\Modules\Feed\FeedRepository() )->delete_activity( $activity_id );
+			( new \BandhanCommunity\Modules\Feed\FeedRepository() )->delete_activity( $activity_id );
 		}
 	}
 }
@@ -2713,7 +2713,7 @@ if ( ! function_exists( 'bc_delete_activities_by_meta' ) ) {
 // Public group membership API for other plugins
 //
 // GroupsModule's join/leave logic lives inside its REST and AJAX handlers.
-// These functions let another plugin (BuddyLearn, for example, adding course
+// These functions let another plugin (such as an LMS plugin, for example, adding course
 // students to a course group) manage membership without calling internal
 // classes, and fire the same actions a normal join/leave fires, so feed
 // posts, counts and notifications behave exactly as usual.
@@ -2736,7 +2736,7 @@ if ( ! function_exists( 'bc_get_group' ) ) {
 			return null;
 		}
 
-		$group = ( new \BuddyCommunity\Modules\Groups\GroupRepository() )->get_group( $group_id );
+		$group = ( new \BandhanCommunity\Modules\Groups\GroupRepository() )->get_group( $group_id );
 
 		return ( $group && 'active' === (string) $group->status ) ? $group : null;
 	}
@@ -2870,7 +2870,7 @@ if ( ! function_exists( 'bc_add_group_member' ) ) {
 			return false;
 		}
 
-		( new \BuddyCommunity\Modules\Groups\GroupRepository() )->add_member( $group_id, $user_id, 'member' );
+		( new \BandhanCommunity\Modules\Groups\GroupRepository() )->add_member( $group_id, $user_id, 'member' );
 
 		/** This action is documented in includes/Modules/Groups/GroupsModule.php */
 		do_action( 'bc_member_joined_group', $user_id, $group_id, 'member' );
@@ -2898,7 +2898,7 @@ if ( ! function_exists( 'bc_remove_group_member' ) ) {
 			return false;
 		}
 
-		( new \BuddyCommunity\Modules\Groups\GroupRepository() )->remove_member( $group_id, $user_id );
+		( new \BandhanCommunity\Modules\Groups\GroupRepository() )->remove_member( $group_id, $user_id );
 
 		/** This action is documented in includes/Modules/Groups/GroupsModule.php */
 		do_action( 'bc_member_left_group', $user_id, $group_id );
@@ -2989,7 +2989,7 @@ if ( ! function_exists( 'bc_user_can_view_friend_list' ) ) {
 			return true;
 		}
 		if ( 'friends' === get_option( 'bc_default_privacy', 'public' ) ) {
-			return ( new \BuddyCommunity\Modules\Friends\FriendRepository() )->are_friends( $viewer, $owner_id );
+			return ( new \BandhanCommunity\Modules\Friends\FriendRepository() )->are_friends( $viewer, $owner_id );
 		}
 		return true;
 	}

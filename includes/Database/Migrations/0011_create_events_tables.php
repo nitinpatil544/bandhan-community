@@ -6,12 +6,12 @@
  * Datetimes (start_at / end_at) are stored in UTC, matching the scheduled-posts
  * convention, and formatted in the viewer's timezone on the client.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

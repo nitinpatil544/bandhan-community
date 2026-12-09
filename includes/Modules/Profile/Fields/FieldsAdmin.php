@@ -13,12 +13,12 @@
  * Follows the ReactionsModule admin pattern: admin_post_* form handlers +
  * bc-admin CSS components. All handlers require manage_options + a nonce.
  *
- * @package BuddyCommunity\Modules\Profile\Fields
+ * @package BandhanCommunity\Modules\Profile\Fields
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Profile\Fields;
+namespace BandhanCommunity\Modules\Profile\Fields;
 
 class FieldsAdmin {
 
@@ -43,7 +43,7 @@ class FieldsAdmin {
 
 	public function register_menu(): void {
 		add_submenu_page(
-			'buddycommunity',
+			'bandhan-community',
 			__( 'Profile Fields', 'bandhan-community' ),
 			__( 'Profile Fields', 'bandhan-community' ),
 			'manage_options',
@@ -168,7 +168,7 @@ class FieldsAdmin {
 		$this->guard();
 		nocache_headers();
 		header( 'Content-Type: application/json; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename=buddycommunity-profile-fields-' . gmdate( 'Ymd' ) . '.json' );
+		header( 'Content-Disposition: attachment; filename=bandhan-community-profile-fields-' . gmdate( 'Ymd' ) . '.json' );
 		echo wp_json_encode( $this->fields->export(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		exit;
 	}

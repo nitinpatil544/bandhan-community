@@ -6,7 +6,7 @@
  * first thing an admin sees, and it should work even if an asset fails to load
  * or another plugin breaks the admin's JS.
  *
- * @package BuddyCommunity\Admin
+ * @package BandhanCommunity\Admin
  */
 
 declare( strict_types=1 );
@@ -19,7 +19,7 @@ if ( ! current_user_can( 'manage_options' ) ) {
 	wp_die( esc_html__( 'You do not have permission to view this page.', 'bandhan-community' ) );
 }
 
-/** @var \BuddyCommunity\Setup\SetupWizard $this */
+/** @var \BandhanCommunity\Setup\SetupWizard $this */
 $bc_wizard  = $this;
 $bc_steps   = $bc_wizard->steps();
 $bc_current = $bc_wizard->current_step();
@@ -44,7 +44,7 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 				?>
 			</p>
 		</div>
-		<a class="bc-setup__skip" href="<?php echo esc_url( admin_url( 'admin.php?page=buddycommunity' ) ); ?>">
+		<a class="bc-setup__skip" href="<?php echo esc_url( admin_url( 'admin.php?page=bandhan-community' ) ); ?>">
 			<?php esc_html_e( 'Skip for now', 'bandhan-community' ); ?>
 		</a>
 	</div>
@@ -151,7 +151,7 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 			<input type="hidden" name="bc_setup_step" value="pages">
 
 			<table class="form-table" role="presentation"><tbody>
-			<?php foreach ( \BuddyCommunity\Setup\SetupWizard::page_slots() as $bc_option => $bc_label ) :
+			<?php foreach ( \BandhanCommunity\Setup\SetupWizard::page_slots() as $bc_option => $bc_label ) :
 				$bc_page_id = (int) get_option( $bc_option, 0 );
 				?>
 				<tr>
@@ -229,8 +229,8 @@ $bc_index   = (int) array_search( $bc_current, $bc_ids, true );
 	<?php elseif ( 'import' === $bc_current ) : ?>
 
 		<?php
-		$bc_probe   = new \BuddyCommunity\Import\SchemaProbe();
-		$bc_runner  = new \BuddyCommunity\Import\ImportRunner();
+		$bc_probe   = new \BandhanCommunity\Import\SchemaProbe();
+		$bc_runner  = new \BandhanCommunity\Import\ImportRunner();
 		$bc_dry     = $bc_runner->dry_run();
 		$bc_label   = $bc_probe->source_label();
 		?>

@@ -5,14 +5,14 @@
  * A row (follower_id → following_id) means "follower_id follows following_id".
  * This is independent of the Friends graph (bc_friendships).
  *
- * @package BuddyCommunity\Modules\Follow
+ * @package BandhanCommunity\Modules\Follow
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Follow;
+namespace BandhanCommunity\Modules\Follow;
 
-use BuddyCommunity\Database\Repository;
+use BandhanCommunity\Database\Repository;
 
 class FollowRepository extends Repository {
 

@@ -7,12 +7,12 @@
  * existing LONGTEXT value column — no schema change, and single-value rows
  * stay plain strings, so anything reading old rows keeps working.
  *
- * @package BuddyCommunity\Modules\Profile\Fields
+ * @package BandhanCommunity\Modules\Profile\Fields
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Profile\Fields;
+namespace BandhanCommunity\Modules\Profile\Fields;
 
 class FieldValueRepository {
 
@@ -70,7 +70,7 @@ class FieldValueRepository {
 		$rows = (array) $wpdb->get_results( $wpdb->prepare(
 			"SELECT user_id, field_id, value, privacy FROM {$table}
 			 WHERE user_id IN ({$placeholders_u}) AND field_id IN ({$placeholders_f})",
-			array_merge( $user_ids, $field_ids )
+			...array_merge( $user_ids, $field_ids )
 		) );
 
 		$out = [];

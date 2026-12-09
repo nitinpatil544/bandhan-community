@@ -12,12 +12,12 @@
  * required columns block a step, and each step is judged on its own, so a site
  * with an unusual xprofile setup can still import its groups and activity.
  *
- * @package BuddyCommunity\Import
+ * @package BandhanCommunity\Import
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import;
+namespace BandhanCommunity\Import;
 
 class SchemaProbe {
 

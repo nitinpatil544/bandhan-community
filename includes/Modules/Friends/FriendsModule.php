@@ -2,13 +2,13 @@
 /**
  * Friends Module — friend requests, mutual friends, and user blocking.
  *
- * @package BuddyCommunity\Modules\Friends
+ * @package BandhanCommunity\Modules\Friends
  */
 declare( strict_types=1 );
-namespace BuddyCommunity\Modules\Friends;
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+namespace BandhanCommunity\Modules\Friends;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 class FriendsModule implements Module {
 

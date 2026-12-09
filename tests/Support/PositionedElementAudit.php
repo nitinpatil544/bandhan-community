@@ -21,12 +21,12 @@
  * prove the audit still detects the original bug — without it, a refactor could
  * quietly turn this into a check that always passes.
  *
- * @package BuddyCommunity\Tests\Support
+ * @package BandhanCommunity\Tests\Support
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Support;
+namespace BandhanCommunity\Tests\Support;
 
 final class PositionedElementAudit {
 

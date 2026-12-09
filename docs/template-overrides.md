@@ -4,11 +4,11 @@ All front-end templates are loaded through `bc_get_template( $template, $args )`
 
 ## Override a template in your theme
 
-Copy the file from `public/views/` to `{your-theme}/buddycommunity/` keeping the relative path:
+Copy the file from `public/views/` to `{your-theme}/bandhan-community/` keeping the relative path:
 
 ```
 your-theme/
-└── buddycommunity/
+└── bandhan-community/
     ├── feed/feed.php        # overrides public/views/feed/feed.php
     └── profile/profile.php  # overrides public/views/profile/profile.php
 ```

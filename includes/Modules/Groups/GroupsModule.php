@@ -2,16 +2,16 @@
 /**
  * Groups Module — community groups with roles, feeds, and member management.
  *
- * @package BuddyCommunity\Modules\Groups
+ * @package BandhanCommunity\Modules\Groups
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Groups;
+namespace BandhanCommunity\Modules\Groups;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 class GroupsModule implements Module {
 
@@ -583,8 +583,8 @@ class GroupsModule implements Module {
 		$this->repository->invite_member( $group_id, $user_id );
 
 		// Notify the invitee, if the Notifications module is available.
-		if ( class_exists( \BuddyCommunity\Modules\Notifications\NotificationRepository::class ) ) {
-			( new \BuddyCommunity\Modules\Notifications\NotificationRepository() )->create( [
+		if ( class_exists( \BandhanCommunity\Modules\Notifications\NotificationRepository::class ) ) {
+			( new \BandhanCommunity\Modules\Notifications\NotificationRepository() )->create( [
 				'user_id'     => $user_id,
 				'type'        => 'group_invite',
 				'actor_id'    => get_current_user_id(),
@@ -725,7 +725,7 @@ class GroupsModule implements Module {
 
 	public function load_group_template( string $template ): string {
 		if ( ! get_query_var( 'bc_group' ) ) return $template;
-		$custom = locate_template( 'buddycommunity/groups/single-page.php' );
+		$custom = locate_template( 'bandhan-community/groups/single-page.php' );
 		if ( $custom ) return $custom;
 		$plugin = BC_PLUGIN_DIR . 'public/views/groups/single-page.php';
 		return file_exists( $plugin ) ? $plugin : $template;

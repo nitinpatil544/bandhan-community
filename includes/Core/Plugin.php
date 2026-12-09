@@ -2,37 +2,37 @@
 /**
  * Main plugin bootstrap — registers all modules and boots the application.
  *
- * @package BuddyCommunity\Core
+ * @package BandhanCommunity\Core
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Core;
+namespace BandhanCommunity\Core;
 
-use BuddyCommunity\Modules\Profile\ProfileModule;
-use BuddyCommunity\Modules\Feed\FeedModule;
-use BuddyCommunity\Modules\Groups\GroupsModule;
-use BuddyCommunity\Modules\Forum\ForumModule;
-use BuddyCommunity\Modules\Friends\FriendsModule;
-use BuddyCommunity\Modules\Follow\FollowModule;
-use BuddyCommunity\Modules\Messaging\MessagingModule;
-use BuddyCommunity\Modules\Notifications\NotificationsModule;
-use BuddyCommunity\Modules\Moderation\ModerationModule;
-use BuddyCommunity\Modules\Search\SearchModule;
-use BuddyCommunity\Modules\Auth\AuthModule;
-use BuddyCommunity\Modules\MemberSettings\MemberSettingsModule;
-use BuddyCommunity\Modules\ActivityStream\ActivityStreamModule;
-use BuddyCommunity\Modules\Hashtags\HashtagsModule;
-use BuddyCommunity\Modules\Media\MediaModule;
-use BuddyCommunity\Modules\Birthdays\BirthdaysModule;
-use BuddyCommunity\Modules\WordPressPosts\WordPressPostsModule;
-use BuddyCommunity\Modules\Blocks\BlocksModule;
-use BuddyCommunity\Modules\Footer\FooterModule;
-use BuddyCommunity\Import\ImportModule;
-use BuddyCommunity\Setup\SetupWizard;
-use BuddyCommunity\Modules\Privacy\PrivacyModule;
-use BuddyCommunity\Modules\TwoFactor\TwoFactorModule;
-use BuddyCommunity\Admin\Admin;
+use BandhanCommunity\Modules\Profile\ProfileModule;
+use BandhanCommunity\Modules\Feed\FeedModule;
+use BandhanCommunity\Modules\Groups\GroupsModule;
+use BandhanCommunity\Modules\Forum\ForumModule;
+use BandhanCommunity\Modules\Friends\FriendsModule;
+use BandhanCommunity\Modules\Follow\FollowModule;
+use BandhanCommunity\Modules\Messaging\MessagingModule;
+use BandhanCommunity\Modules\Notifications\NotificationsModule;
+use BandhanCommunity\Modules\Moderation\ModerationModule;
+use BandhanCommunity\Modules\Search\SearchModule;
+use BandhanCommunity\Modules\Auth\AuthModule;
+use BandhanCommunity\Modules\MemberSettings\MemberSettingsModule;
+use BandhanCommunity\Modules\ActivityStream\ActivityStreamModule;
+use BandhanCommunity\Modules\Hashtags\HashtagsModule;
+use BandhanCommunity\Modules\Media\MediaModule;
+use BandhanCommunity\Modules\Birthdays\BirthdaysModule;
+use BandhanCommunity\Modules\WordPressPosts\WordPressPostsModule;
+use BandhanCommunity\Modules\Blocks\BlocksModule;
+use BandhanCommunity\Modules\Footer\FooterModule;
+use BandhanCommunity\Import\ImportModule;
+use BandhanCommunity\Setup\SetupWizard;
+use BandhanCommunity\Modules\Privacy\PrivacyModule;
+use BandhanCommunity\Modules\TwoFactor\TwoFactorModule;
+use BandhanCommunity\Admin\Admin;
 
 /**
  * Class Plugin
@@ -119,11 +119,11 @@ final class Plugin {
 			return;
 		}
 
-		if ( ! class_exists( \BuddyCommunity\Database\MigrationRunner::class ) ) {
+		if ( ! class_exists( \BandhanCommunity\Database\MigrationRunner::class ) ) {
 			require_once BC_PLUGIN_DIR . 'includes/Database/MigrationRunner.php';
 		}
 
-		( new \BuddyCommunity\Database\MigrationRunner() )->run();
+		( new \BandhanCommunity\Database\MigrationRunner() )->run();
 
 		update_option( 'bc_db_version', BC_DB_VERSION );
 	}
@@ -215,7 +215,7 @@ final class Plugin {
 	 */
 	private function bind_core_services(): void {
 		$this->bind( 'loader',  fn() => new Loader() );
-		$this->bind( 'db',      fn() => new \BuddyCommunity\Database\DatabaseManager() );
+		$this->bind( 'db',      fn() => new \BandhanCommunity\Database\DatabaseManager() );
 		$this->bind( 'options', fn() => new Options() );
 		$this->bind( 'assets',  fn() => new Assets( BC_PLUGIN_URL, BC_VERSION ) );
 		$this->bind( 'admin',   fn( $p ) => new Admin( $p->make( 'options' ) ) );
@@ -315,7 +315,7 @@ final class Plugin {
 		( new Dashboard() )->register( $loader );
 
 		// Page Manager: validated page assignments, missing-page warning,
-		// Pages-list labels, and the shared page contract with BuddyLearn.
+		// Pages-list labels, and the shared page contract with another plugin.
 		( new PageManager() )->register( $loader );
 
 		// Run the loader (attaches all queued hooks to WordPress).

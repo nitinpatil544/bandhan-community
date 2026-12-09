@@ -1,12 +1,12 @@
 <?php
 /**
- * Server-side render for buddycommunity/groups.
+ * Server-side render for bandhan-community/groups.
  *
  * Thin wrapper — reuses the existing [bc_groups] shortcode (GroupsModule::render_shortcode())
  * verbatim, so markup and behaviour are identical to placing the shortcode
  * directly. No block-specific logic lives here.
  *
- * @package BuddyCommunity\Modules\Blocks
+ * @package BandhanCommunity\Modules\Blocks
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

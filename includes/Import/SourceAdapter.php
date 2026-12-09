@@ -13,13 +13,13 @@
  * the interface behind a licence would stop third parties writing adapters for
  * platforms we will never get to.
  *
- * @package BuddyCommunity\Import
+ * @package BandhanCommunity\Import
  * @since   1.0.0
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import;
+namespace BandhanCommunity\Import;
 
 interface SourceAdapter {
 

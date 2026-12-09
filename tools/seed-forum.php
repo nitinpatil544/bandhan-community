@@ -4,13 +4,13 @@
  *
  * For dev/test sites WITHOUT WP-CLI. Run it from the command line:
  *
- *   php wp-content/plugins/buddycommunity/tools/seed-forum.php
- *   php wp-content/plugins/buddycommunity/tools/seed-forum.php --force
- *   php wp-content/plugins/buddycommunity/tools/seed-forum.php --reset
+ *   php wp-content/plugins/bandhan-community/tools/seed-forum.php
+ *   php wp-content/plugins/bandhan-community/tools/seed-forum.php --force
+ *   php wp-content/plugins/bandhan-community/tools/seed-forum.php --reset
  *
- * With WP-CLI installed, prefer:  wp buddycommunity seed-forum
+ * With WP-CLI installed, prefer:  wp bandhan-community seed-forum
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 declare( strict_types=1 );
@@ -40,8 +40,8 @@ if ( '' === $wp_load ) {
 
 require $wp_load;
 
-if ( ! class_exists( \BuddyCommunity\Modules\Forum\ForumSeeder::class ) ) {
-	fwrite( STDERR, "BuddyCommunity ForumSeeder not found — is the plugin active?\n" );
+if ( ! class_exists( \BandhanCommunity\Modules\Forum\ForumSeeder::class ) ) {
+	fwrite( STDERR, "Bandhan Community ForumSeeder not found — is the plugin active?\n" );
 	exit( 1 );
 }
 
@@ -49,7 +49,7 @@ $args  = $argv ?? [];
 $reset = in_array( '--reset', $args, true );
 $force = in_array( '--force', $args, true );
 
-$seeder = new \BuddyCommunity\Modules\Forum\ForumSeeder();
+$seeder = new \BandhanCommunity\Modules\Forum\ForumSeeder();
 
 if ( $reset ) {
 	$seeder->reset();

@@ -1,4 +1,4 @@
-# Releasing BuddyCommunity
+# Releasing Bandhan Community
 
 ## Versioning (semantic)
 - **PATCH** `1.0.1` – bug and security fixes only.
@@ -19,7 +19,7 @@ If the release adds a database migration, also raise `BC_DB_VERSION`.
 - [ ] Test on a fresh site and on an upgrade from the previous version, with and without the Pro add-on
 - [ ] Merge to `main`, then tag: `git tag 1.0.1 && git push origin 1.0.1`
 - [ ] The "Deploy to WordPress.org" workflow finishes green
-- [ ] Check https://wordpress.org/plugins/buddycommunity/ after a few minutes
+- [ ] Check https://wordpress.org/plugins/bandhan-community/ after a few minutes
 
 Rehearse any release first: Actions -> "Deploy to WordPress.org" -> Run workflow with **dry run** on.
 

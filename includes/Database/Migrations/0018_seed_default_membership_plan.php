@@ -7,12 +7,12 @@
  * special-case "user has no plan row" — every user, old and new, always has
  * exactly one row in bc_membership_members. Idempotent: safe to re-run.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

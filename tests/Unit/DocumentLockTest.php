@@ -11,16 +11,16 @@
  * The lock takes its repository by constructor injection, so an in-memory fake
  * stands in for the database and the clock is moved by hand.
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
-use BuddyCommunity\Modules\Workspaces\Documents\DocumentDiff;
-use BuddyCommunity\Modules\Workspaces\Documents\DocumentLock;
-use BuddyCommunity\Modules\Workspaces\Documents\DocumentRepository;
+use BandhanCommunity\Modules\Workspaces\Documents\DocumentDiff;
+use BandhanCommunity\Modules\Workspaces\Documents\DocumentLock;
+use BandhanCommunity\Modules\Workspaces\Documents\DocumentRepository;
 use PHPUnit\Framework\TestCase;
 use Brain\Monkey;
 

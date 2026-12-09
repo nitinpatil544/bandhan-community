@@ -2,14 +2,14 @@
 /**
  * ProfileRepository — database access for user profiles and custom fields.
  *
- * @package BuddyCommunity\Modules\Profile
+ * @package BandhanCommunity\Modules\Profile
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Profile;
+namespace BandhanCommunity\Modules\Profile;
 
-use BuddyCommunity\Database\Repository;
+use BandhanCommunity\Database\Repository;
 
 /**
  * Class ProfileRepository

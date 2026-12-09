@@ -22,17 +22,17 @@
  * bc_activity_stream_enabled convention — no settings-page UI, since that
  * class of auto-activity feature has none elsewhere in this codebase either.
  *
- * @package BuddyCommunity\Modules\WordPressPosts
+ * @package BandhanCommunity\Modules\WordPressPosts
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\WordPressPosts;
+namespace BandhanCommunity\Modules\WordPressPosts;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
-use BuddyCommunity\Modules\Feed\FeedRepository;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
+use BandhanCommunity\Modules\Feed\FeedRepository;
 
 class WordPressPostsModule implements Module {
 

@@ -2,16 +2,16 @@
 /**
  * Media Module — photo albums, video posts, and media management.
  *
- * @package BuddyCommunity\Modules\Media
+ * @package BandhanCommunity\Modules\Media
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Media;
+namespace BandhanCommunity\Modules\Media;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 class MediaModule implements Module {
 
@@ -425,7 +425,7 @@ class MediaModule implements Module {
 	 * @return array<int,array<string,mixed>>
 	 */
 	private function filter_viewable_items( array $items ): array {
-		$feed  = new \BuddyCommunity\Modules\Feed\FeedRepository();
+		$feed  = new \BandhanCommunity\Modules\Feed\FeedRepository();
 		$cache = [];
 		$out   = [];
 

@@ -1,5 +1,5 @@
 /**
- * BuddyCommunity — auth popup / login wall styles.
+ * Bandhan Community — auth popup / login wall styles.
  *
  * Fully token-driven (--bc-*), so it inherits the plugin's light/dark themes
  * and admin brand colour automatically. Scoped under .bc-auth.
@@ -158,7 +158,7 @@ body.bc-auth-wall-body {
 }
 
 /* ------------------------------------------------------------------ */
-/* Alert banner — uses shared .bc-notice component from buddycommunity.css */
+/* Alert banner — uses shared .bc-notice component from bandhan-community.css */
 /* ------------------------------------------------------------------ */
 /* bc-auth__alert is kept as an alias so existing markup still works.  */
 .bc-auth__alert { margin-bottom: var(--bc-space-4, 1rem); }

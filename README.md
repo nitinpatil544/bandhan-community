@@ -16,7 +16,7 @@ cd wp-content/plugins
 git clone https://github.com/nitinpatil544/bandhan-community.git
 
 # 2. Install PHP dependencies
-cd buddycommunity
+cd bandhan-community
 composer install
 
 # 3. Install JS dependencies and build assets
@@ -29,7 +29,7 @@ npm run build
 ## Architecture
 
 ```
-buddycommunity/
+bandhan-community/
 ├── bandhan-community.php          # Entry point, constants, requirement checks
 ├── includes/
 │   ├── Core/                   # Bootstrap, Loader, Activator, Options, Assets
@@ -70,11 +70,11 @@ add_action( 'bc_after_activity_posted', function( $activity_id, $data ) {
 
 ## Template Overrides
 
-Copy any template from `public/views/` into your theme under `buddycommunity/`:
+Copy any template from `public/views/` into your theme under `bandhan-community/`:
 
 ```
 your-theme/
-└── buddycommunity/
+└── bandhan-community/
     ├── feed/
     │   └── feed.php           # Overrides public/views/feed/feed.php
     └── profile/
@@ -83,7 +83,7 @@ your-theme/
 
 ## REST API
 
-Base URL: `/wp-json/buddycommunity/v1/`
+Base URL: `/wp-json/bandhan-community/v1/`
 
 All write endpoints require a valid nonce or Application Password.
 

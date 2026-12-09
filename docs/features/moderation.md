@@ -5,7 +5,7 @@ Content reporting, user blocking, an optional profanity filter, and a Reports ad
 ## How to use
 
 - **Members:** report a post/comment from its menu; block a user from their profile.
-- **Admins:** review reports at **BuddyCommunity → Reports** (resolve or dismiss).
+- **Admins:** review reports at **Bandhan Community → Reports** (resolve or dismiss).
 
 ## Admin settings (Settings → Moderation)
 

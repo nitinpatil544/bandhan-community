@@ -7,12 +7,12 @@
  * offline and satisfies the WordPress.org "no third-party services for core
  * functionality" guideline.
  *
- * @package BuddyCommunity\Modules\TwoFactor
+ * @package BandhanCommunity\Modules\TwoFactor
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\TwoFactor;
+namespace BandhanCommunity\Modules\TwoFactor;
 
 final class Totp {
 

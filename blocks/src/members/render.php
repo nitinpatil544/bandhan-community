@@ -1,11 +1,11 @@
 <?php
 /**
- * Server-side render for buddycommunity/members.
+ * Server-side render for bandhan-community/members.
  *
  * Thin wrapper — reuses the existing [bc_members] shortcode
  * (ProfileModule::render_members_shortcode()) verbatim.
  *
- * @package BuddyCommunity\Modules\Blocks
+ * @package BandhanCommunity\Modules\Blocks
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

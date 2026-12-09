@@ -8,12 +8,12 @@
  * is unacceptable, gives them no way to find out why, and is the fastest way to
  * make a community stop trusting the feature. Those tests are first.
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
 use Brain\Monkey;
 use Mockery;
@@ -63,11 +63,11 @@ class WordFilterTest extends TestCase {
 	 * @param string[] $allow
 	 */
 	private function filter( array $terms, array $allow = [] ): object {
-		$repo = Mockery::mock( 'BuddyCommunity\Modules\Moderation\TermRepository' );
+		$repo = Mockery::mock( 'BandhanCommunity\Modules\Moderation\TermRepository' );
 		$repo->shouldReceive( 'active_terms' )->andReturn( $terms );
 		$repo->shouldReceive( 'allow_list' )->andReturn( $allow );
 
-		return new \BuddyCommunity\Modules\Moderation\WordFilter( $repo );
+		return new \BandhanCommunity\Modules\Moderation\WordFilter( $repo );
 	}
 
 	/** @return array<int,array{id:int,term:string,severity:string,match_type:string}> */

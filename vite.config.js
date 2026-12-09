@@ -18,7 +18,7 @@ export default defineConfig({
     sourcemap: process.env.NODE_ENV !== 'production',
     rollupOptions: {
       input: {
-        buddycommunity: resolve(__dirname, 'src/main.js'),
+        'bandhan-community': resolve(__dirname, 'src/main.js'),
         admin: resolve(__dirname, 'src/admin.js'),
       },
       output: {

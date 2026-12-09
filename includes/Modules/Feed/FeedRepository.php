@@ -2,14 +2,14 @@
 /**
  * FeedRepository — database access for activities, reactions, and comments.
  *
- * @package BuddyCommunity\Modules\Feed
+ * @package BandhanCommunity\Modules\Feed
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Feed;
+namespace BandhanCommunity\Modules\Feed;
 
-use BuddyCommunity\Database\Repository;
+use BandhanCommunity\Database\Repository;
 
 /**
  * Class FeedRepository

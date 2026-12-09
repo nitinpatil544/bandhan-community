@@ -1,6 +1,6 @@
-# BuddyCommunity — Hook Reference
+# Bandhan Community — Hook Reference
 
-All action and filter hooks provided by the BuddyCommunity plugin.
+All action and filter hooks provided by the Bandhan Community plugin.
 Developers can use these to extend or modify plugin behaviour without editing core files.
 
 ---
@@ -91,7 +91,7 @@ Additive render points inside the member Settings page, for modules that need th
 
 ### Pro: Push Notifications
 
-See the Pro add-on documentation for the full architecture. `NotificationEvent`/`ChannelInterface` types referenced below live in `BuddyCommunity\Modules\PushNotifications` (Pro plugin).
+See the Pro add-on documentation for the full architecture. `NotificationEvent`/`ChannelInterface` types referenced below live in `BandhanCommunity\Modules\PushNotifications` (Pro plugin).
 
 | Hook | Parameters | Description | Since |
 |------|-----------|-------------|-------|
@@ -103,7 +103,7 @@ See the Pro add-on documentation for the full architecture. `NotificationEvent`/
 
 ### Pro: Profile Views
 
-Lives in `BuddyCommunity\Modules\ProfileViews` (Pro plugin). Table `bc_profile_views` created in migration 0022 of the base plugin.
+Lives in `BandhanCommunity\Modules\ProfileViews` (Pro plugin). Table `bc_profile_views` created in migration 0022 of the base plugin.
 
 | Hook | Parameters | Description | Since |
 |------|-----------|-------------|-------|
@@ -112,7 +112,7 @@ Lives in `BuddyCommunity\Modules\ProfileViews` (Pro plugin). Table `bc_profile_v
 
 ### Free: Birthdays
 
-Lives in `BuddyCommunity\Modules\Birthdays` (base plugin). Table `bc_member_birthdays` created in migration 0023. Birthday fields (`birthday_month`, `birthday_day`, `birthday_year`, `birthday_show_year`, `birthday_privacy`) ride along on the existing `PUT /users/{id}/profile` request from the Edit Profile form and are persisted via `bc_after_profile_update` — there is no separate REST route for this module.
+Lives in `BandhanCommunity\Modules\Birthdays` (base plugin). Table `bc_member_birthdays` created in migration 0023. Birthday fields (`birthday_month`, `birthday_day`, `birthday_year`, `birthday_show_year`, `birthday_privacy`) ride along on the existing `PUT /users/{id}/profile` request from the Edit Profile form and are persisted via `bc_after_profile_update` — there is no separate REST route for this module.
 
 | Hook | Parameters | Description | Since |
 |------|-----------|-------------|-------|

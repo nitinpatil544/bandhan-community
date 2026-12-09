@@ -5,7 +5,7 @@ shipped system works and how to extend it.
 
 ## What admins get
 
-BuddyCommunity → Profile Fields: create/edit/reorder (drag-and-drop),
+Bandhan Community → Profile Fields: create/edit/reorder (drag-and-drop),
 enable/disable and delete custom fields; group them (Personal, Social,
 Professional, Gaming, or any custom key); choose placements (registration
 form, profile edit page, public profile About tab, member directory — or

@@ -5,7 +5,7 @@
  * Vanilla JS only: Bandhan Community admin screens do not load Alpine, so any
  * x-data here would silently do nothing.
  *
- * @package BuddyCommunity\Admin
+ * @package BandhanCommunity\Admin
  */
 
 declare( strict_types=1 );
@@ -18,7 +18,7 @@ if ( ! current_user_can( 'manage_options' ) ) {
 	wp_die( esc_html__( 'You do not have permission to view this page.', 'bandhan-community' ) );
 }
 
-$bc_runner  = new \BuddyCommunity\Import\ImportRunner();
+$bc_runner  = new \BandhanCommunity\Import\ImportRunner();
 $bc_dry     = $bc_runner->dry_run();
 $bc_state   = $bc_runner->state();
 $bc_source  = $bc_dry['source'] ?: __( 'BuddyPress', 'bandhan-community' );

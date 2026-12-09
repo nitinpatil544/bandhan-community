@@ -2,14 +2,14 @@
 /**
  * FriendshipsImporter — bp_friends into bc_friendships.
  *
- * @package BuddyCommunity\Import\Importers
+ * @package BandhanCommunity\Import\Importers
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import\Importers;
+namespace BandhanCommunity\Import\Importers;
 
-use BuddyCommunity\Import\AbstractImporter;
+use BandhanCommunity\Import\AbstractImporter;
 
 class FriendshipsImporter extends AbstractImporter {
 

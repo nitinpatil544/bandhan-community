@@ -13,16 +13,16 @@
  * BuddyPress has no equivalent tables, so this step only appears when a
  * BuddyBoss install is detected.
  *
- * @package BuddyCommunity\Import
+ * @package BandhanCommunity\Import
  * @since   1.0.0
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import\Importers;
+namespace BandhanCommunity\Import\Importers;
 
-use BuddyCommunity\Import\AbstractImporter;
-use BuddyCommunity\Import\Canonical;
+use BandhanCommunity\Import\AbstractImporter;
+use BandhanCommunity\Import\Canonical;
 
 class MediaImporter extends AbstractImporter {
 

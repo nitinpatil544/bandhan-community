@@ -13,12 +13,12 @@
  * you if the source gains rows mid-import. Paging by ID is stable and lets a
  * timed-out import resume exactly where it stopped.
  *
- * @package BuddyCommunity\Import
+ * @package BandhanCommunity\Import
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import;
+namespace BandhanCommunity\Import;
 
 abstract class AbstractImporter {
 

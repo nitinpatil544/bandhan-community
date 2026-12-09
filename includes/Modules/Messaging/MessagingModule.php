@@ -2,13 +2,13 @@
 /**
  * Messaging Module — 1:1 direct messages and conversation threads.
  *
- * @package BuddyCommunity\Modules\Messaging
+ * @package BandhanCommunity\Modules\Messaging
  */
 declare( strict_types=1 );
-namespace BuddyCommunity\Modules\Messaging;
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+namespace BandhanCommunity\Modules\Messaging;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 class MessagingModule implements Module {
 
@@ -127,7 +127,7 @@ class MessagingModule implements Module {
 		if ( 'friends' === (string) get_option( 'bc_messages_who_can_message', 'everyone' )
 			&& bc_is_module_enabled( 'friends' )
 			&& ! $this->repository->find_conversation( $sender_id, $recipient_id )
-			&& ! ( new \BuddyCommunity\Modules\Friends\FriendRepository() )->are_friends( $sender_id, $recipient_id )
+			&& ! ( new \BandhanCommunity\Modules\Friends\FriendRepository() )->are_friends( $sender_id, $recipient_id )
 		) {
 			return new \WP_Error( 'bc_forbidden', __( 'You can only message members you are friends with.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}

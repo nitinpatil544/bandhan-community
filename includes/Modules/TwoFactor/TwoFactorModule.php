@@ -25,16 +25,16 @@
  * admin may additionally require 2FA for administrators or everyone, with an
  * enrollment grace so turning it on can never instantly lock anyone out.
  *
- * @package BuddyCommunity\Modules\TwoFactor
+ * @package BandhanCommunity\Modules\TwoFactor
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\TwoFactor;
+namespace BandhanCommunity\Modules\TwoFactor;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 class TwoFactorModule implements Module {
 

@@ -1,8 +1,8 @@
 <?php
 /**
- * PHPUnit bootstrap for BuddyCommunity tests.
+ * PHPUnit bootstrap for Bandhan Community tests.
  *
- * @package BuddyCommunity\Tests
+ * @package BandhanCommunity\Tests
  */
 
 // Load Composer autoloader.
@@ -13,7 +13,7 @@ $wp_tests_dir = getenv( 'WP_TESTS_DIR' ) ?: '/tmp/wordpress-tests-lib';
 
 if ( ! file_exists( $wp_tests_dir . '/includes/functions.php' ) ) {
 	echo 'ERROR: WordPress test suite not found at ' . $wp_tests_dir . PHP_EOL;
-	echo 'Run: bash tests/bin/install-wp-tests.sh buddycommunity_tests root "" localhost latest' . PHP_EOL;
+	echo 'Run: bash tests/bin/install-wp-tests.sh bandhan_community_tests root "" localhost latest' . PHP_EOL;
 	exit( 1 );
 }
 
@@ -21,10 +21,10 @@ if ( ! file_exists( $wp_tests_dir . '/includes/functions.php' ) ) {
 define( 'BC_VERSION',    '1.0.0' );
 define( 'BC_PLUGIN_FILE', dirname( __DIR__ ) . '/bandhan-community.php' );
 define( 'BC_PLUGIN_DIR',  dirname( __DIR__ ) . '/' );
-define( 'BC_PLUGIN_URL',  'http://example.com/wp-content/plugins/buddycommunity/' );
+define( 'BC_PLUGIN_URL',  'http://example.com/wp-content/plugins/bandhan-community/' );
 define( 'BC_PLUGIN_BASE', 'bandhan-community/bandhan-community.php' );
 define( 'BC_DB_VERSION',  '1.0.0' );
-define( 'BC_REST_NS',     'buddycommunity/v1' );
+define( 'BC_REST_NS',     'bandhan-community/v1' );
 define( 'BC_MIN_WP',      '6.3' );
 define( 'BC_MIN_PHP',     '8.1' );
 

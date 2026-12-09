@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * package-free.mjs — build, validate and package the FREE BuddyCommunity plugin
+ * package-free.mjs — build, validate and package the FREE Bandhan Community plugin
  * for WordPress.org.
  *
  *   node scripts/package-free.mjs

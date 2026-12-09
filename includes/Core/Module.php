@@ -2,12 +2,12 @@
 /**
  * Module contract — every Bandhan Community module must implement this interface.
  *
- * @package BuddyCommunity\Core
+ * @package BandhanCommunity\Core
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Core;
+namespace BandhanCommunity\Core;
 
 /**
  * Interface Module

@@ -13,12 +13,12 @@
  * builds the SQL in a loop. Any check that only greps for CREATE TABLE misses
  * it exactly as the original list did, so this test parses both shapes.
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
 use WP_UnitTestCase;
 

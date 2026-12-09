@@ -2,12 +2,12 @@
 /**
  * AvatarHandler — upload, retrieve, and remove user avatars.
  *
- * @package BuddyCommunity\Modules\Profile
+ * @package BandhanCommunity\Modules\Profile
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Profile;
+namespace BandhanCommunity\Modules\Profile;
 
 /**
  * Class AvatarHandler

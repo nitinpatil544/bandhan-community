@@ -7,12 +7,12 @@
  * Indexed by both activity_id (load all tags on a post) and user_id
  * (future "Posts you're tagged in" feed filter).
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

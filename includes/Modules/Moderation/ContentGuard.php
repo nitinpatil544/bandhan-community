@@ -14,12 +14,12 @@
  * adds a route and forgets the check, that content type is silently
  * unmoderated, and nothing anywhere reports it.
  *
- * @package BuddyCommunity\Modules\Moderation
+ * @package BandhanCommunity\Modules\Moderation
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Moderation;
+namespace BandhanCommunity\Modules\Moderation;
 
 class ContentGuard {
 

@@ -5,16 +5,16 @@
  * The menu entry only appears when source tables are actually present, so a
  * site that has never run BuddyPress is not offered a migration it cannot use.
  *
- * @package BuddyCommunity\Import
+ * @package BandhanCommunity\Import
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import;
+namespace BandhanCommunity\Import;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 class ImportModule implements Module {
 
@@ -34,15 +34,15 @@ class ImportModule implements Module {
 	}
 
 	/**
-	 * @param array<int|string,\BuddyCommunity\Import\SourceAdapter> $sources
-	 * @return array<int|string,\BuddyCommunity\Import\SourceAdapter>
+	 * @param array<int|string,\BandhanCommunity\Import\SourceAdapter> $sources
+	 * @return array<int|string,\BandhanCommunity\Import\SourceAdapter>
 	 */
 	public function register_sources( array $sources ): array {
 		// Order here is irrelevant — the registry sorts by detect_priority(),
 		// which is what keeps a BuddyBoss site from being claimed by the
 		// BuddyPress adapter it is a fork of.
-		$sources[] = new \BuddyCommunity\Import\Sources\BuddyPressAdapter();
-		$sources[] = new \BuddyCommunity\Import\Sources\BuddyBossAdapter();
+		$sources[] = new \BandhanCommunity\Import\Sources\BuddyPressAdapter();
+		$sources[] = new \BandhanCommunity\Import\Sources\BuddyBossAdapter();
 
 		return $sources;
 	}
@@ -61,7 +61,7 @@ class ImportModule implements Module {
 		}
 
 		add_submenu_page(
-			'buddycommunity',
+			'bandhan-community',
 			__( 'Import', 'bandhan-community' ),
 			__( 'Import', 'bandhan-community' ),
 			'manage_options',

@@ -13,14 +13,14 @@
  *      bc_comments and are handled by CommentsImporter, so they are excluded
  *      here — otherwise every reply would appear as a top-level post.
  *
- * @package BuddyCommunity\Import\Importers
+ * @package BandhanCommunity\Import\Importers
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import\Importers;
+namespace BandhanCommunity\Import\Importers;
 
-use BuddyCommunity\Import\AbstractImporter;
+use BandhanCommunity\Import\AbstractImporter;
 
 class ActivitiesImporter extends AbstractImporter {
 

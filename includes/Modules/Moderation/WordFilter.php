@@ -17,12 +17,12 @@
  * a quotation of one, or "this talk killed me" from a threat. Pro's AI screening
  * exists for that. This is the cheap, deterministic layer underneath it.
  *
- * @package BuddyCommunity\Modules\Moderation
+ * @package BandhanCommunity\Modules\Moderation
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Moderation;
+namespace BandhanCommunity\Modules\Moderation;
 
 class WordFilter {
 

@@ -5,9 +5,9 @@
  * Self-service preferences for the logged-in user (notifications + privacy).
  * Backed by the /me/settings REST endpoints.
  *
- * Override: {theme}/buddycommunity/settings/settings.php
+ * Override: {theme}/bandhan-community/settings/settings.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

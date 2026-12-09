@@ -6,18 +6,18 @@
  * rendered as links, and surfaced in a "Trending" sidebar widget. Clicking a
  * tag opens the feed filtered to that tag (see FeedRepository::get_feed).
  *
- * @package BuddyCommunity\Modules\Hashtags
+ * @package BandhanCommunity\Modules\Hashtags
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Hashtags;
+namespace BandhanCommunity\Modules\Hashtags;
 
-use BuddyCommunity\Core\Dashboard;
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
-use BuddyCommunity\Modules\Feed\FeedRepository;
+use BandhanCommunity\Core\Dashboard;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
+use BandhanCommunity\Modules\Feed\FeedRepository;
 
 /**
  * Class HashtagsModule

@@ -9,12 +9,12 @@
  *
  * Run it from the command line:
  *
- *   php wp-content/plugins/buddycommunity/tools/verify-uninstall-tables.php
+ *   php wp-content/plugins/bandhan-community/tools/verify-uninstall-tables.php
  *
  * Exit code 0 = list matches the database. Exit code 1 = mismatch found
  * (see output for which tables would be missed, or are listed but unused).
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 declare( strict_types=1 );
@@ -45,13 +45,13 @@ if ( '' === $wp_load ) {
 require $wp_load;
 
 if ( ! function_exists( 'bc_uninstall_table_list' ) ) {
-	fwrite( STDERR, "bc_uninstall_table_list() not found — is BuddyCommunity active?\n" );
+	fwrite( STDERR, "bc_uninstall_table_list() not found — is Bandhan Community active?\n" );
 	exit( 1 );
 }
 
 global $wpdb;
 
-// Every table in this database that starts with the BuddyCommunity prefix.
+// Every table in this database that starts with the Bandhan Community prefix.
 // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
 $existing_raw = $wpdb->get_col( "SHOW TABLES LIKE '{$wpdb->prefix}bc\\_%'" );
 $existing     = array_map( static fn( string $t ): string => preg_replace( '/^' . preg_quote( $wpdb->prefix, '/' ) . '/', '', $t ), $existing_raw );
@@ -63,7 +63,7 @@ sort( $listed );
 $missing_from_list  = array_values( array_diff( $existing, $listed ) ); // In DB, NOT in uninstall.php — these would SURVIVE uninstall. Real bug.
 $missing_from_db    = array_values( array_diff( $listed, $existing ) ); // In uninstall.php, not in DB — harmless (e.g. a Pro table never created because Pro isn't installed here).
 
-echo "BuddyCommunity uninstall table-list check\n";
+echo "Bandhan Community uninstall table-list check\n";
 echo "==========================================\n";
 printf( "Tables found in database (prefix %s):  %d\n", $wpdb->prefix . 'bc_*', count( $existing ) );
 printf( "Tables in bc_uninstall_table_list():    %d\n\n", count( $listed ) );

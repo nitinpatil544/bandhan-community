@@ -7,16 +7,16 @@
  * Dashboard::dequeue_theme_styles). Only the plugin's own assets load, so the
  * theme cannot override the dashboard's fonts, colours, or layout.
  *
- * Override by copying to: {your-theme}/buddycommunity/dashboard/standalone.php
+ * Override by copying to: {your-theme}/bandhan-community/dashboard/standalone.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use BuddyCommunity\Core\Dashboard;
+use BandhanCommunity\Core\Dashboard;
 
 $bc_sections = Dashboard::sections();
 $bc_base     = Dashboard::app_base_url();

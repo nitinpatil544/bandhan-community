@@ -6,7 +6,7 @@
  * standalone JavaScript files (via Terser).
  *
  * Only processes files that are NOT produced by Vite — those are already
- * minified at build time (buddycommunity.js, buddycommunity-legacy.js,
+ * minified at build time (bandhan-community.js, bandhan-community-legacy.js,
  * polyfills-legacy.js, admin.js, admin-legacy.js produced from src/).
  *
  * Reads from and writes back to the same paths in the STAGING directory
@@ -50,7 +50,7 @@ async function minifyAllCss( stagingDir ) {
 	const processor = postcss( [ cssnano( { preset: 'default' } ) ] );
 
 	const cssFiles = [
-		{ rel: 'public/assets/css/buddycommunity.css', label: 'public/buddycommunity.css' },
+		{ rel: 'public/assets/css/bandhan-community.css', label: 'public/bandhan-community.css' },
 		{ rel: 'public/assets/css/auth.css',           label: 'public/auth.css'           },
 		{ rel: 'public/assets/css/dashboard.css',      label: 'public/dashboard.css'      },
 		{ rel: 'admin/assets/css/admin.css',           label: 'admin/admin.css'           },
@@ -85,7 +85,7 @@ async function minifyAllCss( stagingDir ) {
 
 async function minifyAllJs( stagingDir ) {
 	// Import terser from the project's node_modules (script is always run
-	// from the buddycommunity plugin root where node_modules lives).
+	// from the bandhan-community plugin root where node_modules lives).
 	const { minify } = await import( 'terser' );
 
 	// Standalone JS files not produced by Vite — need manual minification.

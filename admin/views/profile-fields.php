@@ -7,7 +7,7 @@
  * $editing (?object), $show_new (bool), $notice (string), $error (?string),
  * $this = FieldsAdmin.
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
@@ -143,7 +143,7 @@ $bc_pf_placements = [
 						<th scope="row"><label for="pf_privacy"><?php esc_html_e( 'Default visibility', 'bandhan-community' ); ?></label></th>
 						<td>
 							<select id="pf_privacy" name="pf_privacy">
-								<?php foreach ( \BuddyCommunity\Modules\Profile\Fields\FieldRepository::PRIVACY_LEVELS as $bc_lvl ) : ?>
+								<?php foreach ( \BandhanCommunity\Modules\Profile\Fields\FieldRepository::PRIVACY_LEVELS as $bc_lvl ) : ?>
 									<option value="<?php echo esc_attr( $bc_lvl ); ?>" <?php selected( $editing->privacy ?? get_option( 'bc_pf_default_privacy', 'public' ), $bc_lvl ); ?>>
 										<?php echo esc_html( $engine->privacy_label( $bc_lvl ) ); ?>
 									</option>
@@ -325,7 +325,7 @@ $bc_pf_placements = [
 				<?php wp_nonce_field( $this->nonce() ); ?>
 				<p class="bc-mb-6"><label class="bc-label-13" for="pf_default_privacy"><?php esc_html_e( 'Default visibility for new fields', 'bandhan-community' ); ?></label></p>
 				<select id="pf_default_privacy" name="pf_default_privacy">
-					<?php foreach ( \BuddyCommunity\Modules\Profile\Fields\FieldRepository::PRIVACY_LEVELS as $bc_lvl ) : ?>
+					<?php foreach ( \BandhanCommunity\Modules\Profile\Fields\FieldRepository::PRIVACY_LEVELS as $bc_lvl ) : ?>
 						<option value="<?php echo esc_attr( $bc_lvl ); ?>" <?php selected( get_option( 'bc_pf_default_privacy', 'public' ), $bc_lvl ); ?>><?php echo esc_html( $engine->privacy_label( $bc_lvl ) ); ?></option>
 					<?php endforeach; ?>
 				</select>

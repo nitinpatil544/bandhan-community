@@ -20,22 +20,22 @@
  * already shipped by WordPress core on the editor screen — no npm toolchain
  * needed to ship or maintain this).
  *
- * Because a block leaves `<!-- wp:buddycommunity/... -->` markup in
+ * Because a block leaves `<!-- wp:bandhan-community/... -->` markup in
  * post_content instead of literal shortcode text, Assets::is_plugin_page()
  * needed a matching fix (has_block()-style detection) — see Assets.php —
  * otherwise a page built entirely from blocks would render unstyled with no
  * JS at all.
  *
- * @package BuddyCommunity\Modules\Blocks
+ * @package BandhanCommunity\Modules\Blocks
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Blocks;
+namespace BandhanCommunity\Modules\Blocks;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 class BlocksModule implements Module {
 
@@ -91,7 +91,7 @@ class BlocksModule implements Module {
 	 */
 	public function add_block_category( array $categories, $post ): array {
 		foreach ( $categories as $category ) {
-			if ( 'buddycommunity' === ( $category['slug'] ?? '' ) ) {
+			if ( 'bandhan-community' === ( $category['slug'] ?? '' ) ) {
 				return $categories; // Already added (e.g. by Pro).
 			}
 		}
@@ -99,7 +99,7 @@ class BlocksModule implements Module {
 		return array_merge(
 			[
 				[
-					'slug'  => 'buddycommunity',
+					'slug'  => 'bandhan-community',
 					'title' => __( 'Bandhan Community', 'bandhan-community' ),
 					'icon'  => 'groups',
 				],
@@ -122,7 +122,7 @@ class BlocksModule implements Module {
 				continue; // Defensive — never fatal if a block folder is missing.
 			}
 
-			$handle = 'buddycommunity-block-' . $slug . '-editor';
+			$handle = 'bandhan-community-block-' . $slug . '-editor';
 
 			wp_register_script(
 				$handle,
@@ -136,7 +136,7 @@ class BlocksModule implements Module {
 				true
 			);
 
-			wp_set_script_translations( $handle, 'buddycommunity', BC_PLUGIN_DIR . 'languages' );
+			wp_set_script_translations( $handle, 'bandhan-community', BC_PLUGIN_DIR . 'languages' );
 
 			register_block_type( $dir );
 		}

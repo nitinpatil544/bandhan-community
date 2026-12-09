@@ -13,14 +13,14 @@
  * so anything deeper is flattened onto its nearest imported ancestor rather
  * than dropped. Losing a reply would be worse than moving it up a level.
  *
- * @package BuddyCommunity\Import\Importers
+ * @package BandhanCommunity\Import\Importers
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import\Importers;
+namespace BandhanCommunity\Import\Importers;
 
-use BuddyCommunity\Import\AbstractImporter;
+use BandhanCommunity\Import\AbstractImporter;
 
 class CommentsImporter extends AbstractImporter {
 

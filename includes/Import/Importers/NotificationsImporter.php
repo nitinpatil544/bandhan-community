@@ -14,17 +14,17 @@
  * produces a link into nothing, which is worse than the notification simply not
  * being there.
  *
- * @package BuddyCommunity\Import
+ * @package BandhanCommunity\Import
  * @since   1.0.0
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import\Importers;
+namespace BandhanCommunity\Import\Importers;
 
-use BuddyCommunity\Import\AbstractImporter;
-use BuddyCommunity\Import\Canonical;
-use BuddyCommunity\Modules\Notifications\NotificationsModule;
+use BandhanCommunity\Import\AbstractImporter;
+use BandhanCommunity\Import\Canonical;
+use BandhanCommunity\Modules\Notifications\NotificationsModule;
 
 class NotificationsImporter extends AbstractImporter {
 

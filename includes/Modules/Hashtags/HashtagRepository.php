@@ -6,14 +6,14 @@
  *  - bc_hashtags          : id, name, slug, post_count, created_at
  *  - bc_hashtag_activity  : hashtag_id, activity_id (composite PK)
  *
- * @package BuddyCommunity\Modules\Hashtags
+ * @package BandhanCommunity\Modules\Hashtags
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Hashtags;
+namespace BandhanCommunity\Modules\Hashtags;
 
-use BuddyCommunity\Database\Repository;
+use BandhanCommunity\Database\Repository;
 
 /**
  * Class HashtagRepository

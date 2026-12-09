@@ -8,12 +8,12 @@
  * external caches invalidate deterministically even without a persistent
  * object cache.
  *
- * @package BuddyCommunity\Modules\Profile\Fields
+ * @package BandhanCommunity\Modules\Profile\Fields
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Profile\Fields;
+namespace BandhanCommunity\Modules\Profile\Fields;
 
 class FieldRepository {
 

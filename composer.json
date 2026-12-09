@@ -1,5 +1,5 @@
 {
-  "name": "buddycommunity/buddycommunity",
+  "name": "bandhan-community/bandhan-community",
   "description": "A modern social community plugin for WordPress",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",
@@ -24,14 +24,14 @@
   "autoload": {
     "files": ["includes/helpers.php"],
     "psr-4": {
-      "BuddyCommunity\\":        "includes/",
-      "BuddyCommunity\\Admin\\": "admin/"
+      "BandhanCommunity\\":        "includes/",
+      "BandhanCommunity\\Admin\\": "admin/"
     }
   },
   "autoload-dev": {
     "files": ["includes/helpers.php"],
     "psr-4": {
-      "BuddyCommunity\\Tests\\": "tests/"
+      "BandhanCommunity\\Tests\\": "tests/"
     }
   },
   "scripts": {

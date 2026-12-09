@@ -2,14 +2,14 @@
 /**
  * Plugin activation handler — creates database tables and sets defaults.
  *
- * @package BuddyCommunity\Core
+ * @package BandhanCommunity\Core
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Core;
+namespace BandhanCommunity\Core;
 
-use BuddyCommunity\Database\MigrationRunner;
+use BandhanCommunity\Database\MigrationRunner;
 
 /**
  * Class Activator
@@ -195,6 +195,6 @@ class Activator {
 		// Consumed once by SetupWizard::maybe_redirect(). Short-lived on
 		// purpose: if the admin never loads a page after activating, the
 		// wizard should not ambush them an hour later.
-		set_transient( \BuddyCommunity\Setup\SetupWizard::REDIRECT_TRANSIENT, true, 60 );
+		set_transient( \BandhanCommunity\Setup\SetupWizard::REDIRECT_TRANSIENT, true, 60 );
 	}
 }

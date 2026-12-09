@@ -9,12 +9,12 @@
  *  - 'alpine' → x-model="form.fields[{id}]" bindings for the Edit Profile
  *               tab, which saves through the existing profile REST endpoint.
  *
- * @package BuddyCommunity\Modules\Profile\Fields
+ * @package BandhanCommunity\Modules\Profile\Fields
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Profile\Fields;
+namespace BandhanCommunity\Modules\Profile\Fields;
 
 class FieldRenderer {
 

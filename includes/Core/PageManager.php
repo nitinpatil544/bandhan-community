@@ -2,16 +2,16 @@
 /**
  * Page Manager — the WordPress pages Bandhan Community owns.
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Core;
+namespace BandhanCommunity\Core;
 
 /**
  * Keeps track of Bandhan Community's pages and shares them with any other plugin
- * that speaks the same Page Manager contract (BuddyLearn ships the same module
+ * that speaks the same Page Manager contract (other plugins can ship the same module
  * under its own prefix).
  *
  * WHAT STAYS THE SAME
@@ -34,14 +34,14 @@ namespace BuddyCommunity\Core;
  * - WPML / Polylang resolution through get_page_id() / bc_get_page_url().
  * - The shared contract below.
  *
- * THE SHARED CONTRACT — filter `wbcom_page_manager_pages`
+ * THE SHARED CONTRACT — filter `bc_page_manager_pages`
  * -------------------------------------------------------
  * Each plugin adds its pages to one filter, keyed "{plugin}/{key}":
  *
  *     'contract'        => 1,
- *     'id'              => 'buddycommunity/members',
+ *     'id'              => 'bandhan-community/members',
  *     'key'             => 'members',
- *     'plugin'          => 'buddycommunity',
+ *     'plugin'          => 'bandhan-community',
  *     'plugin_label'    => 'Bandhan Community',
  *     'label'           => 'Members',
  *     'description'     => '',
@@ -63,9 +63,9 @@ namespace BuddyCommunity\Core;
  */
 final class PageManager {
 
-	public const PLUGIN           = 'buddycommunity';
+	public const PLUGIN           = 'bandhan-community';
 	public const CAPABILITY       = 'manage_options';
-	public const CONTRACT_FILTER  = 'wbcom_page_manager_pages';
+	public const CONTRACT_FILTER  = 'bc_page_manager_pages';
 	public const CONTRACT_VERSION = 1;
 	public const OPTION_PREFIX    = 'bc_page_';
 	public const FIX_ACTION       = 'bc_fix_pages';
@@ -464,7 +464,7 @@ final class PageManager {
 			return;
 		}
 
-		$is_bc_screen = false !== strpos( $screen->id, 'buddycommunity' );
+		$is_bc_screen = false !== strpos( $screen->id, 'bandhan-community' );
 		$relevant     = $is_bc_screen || in_array( $screen->id, [ 'dashboard', 'plugins', 'edit-page' ], true );
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.

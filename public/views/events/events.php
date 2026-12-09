@@ -3,9 +3,9 @@
  * Template: Community Events (Pro)
  *
  * Override this template by copying it to:
- *   {your-theme}/buddycommunity/events/events.php
+ *   {your-theme}/bandhan-community/events/events.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  * @var array $atts Shortcode attributes.
  */
 

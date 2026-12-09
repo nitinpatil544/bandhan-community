@@ -7,16 +7,16 @@
  * reply reactions) are added by the Pro ForumProModule, which hooks into the
  * action/filter extension points fired here.
  *
- * @package BuddyCommunity\Modules\Forum
+ * @package BandhanCommunity\Modules\Forum
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Forum;
+namespace BandhanCommunity\Modules\Forum;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 class ForumModule implements Module {
 
@@ -42,9 +42,9 @@ class ForumModule implements Module {
 		// Membership page; see Dashboard::section_page_url().
 		$loader->add_filter( 'bc_community_pages', $this, 'register_community_page' );
 
-		// Developer helper: `wp buddycommunity seed-forum [--force] [--reset]`.
+		// Developer helper: `wp bandhan-community seed-forum [--force] [--reset]`.
 		if ( defined( 'WP_CLI' ) && \WP_CLI ) {
-			\WP_CLI::add_command( 'buddycommunity seed-forum', [ $this, 'cli_seed_forum' ] );
+			\WP_CLI::add_command( 'bandhan-community seed-forum', [ $this, 'cli_seed_forum' ] );
 		}
 
 		// (The admin-UI "Seed sample data" panel that used to live on the

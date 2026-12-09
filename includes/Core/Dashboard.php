@@ -34,12 +34,12 @@
  * (public/assets/css/dashboard.css), and colours come from the shared design
  * tokens so light/dark mode work automatically.
  *
- * @package BuddyCommunity\Core
+ * @package BandhanCommunity\Core
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Core;
+namespace BandhanCommunity\Core;
 
 /**
  * Class Dashboard
@@ -214,7 +214,7 @@ class Dashboard {
 			return $template;
 		}
 
-		$override = locate_template( 'buddycommunity/dashboard/standalone.php' );
+		$override = locate_template( 'bandhan-community/dashboard/standalone.php' );
 		if ( $override ) {
 			return $override;
 		}
@@ -276,7 +276,7 @@ class Dashboard {
 	 * The theme's stylesheets have been dropped since 1.1.0, but its scripts
 	 * were left running — and on a plain theme that is harmless, which is why it
 	 * went unnoticed. On a feature-rich theme it is not. Diagnosed on a live
-	 * BuddyX Pro install, where a standalone community page was still loading
+	 * a theme install, where a standalone community page was still loading
 	 * the theme's sticky-kit, more-menu, custom and colour-mode scripts. Those
 	 * reposition sidebar elements and run a second, competing light/dark system,
 	 * so the community layout was rearranged and the theme toggle fought the
@@ -360,7 +360,7 @@ class Dashboard {
 	 * document has to keep firing them, since that is how every *plugin* prints
 	 * its assets.
 	 *
-	 * Found on a live BuddyX Pro install: the theme prints a floating
+	 * Found on a live site: the theme prints a floating
 	 * light/dark switcher straight onto the body from wp_footer. Its stylesheet
 	 * had been dequeued, so it rendered as two bare icons in the corner, and its
 	 * script kept toggling `light-mode` on the body while the plugin was setting

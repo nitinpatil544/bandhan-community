@@ -7,14 +7,14 @@
  * the forum/topic/reply methods; the Pro ForumProModule uses the subscription,
  * tag, sticky/locked and solved methods.
  *
- * @package BuddyCommunity\Modules\Forum
+ * @package BandhanCommunity\Modules\Forum
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Forum;
+namespace BandhanCommunity\Modules\Forum;
 
-use BuddyCommunity\Database\Repository;
+use BandhanCommunity\Database\Repository;
 
 class ForumRepository extends Repository {
 

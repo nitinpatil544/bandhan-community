@@ -6,12 +6,12 @@
  * excluded from the site-wide forum directory. Uses a guarded ALTER so it is
  * safe on installs that already created bc_forums in migration 0008.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

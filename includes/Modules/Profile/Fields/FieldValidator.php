@@ -5,12 +5,12 @@
  * regex, unique, choice whitelist); per-type FORMAT checks are delegated to
  * the type's own validator in the FieldTypes registry.
  *
- * @package BuddyCommunity\Modules\Profile\Fields
+ * @package BandhanCommunity\Modules\Profile\Fields
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Profile\Fields;
+namespace BandhanCommunity\Modules\Profile\Fields;
 
 class FieldValidator {
 

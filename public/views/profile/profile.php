@@ -2,9 +2,9 @@
 /**
  * Template: User Profile Page
  *
- * Override: {theme}/buddycommunity/profile/profile.php
+ * Override: {theme}/bandhan-community/profile/profile.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  * @var array $atts Shortcode attributes.
  */
 
@@ -67,7 +67,7 @@ $bc_birthday_year      = '';
 $bc_birthday_show_year = false;
 $bc_birthday_privacy   = 'friends';
 if ( $bc_is_own && $bc_birthdays_enabled ) {
-	$bc_birthday_data = ( new \BuddyCommunity\Modules\Birthdays\BirthdayRepository() )->get_own( $bc_uid );
+	$bc_birthday_data = ( new \BandhanCommunity\Modules\Birthdays\BirthdayRepository() )->get_own( $bc_uid );
 	if ( $bc_birthday_data ) {
 		$bc_birthday_month     = $bc_birthday_data['birth_month'];
 		$bc_birthday_day       = $bc_birthday_data['birth_day'];
@@ -94,7 +94,7 @@ $bc_is_muted_user   = false;
 $bc_is_blocked_user = false;
 
 if ( ! $bc_is_own && $bc_current_uid ) {
-	$bc_friend_repo   = new \BuddyCommunity\Modules\Friends\FriendRepository();
+	$bc_friend_repo   = new \BandhanCommunity\Modules\Friends\FriendRepository();
 	$bc_friend_status = $bc_friend_repo->get_friendship_status( $bc_current_uid, $bc_uid );
 
 	// Moderation state for the header "..." menu (Mute / Block / Report).
@@ -102,7 +102,7 @@ if ( ! $bc_is_own && $bc_current_uid ) {
 	$bc_is_blocked_user = ( 'blocked' === $bc_friend_status );
 
 	if ( $bc_follow_enabled ) {
-		$bc_follow_repo     = new \BuddyCommunity\Modules\Follow\FollowRepository();
+		$bc_follow_repo     = new \BandhanCommunity\Modules\Follow\FollowRepository();
 		$bc_is_following    = $bc_follow_repo->is_following( $bc_current_uid, $bc_uid );
 		$bc_follower_count  = $bc_follow_repo->count_followers( $bc_uid );
 		$bc_following_count = $bc_follow_repo->count_following( $bc_uid );
@@ -116,7 +116,7 @@ if ( ! $bc_is_own && $bc_current_uid ) {
 // numbers appeared. Three indexed COUNT(*) queries are cheaper than that
 // flicker, and the REST call still runs afterwards and overwrites these, so a
 // number that changes between render and response is still corrected.
-$bc_profile_repo = new \BuddyCommunity\Modules\Profile\ProfileRepository();
+$bc_profile_repo = new \BandhanCommunity\Modules\Profile\ProfileRepository();
 
 $bc_stats = [
 	'post_count'   => $bc_profile_repo->get_post_count( $bc_uid ),
@@ -183,7 +183,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 	// one shared gradient here regardless of whose it was.
 	//
 	// Handed to CSS as a custom property so the declaration itself stays in
-	// buddycommunity.css and a theme can still override it.
+	// bandhan-community.css and a theme can still override it.
 	?>
 	<div class="bc-profile bc-profile--side bc-profile--member"
 		style="--bc-member-cover:<?php echo esc_attr( bc_member_color( (string) $bc_profile_user->display_name ) ); ?>">
@@ -1258,7 +1258,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 						<?php
 						// Custom profile fields (Profile Fields system) — only
 						// the rows this viewer may see, per field privacy.
-						\BuddyCommunity\Modules\Profile\Fields\ProfileFieldsEngine::instance()->render_about_section( $bc_uid, $bc_current_uid );
+						\BandhanCommunity\Modules\Profile\Fields\ProfileFieldsEngine::instance()->render_about_section( $bc_uid, $bc_current_uid );
 						?>
 					</div>
 				</div>
@@ -1384,7 +1384,7 @@ $bc_reaction_types = (array) apply_filters( 'bc_feed_reaction_types', [
 					// Custom profile fields (Profile Fields system) — grouped
 					// sections bound to form.fields / form.fields_privacy and
 					// saved through the same profile REST call.
-					\BuddyCommunity\Modules\Profile\Fields\ProfileFieldsEngine::instance()->render_edit_section( $bc_uid );
+					\BandhanCommunity\Modules\Profile\Fields\ProfileFieldsEngine::instance()->render_edit_section( $bc_uid );
 					?>
 
 					<div class="bc-profile-edit__actions">
@@ -1848,7 +1848,7 @@ function bcProfile() {
 			// Custom profile fields (Profile Fields system): current values +
 			// member privacy overrides, keyed by field id. Saved through the
 			// same PUT /users/{id}/profile call as the rest of this form.
-			$bc_pf_state = \BuddyCommunity\Modules\Profile\Fields\ProfileFieldsEngine::instance()->edit_form_state( $bc_uid );
+			$bc_pf_state = \BandhanCommunity\Modules\Profile\Fields\ProfileFieldsEngine::instance()->edit_form_state( $bc_uid );
 			?>
 			fields:         <?php echo wp_json_encode( (object) $bc_pf_state['fields'] ); ?>,
 			fields_privacy: <?php echo wp_json_encode( (object) $bc_pf_state['privacy'] ); ?>,

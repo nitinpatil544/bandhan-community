@@ -5,12 +5,12 @@
  * Codes are shown to the member exactly once at generation; only their
  * hashes are stored, and each is consumed (removed) on use.
  *
- * @package BuddyCommunity\Modules\TwoFactor
+ * @package BandhanCommunity\Modules\TwoFactor
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\TwoFactor;
+namespace BandhanCommunity\Modules\TwoFactor;
 
 final class BackupCodes {
 

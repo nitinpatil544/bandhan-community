@@ -6,16 +6,16 @@
  * card (auth-modal.php) centred on its own full HTML page, fully independent of
  * the active theme (theme styles are dequeued in Dashboard::dequeue_theme_styles).
  *
- * Override by copying to: {your-theme}/buddycommunity/auth/auth-wall.php
+ * Override by copying to: {your-theme}/bandhan-community/auth/auth-wall.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use BuddyCommunity\Modules\Auth\AuthModule;
+use BandhanCommunity\Modules\Auth\AuthModule;
 
 $bc_title = trim( __( 'Log in', 'bandhan-community' ) . ' · ' . get_bloginfo( 'name' ) );
 
@@ -31,7 +31,7 @@ nocache_headers();
 </head>
 <body <?php body_class( 'bc-standalone bc-auth-wall-body' ); ?>>
 <?php
-$bc_auth = new AuthModule( \BuddyCommunity\Core\Plugin::get_instance() );
+$bc_auth = new AuthModule( \BandhanCommunity\Core\Plugin::get_instance() );
 // Honour ?bc_auth=register so a "Register" link that hit the wall opens on
 // the register tab instead of login.
 $bc_auth->render_modal( true, AuthModule::requested_auth_tab() );

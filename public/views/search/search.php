@@ -2,9 +2,9 @@
 /**
  * Template: Search Results Page
  *
- * Override: {theme}/buddycommunity/search/search.php
+ * Override: {theme}/bandhan-community/search/search.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;

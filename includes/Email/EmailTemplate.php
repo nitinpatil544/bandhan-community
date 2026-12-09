@@ -15,12 +15,12 @@
  * the only layout technique that renders consistently. Do not "fix" this file
  * to match the plugin's stylesheet conventions.
  *
- * @package BuddyCommunity\Email
+ * @package BandhanCommunity\Email
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Email;
+namespace BandhanCommunity\Email;
 
 class EmailTemplate {
 

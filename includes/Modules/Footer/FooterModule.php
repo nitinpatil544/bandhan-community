@@ -24,16 +24,16 @@
  * decode() below still defends against manual DB edits by treating any
  * malformed value as an empty list rather than erroring.
  *
- * @package BuddyCommunity\Modules\Footer
+ * @package BandhanCommunity\Modules\Footer
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Footer;
+namespace BandhanCommunity\Modules\Footer;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 class FooterModule implements Module {
 

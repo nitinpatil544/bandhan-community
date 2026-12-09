@@ -2,14 +2,14 @@
 /**
  * Integration test: archiving conversations (per-member, private).
  *
- * @package BuddyCommunity\Tests\Integration
+ * @package BandhanCommunity\Tests\Integration
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Integration;
+namespace BandhanCommunity\Tests\Integration;
 
-use BuddyCommunity\Modules\Messaging\MessageRepository;
+use BandhanCommunity\Modules\Messaging\MessageRepository;
 use WP_REST_Request;
 use WP_UnitTestCase;
 

@@ -15,14 +15,14 @@
  * _written_for` fails if the audit ever loses the ability to see the original
  * bug.
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
-use BuddyCommunity\Tests\Support\PositionedElementAudit;
+use BandhanCommunity\Tests\Support\PositionedElementAudit;
 use PHPUnit\Framework\TestCase;
 
 class PositionedElementTest extends TestCase {

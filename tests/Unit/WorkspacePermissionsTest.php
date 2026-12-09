@@ -12,14 +12,14 @@
  * group lookup as a protected method, so the whole matrix runs here with no
  * database.
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
-use BuddyCommunity\Modules\Workspaces\WorkspacePermissions;
+use BandhanCommunity\Modules\Workspaces\WorkspacePermissions;
 use PHPUnit\Framework\TestCase;
 use Brain\Monkey;
 use Mockery;
@@ -57,10 +57,10 @@ class WorkspacePermissionsTest extends TestCase {
 	 * @param bool    $in_group      Whether the user is in the parent group.
 	 */
 	private function permissions( ?string $explicit_role, ?object $workspace = null, bool $in_group = false ): WorkspacePermissions {
-		$workspaces = Mockery::mock( 'BuddyCommunity\Modules\Workspaces\WorkspaceRepository' );
+		$workspaces = Mockery::mock( 'BandhanCommunity\Modules\Workspaces\WorkspaceRepository' );
 		$workspaces->shouldReceive( 'get' )->andReturn( $workspace );
 
-		$members = Mockery::mock( 'BuddyCommunity\Modules\Workspaces\WorkspaceMemberRepository' );
+		$members = Mockery::mock( 'BandhanCommunity\Modules\Workspaces\WorkspaceMemberRepository' );
 		$members->shouldReceive( 'role' )->andReturn( $explicit_role );
 
 		return new class( $workspaces, $members, $in_group ) extends WorkspacePermissions {

@@ -12,7 +12,7 @@
  * Text Domain:       bandhan-community
  * Domain Path:       /languages
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 declare( strict_types=1 );
@@ -29,7 +29,7 @@ define( 'BC_PLUGIN_DIR',   plugin_dir_path( __FILE__ ) );
 define( 'BC_PLUGIN_URL',   plugin_dir_url( __FILE__ ) );
 define( 'BC_PLUGIN_BASE',  plugin_basename( __FILE__ ) );
 define( 'BC_DB_VERSION',   '1.23.0' );
-define( 'BC_REST_NS',      'buddycommunity/v1' );
+define( 'BC_REST_NS',      'bandhan-community/v1' );
 define( 'BC_MIN_WP',       '6.3' );
 define( 'BC_MIN_PHP',      '8.1' );
 
@@ -88,7 +88,7 @@ function bc_load(): void {
 		// works after a manual zip install (without running `composer install`).
 		// Production sites should always run `composer install` for full features.
 		spl_autoload_register( static function ( string $class ): void {
-			$prefix = 'BuddyCommunity\\';
+			$prefix = 'BandhanCommunity\\';
 			if ( strncmp( $class, $prefix, strlen( $prefix ) ) !== 0 ) {
 				return;
 			}
@@ -116,11 +116,11 @@ function bc_load(): void {
 	}
 
 	// Pro modules are now registered by the Bandhan Community Pro plugin's own
-	// ProLoader (buddycommunity-pro/includes/ProLoader.php), which hooks onto
+	// ProLoader (bandhan-community-pro/includes/ProLoader.php), which hooks onto
 	// bc_register_pro_modules at include time. Nothing to call here.
 
 	// Boot the plugin.
-	\BuddyCommunity\Core\Plugin::get_instance()->boot();
+	\BandhanCommunity\Core\Plugin::get_instance()->boot();
 }
 
 /**
@@ -152,7 +152,7 @@ function bc_activate( $network_wide = false ): void {
 		require_once BC_PLUGIN_DIR . 'includes/Database/MigrationRunner.php';
 		require_once BC_PLUGIN_DIR . 'includes/Core/Options.php';
 		spl_autoload_register( static function ( string $class ): void {
-			$prefix = 'BuddyCommunity\\';
+			$prefix = 'BandhanCommunity\\';
 			if ( strncmp( $class, $prefix, strlen( $prefix ) ) !== 0 ) return;
 			$file = BC_PLUGIN_DIR . 'includes/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
 			if ( file_exists( $file ) ) require_once $file;
@@ -160,7 +160,7 @@ function bc_activate( $network_wide = false ): void {
 	}
 
 	require_once BC_PLUGIN_DIR . 'includes/Core/Activator.php';
-	\BuddyCommunity\Core\Activator::activate( (bool) $network_wide );
+	\BandhanCommunity\Core\Activator::activate( (bool) $network_wide );
 }
 
 /**
@@ -172,14 +172,14 @@ function bc_deactivate(): void {
 		require_once $autoloader;
 	} else {
 		spl_autoload_register( static function ( string $class ): void {
-			$prefix = 'BuddyCommunity\\';
+			$prefix = 'BandhanCommunity\\';
 			if ( strncmp( $class, $prefix, strlen( $prefix ) ) !== 0 ) return;
 			$file = BC_PLUGIN_DIR . 'includes/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
 			if ( file_exists( $file ) ) require_once $file;
 		} );
 	}
 	require_once BC_PLUGIN_DIR . 'includes/Core/Deactivator.php';
-	\BuddyCommunity\Core\Deactivator::deactivate();
+	\BandhanCommunity\Core\Deactivator::deactivate();
 }
 
 register_activation_hook( __FILE__,   'bc_activate' );

@@ -2,19 +2,19 @@
 /**
  * TermRepository — the restricted-word list and its allow-list.
  *
- * @package BuddyCommunity\Modules\Moderation
+ * @package BandhanCommunity\Modules\Moderation
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Moderation;
+namespace BandhanCommunity\Modules\Moderation;
 
-use BuddyCommunity\Database\Repository;
+use BandhanCommunity\Database\Repository;
 
 class TermRepository extends Repository {
 
 	private const CACHE_KEY   = 'bc_moderation_rules';
-	private const CACHE_GROUP = 'buddycommunity';
+	private const CACHE_GROUP = 'bandhan-community';
 
 	protected function get_table_name(): string {
 		return 'bc_moderation_terms';

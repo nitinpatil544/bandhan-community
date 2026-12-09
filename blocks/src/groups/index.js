@@ -1,5 +1,5 @@
 /**
- * Editor UI for buddycommunity/groups.
+ * Editor UI for bandhan-community/groups.
  *
  * Plain script (no JSX, no build step) — see feed/index.js for the full
  * rationale. Server-rendered via render.php, so `save` returns null.
@@ -10,7 +10,7 @@
 	var useBlockProps = blockEditor.useBlockProps;
 	var Placeholder = components.Placeholder;
 
-	blocks.registerBlockType( 'buddycommunity/groups', {
+	blocks.registerBlockType( 'bandhan-community/groups', {
 		edit: function () {
 			var blockProps = useBlockProps( { className: 'bc-block-editor-placeholder' } );
 

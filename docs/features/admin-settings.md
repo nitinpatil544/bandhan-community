@@ -1,6 +1,6 @@
 # Admin Settings & Module Toggles (Free)
 
-All plugin configuration lives under **BuddyCommunity → Settings**, organized in feature tabs: **Modules, Pages, Feed, Users & Groups, Search, Moderation, Notifications, Appearance, Demo Data, Advanced**. Pro adds more tabs via the `bc_admin_settings_tabs` filter.
+All plugin configuration lives under **Bandhan Community → Settings**, organized in feature tabs: **Modules, Pages, Feed, Users & Groups, Search, Moderation, Notifications, Appearance, Demo Data, Advanced**. Pro adds more tabs via the `bc_admin_settings_tabs` filter.
 
 ## Module toggles (Settings → Modules)
 

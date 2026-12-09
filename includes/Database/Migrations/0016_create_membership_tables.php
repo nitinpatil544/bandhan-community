@@ -8,12 +8,12 @@
  * groups/forum/feed content lives in a separate generic table
  * (bc_membership_restrictions, migration 0017) rather than as columns here.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

@@ -2,12 +2,12 @@
 /**
  * DatabaseManager — bootstraps migrations and provides table-name helpers.
  *
- * @package BuddyCommunity\Database
+ * @package BandhanCommunity\Database
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Database;
+namespace BandhanCommunity\Database;
 
 /**
  * Class DatabaseManager

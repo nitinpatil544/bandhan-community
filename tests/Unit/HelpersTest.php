@@ -2,12 +2,12 @@
 /**
  * Unit test: helpers.php — global helper functions.
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use Brain\Monkey\Functions;

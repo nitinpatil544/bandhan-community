@@ -2,16 +2,16 @@
 /**
  * Search Module — member and group search with REST API.
  *
- * @package BuddyCommunity\Modules\Search
+ * @package BandhanCommunity\Modules\Search
  */
 declare( strict_types=1 );
-namespace BuddyCommunity\Modules\Search;
-use BuddyCommunity\Core\Dashboard;
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
-use BuddyCommunity\Modules\Auth\AuthModule;
-use BuddyCommunity\Modules\Feed\FeedRepository;
+namespace BandhanCommunity\Modules\Search;
+use BandhanCommunity\Core\Dashboard;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
+use BandhanCommunity\Modules\Auth\AuthModule;
+use BandhanCommunity\Modules\Feed\FeedRepository;
 
 class SearchModule implements Module {
 

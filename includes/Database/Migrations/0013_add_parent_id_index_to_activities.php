@@ -7,12 +7,12 @@
  * reshared it both query by parent_id, so add an index. The column already
  * exists (created in migration 0001); this only adds the key when missing.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

@@ -2,16 +2,16 @@
 /**
  * Admin — registers the Bandhan Community admin menus and settings pages.
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Admin;
+namespace BandhanCommunity\Admin;
 
-use BuddyCommunity\Core\Options;
-use BuddyCommunity\Core\DemoData\DemoDataManager;
-use BuddyCommunity\Core\PageManager;
+use BandhanCommunity\Core\Options;
+use BandhanCommunity\Core\DemoData\DemoDataManager;
+use BandhanCommunity\Core\PageManager;
 
 class Admin {
 
@@ -53,7 +53,7 @@ class Admin {
 			),
 			sprintf(
 				'<a href="%s">%s</a>',
-				esc_url( admin_url( 'admin.php?page=' . \BuddyCommunity\Setup\SetupWizard::PAGE ) ),
+				esc_url( admin_url( 'admin.php?page=' . \BandhanCommunity\Setup\SetupWizard::PAGE ) ),
 				esc_html__( 'Setup', 'bandhan-community' )
 			),
 		];
@@ -94,8 +94,8 @@ class Admin {
 				? wp_unslash( $_POST['bc_nav'] ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized field-by-field in NavMenu::sanitize().
 				: [];
 
-			$clean = \BuddyCommunity\Core\NavMenu::sanitize( $input, \BuddyCommunity\Core\Dashboard::sections(), $errors );
-			\BuddyCommunity\Core\NavMenu::save( $clean );
+			$clean = \BandhanCommunity\Core\NavMenu::sanitize( $input, \BandhanCommunity\Core\Dashboard::sections(), $errors );
+			\BandhanCommunity\Core\NavMenu::save( $clean );
 
 			// Problems are shown once on the next load. A transient keyed to
 			// the user, not a query arg: messages in a URL are forgeable text
@@ -108,7 +108,7 @@ class Admin {
 		}
 
 		if ( isset( $_POST['bc_reset_nav_menu'] ) && check_admin_referer( 'bc_save_nav_menu' ) ) {
-			\BuddyCommunity\Core\NavMenu::reset();
+			\BandhanCommunity\Core\NavMenu::reset();
 			$this->redirect_settings( 'menus', 'settings-updated' );
 		}
 
@@ -160,11 +160,11 @@ class Admin {
 				}
 			}
 
-			// Other plugins' pages from the shared contract (BuddyLearn's
+			// Other plugins' pages from the shared contract (another plugin's
 			// dashboard, …). Written only through the owner's own callbacks,
 			// after the capability that page declared.
-			$foreign_pages   = isset( $_POST['wbcom_pages'] ) && is_array( $_POST['wbcom_pages'] ) ? wp_unslash( $_POST['wbcom_pages'] ) : [];
-			$foreign_layouts = isset( $_POST['wbcom_layouts'] ) && is_array( $_POST['wbcom_layouts'] ) ? wp_unslash( $_POST['wbcom_layouts'] ) : [];
+			$foreign_pages   = isset( $_POST['bc_foreign_pages'] ) && is_array( $_POST['bc_foreign_pages'] ) ? wp_unslash( $_POST['bc_foreign_pages'] ) : [];
+			$foreign_layouts = isset( $_POST['bc_foreign_layouts'] ) && is_array( $_POST['bc_foreign_layouts'] ) ? wp_unslash( $_POST['bc_foreign_layouts'] ) : [];
 
 			foreach ( PageManager::foreign_pages() as $id => $entry ) {
 				$can = current_user_can( (string) $entry['capability'] );
@@ -278,23 +278,23 @@ class Admin {
 			__( 'Bandhan Community', 'bandhan-community' ),
 			__( 'Bandhan Community', 'bandhan-community' ),
 			'manage_options',
-			'buddycommunity',
+			'bandhan-community',
 			[ $this, 'render_dashboard' ],
 			'dashicons-groups',
 			30
 		);
 
 		add_submenu_page(
-			'buddycommunity',
+			'bandhan-community',
 			__( 'Dashboard', 'bandhan-community' ),
 			__( 'Dashboard', 'bandhan-community' ),
 			'manage_options',
-			'buddycommunity',
+			'bandhan-community',
 			[ $this, 'render_dashboard' ]
 		);
 
 		add_submenu_page(
-			'buddycommunity',
+			'bandhan-community',
 			__( 'Settings', 'bandhan-community' ),
 			__( 'Settings', 'bandhan-community' ),
 			'manage_options',
@@ -303,7 +303,7 @@ class Admin {
 		);
 
 		add_submenu_page(
-			'buddycommunity',
+			'bandhan-community',
 			__( 'Members', 'bandhan-community' ),
 			__( 'Members', 'bandhan-community' ),
 			'manage_options',
@@ -312,11 +312,11 @@ class Admin {
 		);
 
 		// Pending-report count badge on the Moderation menu.
-		$pending = ( new \BuddyCommunity\Modules\Moderation\ModerationRepository() )->count_pending_reports();
+		$pending = ( new \BandhanCommunity\Modules\Moderation\ModerationRepository() )->count_pending_reports();
 		$badge   = $pending > 0 ? sprintf( ' <span class="awaiting-mod">%d</span>', (int) $pending ) : '';
 
 		add_submenu_page(
-			'buddycommunity',
+			'bandhan-community',
 			__( 'Moderation', 'bandhan-community' ),
 			__( 'Moderation', 'bandhan-community' ) . $badge,
 			'manage_options',
@@ -625,7 +625,7 @@ class Admin {
 			return '';
 		}
 
-		$platforms = \BuddyCommunity\Modules\Footer\FooterModule::get_platforms();
+		$platforms = \BandhanCommunity\Modules\Footer\FooterModule::get_platforms();
 
 		$rows = [];
 		foreach ( $decoded as $row ) {
@@ -1034,7 +1034,7 @@ class Admin {
 	 */
 	private function render_footer_repeater( string $kind, array $rows ): void {
 		$is_social = ( 'social' === $kind );
-		$platforms = \BuddyCommunity\Modules\Footer\FooterModule::get_platforms();
+		$platforms = \BandhanCommunity\Modules\Footer\FooterModule::get_platforms();
 
 		echo '<div class="bc-footer-repeater" data-bc-repeater="' . esc_attr( $kind ) . '">';
 		echo '<input type="hidden" name="bc_footer_' . esc_attr( $kind ) . '" value="' . esc_attr( $rows ? (string) wp_json_encode( $rows ) : '' ) . '">';
@@ -1248,7 +1248,7 @@ class Admin {
 	 */
 	public function field_override_wp_login(): void {
 		$value       = $this->options->get_bool( 'auth_override_wp_login', false );
-		$has_page    = (bool) \BuddyCommunity\Modules\Auth\AuthModule::auth_page_url( 'login' );
+		$has_page    = (bool) \BandhanCommunity\Modules\Auth\AuthModule::auth_page_url( 'login' );
 		echo '<fieldset><label class="bc-check">';
 		echo '<input type="hidden" name="bc_auth_override_wp_login" value="0">';
 		echo '<input type="checkbox" name="bc_auth_override_wp_login" value="1" ' . checked( $value, true, false ) . '> ';
@@ -1702,7 +1702,7 @@ class Admin {
 		// Pointless on the wizard itself — the notice's only job is to send you
 		// there, and you have arrived.
 		$screen = get_current_screen();
-		if ( $screen instanceof \WP_Screen && str_contains( $screen->id, \BuddyCommunity\Setup\SetupWizard::PAGE ) ) {
+		if ( $screen instanceof \WP_Screen && str_contains( $screen->id, \BandhanCommunity\Setup\SetupWizard::PAGE ) ) {
 			return;
 		}
 
@@ -1710,11 +1710,11 @@ class Admin {
 		// step on a fresh install. Once it has been completed the notice falls
 		// back to the dashboard, so a reactivation does not send an established
 		// site back through setup.
-		$wizard_done = ! empty( ( (array) get_option( \BuddyCommunity\Setup\SetupWizard::STATE_OPTION, [] ) )['completed'] );
+		$wizard_done = ! empty( ( (array) get_option( \BandhanCommunity\Setup\SetupWizard::STATE_OPTION, [] ) )['completed'] );
 
 		$target_url   = $wizard_done
-			? admin_url( 'admin.php?page=buddycommunity' )
-			: admin_url( 'admin.php?page=' . \BuddyCommunity\Setup\SetupWizard::PAGE );
+			? admin_url( 'admin.php?page=bandhan-community' )
+			: admin_url( 'admin.php?page=' . \BandhanCommunity\Setup\SetupWizard::PAGE );
 		$target_label = $wizard_done
 			? __( 'dashboard', 'bandhan-community' )
 			: __( 'quick setup', 'bandhan-community' );

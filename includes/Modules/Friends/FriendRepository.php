@@ -2,14 +2,14 @@
 /**
  * FriendRepository — database access for friendships and blocks.
  *
- * @package BuddyCommunity\Modules\Friends
+ * @package BandhanCommunity\Modules\Friends
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Friends;
+namespace BandhanCommunity\Modules\Friends;
 
-use BuddyCommunity\Database\Repository;
+use BandhanCommunity\Database\Repository;
 
 class FriendRepository extends Repository {
 

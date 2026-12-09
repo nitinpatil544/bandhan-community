@@ -5,12 +5,12 @@
  * Inspired by the loader pattern from the WordPress Plugin Boilerplate.
  * This keeps hook registration centralised and testable.
  *
- * @package BuddyCommunity\Core
+ * @package BandhanCommunity\Core
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Core;
+namespace BandhanCommunity\Core;
 
 /**
  * Class Loader

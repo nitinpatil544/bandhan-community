@@ -5,12 +5,12 @@
  * All module repositories extend this class. Direct $wpdb usage lives here
  * only — business logic classes never touch $wpdb directly.
  *
- * @package BuddyCommunity\Database
+ * @package BandhanCommunity\Database
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Database;
+namespace BandhanCommunity\Database;
 
 /**
  * Abstract class Repository

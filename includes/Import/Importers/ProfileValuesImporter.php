@@ -2,14 +2,14 @@
 /**
  * ProfileValuesImporter — bp_xprofile_data into bc_profile_field_values.
  *
- * @package BuddyCommunity\Import\Importers
+ * @package BandhanCommunity\Import\Importers
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import\Importers;
+namespace BandhanCommunity\Import\Importers;
 
-use BuddyCommunity\Import\AbstractImporter;
+use BandhanCommunity\Import\AbstractImporter;
 
 class ProfileValuesImporter extends AbstractImporter {
 

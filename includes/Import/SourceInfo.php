@@ -8,13 +8,13 @@
  * actively unhelpful at exactly the wrong moment. So the prefix is the primary
  * fact here; the version is best-effort and may be null.
  *
- * @package BuddyCommunity\Import
+ * @package BandhanCommunity\Import
  * @since   1.0.0
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import;
+namespace BandhanCommunity\Import;
 
 final class SourceInfo {
 

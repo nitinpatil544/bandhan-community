@@ -9,12 +9,12 @@
  * bc_ad_stats keeps one row per ad per day (upserted), so totals and future
  * trend charts are single indexed range queries and the table stays bounded.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

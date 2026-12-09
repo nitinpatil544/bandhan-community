@@ -7,23 +7,23 @@
  * request at a time rather than looping server-side, because a community large
  * enough to need this importer is large enough to exceed any PHP time limit.
  *
- * @package BuddyCommunity\Import
+ * @package BandhanCommunity\Import
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import;
+namespace BandhanCommunity\Import;
 
-use BuddyCommunity\Import\Importers\ActivitiesImporter;
-use BuddyCommunity\Import\Importers\CommentsImporter;
-use BuddyCommunity\Import\Importers\FriendshipsImporter;
-use BuddyCommunity\Import\Importers\GroupMembersImporter;
-use BuddyCommunity\Import\Importers\GroupsImporter;
-use BuddyCommunity\Import\Importers\MediaImporter;
-use BuddyCommunity\Import\Importers\MessagesImporter;
-use BuddyCommunity\Import\Importers\NotificationsImporter;
-use BuddyCommunity\Import\Importers\ProfileFieldsImporter;
-use BuddyCommunity\Import\Importers\ProfileValuesImporter;
+use BandhanCommunity\Import\Importers\ActivitiesImporter;
+use BandhanCommunity\Import\Importers\CommentsImporter;
+use BandhanCommunity\Import\Importers\FriendshipsImporter;
+use BandhanCommunity\Import\Importers\GroupMembersImporter;
+use BandhanCommunity\Import\Importers\GroupsImporter;
+use BandhanCommunity\Import\Importers\MediaImporter;
+use BandhanCommunity\Import\Importers\MessagesImporter;
+use BandhanCommunity\Import\Importers\NotificationsImporter;
+use BandhanCommunity\Import\Importers\ProfileFieldsImporter;
+use BandhanCommunity\Import\Importers\ProfileValuesImporter;
 
 class ImportRunner {
 

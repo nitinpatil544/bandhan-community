@@ -14,13 +14,13 @@
  * activity and an activity find its group without the reader knowing anything
  * about our tables.
  *
- * @package BuddyCommunity\Import
+ * @package BandhanCommunity\Import
  * @since   1.0.0
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import;
+namespace BandhanCommunity\Import;
 
 final class Canonical {
 

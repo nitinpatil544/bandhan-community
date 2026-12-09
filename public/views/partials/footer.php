@@ -2,9 +2,9 @@
 /**
  * Template: Community footer (rendered by FooterModule on bc_dashboard_after).
  *
- * Override: {theme}/buddycommunity/partials/footer.php
+ * Override: {theme}/bandhan-community/partials/footer.php
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  * @var array{
  *   copyright: string,
  *   links: array<int, array{label:string, url:string}>,

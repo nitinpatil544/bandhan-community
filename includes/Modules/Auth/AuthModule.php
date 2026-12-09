@@ -12,18 +12,18 @@
  *  - AJAX handlers for login (wp_signon) and self-registration (wp_create_user)
  *    that work over admin-ajax with nonce protection.
  *
- * @package BuddyCommunity\Modules\Auth
+ * @package BandhanCommunity\Modules\Auth
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Auth;
+namespace BandhanCommunity\Modules\Auth;
 
-use BuddyCommunity\Core\Dashboard;
-use BuddyCommunity\Email\EmailTemplate;
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Core\Dashboard;
+use BandhanCommunity\Email\EmailTemplate;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 /**
  * Class AuthModule
@@ -59,7 +59,7 @@ final class AuthModule implements Module {
 	 * per request. Needed now that the modal can reach the page three
 	 * different ways on the same request — the automatic wp_footer inject
 	 * (render_modal_in_footer()), the [bc_login]/[bc_register] shortcodes,
-	 * and the buddycommunity/login + buddycommunity/register blocks — any
+	 * and the bandhan-community/login + bandhan-community/register blocks — any
 	 * combination of which could otherwise fire on one page (e.g. a Login
 	 * block dropped onto a community page that already auto-injects the
 	 * modal in its footer), producing two elements with the same ID/Alpine
@@ -653,14 +653,14 @@ final class AuthModule implements Module {
 				return true;
 			}
 
-			// Same check for the buddycommunity/login and buddycommunity/register
-			// blocks (BlocksModule) — a block leaves `<!-- wp:buddycommunity/login -->`
+			// Same check for the bandhan-community/login and bandhan-community/register
+			// blocks (BlocksModule) — a block leaves `<!-- wp:bandhan-community/login -->`
 			// markup, not the shortcode text has_shortcode() looks for above, so
 			// without this the modal's CSS/JS (auth.css, bc-auth.js) would never
 			// load on a page built from those blocks and the modal would render
 			// completely unstyled. See Assets::is_plugin_page() for the matching fix.
-			if ( str_contains( $content, '<!-- wp:buddycommunity/login' )
-				|| str_contains( $content, '<!-- wp:buddycommunity/register' ) ) {
+			if ( str_contains( $content, '<!-- wp:bandhan-community/login' )
+				|| str_contains( $content, '<!-- wp:bandhan-community/register' ) ) {
 				return true;
 			}
 		}
@@ -677,9 +677,9 @@ final class AuthModule implements Module {
 		}
 
 		wp_enqueue_style(
-			'buddycommunity-auth',
+			'bandhan-community-auth',
 			BC_PLUGIN_URL . 'public/assets/css/auth.css',
-			[ 'buddycommunity' ],
+			[ 'bandhan-community' ],
 			// filemtime so every edit busts the browser cache (plugin-wide
 			// convention, see Assets::asset_version()).
 			is_readable( BC_PLUGIN_DIR . 'public/assets/css/auth.css' )
@@ -688,7 +688,7 @@ final class AuthModule implements Module {
 		);
 
 		wp_enqueue_script(
-			'buddycommunity-auth',
+			'bandhan-community-auth',
 			BC_PLUGIN_URL . 'public/assets/js/bc-auth.js',
 			[],
 			BC_VERSION,
@@ -696,7 +696,7 @@ final class AuthModule implements Module {
 		);
 
 		wp_localize_script(
-			'buddycommunity-auth',
+			'bandhan-community-auth',
 			'bcAuth',
 			[
 				'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
@@ -788,7 +788,7 @@ final class AuthModule implements Module {
 			return $template;
 		}
 
-		$override = locate_template( 'buddycommunity/auth/auth-wall.php' );
+		$override = locate_template( 'bandhan-community/auth/auth-wall.php' );
 		if ( $override ) {
 			return $override;
 		}

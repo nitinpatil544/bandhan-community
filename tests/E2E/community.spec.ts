@@ -1,7 +1,7 @@
 /**
  * E2E test: Profile, Messages, and Notifications flows.
  *
- * @package BuddyCommunity\Tests\E2E
+ * @package BandhanCommunity\Tests\E2E
  */
 
 import { test, expect, type Page } from '@playwright/test';
@@ -169,7 +169,7 @@ test.describe( 'Notifications', () => {
 	} );
 
 	test( 'empty state shows all caught up', async ( { page } ) => {
-		await page.route( '**/buddycommunity/v1/notifications*', async route => {
+		await page.route( '**/bandhan-community/v1/notifications*', async route => {
 			await route.fulfill( {
 				status:      200,
 				contentType: 'application/json',

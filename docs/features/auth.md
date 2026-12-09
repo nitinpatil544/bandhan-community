@@ -5,7 +5,7 @@ Login/register popup plus an optional login wall that hides the community from l
 ## How to use
 
 - **Visitors:** click **Log in / Sign up** on the dashboard; a popup handles login and registration without leaving the page.
-- **Admins:** approve pending users from **BuddyCommunity → Members** when approval is required.
+- **Admins:** approve pending users from **Bandhan Community → Members** when approval is required.
 
 ## Admin settings
 

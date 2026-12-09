@@ -9,16 +9,16 @@
  * Other modules can read a preference with bc_get_user_pref() (see helpers) or
  * the static MemberSettingsModule::get( $user_id ).
  *
- * @package BuddyCommunity\Modules\MemberSettings
+ * @package BandhanCommunity\Modules\MemberSettings
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\MemberSettings;
+namespace BandhanCommunity\Modules\MemberSettings;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 class MemberSettingsModule implements Module {
 

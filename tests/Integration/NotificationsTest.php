@@ -5,14 +5,14 @@
  * Verifies that notifications are created automatically when
  * community events fire (like, comment, friend request).
  *
- * @package BuddyCommunity\Tests\Integration
+ * @package BandhanCommunity\Tests\Integration
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Integration;
+namespace BandhanCommunity\Tests\Integration;
 
-use BuddyCommunity\Modules\Notifications\NotificationRepository;
+use BandhanCommunity\Modules\Notifications\NotificationRepository;
 use WP_REST_Request;
 use WP_UnitTestCase;
 
@@ -95,7 +95,7 @@ class NotificationsTest extends WP_UnitTestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_notifications_endpoint_returns_401_for_guests(): void {
-		$request  = new WP_REST_Request( 'GET', '/buddycommunity/v1/notifications' );
+		$request  = new WP_REST_Request( 'GET', '/bandhan-community/v1/notifications' );
 		$response = $this->server->dispatch( $request );
 		$this->assertSame( 401, $response->get_status() );
 	}
@@ -104,7 +104,7 @@ class NotificationsTest extends WP_UnitTestCase {
 		do_action( 'bc_friend_request_sent', $this->user_a, $this->user_b );
 		wp_set_current_user( $this->user_b );
 
-		$request  = new WP_REST_Request( 'GET', '/buddycommunity/v1/notifications' );
+		$request  = new WP_REST_Request( 'GET', '/bandhan-community/v1/notifications' );
 		$response = $this->server->dispatch( $request );
 		$data     = $response->get_data();
 
@@ -122,7 +122,7 @@ class NotificationsTest extends WP_UnitTestCase {
 		do_action( 'bc_friend_request_sent', $this->user_a, $this->user_b );
 		wp_set_current_user( $this->user_b );
 
-		$request  = new WP_REST_Request( 'GET', '/buddycommunity/v1/notifications/unread-count' );
+		$request  = new WP_REST_Request( 'GET', '/bandhan-community/v1/notifications/unread-count' );
 		$response = $this->server->dispatch( $request );
 		$data     = $response->get_data();
 
@@ -143,7 +143,7 @@ class NotificationsTest extends WP_UnitTestCase {
 		$notif_id = (int) $notifs[0]->id;
 
 		// Mark as read.
-		$request  = new WP_REST_Request( 'PUT', "/buddycommunity/v1/notifications/{$notif_id}/read" );
+		$request  = new WP_REST_Request( 'PUT', "/bandhan-community/v1/notifications/{$notif_id}/read" );
 		$response = $this->server->dispatch( $request );
 
 		$this->assertSame( 200, $response->get_status() );
@@ -161,7 +161,7 @@ class NotificationsTest extends WP_UnitTestCase {
 
 		wp_set_current_user( $this->user_b );
 
-		$request  = new WP_REST_Request( 'PUT', '/buddycommunity/v1/notifications/read-all' );
+		$request  = new WP_REST_Request( 'PUT', '/bandhan-community/v1/notifications/read-all' );
 		$response = $this->server->dispatch( $request );
 
 		$this->assertSame( 200, $response->get_status() );

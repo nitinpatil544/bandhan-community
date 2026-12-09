@@ -13,12 +13,12 @@
  * bc_stories is created by the Pro plugin (migration 0004), so this migration
  * is a no-op on sites running the free plugin alone.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

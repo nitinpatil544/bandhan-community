@@ -6,13 +6,13 @@
 #   bash tests/bin/install-wp-tests.sh <db-name> <db-user> <db-pass> [db-host] [wp-version]
 #
 # Example:
-#   bash tests/bin/install-wp-tests.sh buddycommunity_tests root "" localhost latest
+#   bash tests/bin/install-wp-tests.sh bandhan_community_tests root "" localhost latest
 #
 # Based on the WP Plugin Boilerplate install script.
 
 set -euo pipefail
 
-DB_NAME="${1:-buddycommunity_tests}"
+DB_NAME="${1:-bandhan_community_tests}"
 DB_USER="${2:-root}"
 DB_PASS="${3:-}"
 DB_HOST="${4:-localhost}"

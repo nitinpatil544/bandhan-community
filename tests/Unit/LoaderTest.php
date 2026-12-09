@@ -2,14 +2,14 @@
 /**
  * Unit test: Core\Loader
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
-use BuddyCommunity\Core\Loader;
+use BandhanCommunity\Core\Loader;
 use WP_UnitTestCase;
 
 class LoaderTest extends WP_UnitTestCase {

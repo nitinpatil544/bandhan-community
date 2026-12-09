@@ -12,7 +12,7 @@
  * Config is read from window.bcLocationConfig (set by wp_add_inline_script) with
  * the .bc-composer-kit element's data attributes as a fallback for bcComposerKit.
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 ( function () {
 	'use strict';
@@ -161,7 +161,7 @@
 		};
 	}
 
-	// buddycommunity.js loads as type="module" (ES module), which is ALWAYS
+	// bandhan-community.js loads as type="module" (ES module), which is ALWAYS
 	// deferred — it executes AFTER all classic <script> tags regardless of
 	// where they appear in the document.  Classic scripts (like this one)
 	// therefore run BEFORE window.bcFeed / window.bcComposerKit are defined,

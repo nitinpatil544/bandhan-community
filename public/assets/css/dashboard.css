@@ -1,5 +1,5 @@
 /*
- * BuddyCommunity — Dashboard shell (three-column social layout)
+ * Bandhan Community — Dashboard shell (three-column social layout)
  * Scoped under .bc-dashboard so it never leaks into the theme, and the theme's
  * styles are reset within it. Colours come from the shared --bc-* tokens, so
  * light and dark mode work automatically.
@@ -651,7 +651,7 @@ html[data-theme="dark"] .bc-dash-brand__v-dark  { display: block; }
   margin-right: 0;
 }
 
-/* .bc-profile (buddycommunity.css) is the shared "profile header" component —
+/* .bc-profile (bandhan-community.css) is the shared "profile header" component —
    used for both the member profile (profile.php) and the group header
    (groups/single.php), always as .bc-profile.bc-profile--side in this app.
    It has its own unconditional max-width:900px there for any standalone use,

@@ -7,12 +7,12 @@
  * "best answer" / sticky / locked columns. Shipping the columns and tables in
  * one migration keeps the schema stable whether or not Pro is active.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

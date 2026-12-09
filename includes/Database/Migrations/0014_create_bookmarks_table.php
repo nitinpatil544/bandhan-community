@@ -7,12 +7,12 @@
  * user. Lookups happen by user_id (the "Saved" feed) and by activity_id
  * (the per-post saved/unsaved state), so both are indexed.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

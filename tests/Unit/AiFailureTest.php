@@ -8,8 +8,8 @@
  *
  * Two structural notes, both learned the hard way:
  *
- * The classes under test live in buddycommunity-pro, and this suite's composer
- * autoloader maps BuddyCommunity\ to the *free* plugin's includes/ only — so
+ * The classes under test live in bandhan-community-pro, and this suite's composer
+ * autoloader maps BandhanCommunity\ to the *free* plugin's includes/ only — so
  * they are not autoloadable here. The first version of this file imported them
  * anyway and would have fatalled with class-not-found the moment anyone ran it.
  * It now locates the Pro plugin beside the free one and skips the whole suite
@@ -21,12 +21,12 @@
  * Options and transients are backed by plain arrays, which also makes the
  * breaker's state transitions directly observable.
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
 use Brain\Monkey;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -46,10 +46,10 @@ class AiFailureTest extends TestCase {
 		parent::setUpBeforeClass();
 
 		// The Pro plugin sits next to the free one in wp-content/plugins.
-		$pro = dirname( __DIR__, 3 ) . '/buddycommunity-pro/includes/Modules/Ai';
+		$pro = dirname( __DIR__, 3 ) . '/bandhan-community-pro/includes/Modules/Ai';
 
 		if ( ! is_dir( $pro ) ) {
-			self::markTestSkipped( 'BuddyCommunity Pro is not installed beside the free plugin; AI classes unavailable.' );
+			self::markTestSkipped( 'Bandhan Community Pro is not installed beside the free plugin; AI classes unavailable.' );
 		}
 
 		foreach ( [
@@ -129,7 +129,7 @@ class AiFailureTest extends TestCase {
 	}
 
 	private function service(): object {
-		return new \BuddyCommunity\Modules\Ai\AiService();
+		return new \BandhanCommunity\Modules\Ai\AiService();
 	}
 
 	// -------------------------------------------------------------------------
@@ -238,7 +238,7 @@ class AiFailureTest extends TestCase {
 		$this->options['bc_ai_api_key'] = 'sk-something';
 
 		$this->assertInstanceOf(
-			\BuddyCommunity\Modules\Ai\Providers\NullProvider::class,
+			\BandhanCommunity\Modules\Ai\Providers\NullProvider::class,
 			$this->service()->provider(),
 			'A key was set but the master switch was off, and a live provider was returned anyway.'
 		);
@@ -249,13 +249,13 @@ class AiFailureTest extends TestCase {
 		$this->options['bc_ai_api_key'] = '';
 
 		$this->assertInstanceOf(
-			\BuddyCommunity\Modules\Ai\Providers\NullProvider::class,
+			\BandhanCommunity\Modules\Ai\Providers\NullProvider::class,
 			$this->service()->provider()
 		);
 	}
 
 	public function test_null_provider_returns_wp_error_not_an_exception(): void {
-		$null = new \BuddyCommunity\Modules\Ai\Providers\NullProvider( 'testing' );
+		$null = new \BandhanCommunity\Modules\Ai\Providers\NullProvider( 'testing' );
 
 		$this->assertFalse( $null->is_configured() );
 		$this->assertInstanceOf( \WP_Error::class, $null->complete( 'do', 'x' ) );
@@ -267,7 +267,7 @@ class AiFailureTest extends TestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_hash_ignores_case_and_whitespace(): void {
-		$repo = \BuddyCommunity\Modules\Ai\VerdictRepository::class;
+		$repo = \BandhanCommunity\Modules\Ai\VerdictRepository::class;
 
 		$this->assertSame(
 			$repo::hash( 'Buy   cheap    WATCHES now' ),
@@ -277,7 +277,7 @@ class AiFailureTest extends TestCase {
 	}
 
 	public function test_hash_distinguishes_different_content(): void {
-		$repo = \BuddyCommunity\Modules\Ai\VerdictRepository::class;
+		$repo = \BandhanCommunity\Modules\Ai\VerdictRepository::class;
 
 		$this->assertNotSame( $repo::hash( 'hello there' ), $repo::hash( 'goodbye there' ) );
 	}

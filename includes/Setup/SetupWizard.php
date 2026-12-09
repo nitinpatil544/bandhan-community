@@ -8,17 +8,17 @@
  * ever see it, and point out the importer when there is a community to bring
  * across. Everything it sets is reachable from Settings afterwards.
  *
- * @package BuddyCommunity\Setup
+ * @package BandhanCommunity\Setup
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Setup;
+namespace BandhanCommunity\Setup;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
-use BuddyCommunity\Import\SchemaProbe;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
+use BandhanCommunity\Import\SchemaProbe;
 
 class SetupWizard implements Module {
 

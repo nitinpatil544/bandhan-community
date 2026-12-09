@@ -10,12 +10,12 @@
  * (via bc_membership_restrictions), have its own paid tiers, both, or
  * neither. See the Pro add-on documentation (membership plan).
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

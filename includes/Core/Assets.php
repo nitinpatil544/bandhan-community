@@ -2,12 +2,12 @@
 /**
  * Assets — enqueues plugin CSS and JavaScript for public and admin pages.
  *
- * @package BuddyCommunity\Core
+ * @package BandhanCommunity\Core
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Core;
+namespace BandhanCommunity\Core;
 
 /**
  * Class Assets
@@ -23,7 +23,7 @@ class Assets {
 	 * Cache-busting version for a plugin asset: its file modification time when
 	 * available (so any edit busts the browser cache), else the plugin version.
 	 *
-	 * @param string $relative_path Path relative to the plugin root, e.g. 'public/assets/css/buddycommunity.css'.
+	 * @param string $relative_path Path relative to the plugin root, e.g. 'public/assets/css/bandhan-community.css'.
 	 * @return string|int
 	 */
 	private function asset_version( string $relative_path ) {
@@ -49,16 +49,16 @@ class Assets {
 
 		// Main stylesheet.
 		wp_enqueue_style(
-			'buddycommunity',
-			$this->plugin_url . 'public/assets/css/buddycommunity.css',
+			'bandhan-community',
+			$this->plugin_url . 'public/assets/css/bandhan-community.css',
 			[],
-			$this->asset_version( 'public/assets/css/buddycommunity.css' )
+			$this->asset_version( 'public/assets/css/bandhan-community.css' )
 		);
 
 		// Admin-configurable brand colour (overrides the --bc-primary tokens).
 		$brand_css = $this->brand_inline_css();
 		if ( '' !== $brand_css ) {
-			wp_add_inline_style( 'buddycommunity', $brand_css );
+			wp_add_inline_style( 'bandhan-community', $brand_css );
 		}
 
 		/**
@@ -72,7 +72,7 @@ class Assets {
 		 */
 		if ( (bool) apply_filters( 'bc_font_enqueue', true ) ) {
 			wp_enqueue_style(
-				'buddycommunity-inter',
+				'bandhan-community-inter',
 				$this->plugin_url . 'public/assets/css/inter.css',
 				[],
 				$this->asset_version( 'public/assets/css/inter.css' )
@@ -82,9 +82,9 @@ class Assets {
 		// Standalone dashboard shell styles (only when [bc_dashboard] is present).
 		if ( $this->is_dashboard_page() ) {
 			wp_enqueue_style(
-				'buddycommunity-dashboard',
+				'bandhan-community-dashboard',
 				$this->plugin_url . 'public/assets/css/dashboard.css',
-				[ 'buddycommunity' ],
+				[ 'bandhan-community' ],
 				$this->asset_version( 'public/assets/css/dashboard.css' )
 			);
 
@@ -92,7 +92,7 @@ class Assets {
 			// Only meaningful for logged-in users.
 			if ( is_user_logged_in() ) {
 				wp_enqueue_script(
-					'buddycommunity-header',
+					'bandhan-community-header',
 					$this->plugin_url . 'public/assets/js/bc-header.js',
 					[],
 					$this->asset_version( 'public/assets/js/bc-header.js' ),
@@ -100,7 +100,7 @@ class Assets {
 				);
 
 				wp_localize_script(
-					'buddycommunity-header',
+					'bandhan-community-header',
 					'bcHeader',
 					$this->get_header_data()
 				);
@@ -116,7 +116,7 @@ class Assets {
 		// print_theme_init() below still applies the configured default mode.
 		if ( (bool) get_option( 'bc_show_theme_toggle', true ) ) {
 			wp_enqueue_script(
-				'buddycommunity-theme',
+				'bandhan-community-theme',
 				$this->plugin_url . 'public/assets/js/theme-toggle.js',
 				[],
 				$this->asset_version( 'public/assets/js/theme-toggle.js' ),
@@ -125,7 +125,7 @@ class Assets {
 
 			// Default colour mode (light | dark | device) for the toggle script.
 			wp_localize_script(
-				'buddycommunity-theme',
+				'bandhan-community-theme',
 				'bcTheme',
 				[ 'mode' => $this->theme_mode() ]
 			);
@@ -138,17 +138,17 @@ class Assets {
 		// feed composer, members directory, and groups list) from running at all.
 		// The type="module" attribute is added in filter_script_tag().
 		wp_enqueue_script(
-			'buddycommunity',
-			$this->plugin_url . 'public/assets/js/buddycommunity.js',
+			'bandhan-community',
+			$this->plugin_url . 'public/assets/js/bandhan-community.js',
 			[],
-			$this->asset_version( 'public/assets/js/buddycommunity.js' ),
+			$this->asset_version( 'public/assets/js/bandhan-community.js' ),
 			[ 'in_footer' => true ]
 		);
 
 		// Pass data to JS. This prints a classic inline script *before* the
 		// module tag, so window.bcData is available inside the module bundle.
 		wp_localize_script(
-			'buddycommunity',
+			'bandhan-community',
 			'bcData',
 			$this->get_js_data()
 		);
@@ -156,13 +156,13 @@ class Assets {
 		// REST URL builder — see the method for why string concatenation is not
 		// safe here. Printed before the module tag so every inline Alpine
 		// component can rely on it.
-		wp_add_inline_script( 'buddycommunity', $this->rest_url_helper_js(), 'before' );
+		wp_add_inline_script( 'bandhan-community', $this->rest_url_helper_js(), 'before' );
 
 		// Legacy fallback (nomodule) for browsers without ES-module support.
 		// polyfills-legacy.js bundles the SystemJS loader; the SystemJS-format
 		// legacy app is then bootstrapped via System.import() in filter_script_tag().
 		wp_enqueue_script(
-			'buddycommunity-polyfills',
+			'bandhan-community-polyfills',
 			$this->plugin_url . 'public/assets/js/polyfills-legacy.js',
 			[],
 			$this->asset_version( 'public/assets/js/polyfills-legacy.js' ),
@@ -179,13 +179,13 @@ class Assets {
 	 * rest_url() returns a different shape depending on the site's permalink
 	 * settings:
 	 *
-	 *   pretty  https://example.com/wp-json/buddycommunity/v1
-	 *   plain   https://example.com/index.php?rest_route=/buddycommunity/v1
+	 *   pretty  https://example.com/wp-json/bandhan-community/v1
+	 *   plain   https://example.com/index.php?rest_route=/bandhan-community/v1
 	 *
 	 * Client code used to build requests as `${restUrl}/groups?per_page=20`.
 	 * On pretty permalinks that is correct. On plain permalinks it produces
 	 *
-	 *   index.php?rest_route=/buddycommunity/v1/groups?per_page=20
+	 *   index.php?rest_route=/bandhan-community/v1/groups?per_page=20
 	 *
 	 * and since a query string is split on "&" and not on "?", the whole tail
 	 * becomes part of the rest_route value. WordPress then looks for a route
@@ -328,19 +328,19 @@ JS;
 	 * @param string $handle The registered script handle.
 	 */
 	public function filter_script_tag( string $tag, string $handle ): string {
-		// Both the public ('buddycommunity') and admin ('buddycommunity-admin')
+		// Both the public ('bandhan-community') and admin ('bandhan-community-admin')
 		// bundles are Vite ES modules and MUST be served with type="module" —
 		// otherwise the browser throws on `import.meta`/`export` and the whole
 		// script (settings save, bulk actions, moderation actions) never runs.
-		if ( in_array( $handle, [ 'buddycommunity', 'buddycommunity-admin', 'bc-emoji-picker' ], true ) ) {
+		if ( in_array( $handle, [ 'bandhan-community', 'bandhan-community-admin', 'bc-emoji-picker' ], true ) ) {
 			// Drop any pre-existing type attribute, then mark as an ES module.
 			$tag = preg_replace( '/\stype=([\'"])[^\'"]*\1/', '', $tag );
 			return str_replace( '<script ', '<script type="module" ', $tag );
 		}
 
-		if ( 'buddycommunity-polyfills' === $handle ) {
+		if ( 'bandhan-community-polyfills' === $handle ) {
 			$tag    = str_replace( '<script ', '<script nomodule ', $tag );
-			$legacy = $this->plugin_url . 'public/assets/js/buddycommunity-legacy.js';
+			$legacy = $this->plugin_url . 'public/assets/js/bandhan-community-legacy.js';
 			$tag   .= sprintf(
 				'<script nomodule>System.import(%s)</script>' . "\n",
 				wp_json_encode( esc_url_raw( $legacy ) )
@@ -364,14 +364,14 @@ JS;
 		add_action( 'admin_footer', 'bc_output_icon_sprite', 1 );
 
 		wp_enqueue_style(
-			'buddycommunity-admin',
+			'bandhan-community-admin',
 			$this->plugin_url . 'admin/assets/css/admin.css',
 			[],
 			$this->asset_version( 'admin/assets/css/admin.css' )
 		);
 
 		wp_enqueue_script(
-			'buddycommunity-admin',
+			'bandhan-community-admin',
 			$this->plugin_url . 'admin/assets/js/admin.js',
 			[ 'jquery', 'wp-api-fetch' ],
 			$this->asset_version( 'admin/assets/js/admin.js' ),
@@ -379,7 +379,7 @@ JS;
 		);
 
 		wp_localize_script(
-			'buddycommunity-admin',
+			'bandhan-community-admin',
 			'bcAdminData',
 			[
 				// REST cookie auth requires the 'wp_rest' nonce in the X-WP-Nonce
@@ -475,7 +475,7 @@ JS;
 
 		// If admins let members control it, honour the member's preference.
 		if ( (bool) get_option( 'bc_sound_member_control', true ) && is_user_logged_in() ) {
-			$prefs = \BuddyCommunity\Modules\MemberSettings\MemberSettingsModule::get( get_current_user_id() );
+			$prefs = \BandhanCommunity\Modules\MemberSettings\MemberSettingsModule::get( get_current_user_id() );
 			return ! empty( $prefs['notification_sound'] );
 		}
 
@@ -569,15 +569,15 @@ JS;
 				}
 			}
 
-			// Any Bandhan Community Gutenberg block (buddycommunity/feed,
-			// buddycommunity/groups, …) anywhere in the current post. A block
-			// leaves `<!-- wp:buddycommunity/... -->` markup in post_content,
+			// Any Bandhan Community Gutenberg block (bandhan-community/feed,
+			// bandhan-community/groups, …) anywhere in the current post. A block
+			// leaves `<!-- wp:bandhan-community/... -->` markup in post_content,
 			// not the shortcode text has_shortcode() looks for above, so
 			// without this check every block-only page would render with no
 			// CSS/JS at all. Checked as a namespace prefix (rather than
 			// looping has_block() per registered block name) so new blocks
 			// added later don't need a matching update here.
-			if ( str_contains( (string) $post->post_content, '<!-- wp:buddycommunity/' ) ) {
+			if ( str_contains( (string) $post->post_content, '<!-- wp:bandhan-community/' ) ) {
 				return true;
 			}
 		}
@@ -613,13 +613,13 @@ JS;
 	 */
 	private function is_plugin_admin_page( string $hook_suffix ): bool {
 		// Pages under our top-level menu get a hook suffix containing the menu
-		// slug: "toplevel_page_buddycommunity", "buddycommunity_page_bc-import".
+		// slug: "toplevel_page_bandhan-community", "bandhan_community_page_bc-import".
 		//
 		// Hidden pages do not. A page registered with add_submenu_page( '', … )
 		// — the setup wizard — gets "admin_page_bc-setup", which matches
 		// neither the slug nor its parent, so it was loading with no styles at
 		// all. Match the bc- page prefix too, mirroring Admin::is_bc_screen().
-		return str_contains( $hook_suffix, 'buddycommunity' )
+		return str_contains( $hook_suffix, 'bandhan-community' )
 			|| str_contains( $hook_suffix, '_page_bc-' );
 	}
 }

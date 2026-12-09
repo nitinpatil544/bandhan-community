@@ -13,13 +13,13 @@
  * where it stopped. The existing BuddyPress importer already works this way and
  * every new adapter must too.
  *
- * @package BuddyCommunity\Import
+ * @package BandhanCommunity\Import
  * @since   1.0.0
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Import;
+namespace BandhanCommunity\Import;
 
 interface Reader {
 

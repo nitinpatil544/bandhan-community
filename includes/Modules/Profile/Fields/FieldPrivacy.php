@@ -9,12 +9,12 @@
  * "friends" is future-ready by design: when the Friends module is enabled it
  * checks a real friendship; when it isn't, it degrades to members-only.
  *
- * @package BuddyCommunity\Modules\Profile\Fields
+ * @package BandhanCommunity\Modules\Profile\Fields
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Profile\Fields;
+namespace BandhanCommunity\Modules\Profile\Fields;
 
 class FieldPrivacy {
 
@@ -64,9 +64,9 @@ class FieldPrivacy {
 	private function is_friend_or_member_fallback( int $owner_id, int $viewer_id ): bool {
 		if ( function_exists( 'bc_is_module_enabled' )
 			&& bc_is_module_enabled( 'friends' )
-			&& class_exists( \BuddyCommunity\Modules\Friends\FriendRepository::class )
+			&& class_exists( \BandhanCommunity\Modules\Friends\FriendRepository::class )
 		) {
-			return ( new \BuddyCommunity\Modules\Friends\FriendRepository() )->are_friends( $owner_id, $viewer_id );
+			return ( new \BandhanCommunity\Modules\Friends\FriendRepository() )->are_friends( $owner_id, $viewer_id );
 		}
 		// Friends module off: degrade to members-only (viewer is logged in
 		// by the time this runs) so the value doesn't silently disappear.

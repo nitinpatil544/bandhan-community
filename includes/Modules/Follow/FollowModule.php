@@ -6,16 +6,16 @@
  * approval and is independent of friendship status. Can be disabled from
  * Settings → Users & Groups → "Follow / Following".
  *
- * @package BuddyCommunity\Modules\Follow
+ * @package BandhanCommunity\Modules\Follow
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Follow;
+namespace BandhanCommunity\Modules\Follow;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 class FollowModule implements Module {
 

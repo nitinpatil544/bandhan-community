@@ -33,7 +33,7 @@ Bandhan Community turns your WordPress site into a modern social community. It s
 
 **Developer friendly**
 
-Built module-by-module with 100+ documented actions and filters, template overrides via your theme (`{theme}/buddycommunity/`), a versioned REST API, and human-readable source throughout.
+Built module-by-module with 100+ documented actions and filters, template overrides via your theme (`{theme}/bandhan-community/`), a versioned REST API, and human-readable source throughout.
 
 The complete development source — including the unbuilt JavaScript/CSS (`src/`) and the Vite build tooling excluded from the release package — is publicly available at: https://github.com/nitinpatil544/bandhan-community
 
@@ -63,7 +63,7 @@ The plugin connects to a third-party service only in these cases:
 
 == Installation ==
 
-1. Upload the plugin files to `/wp-content/plugins/buddycommunity/`, or install through the WordPress plugins screen.
+1. Upload the plugin files to `/wp-content/plugins/bandhan-community/`, or install through the WordPress plugins screen.
 2. Activate the plugin through the 'Plugins' screen.
 3. On activation the plugin creates its community pages automatically. Visit **Bandhan Community → Settings** to review them and configure features.
 4. (Optional) Use **Settings → Demo Data** on a test site to populate the community with sample content.

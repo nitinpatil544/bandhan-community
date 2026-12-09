@@ -4,15 +4,15 @@
  *
  * Tests the pure calculation methods without database interaction.
  *
- * @package BuddyCommunity\Tests\Unit
+ * @package BandhanCommunity\Tests\Unit
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Tests\Unit;
+namespace BandhanCommunity\Tests\Unit;
 
-use BuddyCommunity\Modules\Gamification\GamificationModule;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Modules\Gamification\GamificationModule;
+use BandhanCommunity\Core\Plugin;
 use PHPUnit\Framework\TestCase;
 use Brain\Monkey\Functions;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;

@@ -2,14 +2,14 @@
 /**
  * NotificationRepository — database access for user notifications.
  *
- * @package BuddyCommunity\Modules\Notifications
+ * @package BandhanCommunity\Modules\Notifications
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Notifications;
+namespace BandhanCommunity\Modules\Notifications;
 
-use BuddyCommunity\Database\Repository;
+use BandhanCommunity\Database\Repository;
 
 class NotificationRepository extends Repository {
 

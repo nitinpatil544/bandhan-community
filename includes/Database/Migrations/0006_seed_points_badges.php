@@ -6,12 +6,12 @@
  * admin awards manually), complementing the activity-based badges seeded in
  * migration 0004. Idempotent: each badge is inserted only if its slug is absent.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

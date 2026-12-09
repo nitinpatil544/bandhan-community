@@ -16,16 +16,16 @@
  * current user's own row. The widget itself is server-rendered (no
  * additional REST round-trip), same as the Events widget.
  *
- * @package BuddyCommunity\Modules\Birthdays
+ * @package BandhanCommunity\Modules\Birthdays
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Birthdays;
+namespace BandhanCommunity\Modules\Birthdays;
 
-use BuddyCommunity\Core\Loader;
-use BuddyCommunity\Core\Module;
-use BuddyCommunity\Core\Plugin;
+use BandhanCommunity\Core\Loader;
+use BandhanCommunity\Core\Module;
+use BandhanCommunity\Core\Plugin;
 
 /**
  * Class BirthdaysModule

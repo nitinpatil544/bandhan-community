@@ -3,7 +3,7 @@
  *
  * Needs at least one existing conversation for the test user.
  *
- * @package BuddyCommunity\Tests\E2E
+ * @package BandhanCommunity\Tests\E2E
  */
 
 import { test, expect, type Page } from '@playwright/test';

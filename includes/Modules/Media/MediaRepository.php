@@ -2,14 +2,14 @@
 /**
  * MediaRepository — database access for media attachments.
  *
- * @package BuddyCommunity\Modules\Media
+ * @package BandhanCommunity\Modules\Media
  */
 
 declare( strict_types=1 );
 
-namespace BuddyCommunity\Modules\Media;
+namespace BandhanCommunity\Modules\Media;
 
-use BuddyCommunity\Database\Repository;
+use BandhanCommunity\Database\Repository;
 
 class MediaRepository extends Repository {
 

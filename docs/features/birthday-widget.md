@@ -6,7 +6,7 @@ A "Birthdays" card in the dashboard's right sidebar showing whose birthday is to
 
 - **Members:** open your profile → **Edit Profile** → **Birthday**, set your month and day (year is optional), choose who can see it, and optionally show your birth year so friends see your age. Leave the month blank to remove your birthday entirely.
 - **Everyone:** the "Birthdays" card appears automatically in the dashboard sidebar once at least one visible birthday is today or coming up. It's hidden completely when there's nothing to show.
-- Also available as a classic widget ("BuddyCommunity: Birthdays") for theme sidebars, and via the `[bc_birthdays]` shortcode.
+- Also available as a classic widget ("Bandhan Community: Birthdays") for theme sidebars, and via the `[bc_birthdays]` shortcode.
 
 ## Privacy
 
@@ -31,4 +31,4 @@ Birth year is never shown unless the member explicitly turns on "Show my birth y
 - Actions: `bc_birthday_saved`.
 - Filters: `bc_birthday_should_save`, `bc_birthday_upcoming_days`, `bc_birthday_widget_limit`.
 - Shortcode: `[bc_birthdays]`.
-- Widget: `BuddyCommunity\Modules\Birthdays\BirthdayWidget`.
+- Widget: `BandhanCommunity\Modules\Birthdays\BirthdayWidget`.

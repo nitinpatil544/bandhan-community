@@ -12,7 +12,7 @@
  * Config is loaded from window.bcTagsConfig (set by wp_localize_script):
  *   { searchUrl: '...', nonce: '...' }
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 ( function () {
 	'use strict';
@@ -194,7 +194,7 @@
 		};
 	}
 
-	// buddycommunity.js loads as type="module" (ES module), which is ALWAYS
+	// bandhan-community.js loads as type="module" (ES module), which is ALWAYS
 	// deferred — it executes AFTER all classic <script> tags regardless of
 	// where they appear in the document.  Classic scripts (like this one)
 	// therefore run BEFORE window.bcFeed / window.bcComposerKit are defined,

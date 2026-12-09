@@ -2,7 +2,7 @@
 /**
  * Admin view: Moderation Queue
  *
- * @package BuddyCommunity
+ * @package Bandhan Community
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;

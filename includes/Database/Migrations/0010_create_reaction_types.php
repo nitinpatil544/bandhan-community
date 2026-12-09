@@ -6,12 +6,12 @@
  * reaction_type slug). This table stores the *definitions* an administrator
  * creates and customises in the Pro "Reactions" admin screen.
  *
- * @package BuddyCommunity\Database\Migrations
+ * @package BandhanCommunity\Database\Migrations
  */
 
 declare( strict_types=1 );
 
-use BuddyCommunity\Database\MigrationContract;
+use BandhanCommunity\Database\MigrationContract;
 
 defined( 'ABSPATH' ) || exit;
 

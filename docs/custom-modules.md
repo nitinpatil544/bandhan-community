@@ -1,6 +1,6 @@
 # Registering Custom Modules
 
-Every feature is a module implementing `BuddyCommunity\Core\Module` (`includes/Core/Module.php`):
+Every feature is a module implementing `BandhanCommunity\Core\Module` (`includes/Core/Module.php`):
 
 ```php
 interface Module {
