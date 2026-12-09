@@ -141,7 +141,7 @@ if ( ! function_exists( 'bc_docs_url' ) ) {
 	 * @since 1.0.0
 	 */
 	function bc_docs_url(): string {
-		return (string) apply_filters( 'bc_docs_url', 'https://github.com/nitinpatil544/buddycommunity' );
+		return (string) apply_filters( 'bc_docs_url', 'https://github.com/nitinpatil544/bandhan-community' );
 	}
 }
 

@@ -35,7 +35,7 @@ Bandhan Community turns your WordPress site into a modern social community. It s
 
 Built module-by-module with 100+ documented actions and filters, template overrides via your theme (`{theme}/buddycommunity/`), a versioned REST API, and human-readable source throughout.
 
-The complete development source — including the unbuilt JavaScript/CSS (`src/`) and the Vite build tooling excluded from the release package — is publicly available at: https://github.com/nitinpatil544/buddycommunity
+The complete development source — including the unbuilt JavaScript/CSS (`src/`) and the Vite build tooling excluded from the release package — is publicly available at: https://github.com/nitinpatil544/bandhan-community
 
 **Building from source**
 
