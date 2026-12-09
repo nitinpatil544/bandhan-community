@@ -1095,7 +1095,7 @@ final class AuthModule implements Module {
 	private function redirect_after_member_action( string $result ): void {
 		$back = wp_get_referer();
 		if ( ! $back ) {
-			$back = admin_url( 'admin.php?page=bc-members' );
+			$back = admin_url( 'admin.php?page=bndc-members' );
 		}
 		wp_safe_redirect( add_query_arg( 'bndc_member_action', $result, $back ) );
 		exit;

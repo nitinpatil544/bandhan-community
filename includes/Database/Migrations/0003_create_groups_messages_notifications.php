@@ -23,7 +23,7 @@ return new class() implements MigrationContract {
 			id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			creator_id    BIGINT UNSIGNED NOT NULL,
 			name          VARCHAR(255)    NOT NULL,
-			slug          VARCHAR(255)    NOT NULL,
+			slug          VARCHAR(191)    NOT NULL,
 			description   TEXT            NULL,
 			visibility    ENUM('public','private','hidden') NOT NULL DEFAULT 'public',
 			status        ENUM('active','inactive','deleted') NOT NULL DEFAULT 'active',
@@ -35,7 +35,7 @@ return new class() implements MigrationContract {
 			updated_at    DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 			deleted_at    DATETIME        NULL DEFAULT NULL,
 			PRIMARY KEY   (id),
-			UNIQUE KEY slug (slug(191)),
+			UNIQUE KEY slug (slug),
 			KEY creator_id  (creator_id),
 			KEY visibility  (visibility),
 			KEY status      (status)
@@ -127,7 +127,7 @@ return new class() implements MigrationContract {
 			id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			field_group  VARCHAR(100)    NOT NULL DEFAULT 'general',
 			name         VARCHAR(255)    NOT NULL,
-			slug         VARCHAR(255)    NOT NULL,
+			slug         VARCHAR(191)    NOT NULL,
 			type         VARCHAR(50)     NOT NULL DEFAULT 'text',
 			options      LONGTEXT            NULL,
 			is_required  TINYINT(1)      NOT NULL DEFAULT 0,
@@ -135,7 +135,7 @@ return new class() implements MigrationContract {
 			sort_order   INT             NOT NULL DEFAULT 0,
 			created_at   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
-			UNIQUE KEY slug (slug(191)),
+			UNIQUE KEY slug (slug),
 			KEY field_group (field_group)
 		) {$charset};";
 
@@ -175,11 +175,11 @@ return new class() implements MigrationContract {
 		$sql_hashtags = "CREATE TABLE {$hashtags} (
 			id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			name       VARCHAR(255)    NOT NULL,
-			slug       VARCHAR(255)    NOT NULL,
+			slug       VARCHAR(191)    NOT NULL,
 			post_count INT UNSIGNED    NOT NULL DEFAULT 0,
 			created_at DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
-			UNIQUE KEY slug (slug(191))
+			UNIQUE KEY slug (slug)
 		) {$charset};";
 
 		// ---- bndc_hashtag_activity ----

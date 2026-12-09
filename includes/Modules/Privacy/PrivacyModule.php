@@ -338,7 +338,7 @@ class PrivacyModule implements Module {
 			'bndc_reports',
 			'reporter_id',
 			[ 'object_type' => __( 'Reported content type', 'bandhan-community' ), 'reason' => __( 'Reason', 'bandhan-community' ), 'created_at' => __( 'Date', 'bandhan-community' ) ],
-			'bc-reports',
+			'bndc-reports',
 			__( 'Community Reports Filed', 'bandhan-community' )
 		);
 	}

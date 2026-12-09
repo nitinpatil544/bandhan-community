@@ -581,6 +581,7 @@ class ForumRepository extends Repository {
 	public function unique_slug( string $base, string $table = 'forums' ): string {
 		global $wpdb;
 		$target = 'topics' === $table ? $this->topics_table() : $this->table;
+		$base   = substr( $base, 0, 180 ); // Column is VARCHAR(191); leave room for a "-N" suffix.
 		$slug   = $base ?: 'item';
 		$i      = 1;
 

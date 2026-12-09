@@ -24,7 +24,7 @@ class SetupWizard implements Module {
 
 	public const STATE_OPTION       = 'bndc_setup_state';
 	public const REDIRECT_TRANSIENT = 'bndc_activation_redirect';
-	public const PAGE               = 'bc-setup';
+	public const PAGE               = 'bndc-setup';
 
 	public function __construct( private readonly Plugin $plugin ) {}
 

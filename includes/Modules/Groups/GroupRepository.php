@@ -312,6 +312,7 @@ class GroupRepository extends Repository {
 
 	public function unique_slug( string $base ): string {
 		global $wpdb;
+		$base  = substr( $base, 0, 180 ); // Column is VARCHAR(191); leave room for a "-N" suffix.
 		$slug  = $base;
 		$i     = 1;
 

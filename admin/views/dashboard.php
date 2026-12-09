@@ -82,7 +82,7 @@ $pages = [
 				<span class="dashicons dashicons-external bc-tab-icon bc-tab-icon--nudge"></span>
 				<?php esc_html_e( 'View site', 'bandhan-community' ); ?>
 			</a>
-			<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-settings' ) ); ?>" class="bc-action-btn bc-action-btn--primary">
+			<a href="<?php echo esc_url( admin_url( 'admin.php?page=bndc-settings' ) ); ?>" class="bc-action-btn bc-action-btn--primary">
 				<span class="dashicons dashicons-admin-settings bc-tab-icon bc-tab-icon--nudge"></span>
 				<?php esc_html_e( 'Settings', 'bandhan-community' ); ?>
 			</a>
@@ -117,15 +117,15 @@ $pages = [
 					</h2>
 				</div>
 				<div class="bc-quick-links">
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-settings' ) ); ?>" class="bc-quick-link">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bndc-settings' ) ); ?>" class="bc-quick-link">
 						<span class="dashicons dashicons-admin-settings"></span>
 						<?php esc_html_e( 'Settings', 'bandhan-community' ); ?>
 					</a>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-members' ) ); ?>" class="bc-quick-link">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bndc-members' ) ); ?>" class="bc-quick-link">
 						<span class="dashicons dashicons-admin-users"></span>
 						<?php esc_html_e( 'Members', 'bandhan-community' ); ?>
 					</a>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-reports' ) ); ?>" class="bc-quick-link">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bndc-reports' ) ); ?>" class="bc-quick-link">
 						<span class="dashicons dashicons-flag"></span>
 						<?php esc_html_e( 'Moderation Queue', 'bandhan-community' ); ?>
 						<?php if ( $pending_reports > 0 ) : ?>
@@ -133,7 +133,7 @@ $pages = [
 						<?php endif; ?>
 					</a>
 					<?php if ( $is_pro ) : ?>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-pro-license' ) ); ?>" class="bc-quick-link">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bndc-pro-license' ) ); ?>" class="bc-quick-link">
 						<span class="dashicons dashicons-star-filled"></span>
 						<?php esc_html_e( 'Pro License', 'bandhan-community' ); ?>
 						<span class="bc-pill bc-pill--success bc-ml-auto"><?php esc_html_e( 'Active', 'bandhan-community' ); ?></span>
@@ -153,7 +153,7 @@ $pages = [
 						<span class="dashicons dashicons-admin-page bc-section-icon bc-section-icon--lg"></span>
 						<?php esc_html_e( 'Community Pages', 'bandhan-community' ); ?>
 					</h2>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-settings' ) ); ?>" class="bc-action-btn bc-action-btn--ghost bc-btn--xs">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bndc-settings' ) ); ?>" class="bc-action-btn bc-action-btn--ghost bc-btn--xs">
 						<?php esc_html_e( 'Manage', 'bandhan-community' ); ?>
 					</a>
 				</div>

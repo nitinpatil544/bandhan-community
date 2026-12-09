@@ -65,7 +65,7 @@ class ImportModule implements Module {
 			__( 'Import', 'bandhan-community' ),
 			__( 'Import', 'bandhan-community' ),
 			'manage_options',
-			'bc-import',
+			'bndc-import',
 			[ $this, 'render' ]
 		);
 	}

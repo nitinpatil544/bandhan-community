@@ -112,7 +112,7 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 		wp_set_current_user( $this->user_id );
 
 		// Override option to set limit to 2 for this test.
-		update_option( 'bndc_free_group_limit', 2 );
+		update_option( 'bndc_group_limit_per_member', 2 );
 
 		// Create 2 groups (should succeed).
 		for ( $i = 0; $i < 2; $i++ ) {
@@ -136,7 +136,7 @@ class GroupsRestApiTest extends WP_UnitTestCase {
 			$this->markTestSkipped( 'Pro is active — free group limit is lifted.' );
 		}
 
-		update_option( 'bndc_free_group_limit', 3 ); // Restore.
+		update_option( 'bndc_group_limit_per_member', 3 ); // Restore.
 	}
 
 	// -------------------------------------------------------------------------

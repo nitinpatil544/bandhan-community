@@ -266,7 +266,7 @@ $bndc_index   = (int) array_search( $bndc_current, $bndc_ids, true );
 			<?php wp_nonce_field( 'bndc_setup_import' ); ?>
 			<input type="hidden" name="bndc_setup_step" value="import">
 			<a class="button bc-btn--md" href="<?php echo esc_url( $bndc_wizard->step_url( 'privacy' ) ); ?>"><?php esc_html_e( 'Back', 'bandhan-community' ); ?></a>
-			<a class="button button-primary bc-btn--md" href="<?php echo esc_url( admin_url( 'admin.php?page=bc-import' ) ); ?>"><?php esc_html_e( 'Go to import', 'bandhan-community' ); ?></a>
+			<a class="button button-primary bc-btn--md" href="<?php echo esc_url( admin_url( 'admin.php?page=bndc-import' ) ); ?>"><?php esc_html_e( 'Go to import', 'bandhan-community' ); ?></a>
 			<button type="submit" class="button bc-btn--md"><?php esc_html_e( 'Skip for now', 'bandhan-community' ); ?></button>
 		</form>
 
@@ -285,7 +285,7 @@ $bndc_index   = (int) array_search( $bndc_current, $bndc_ids, true );
 				<?php esc_html_e( 'Visit your community', 'bandhan-community' ); ?>
 			</a>
 			<?php endif; ?>
-			<a class="button bc-btn--md" href="<?php echo esc_url( admin_url( 'admin.php?page=bc-settings' ) ); ?>">
+			<a class="button bc-btn--md" href="<?php echo esc_url( admin_url( 'admin.php?page=bndc-settings' ) ); ?>">
 				<?php esc_html_e( 'All settings', 'bandhan-community' ); ?>
 			</a>
 		</div>

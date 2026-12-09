@@ -48,7 +48,7 @@ class Admin {
 		$mine = [
 			sprintf(
 				'<a href="%s">%s</a>',
-				esc_url( admin_url( 'admin.php?page=bc-settings' ) ),
+				esc_url( admin_url( 'admin.php?page=bndc-settings' ) ),
 				esc_html__( 'Settings', 'bandhan-community' )
 			),
 			sprintf(
@@ -215,7 +215,7 @@ class Admin {
 	 * links keep working after the settings reorganisation.
 	 */
 	public function maybe_redirect_legacy_tab(): void {
-		if ( ! isset( $_GET['page'], $_GET['tab'] ) || 'bc-settings' !== $_GET['page'] ) {
+		if ( ! isset( $_GET['page'], $_GET['tab'] ) || 'bndc-settings' !== $_GET['page'] ) {
 			return;
 		}
 
@@ -240,7 +240,7 @@ class Admin {
 
 	private function redirect_settings( string $tab, string $flag ): void {
 		wp_safe_redirect( add_query_arg(
-			[ 'page' => 'bc-settings', 'tab' => $tab, $flag => '1' ],
+			[ 'page' => 'bndc-settings', 'tab' => $tab, $flag => '1' ],
 			admin_url( 'admin.php' )
 		) );
 		exit;
@@ -298,7 +298,7 @@ class Admin {
 			__( 'Settings', 'bandhan-community' ),
 			__( 'Settings', 'bandhan-community' ),
 			'manage_options',
-			'bc-settings',
+			'bndc-settings',
 			[ $this, 'render_settings' ]
 		);
 
@@ -307,7 +307,7 @@ class Admin {
 			__( 'Members', 'bandhan-community' ),
 			__( 'Members', 'bandhan-community' ),
 			'manage_options',
-			'bc-members',
+			'bndc-members',
 			[ $this, 'render_members' ]
 		);
 
@@ -320,7 +320,7 @@ class Admin {
 			__( 'Moderation', 'bandhan-community' ),
 			__( 'Moderation', 'bandhan-community' ) . $badge,
 			'manage_options',
-			'bc-reports',
+			'bndc-reports',
 			[ $this, 'render_reports' ]
 		);
 	}
@@ -397,14 +397,14 @@ class Admin {
 		// ── Module panel: Groups ──────────────────────────────────────────────
 		// Relocated from the Users & Groups tab (option names unchanged, so
 		// stored values carry over) — Settings → Modules → Groups ⚙.
-		register_setting( 'bndc_settings_module_groups', 'bndc_free_group_limit',     [ 'type' => 'integer', 'default' => 0, 'sanitize_callback' => 'absint' ] );
+		register_setting( 'bndc_settings_module_groups', 'bndc_group_limit_per_member',     [ 'type' => 'integer', 'default' => 0, 'sanitize_callback' => 'absint' ] );
 		register_setting( 'bndc_settings_module_groups', 'bndc_group_max_members',    [ 'type' => 'integer', 'default' => 0, 'sanitize_callback' => 'absint' ] );
 		register_setting( 'bndc_settings_module_groups', 'bndc_allow_private_groups', [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bndc_settings_module_groups', 'bndc_show_group_types',     [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bndc_settings_module_groups', 'bndc_group_type_filter',    [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 
 		add_settings_section( 'bndc_section_module_groups', '', '__return_empty_string', 'bc-settings-module-groups' );
-		add_settings_field( 'bndc_free_group_limit',     __( 'Group limit per member (0 = unlimited)',        'bandhan-community' ), [ $this, 'field_free_group_limit' ],     'bc-settings-module-groups', 'bndc_section_module_groups' );
+		add_settings_field( 'bndc_group_limit_per_member',     __( 'Group limit per member (0 = unlimited)',        'bandhan-community' ), [ $this, 'field_group_limit_per_member' ],     'bc-settings-module-groups', 'bndc_section_module_groups' );
 		add_settings_field( 'bndc_group_max_members',    __( 'Max members per group',   'bandhan-community' ), [ $this, 'field_group_max_members' ],    'bc-settings-module-groups', 'bndc_section_module_groups' );
 		add_settings_field( 'bndc_allow_private_groups', __( 'Private & hidden groups', 'bandhan-community' ), [ $this, 'field_allow_private_groups' ], 'bc-settings-module-groups', 'bndc_section_module_groups' );
 		add_settings_field( 'bndc_show_group_types',     __( 'Show group type badges',  'bandhan-community' ), [ $this, 'field_show_group_types' ],     'bc-settings-module-groups', 'bndc_section_module_groups' );
@@ -1334,9 +1334,9 @@ class Admin {
 	// Settings field renderers — Groups
 	// -------------------------------------------------------------------------
 
-	public function field_free_group_limit(): void {
-		$value = $this->options->get_int( 'free_group_limit', 0 );
-		echo '<input type="number" name="bndc_free_group_limit" value="' . esc_attr( $value ) . '" min="0" max="100" class="small-text"> ';
+	public function field_group_limit_per_member(): void {
+		$value = $this->options->get_int( 'group_limit_per_member', 0 );
+		echo '<input type="number" name="bndc_group_limit_per_member" value="' . esc_attr( $value ) . '" min="0" max="100" class="small-text"> ';
 		echo '<p class="description">' . esc_html__( 'Maximum groups a member can create (0 = no limit).', 'bandhan-community' ) . '</p>';
 	}
 

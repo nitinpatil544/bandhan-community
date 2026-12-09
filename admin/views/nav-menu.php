@@ -35,7 +35,7 @@ if ( $bndc_nav_errors ) {
 }
 
 wp_enqueue_script(
-	'bc-nav-menu',
+	'bndc-nav-menu',
 	BNDC_PLUGIN_URL . 'admin/assets/js/nav-menu.js',
 	[],
 	BNDC_VERSION,
@@ -43,7 +43,7 @@ wp_enqueue_script(
 );
 
 wp_localize_script(
-	'bc-nav-menu',
+	'bndc-nav-menu',
 	'bcNavMenu',
 	[
 		'maxHeader'  => NavMenu::MAX_HEADER,
@@ -192,7 +192,7 @@ $bndc_lists = [
 	</div>
 <?php endif; ?>
 
-<form method="post" action="<?php echo esc_url( add_query_arg( [ 'page' => 'bc-settings', 'tab' => 'menus' ], admin_url( 'admin.php' ) ) ); ?>" id="bc-nav-menu-form">
+<form method="post" action="<?php echo esc_url( add_query_arg( [ 'page' => 'bndc-settings', 'tab' => 'menus' ], admin_url( 'admin.php' ) ) ); ?>" id="bc-nav-menu-form">
 	<?php wp_nonce_field( 'bndc_save_nav_menu' ); ?>
 
 	<?php foreach ( $bndc_lists as $bndc_location => $bndc_list ) : ?>

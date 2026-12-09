@@ -513,12 +513,10 @@ class DemoDataManager {
 		}
 
 		// Finally, remove the demo user accounts themselves.
-		if ( ! function_exists( 'wp_delete_user' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/user.php';
-		}
+		// wp_delete_user() is loaded by wp-admin and by the uninstall screen; nothing to include here.
 		$removed_users = 0;
 		foreach ( $user_ids as $uid ) {
-			if ( $uid > 0 && wp_delete_user( $uid ) ) {
+			if ( $uid > 0 && function_exists( 'wp_delete_user' ) && wp_delete_user( $uid ) ) {
 				++$removed_users;
 			}
 		}
@@ -985,10 +983,6 @@ class DemoDataManager {
 			return $result; // GD unavailable — skip gracefully.
 		}
 
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		require_once ABSPATH . 'wp-admin/includes/media.php';
-		require_once ABSPATH . 'wp-admin/includes/image.php';
-
 		global $wpdb;
 		$media_table = $wpdb->prefix . 'bndc_media';
 
@@ -1078,7 +1072,10 @@ class DemoDataManager {
 			return 0;
 		}
 
-		wp_update_attachment_metadata( (int) $attachment_id, wp_generate_attachment_metadata( (int) $attachment_id, $upload['file'] ) );
+		// Thumbnails are generated when the admin image functions are loaded (the demo screen runs in wp-admin).
+		if ( function_exists( 'wp_generate_attachment_metadata' ) ) {
+			wp_update_attachment_metadata( (int) $attachment_id, wp_generate_attachment_metadata( (int) $attachment_id, $upload['file'] ) );
+		}
 
 		return (int) $attachment_id;
 	}

@@ -30,7 +30,7 @@ $active_tab  = isset( $_GET['tab'] ) && in_array( $_GET['tab'], $valid_tabs, tru
 	? sanitize_key( $_GET['tab'] )
 	: 'modules';
 
-$tab_url = fn( string $tab ) => add_query_arg( [ 'page' => 'bc-settings', 'tab' => $tab ], admin_url( 'admin.php' ) );
+$tab_url = fn( string $tab ) => add_query_arg( [ 'page' => 'bndc-settings', 'tab' => $tab ], admin_url( 'admin.php' ) );
 
 // NOTE: form submissions (create pages, page assignments, module toggles) are
 // processed earlier on admin_init in Admin::handle_settings_forms() so the
@@ -706,7 +706,7 @@ foreach ( $page_map as $opt => $p ) {
 									printf(
 										/* translators: %s = link to the Profile Fields manager */
 										esc_html__( 'Custom member profile fields (registration, profiles, directory) are managed under %s.', 'bandhan-community' ),
-										'<a href="' . esc_url( add_query_arg( 'page', 'bc-profile-fields', admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'Bandhan Community → Profile Fields', 'bandhan-community' ) . '</a>'
+										'<a href="' . esc_url( add_query_arg( 'page', 'bndc-profile-fields', admin_url( 'admin.php' ) ) ) . '">' . esc_html__( 'Bandhan Community → Profile Fields', 'bandhan-community' ) . '</a>'
 									);
 									?>
 								</p>

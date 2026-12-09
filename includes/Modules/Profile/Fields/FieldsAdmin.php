@@ -22,7 +22,7 @@ namespace BandhanCommunity\Modules\Profile\Fields;
 
 class FieldsAdmin {
 
-	public const MENU_SLUG = 'bc-profile-fields';
+	public const MENU_SLUG = 'bndc-profile-fields';
 	private const NONCE    = 'bndc_pf_admin';
 
 	public function __construct(

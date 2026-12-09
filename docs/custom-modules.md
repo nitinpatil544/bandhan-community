@@ -30,7 +30,7 @@ Add it to Settings → Modules via the `bndc_toggleable_modules` filter and guar
 ## Give the module its own settings panel
 
 Modules get a gear button on their Settings → Modules card that opens a
-dedicated settings panel (`?page=bc-settings&tab=modules&module={id}`).
+dedicated settings panel (`?page=bndc-settings&tab=modules&module={id}`).
 Register the panel and its fields — everything else (routing, header, save
 form) is generic:
 

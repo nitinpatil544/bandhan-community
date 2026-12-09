@@ -90,7 +90,7 @@ class Activator {
 			'bndc_default_privacy'          => 'public',
 
 			// Groups.
-			'bndc_free_group_limit'         => 0,
+			'bndc_group_limit_per_member'         => 0,
 
 			// Moderation.
 			'bndc_profanity_filter_enabled' => true,

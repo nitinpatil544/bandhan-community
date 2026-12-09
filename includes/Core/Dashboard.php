@@ -539,7 +539,7 @@ class Dashboard {
 			$remaining[ $bndc_key ] = sanitize_text_field( (string) $bndc_val );
 		}
 
-		$redirect_url = $remaining ? add_query_arg( $remaining, $target ) : $target;
+		$redirect_url = $remaining ? add_query_arg( array_map( 'rawurlencode', $remaining ), $target ) : $target;
 
 		wp_safe_redirect( esc_url_raw( $redirect_url ), 301 );
 		exit;

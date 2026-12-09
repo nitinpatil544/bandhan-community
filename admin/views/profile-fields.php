@@ -33,7 +33,7 @@ $bndc_pf_placements = [
 				<p class="bc-page-header__subtitle"><?php esc_html_e( 'Custom member profile fields — registration, profiles, directory', 'bandhan-community' ); ?></p>
 			</div>
 		</div>
-		<a href="<?php echo esc_url( add_query_arg( [ 'page' => 'bc-profile-fields', 'new' => 1 ], admin_url( 'admin.php' ) ) ); ?>" class="bc-action-btn bc-action-btn--primary">
+		<a href="<?php echo esc_url( add_query_arg( [ 'page' => 'bndc-profile-fields', 'new' => 1 ], admin_url( 'admin.php' ) ) ); ?>" class="bc-action-btn bc-action-btn--primary">
 			<span class="dashicons dashicons-plus-alt2 bc-tab-icon"></span>
 			<?php esc_html_e( 'Add field', 'bandhan-community' ); ?>
 		</a>
@@ -79,7 +79,7 @@ $bndc_pf_placements = [
 			<h2 class="bc-settings-section__title">
 				<span class="dashicons dashicons-<?php echo $editing ? 'edit' : 'plus-alt2'; ?> bc-section-icon"></span>
 				<?php $editing ? esc_html_e( 'Edit field', 'bandhan-community' ) : esc_html_e( 'New field', 'bandhan-community' ); ?>
-				<a class="bc-push-end" href="<?php echo esc_url( add_query_arg( 'page', 'bc-profile-fields', admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( '← Back to list', 'bandhan-community' ); ?></a>
+				<a class="bc-push-end" href="<?php echo esc_url( add_query_arg( 'page', 'bndc-profile-fields', admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( '← Back to list', 'bandhan-community' ); ?></a>
 			</h2>
 			<form class="bc-card-body" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="bndc_pf_save">
@@ -256,11 +256,11 @@ $bndc_pf_placements = [
 						</span>
 						<span class="bc-pf-row__actions">
 							<a class="bc-pf-iconbtn"
-							   href="<?php echo esc_url( add_query_arg( [ 'page' => 'bc-profile-fields', 'edit' => (int) $bndc_f->id ], admin_url( 'admin.php' ) ) ); ?>"
+							   href="<?php echo esc_url( add_query_arg( [ 'page' => 'bndc-profile-fields', 'edit' => (int) $bndc_f->id ], admin_url( 'admin.php' ) ) ); ?>"
 							   title="<?php esc_attr_e( 'Edit', 'bandhan-community' ); ?>" aria-label="<?php esc_attr_e( 'Edit field', 'bandhan-community' ); ?>">
 								<span class="dashicons dashicons-edit" aria-hidden="true"></span>
 							</a>
-							<form class="bc-inline" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+							<form class="bndc-inline" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 								<input type="hidden" name="action" value="bndc_pf_toggle"><input type="hidden" name="field_id" value="<?php echo (int) $bndc_f->id; ?>">
 								<?php wp_nonce_field( $this->nonce() ); ?>
 								<button type="submit" class="bc-pf-iconbtn"
@@ -269,7 +269,7 @@ $bndc_pf_placements = [
 									<span class="dashicons dashicons-<?php echo $bndc_f->is_enabled ? 'hidden' : 'visibility'; ?>" aria-hidden="true"></span>
 								</button>
 							</form>
-							<form class="bc-inline" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
+							<form class="bndc-inline" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
 								onsubmit="return confirm('<?php echo esc_js( sprintf(
 									/* translators: %d = number of members with a stored value */
 									__( 'Delete this field? %d member value(s) will be permanently removed.', 'bandhan-community' ),

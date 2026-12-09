@@ -157,13 +157,13 @@ class OptionsTest extends TestCase {
 		$this->assertSame( 20, $this->options->feed_posts_per_page() );
 	}
 
-	public function test_free_group_limit_defaults_to_3(): void {
+	public function test_group_limit_per_member_defaults_to_3(): void {
 		Functions\expect( 'get_option' )
 			->once()
-			->with( 'bndc_free_group_limit', 3 )
+			->with( 'bndc_group_limit_per_member', 3 )
 			->andReturn( 3 );
 
-		$this->assertSame( 3, $this->options->free_group_limit() );
+		$this->assertSame( 3, $this->options->group_limit_per_member() );
 	}
 
 	public function test_email_notifications_enabled_defaults_to_true(): void {

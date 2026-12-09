@@ -247,7 +247,7 @@ class GroupsModule implements Module {
 		// Optional per-member group limit. The admin setting 0 (the default)
 		// means unlimited. Add-ons (e.g. a membership plan) can override the
 		// value with the filters below; there 0 means "no groups allowed".
-		$setting = (int) get_option( 'bndc_free_group_limit', 0 );
+		$setting = (int) get_option( 'bndc_group_limit_per_member', 0 );
 		$limit   = $setting > 0 ? $setting : PHP_INT_MAX;
 
 		/**
@@ -260,7 +260,7 @@ class GroupsModule implements Module {
 		$limit = (int) apply_filters( 'bndc_group_limit', $limit, $user_id );
 
 		// Backwards-compatible alias used by existing add-ons.
-		$limit = (int) apply_filters( 'bndc_free_group_limit', $limit, $user_id );
+		$limit = (int) apply_filters( 'bndc_group_limit_per_member', $limit, $user_id );
 
 		if ( $limit < PHP_INT_MAX && $this->repository->count_user_groups( $user_id ) >= $limit ) {
 			return new \WP_Error(
@@ -616,7 +616,7 @@ class GroupsModule implements Module {
 		$users = get_users( [
 			'number'         => 10,
 			'search'         => $search ? '*' . $search . '*' : '',
-			'search_columns' => [ 'user_login', 'user_nicename', 'display_name', 'user_email' ],
+			'search_columns' => [ 'user_login', 'user_nicename', 'display_name' ],
 			'orderby'        => 'display_name',
 			'fields'         => [ 'ID', 'display_name', 'user_login' ],
 		] );

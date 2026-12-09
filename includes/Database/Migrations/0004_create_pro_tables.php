@@ -46,7 +46,7 @@ return new class() implements MigrationContract {
 		$sql_badges = "CREATE TABLE {$wpdb->prefix}bndc_badges (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			name        VARCHAR(255)    NOT NULL,
-			slug        VARCHAR(255)    NOT NULL,
+			slug        VARCHAR(191)    NOT NULL,
 			description TEXT            NULL,
 			icon        VARCHAR(10)     NOT NULL DEFAULT '🏅',
 			color       VARCHAR(20)     NOT NULL DEFAULT '#5B6AF0',
@@ -55,7 +55,7 @@ return new class() implements MigrationContract {
 			is_active   TINYINT(1)      NOT NULL DEFAULT 1,
 			created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
-			UNIQUE KEY slug (slug(191))
+			UNIQUE KEY slug (slug)
 		) {$charset};";
 
 		// ---- bndc_badge_awards ----

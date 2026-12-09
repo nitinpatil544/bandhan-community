@@ -241,7 +241,7 @@ class ModerationModule implements Module {
 			__( 'Restricted words', 'bandhan-community' ),
 			__( 'Restricted words', 'bandhan-community' ),
 			'manage_options',
-			'bc-words',
+			'bndc-words',
 			[ $this, 'render_words_page' ]
 		);
 	}
@@ -315,7 +315,7 @@ class ModerationModule implements Module {
 				"%s\n\n%s\n\n%s",
 				__( 'A member published content that matched a flagged term.', 'bandhan-community' ),
 				(string) $verdict['excerpt'],
-				admin_url( 'admin.php?page=bc-words&view=log&action_filter=flagged' )
+				admin_url( 'admin.php?page=bndc-words&view=log&action_filter=flagged' )
 			)
 		);
 	}
@@ -344,7 +344,7 @@ class ModerationModule implements Module {
 
 	private function words_url( string $view = 'terms' ): string {
 		return add_query_arg(
-			[ 'page' => 'bc-words', 'view' => $view ],
+			[ 'page' => 'bndc-words', 'view' => $view ],
 			admin_url( 'admin.php' )
 		);
 	}
@@ -475,7 +475,7 @@ class ModerationModule implements Module {
 			__( 'Reports', 'bandhan-community' ),
 			__( 'Reports', 'bandhan-community' ) . $badge,
 			'manage_options',
-			'bc-reports',
+			'bndc-reports',
 			[ $this, 'render_admin_queue' ]
 		);
 	}

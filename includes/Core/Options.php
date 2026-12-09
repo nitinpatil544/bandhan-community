@@ -99,8 +99,8 @@ class Options {
 		return $this->get_string( 'default_privacy', 'public' );
 	}
 
-	public function free_group_limit(): int {
-		return $this->get_int( 'free_group_limit', 0 );
+	public function group_limit_per_member(): int {
+		return $this->get_int( 'group_limit_per_member', 0 );
 	}
 
 	public function group_max_members(): int {

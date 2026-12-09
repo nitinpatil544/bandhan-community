@@ -180,13 +180,13 @@ class ProfileFieldsEngine {
 		 * may fill in (required fields are always allowed — they're not
 		 * optional by definition). Unlimited (PHP_INT_MAX) unless something
 		 * hooks in — Membership (Pro) overrides this per-plan via the
-		 * `max_profile_fields` capability, mirroring bndc_free_group_limit.
+		 * `max_profile_fields` capability, mirroring bndc_group_limit_per_member.
 		 *
 		 * @since 1.12.0
 		 * @param int $limit   Max optional fields with a non-empty value.
 		 * @param int $user_id The member saving their profile.
 		 */
-		$field_limit = (int) apply_filters( 'bndc_free_profile_fields_limit', PHP_INT_MAX, $user_id );
+		$field_limit = (int) apply_filters( 'bndc_profile_fields_limit_per_member', PHP_INT_MAX, $user_id );
 		if ( $field_limit < PHP_INT_MAX ) {
 			$filled = 0;
 			foreach ( $present as $field ) {

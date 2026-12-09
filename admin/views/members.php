@@ -74,7 +74,7 @@ $total_pages = (int) ceil( $total_users / $per_page );
 
 	<!-- Status filter -->
 	<?php
-	$bndc_base_url   = admin_url( 'admin.php?page=bc-members' );
+	$bndc_base_url   = admin_url( 'admin.php?page=bndc-members' );
 	$bndc_all_url    = $search ? add_query_arg( 's', $search, $bndc_base_url ) : $bndc_base_url;
 	$bndc_pend_url   = add_query_arg( 'status', 'pending', $bndc_all_url );
 	?>
@@ -95,7 +95,7 @@ $total_pages = (int) ceil( $total_users / $per_page );
 	<!-- Search bar -->
 	<form method="get">
 		<input type="hidden" name="status" value="<?php echo esc_attr( $status ); ?>">
-		<input type="hidden" name="page" value="bc-members">
+		<input type="hidden" name="page" value="bndc-members">
 		<div class="bc-search-row">
 			<div class="bc-search-bar">
 				<?php bndc_icon( 'search', '', 16 ); ?>
@@ -107,7 +107,7 @@ $total_pages = (int) ceil( $total_users / $per_page );
 			</div>
 			<button type="submit" class="bc-action-btn bc-action-btn--primary"><?php esc_html_e( 'Search', 'bandhan-community' ); ?></button>
 			<?php if ( $search ) : ?>
-			<a href="<?php echo esc_url( admin_url( 'admin.php?page=bc-members' ) ); ?>" class="bc-action-btn bc-action-btn--ghost">
+			<a href="<?php echo esc_url( admin_url( 'admin.php?page=bndc-members' ) ); ?>" class="bc-action-btn bc-action-btn--ghost">
 				<?php esc_html_e( 'Clear', 'bandhan-community' ); ?>
 			</a>
 			<?php endif; ?>

@@ -510,7 +510,7 @@ final class PageManager {
 				<?php wp_nonce_field( self::FIX_ACTION ); ?>
 				<p>
 					<button type="submit" class="button button-primary"><?php esc_html_e( 'Create or restore pages', 'bandhan-community' ); ?></button>
-					<a class="button" href="<?php echo esc_url( add_query_arg( [ 'page' => 'bc-settings', 'tab' => 'pages' ], admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Choose other pages', 'bandhan-community' ); ?></a>
+					<a class="button" href="<?php echo esc_url( add_query_arg( [ 'page' => 'bndc-settings', 'tab' => 'pages' ], admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Choose other pages', 'bandhan-community' ); ?></a>
 				</p>
 			</form>
 		</div>
@@ -531,7 +531,7 @@ final class PageManager {
 			self::create_page( $option );
 		}
 
-		wp_safe_redirect( add_query_arg( [ 'page' => 'bc-settings', 'tab' => 'pages', 'pages-created' => '1' ], admin_url( 'admin.php' ) ) );
+		wp_safe_redirect( add_query_arg( [ 'page' => 'bndc-settings', 'tab' => 'pages', 'pages-created' => '1' ], admin_url( 'admin.php' ) ) );
 		exit;
 	}
 }

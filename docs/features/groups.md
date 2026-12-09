@@ -11,7 +11,7 @@ Member-created groups with their own feeds, member lists, roles, invites, avatar
 
 - `bndc_allow_private_groups` — allow private groups.
 - `bndc_group_max_members` — member cap per group.
-- `bndc_free_group_limit` — group creation limit on the free plan (filter: `bndc_free_group_limit`).
+- `bndc_group_limit_per_member` — group creation limit on the free plan (filter: `bndc_group_limit_per_member`).
 
 ## Developer reference
 

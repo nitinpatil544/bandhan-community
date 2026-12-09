@@ -222,10 +222,10 @@ if ( ! function_exists( 'bndc_is_pro' ) ) {
 
 if ( ! function_exists( 'bndc_media_document_types' ) ) {
 	/**
-	 * Document types that members may attach (none by default).
+	 * Document types that members may attach (PDF, Office, text and CSV by default).
 	 *
-	 * Photos, GIFs and videos are always supported. Add-ons can enable file
-	 * attachments by returning document MIME types and extensions here.
+	 * Photos, GIFs, videos and these documents are supported out of the box. A
+	 * site can narrow or extend the list with the filter below.
 	 *
 	 * @since 1.0.0
 	 * @return array{mimes: array<string,string>, extensions: string[]}
@@ -297,7 +297,7 @@ if ( ! function_exists( 'bndc_context_media_enabled' ) ) {
 if ( ! function_exists( 'bndc_media_accept_attr' ) ) {
 	/**
 	 * The value for a media upload input's `accept` attribute. Photos and videos
-	 * are always allowed; document types are appended when an add-on enables them.
+	 * are always allowed; the allowed document types are appended.
 	 */
 	function bndc_media_accept_attr(): string {
 		$accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/ogg';
@@ -2015,7 +2015,7 @@ if ( ! function_exists( 'bndc_module_settings_panels' ) ) {
 	 *
 	 *   option group   bndc_settings_module_{id}
 	 *   settings page  bc-settings-module-{id}   (do_settings_sections)
-	 *   panel URL      admin.php?page=bc-settings&tab=modules&module={id}
+	 *   panel URL      admin.php?page=bndc-settings&tab=modules&module={id}
 	 *
 	 * Free modules are registered directly below; Pro modules append their own
 	 * entry via the `bndc_module_settings_panels` filter from their module class
@@ -2069,7 +2069,7 @@ if ( ! function_exists( 'bndc_module_settings_url' ) ) {
 	 */
 	function bndc_module_settings_url( string $module_id ): string {
 		return add_query_arg(
-			[ 'page' => 'bc-settings', 'tab' => 'modules', 'module' => $module_id ],
+			[ 'page' => 'bndc-settings', 'tab' => 'modules', 'module' => $module_id ],
 			admin_url( 'admin.php' )
 		);
 	}
@@ -2985,19 +2985,19 @@ if ( ! function_exists( 'bndc_inline_add' ) ) {
 		}
 
 		if ( 'style' === $type ) {
-			if ( ! wp_style_is( 'bc-inline', 'registered' ) ) {
-				wp_register_style( 'bc-inline', false, [], BNDC_VERSION );
+			if ( ! wp_style_is( 'bndc-inline', 'registered' ) ) {
+				wp_register_style( 'bndc-inline', false, [], BNDC_VERSION );
 			}
-			wp_enqueue_style( 'bc-inline' );
-			wp_add_inline_style( 'bc-inline', $code );
+			wp_enqueue_style( 'bndc-inline' );
+			wp_add_inline_style( 'bndc-inline', $code );
 			return;
 		}
 
-		if ( ! wp_script_is( 'bc-inline', 'registered' ) ) {
-			wp_register_script( 'bc-inline', false, [], BNDC_VERSION, true );
+		if ( ! wp_script_is( 'bndc-inline', 'registered' ) ) {
+			wp_register_script( 'bndc-inline', false, [], BNDC_VERSION, true );
 		}
-		wp_enqueue_script( 'bc-inline' );
-		wp_add_inline_script( 'bc-inline', $code );
+		wp_enqueue_script( 'bndc-inline' );
+		wp_add_inline_script( 'bndc-inline', $code );
 	}
 }
 
@@ -3017,10 +3017,10 @@ if ( ! function_exists( 'bndc_enqueue_emoji_picker' ) ) {
 	 * Enqueue the locally bundled emoji-picker web component (ES module).
 	 */
 	function bndc_enqueue_emoji_picker(): void {
-		if ( ! wp_script_is( 'bc-emoji-picker', 'registered' ) ) {
-			wp_register_script( 'bc-emoji-picker', BNDC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/index.js', [], BNDC_VERSION, true );
+		if ( ! wp_script_is( 'bndc-emoji-picker', 'registered' ) ) {
+			wp_register_script( 'bndc-emoji-picker', BNDC_PLUGIN_URL . 'public/assets/vendor/emoji-picker-element/index.js', [], BNDC_VERSION, true );
 		}
-		wp_enqueue_script( 'bc-emoji-picker' );
+		wp_enqueue_script( 'bndc-emoji-picker' );
 	}
 }
 

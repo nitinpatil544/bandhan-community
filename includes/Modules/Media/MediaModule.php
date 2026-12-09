@@ -173,10 +173,9 @@ class MediaModule implements Module {
 			return new \WP_Error( 'bndc_invalid_type', __( 'File type not allowed.', 'bandhan-community' ), [ 'status' => 415 ] );
 		}
 
-		// Photos and videos are always available on the main feed. Document
-		// attachments, and attaching media to a comment, forum topic/reply or
-		// message, are enabled by add-ons — see bndc_media_document_types() and
-		// bndc_context_media_enabled().
+		// Photos, videos and documents, on the feed and on comments, forum posts
+		// and messages, are all available by default. A site owner can narrow this
+		// with the bndc_media_document_types and bndc_context_media_enabled filters.
 		$context_param = $this->resolve_context_param( $request );
 		if ( null !== $context_param && ! bndc_context_media_enabled() ) {
 			return new \WP_Error(

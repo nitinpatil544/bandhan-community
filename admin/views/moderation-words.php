@@ -26,7 +26,7 @@ $bndc_terms_repo = new \BandhanCommunity\Modules\Moderation\TermRepository();
 $bndc_log_repo   = new \BandhanCommunity\Modules\Moderation\ModerationLogRepository();
 $bndc_word_filter = new \BandhanCommunity\Modules\Moderation\WordFilter( $bndc_terms_repo );
 
-$bndc_base     = admin_url( 'admin.php?page=bc-words' );
+$bndc_base     = admin_url( 'admin.php?page=bndc-words' );
 $bndc_action   = admin_url( 'admin-post.php' );
 $bndc_is_allow = 'allow' === $view;
 
@@ -351,7 +351,7 @@ $bndc_sev_label = [
 										</td>
 									<?php endif; ?>
 									<td class="bc-cell-actions">
-										<form method="post" action="<?php echo esc_url( $bndc_action ); ?>" class="bc-inline">
+										<form method="post" action="<?php echo esc_url( $bndc_action ); ?>" class="bndc-inline">
 											<?php wp_nonce_field( 'bndc_mod_term' ); ?>
 											<input type="hidden" name="action" value="bndc_mod_remove_term">
 											<input type="hidden" name="id" value="<?php echo (int) $bndc_row->id; ?>">

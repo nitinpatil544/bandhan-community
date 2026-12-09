@@ -332,7 +332,7 @@ JS;
 		// bundles are Vite ES modules and MUST be served with type="module" —
 		// otherwise the browser throws on `import.meta`/`export` and the whole
 		// script (settings save, bulk actions, moderation actions) never runs.
-		if ( in_array( $handle, [ 'bandhan-community', 'bandhan-community-admin', 'bc-emoji-picker' ], true ) ) {
+		if ( in_array( $handle, [ 'bandhan-community', 'bandhan-community-admin', 'bndc-emoji-picker' ], true ) ) {
 			// Drop any pre-existing type attribute, then mark as an ES module.
 			$tag = preg_replace( '/\stype=([\'"])[^\'"]*\1/', '', $tag );
 			return str_replace( '<script ', '<script type="module" ', $tag );
@@ -613,13 +613,13 @@ JS;
 	 */
 	private function is_plugin_admin_page( string $hook_suffix ): bool {
 		// Pages under our top-level menu get a hook suffix containing the menu
-		// slug: "toplevel_page_bandhan-community", "bandhan_community_page_bc-import".
+		// slug: "toplevel_page_bandhan-community", "bandhan_community_page_bndc-import".
 		//
 		// Hidden pages do not. A page registered with add_submenu_page( '', … )
-		// — the setup wizard — gets "admin_page_bc-setup", which matches
+		// — the setup wizard — gets "admin_page_bndc-setup", which matches
 		// neither the slug nor its parent, so it was loading with no styles at
 		// all. Match the bc- page prefix too, mirroring Admin::is_bndc_screen().
 		return str_contains( $hook_suffix, 'bandhan-community' )
-			|| str_contains( $hook_suffix, '_page_bc-' );
+			|| str_contains( $hook_suffix, '_page_bndc-' );
 	}
 }
