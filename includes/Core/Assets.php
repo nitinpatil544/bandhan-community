@@ -101,7 +101,7 @@ class Assets {
 
 				wp_localize_script(
 					'bandhan-community-header',
-					'bcHeader',
+					'bndcHeader',
 					$this->get_header_data()
 				);
 			}
@@ -126,7 +126,7 @@ class Assets {
 			// Default colour mode (light | dark | device) for the toggle script.
 			wp_localize_script(
 				'bandhan-community-theme',
-				'bcTheme',
+				'bndcTheme',
 				[ 'mode' => $this->theme_mode() ]
 			);
 		}
@@ -146,10 +146,10 @@ class Assets {
 		);
 
 		// Pass data to JS. This prints a classic inline script *before* the
-		// module tag, so window.bcData is available inside the module bundle.
+		// module tag, so window.bndcData is available inside the module bundle.
 		wp_localize_script(
 			'bandhan-community',
-			'bcData',
+			'bndcData',
 			$this->get_js_data()
 		);
 
@@ -193,11 +193,11 @@ class Assets {
 	 * so every list in the plugin silently failed to load on any site whose
 	 * permalinks were left on the default Plain setting.
 	 *
-	 * bcRest() joins the path and picks the right separator for the query.
+	 * bndcRest() joins the path and picks the right separator for the query.
 	 */
 	private function rest_url_helper_js(): string {
 		return <<<'JS'
-window.bcRest = function ( base, path, query ) {
+window.bndcRest = function ( base, path, query ) {
 	var url = String( base || '' ).replace( /\/+$/, '' );
 
 	if ( path ) {
@@ -380,10 +380,10 @@ JS;
 
 		wp_localize_script(
 			'bandhan-community-admin',
-			'bcAdminData',
+			'bndcAdminData',
 			[
 				// REST cookie auth requires the 'wp_rest' nonce in the X-WP-Nonce
-				// header — the admin JS sends bcAdminData.nonce there.
+				// header — the admin JS sends bndcAdminData.nonce there.
 				'nonce'   => wp_create_nonce( 'wp_rest' ),
 				'restUrl' => esc_url_raw( rest_url( BNDC_REST_NS ) ),
 				'i18n'    => $this->get_admin_i18n(),

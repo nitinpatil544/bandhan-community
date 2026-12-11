@@ -14,7 +14,7 @@ $bndc_rest_url = rest_url( BNDC_REST_NS );
 $bndc_nonce    = wp_create_nonce( 'wp_rest' );
 ?>
 <div class="bc-wrap" id="bc-search-app"
-	x-data="bcSearch('<?php echo esc_js( $bndc_query ); ?>')"
+	x-data="bndcSearch('<?php echo esc_js( $bndc_query ); ?>')"
 	x-init="init()">
 
 	<!-- Search bar -->
@@ -231,7 +231,7 @@ $bndc_nonce    = wp_create_nonce( 'wp_rest' );
 </div>
 
 <?php bndc_inline_start(); ?>
-function bcSearch( initialQuery ) {
+function bndcSearch( initialQuery ) {
 	return {
 		query:      initialQuery || '',
 		type:       'all',
@@ -262,7 +262,7 @@ function bcSearch( initialQuery ) {
 				// per_page is intentionally omitted — the server falls back to the
 				// "Results per section" value from Settings → Search.
 				const params = new URLSearchParams({ q, type: this.type });
-				const r    = await fetch( bcRest( this.restUrl, `/search`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bndcRest( this.restUrl, `/search`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					this.results   = json.data;

@@ -8,7 +8,7 @@
  *   device → follow the visitor's browser / OS preference
  *
  * The choice is saved in localStorage. When the visitor has not chosen, the
- * site's default mode (window.bcTheme.mode, set by the admin) is used. The
+ * site's default mode (window.bndcTheme.mode, set by the admin) is used. The
  * initial theme is applied in <head> by an inline script (Assets::print_theme_init)
  * so there is no flash of the wrong theme.
  */
@@ -49,7 +49,7 @@
 	}
 
 	function siteDefault() {
-		return ( window.bcTheme && window.bcTheme.mode ) || 'device';
+		return ( window.bndcTheme && window.bndcTheme.mode ) || 'device';
 	}
 
 	function stored() {

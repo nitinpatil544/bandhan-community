@@ -44,7 +44,7 @@ wp_enqueue_script(
 
 wp_localize_script(
 	'bndc-nav-menu',
-	'bcNavMenu',
+	'bndcNavMenu',
 	[
 		'maxHeader'  => NavMenu::MAX_HEADER,
 		'maxSidebar' => NavMenu::MAX_SIDEBAR,

@@ -72,8 +72,8 @@ $bndc_tabs = [
 	'members' => __( 'Members', 'bandhan-community' ),
 ];
 
-// Media tab requires the Pro Media module.
-if ( function_exists( 'bndc_is_pro' ) && bndc_is_pro() ) {
+// Media tab: available whenever the Media module is enabled.
+if ( function_exists( 'bndc_is_module_enabled' ) ? bndc_is_module_enabled( 'media' ) : true ) {
 	$bndc_tabs['media'] = __( 'Media', 'bandhan-community' );
 }
 
@@ -100,7 +100,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 	data-reactions="<?php echo esc_attr( wp_json_encode( array_values( $bndc_reaction_types ) ) ); ?>"
 	data-can-reshare="<?php echo apply_filters( 'bndc_reshare_enabled', is_user_logged_in() ) ? '1' : '0'; ?>"
 	data-can-pin="<?php echo apply_filters( 'bndc_pin_enabled', false ) ? '1' : '0'; ?>"
-	x-data="bcGroupSingle()"
+	x-data="bndcGroupSingle()"
 	x-init="init()"
 	x-on:bc-post-created.window="onComposerPost($event.detail)">
 
@@ -1215,7 +1215,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 .bc-type-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid transparent;line-height:1.6;white-space:nowrap}
 <?php bndc_inline_end( 'style' ); ?>
 <?php bndc_inline_start(); ?>
-function bcGroupSingle() {
+function bndcGroupSingle() {
 	return {
 		groupId:        <?php echo (int) $bndc_group_id; ?>,
 		currentTab:     '<?php echo esc_js( $bndc_group_tab ); ?>',
@@ -1317,7 +1317,7 @@ function bcGroupSingle() {
 			try {
 				const params = new URLSearchParams({ per_page: 24 });
 				if ( this.mediaNextCursor ) params.append( 'cursor', this.mediaNextCursor );
-				const r    = await fetch( bcRest( this.restUrl, `/media/group/${this.groupId}`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bndcRest( this.restUrl, `/media/group/${this.groupId}`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					this.media           = this.mediaNextCursor ? [ ...this.media, ...json.data ] : json.data;
@@ -1354,7 +1354,7 @@ function bcGroupSingle() {
 				const params = new URLSearchParams({ per_page: 10, group_id: this.groupId });
 				if ( append && this.feedCursor ) params.append( 'cursor', this.feedCursor );
 				if ( this.feedFilter ) params.append( 'filter', this.feedFilter );
-				const r    = await fetch( bcRest( this.restUrl, `/feed`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bndcRest( this.restUrl, `/feed`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					const items = json.data.map( a => ({ ...a, showComments: false, comments: [], newComment: '', _commentsLoaded: false, _commenting: false }) );
@@ -1396,7 +1396,7 @@ function bcGroupSingle() {
 				if ( json.success ) {
 					window.location.reload();
 				} else {
-					window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Could not join this group.', 'bandhan-community' ) ); ?>' );
+					window.bndcToast?.error( json.message || '<?php echo esc_js( __( 'Could not join this group.', 'bandhan-community' ) ); ?>' );
 				}
 			} catch(e) {} finally { this.joining = false; }
 		},
@@ -1445,8 +1445,8 @@ function bcGroupSingle() {
 				const json = await r.json();
 				if ( json.success ) {
 					member.role = role;
-					if ( window.bcToast ) bcToast.success( '<?php echo esc_js( __( 'Role updated.', 'bandhan-community' ) ); ?>' );
-				} else if ( window.bcToast ) bcToast.error( json.message || '<?php echo esc_js( __( 'Could not update role.', 'bandhan-community' ) ); ?>' );
+					if ( window.bndcToast ) bndcToast.success( '<?php echo esc_js( __( 'Role updated.', 'bandhan-community' ) ); ?>' );
+				} else if ( window.bndcToast ) bndcToast.error( json.message || '<?php echo esc_js( __( 'Could not update role.', 'bandhan-community' ) ); ?>' );
 			} catch(e) {} finally { this.memberBusy = null; }
 		},
 
@@ -1457,7 +1457,7 @@ function bcGroupSingle() {
 				const r = await fetch( `${this.restUrl}/groups/${this.groupId}/members/${member.user_id}`, { method: 'DELETE', headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) this.members = this.members.filter( m => m.user_id !== member.user_id );
-				else if ( window.bcToast ) bcToast.error( json.message || '<?php echo esc_js( __( 'Could not remove member.', 'bandhan-community' ) ); ?>' );
+				else if ( window.bndcToast ) bndcToast.error( json.message || '<?php echo esc_js( __( 'Could not remove member.', 'bandhan-community' ) ); ?>' );
 			} catch(e) {} finally { this.memberBusy = null; }
 		},
 
@@ -1468,7 +1468,7 @@ function bcGroupSingle() {
 				const r = await fetch( `${this.restUrl}/groups/${this.groupId}`, { method: 'DELETE', headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) window.location.href = this.groupBase.replace( /[^/]+\/$/, '' );
-				else if ( window.bcToast ) bcToast.error( json.message || '<?php echo esc_js( __( 'Could not delete group.', 'bandhan-community' ) ); ?>' );
+				else if ( window.bndcToast ) bndcToast.error( json.message || '<?php echo esc_js( __( 'Could not delete group.', 'bandhan-community' ) ); ?>' );
 			} catch(e) {} finally { this.deleting = false; }
 		},
 
@@ -1483,7 +1483,7 @@ function bcGroupSingle() {
 			this.inviteLoading = true;
 			try {
 				const params = new URLSearchParams({ search: this.inviteSearch });
-				const r = await fetch( bcRest( this.restUrl, `/groups/${this.groupId}/invite-candidates`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r = await fetch( bndcRest( this.restUrl, `/groups/${this.groupId}/invite-candidates`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) this.inviteCandidates = json.data;
 			} catch(e) {} finally { this.inviteLoading = false; }
@@ -1499,8 +1499,8 @@ function bcGroupSingle() {
 				const json = await r.json();
 				if ( json.success ) {
 					this.invitedIds.push( user.user_id );
-					if ( window.bcToast ) bcToast.success( '<?php echo esc_js( __( 'Invitation sent.', 'bandhan-community' ) ); ?>' );
-				} else if ( window.bcToast ) bcToast.error( json.message || '<?php echo esc_js( __( 'Could not send invite.', 'bandhan-community' ) ); ?>' );
+					if ( window.bndcToast ) bndcToast.success( '<?php echo esc_js( __( 'Invitation sent.', 'bandhan-community' ) ); ?>' );
+				} else if ( window.bndcToast ) bndcToast.error( json.message || '<?php echo esc_js( __( 'Could not send invite.', 'bandhan-community' ) ); ?>' );
 			} catch(e) {}
 		},
 
@@ -1675,12 +1675,12 @@ function bcGroupSingle() {
 						if ( j2.success ) { item.content = j2.data.content; item.raw_content = j2.data.raw_content; }
 					} catch (e) { item.content = text; }
 					item.editing = false;
-					window.bcToast?.success( '<?php echo esc_js( __( 'Post updated.', 'bandhan-community' ) ); ?>' );
+					window.bndcToast?.success( '<?php echo esc_js( __( 'Post updated.', 'bandhan-community' ) ); ?>' );
 				} else {
-					window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Could not update post.', 'bandhan-community' ) ); ?>' );
+					window.bndcToast?.error( json.message || '<?php echo esc_js( __( 'Could not update post.', 'bandhan-community' ) ); ?>' );
 				}
 			} catch (e) {
-				window.bcToast?.error( '<?php echo esc_js( __( 'Could not update post.', 'bandhan-community' ) ); ?>' );
+				window.bndcToast?.error( '<?php echo esc_js( __( 'Could not update post.', 'bandhan-community' ) ); ?>' );
 			} finally { item._saving = false; }
 		},
 		async deletePost( item ) {
@@ -1699,12 +1699,12 @@ function bcGroupSingle() {
 						} );
 					}
 					this.feed = this.feed.filter( p => p.id !== item.id );
-					window.bcToast?.success( '<?php echo esc_js( __( 'Post deleted.', 'bandhan-community' ) ); ?>' );
+					window.bndcToast?.success( '<?php echo esc_js( __( 'Post deleted.', 'bandhan-community' ) ); ?>' );
 				} else {
-					window.bcToast?.error( '<?php echo esc_js( __( 'Could not delete post.', 'bandhan-community' ) ); ?>' );
+					window.bndcToast?.error( '<?php echo esc_js( __( 'Could not delete post.', 'bandhan-community' ) ); ?>' );
 				}
 			} catch (e) {
-				window.bcToast?.error( '<?php echo esc_js( __( 'Could not delete post.', 'bandhan-community' ) ); ?>' );
+				window.bndcToast?.error( '<?php echo esc_js( __( 'Could not delete post.', 'bandhan-community' ) ); ?>' );
 			}
 		},
 		async toggleGroupMute() {
@@ -1718,12 +1718,12 @@ function bcGroupSingle() {
 				const json = await r.json();
 				if ( json.success ) {
 					this.groupMuted = ! this.groupMuted;
-					window.bcToast?.success( json.message );
+					window.bndcToast?.success( json.message );
 				} else {
-					window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
+					window.bndcToast?.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
 				}
 			} catch (e) {
-				window.bcToast?.error( '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
+				window.bndcToast?.error( '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
 			}
 		},
 
@@ -1734,10 +1734,10 @@ function bcGroupSingle() {
 			try {
 				const r = await fetch( `${this.restUrl}/reports`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce }, body: JSON.stringify({ object_type: 'group', object_id: this.groupId, reason: reason.trim() }) } );
 				const json = await r.json();
-				if ( json.success ) { window.bcToast?.success( json.message || '<?php echo esc_js( __( 'Report submitted. Thank you.', 'bandhan-community' ) ); ?>' ); }
-				else { window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Could not submit report.', 'bandhan-community' ) ); ?>' ); }
+				if ( json.success ) { window.bndcToast?.success( json.message || '<?php echo esc_js( __( 'Report submitted. Thank you.', 'bandhan-community' ) ); ?>' ); }
+				else { window.bndcToast?.error( json.message || '<?php echo esc_js( __( 'Could not submit report.', 'bandhan-community' ) ); ?>' ); }
 			} catch (e) {
-				window.bcToast?.error( '<?php echo esc_js( __( 'Could not submit report.', 'bandhan-community' ) ); ?>' );
+				window.bndcToast?.error( '<?php echo esc_js( __( 'Could not submit report.', 'bandhan-community' ) ); ?>' );
 			}
 		},
 
@@ -1748,10 +1748,10 @@ function bcGroupSingle() {
 			try {
 				const r = await fetch( `${this.restUrl}/reports`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce }, body: JSON.stringify({ object_type: 'activity', object_id: item.id, reason: reason.trim() }) } );
 				const json = await r.json();
-				if ( json.success ) { window.bcToast?.success( json.message || '<?php echo esc_js( __( 'Report submitted.', 'bandhan-community' ) ); ?>' ); }
-				else { window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Could not submit report.', 'bandhan-community' ) ); ?>' ); }
+				if ( json.success ) { window.bndcToast?.success( json.message || '<?php echo esc_js( __( 'Report submitted.', 'bandhan-community' ) ); ?>' ); }
+				else { window.bndcToast?.error( json.message || '<?php echo esc_js( __( 'Could not submit report.', 'bandhan-community' ) ); ?>' ); }
 			} catch (e) {
-				window.bcToast?.error( '<?php echo esc_js( __( 'Could not submit report.', 'bandhan-community' ) ); ?>' );
+				window.bndcToast?.error( '<?php echo esc_js( __( 'Could not submit report.', 'bandhan-community' ) ); ?>' );
 			}
 		},
 
@@ -1765,9 +1765,9 @@ function bcGroupSingle() {
 				if ( json.success ) {
 					item.is_pinned = true;
 					this.feed = [ item, ...this.feed.filter( f => f.id !== item.id ) ];
-					window.bcToast?.success( json.message || '<?php echo esc_js( __( 'Post pinned.', 'bandhan-community' ) ); ?>' );
-				} else { window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Could not pin post.', 'bandhan-community' ) ); ?>' ); }
-			} catch (e) { window.bcToast?.error( '<?php echo esc_js( __( 'Could not pin post.', 'bandhan-community' ) ); ?>' ); }
+					window.bndcToast?.success( json.message || '<?php echo esc_js( __( 'Post pinned.', 'bandhan-community' ) ); ?>' );
+				} else { window.bndcToast?.error( json.message || '<?php echo esc_js( __( 'Could not pin post.', 'bandhan-community' ) ); ?>' ); }
+			} catch (e) { window.bndcToast?.error( '<?php echo esc_js( __( 'Could not pin post.', 'bandhan-community' ) ); ?>' ); }
 		},
 		async unpinPost( item ) {
 			if ( ! this.canPin ) return;
@@ -1777,9 +1777,9 @@ function bcGroupSingle() {
 				const json = await r.json();
 				if ( json.success ) {
 					item.is_pinned = false;
-					window.bcToast?.success( json.message || '<?php echo esc_js( __( 'Post unpinned.', 'bandhan-community' ) ); ?>' );
-				} else { window.bcToast?.error( json.message || '<?php echo esc_js( __( 'Could not unpin post.', 'bandhan-community' ) ); ?>' ); }
-			} catch (e) { window.bcToast?.error( '<?php echo esc_js( __( 'Could not unpin post.', 'bandhan-community' ) ); ?>' ); }
+					window.bndcToast?.success( json.message || '<?php echo esc_js( __( 'Post unpinned.', 'bandhan-community' ) ); ?>' );
+				} else { window.bndcToast?.error( json.message || '<?php echo esc_js( __( 'Could not unpin post.', 'bandhan-community' ) ); ?>' ); }
+			} catch (e) { window.bndcToast?.error( '<?php echo esc_js( __( 'Could not unpin post.', 'bandhan-community' ) ); ?>' ); }
 		},
 
 		// -- Reshare --
@@ -1832,12 +1832,12 @@ function bcGroupSingle() {
 					} );
 					this.feed.unshift( { ...json.data, showComments: false, comments: [], newComment: '', _commentsLoaded: false, _commenting: false, showMenu: false, editing: false, editContent: '', _saving: false } );
 					this.closeShare();
-					window.bcToast && window.bcToast.success( json.message || '<?php echo esc_js( __( 'Post reshared!', 'bandhan-community' ) ); ?>' );
+					window.bndcToast && window.bndcToast.success( json.message || '<?php echo esc_js( __( 'Post reshared!', 'bandhan-community' ) ); ?>' );
 				} else {
-					window.bcToast && window.bcToast.error( json.message || '<?php echo esc_js( __( 'Could not reshare this post.', 'bandhan-community' ) ); ?>' );
+					window.bndcToast && window.bndcToast.error( json.message || '<?php echo esc_js( __( 'Could not reshare this post.', 'bandhan-community' ) ); ?>' );
 				}
 			} catch (e) {
-				window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'Could not reshare this post.', 'bandhan-community' ) ); ?>' );
+				window.bndcToast && window.bndcToast.error( '<?php echo esc_js( __( 'Could not reshare this post.', 'bandhan-community' ) ); ?>' );
 			} finally {
 				this.sharing = false;
 			}

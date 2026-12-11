@@ -5,8 +5,8 @@
  * Registers two Alpine components on the `alpine:init` event fired by the main
  * bundle:
  *
- *   bcMessagesMenu()       — unread message badge + recent conversations panel
- *   bcNotificationsMenu()  — unread notification badge + recent notifications
+ *   bndcMessagesMenu()       — unread message badge + recent conversations panel
+ *   bndcNotificationsMenu()  — unread notification badge + recent notifications
  *
  * Behaviour (per product decision):
  *   - The unread badge polls its count endpoint every ~30s (configurable).
@@ -14,12 +14,12 @@
  *   - The dropdown list is (re)fetched each time the panel is opened.
  *   - Mark-as-read (single) and Mark-all-read actions update the badge live.
  *
- * Config comes from wp_localize_script as window.bcHeader.
+ * Config comes from wp_localize_script as window.bndcHeader.
  */
 (function () {
 	'use strict';
 
-	var CFG = window.bcHeader || {};
+	var CFG = window.bndcHeader || {};
 	var I18N = CFG.i18n || {};
 	var REST = (CFG.restUrl || '').replace(/\/$/, '');
 	var NONCE = CFG.nonce || '';
@@ -212,7 +212,7 @@
 			// dropdown is open — the member is already looking at the list.
 			toastNew: function () {
 				var self = this;
-				if (self.open || !window.bcToast || !window.bcToast.notification) return;
+				if (self.open || !window.bndcToast || !window.bndcToast.notification) return;
 
 				return api(c.listPath).then(function (r) {
 					if (!r || !r.success || !Array.isArray(r.data)) return;
@@ -226,7 +226,7 @@
 						return utcMs(n.created_at) > self._lastSeenAt;
 					});
 
-					var allowed = window.bcHeader && window.bcHeader.toastTypes;
+					var allowed = window.bndcHeader && window.bndcHeader.toastTypes;
 					var fresh = seen.filter(function (n) {
 						if (n.is_read) return false;
 						// No list configured at all: show everything, matching
@@ -244,7 +244,7 @@
 					// Oldest first so the newest ends up nearest the corner,
 					// and never more than three at once.
 					fresh.slice(0, 3).reverse().forEach(function (n, i) {
-						setTimeout(function () { window.bcToast.notification(n); }, i * 150);
+						setTimeout(function () { window.bndcToast.notification(n); }, i * 150);
 					});
 				});
 			},
@@ -362,8 +362,8 @@
 
 	document.addEventListener('alpine:init', function () {
 		if (!window.Alpine || typeof window.Alpine.data !== 'function') { return; }
-		window.Alpine.data('bcNotificationsMenu', notificationsMenu);
-		window.Alpine.data('bcMessagesMenu', messagesMenu);
+		window.Alpine.data('bndcNotificationsMenu', notificationsMenu);
+		window.Alpine.data('bndcMessagesMenu', messagesMenu);
 	});
 
 	// ---- Mobile popover positioning ----------------------------------------

@@ -42,7 +42,7 @@ $bndc_open_init = ( $bndc_auth_wall || '' !== $bndc_auth_open_tab ) ? 'true' : '
 ?>
 <div
 	class="bc-auth <?php echo $bndc_auth_wall ? 'bc-auth--wall' : 'bc-auth--popup'; ?>"
-	x-data="bcAuth({ open: <?php echo esc_attr( $bndc_open_init ); ?>, wall: <?php echo $bndc_auth_wall ? 'true' : 'false'; ?>, tab: '<?php echo esc_js( $bndc_auth_tab ); ?>' })"
+	x-data="bndcAuth({ open: <?php echo esc_attr( $bndc_open_init ); ?>, wall: <?php echo $bndc_auth_wall ? 'true' : 'false'; ?>, tab: '<?php echo esc_js( $bndc_auth_tab ); ?>' })"
 	x-cloak
 	@keydown.escape.window="!wall && close()"
 	@bc-auth-open.window="openTab($event.detail || 'login')"

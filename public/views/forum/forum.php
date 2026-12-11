@@ -4,7 +4,7 @@
  *
  * A single self-contained forum app: forum/category list → topic list →
  * single topic with threaded replies and a reply composer. Driven by Alpine.js
- * (component defined inline below, matching the bcGroups() convention) and the
+ * (component defined inline below, matching the bndcGroups() convention) and the
  * Bandhan Community REST API under bandhan-community/v1.
  *
  * Override: {theme}/bandhan-community/forum/forum.php
@@ -27,7 +27,7 @@ $bndc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 ?>
 <div id="bc-forum-app"
 	class="bc-wrap bc-forum"
-	x-data="bcForum()"
+	x-data="bndcForum()"
 	x-init="init()"
 	data-rest="<?php echo $bndc_rest_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
 	data-nonce="<?php echo esc_attr( $bndc_nonce ); ?>"
@@ -455,11 +455,11 @@ $bndc_scoped_forum = isset( $atts['forum_id'] ) ? (int) $atts['forum_id'] : 0;
 <?php bndc_inline_end( 'style' ); ?>
 <?php bndc_inline_start(); ?>
 /**
- * bcForum() — Alpine component for the forum. Self-contained (no bundle
- * dependency); uses window.bcToast when present. Pro features attach via the
+ * bndcForum() — Alpine component for the forum. Self-contained (no bundle
+ * dependency); uses window.bndcToast when present. Pro features attach via the
  * `bc:forum:*` DOM events and the proTopicControls/proReplyControls slots.
  */
-function bcForum() {
+function bndcForum() {
 	return {
 		// Config (read from the root element data-* attributes in init()).
 		restUrl: '',
@@ -610,7 +610,7 @@ function bcForum() {
 			return json;
 		},
 
-		toast(type, msg) { if (window.bcToast && window.bcToast[type]) window.bcToast[type](msg); },
+		toast(type, msg) { if (window.bndcToast && window.bndcToast[type]) window.bndcToast[type](msg); },
 
 		// ── Forums ──────────────────────────────────────────────
 		async loadForums() {
@@ -773,7 +773,7 @@ function bcForum() {
 		},
 	};
 }
-window.bcForum = bcForum;
+window.bndcForum = bndcForum;
 <?php bndc_inline_end( 'script' ); ?>
 <?php // Emoji-picker web component — same locally-bundled copy the feed uses (no CDN, per WP.org guideline 8). ?>
 <?php bndc_enqueue_emoji_picker(); ?>

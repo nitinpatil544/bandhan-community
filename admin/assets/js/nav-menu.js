@@ -11,9 +11,9 @@
 	'use strict';
 
 	var form = document.getElementById( 'bc-nav-menu-form' );
-	if ( ! form || ! window.bcNavMenu ) { return; }
+	if ( ! form || ! window.bndcNavMenu ) { return; }
 
-	var cfg = window.bcNavMenu;
+	var cfg = window.bndcNavMenu;
 
 	function rows( list ) {
 		return list.querySelectorAll( '[data-row]' );

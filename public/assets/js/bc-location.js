@@ -1,5 +1,5 @@
 /**
- * bc-location.js — Location / Check-in mixin for bcFeed + bcComposerKit (Pro feature).
+ * bc-location.js — Location / Check-in mixin for bndcFeed + bndcComposerKit (Pro feature).
  *
  * Adds a "Location" toolbar button that opens an inline search box.
  * User types a place name → debounced fetch to /bc/v1/location/search
@@ -9,8 +9,8 @@
  * call (same pattern as GIF picker), so it works correctly with the existing
  * submitPost() flow.
  *
- * Config is read from window.bcLocationConfig (set by wp_add_inline_script) with
- * the .bc-composer-kit element's data attributes as a fallback for bcComposerKit.
+ * Config is read from window.bndcLocationConfig (set by wp_add_inline_script) with
+ * the .bc-composer-kit element's data attributes as a fallback for bndcComposerKit.
  *
  * @package Bandhan Community
  */
@@ -39,9 +39,9 @@
 		const _baseInit = base.init;
 		const locationInit = async function () {
 			if ( typeof _baseInit === 'function' ) await _baseInit.call( this );
-			// Read from element dataset (bcComposerKit) with window.bcLocationConfig fallback (bcFeed).
+			// Read from element dataset (bndcComposerKit) with window.bndcLocationConfig fallback (bndcFeed).
 			const d   = ( this.$el && this.$el.dataset ) || {};
-			const cfg = window.bcLocationConfig || {};
+			const cfg = window.bndcLocationConfig || {};
 			this.canLocation       = d.canLocation === '1' || cfg.canLocation === true;
 			this.locationSearchUrl = d.locationSearch || cfg.searchUrl || '';
 		};
@@ -116,7 +116,7 @@
 		};
 
 		// ── Patch submitPost (only when the component has one) ───────────────
-		// bcProfile uses createPost() instead — guard so we don't crash it.
+		// bndcProfile uses createPost() instead — guard so we don't crash it.
 		const _patchedSubmit = base.submitPost;
 		if ( typeof _patchedSubmit === 'function' ) {
 			const locationSubmitPost = async function () {
@@ -164,14 +164,14 @@
 	// bandhan-community.js loads as type="module" (ES module), which is ALWAYS
 	// deferred — it executes AFTER all classic <script> tags regardless of
 	// where they appear in the document.  Classic scripts (like this one)
-	// therefore run BEFORE window.bcFeed / window.bcComposerKit are defined,
+	// therefore run BEFORE window.bndcFeed / window.bndcComposerKit are defined,
 	// so calling patchTarget() synchronously here would silently no-op.
 	//
 	// The correct hook is 'alpine:init': Alpine 3 dispatches this event
 	// (inside the module bundle) immediately before it processes any x-data
 	// attributes.  By that point both factories ARE defined, so our wrapper
 	// is applied before any component instance is created.
-	// bcFeed + bcComposerKit: state + methods are injected via PHP.
-	// bcProfile: PHP injection unreliable in inline <script> context — use JS mixin.
-	document.addEventListener( 'alpine:init', () => patchTarget( 'bcProfile' ) );
+	// bndcFeed + bndcComposerKit: state + methods are injected via PHP.
+	// bndcProfile: PHP injection unreliable in inline <script> context — use JS mixin.
+	document.addEventListener( 'alpine:init', () => patchTarget( 'bndcProfile' ) );
 } )();

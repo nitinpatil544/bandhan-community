@@ -2,7 +2,7 @@
 /**
  * Reusable "Create post" composer (modal + toolbar + media/poll/feeling/emoji).
  *
- * Self-contained Alpine component (`bcComposerKit`). It is opened by a window
+ * Self-contained Alpine component (`bndcComposerKit`). It is opened by a window
  * `bc-open-composer` event (so any trigger on the page can open it) and, after
  * a successful post, emits a window `bc-post-created` event carrying the new
  * activity — the host page listens and prepends it to its feed. This keeps the
@@ -42,7 +42,7 @@ $bndc_show_privacy = ( 0 === $bndc_group_id ); // Group posts inherit the group 
 		echo ' data-' . esc_attr( sanitize_key( $key ) ) . '="' . esc_attr( $value ) . '"';
 	}
 	?>
-	x-data="bcComposerKit()"
+	x-data="bndcComposerKit()"
 	x-on:bc-open-composer.window="openComposer()">
 
 	<!-- Create-post modal -->
@@ -477,7 +477,7 @@ if ( ! defined( 'BNDC_COMPOSER_KIT_PRINTED' ) ) :
 <?php bndc_enqueue_emoji_picker(); ?>
 
 <?php bndc_inline_start(); ?>
-window.bcComposerKit = function () {
+window.bndcComposerKit = function () {
 	return {
 		// ── Config (from data attributes) ──
 		restUrl: '', nonce: '', groupId: 0,
@@ -583,21 +583,21 @@ window.bcComposerKit = function () {
 			const files = Array.from( event.target.files || [] );
 			for ( const file of files ) {
 				if ( this.attachedMedia.length >= this.maxMediaFiles ) {
-					window.bcToast && window.bcToast.warning( '<?php echo esc_js( __( 'You can attach up to', 'bandhan-community' ) ); ?> ' + this.maxMediaFiles + ' <?php echo esc_js( __( 'files.', 'bandhan-community' ) ); ?>' );
+					window.bndcToast && window.bndcToast.warning( '<?php echo esc_js( __( 'You can attach up to', 'bandhan-community' ) ); ?> ' + this.maxMediaFiles + ' <?php echo esc_js( __( 'files.', 'bandhan-community' ) ); ?>' );
 					break;
 				}
 				const ext         = ( file.name.split( '.' ).pop() || '' ).toLowerCase();
 				const isMediaType = this.allowedMediaTypes.includes( file.type );
 				const isDoc       = ! isMediaType && this.allowedDocExts.includes( ext );
 				if ( ! isMediaType && ! isDoc ) {
-					window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'Unsupported file type:', 'bandhan-community' ) ); ?> ' + file.name );
+					window.bndcToast && window.bndcToast.error( '<?php echo esc_js( __( 'Unsupported file type:', 'bandhan-community' ) ); ?> ' + file.name );
 					continue;
 				}
 				const isVideo  = isMediaType && file.type.indexOf( 'video/' ) === 0;
 				const isGif    = file.type === 'image/gif';
 				const maxBytes = isDoc ? this.maxDocBytes : ( isVideo ? this.maxVideoBytes : ( isGif ? this.maxGifBytes : this.maxImageBytes ) );
 				if ( file.size > maxBytes ) {
-					window.bcToast && window.bcToast.error( file.name + ' <?php echo esc_js( __( 'is too large.', 'bandhan-community' ) ); ?>' );
+					window.bndcToast && window.bndcToast.error( file.name + ' <?php echo esc_js( __( 'is too large.', 'bandhan-community' ) ); ?>' );
 					continue;
 				}
 				this.attachedMedia.push({ file, url: URL.createObjectURL( file ), isVideo, isDoc, ext: ext.toUpperCase(), name: file.name, altText: '' });
@@ -635,7 +635,7 @@ window.bcComposerKit = function () {
 			const file = event.target?.files?.[0];
 			if ( ! file ) return;
 			if ( ! file.type.startsWith( 'image/' ) ) {
-				window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'Please select an image file.', 'bandhan-community' ) ); ?>' );
+				window.bndcToast && window.bndcToast.error( '<?php echo esc_js( __( 'Please select an image file.', 'bandhan-community' ) ); ?>' );
 				event.target.value = '';
 				return;
 			}
@@ -654,7 +654,7 @@ window.bcComposerKit = function () {
 				const res = await fetch( `${this.restUrl}/media`, { method: 'POST', headers: { 'X-WP-Nonce': this.nonce }, body: form } );
 				if ( ! res.ok ) {
 					const err = await res.json().catch( () => ({}) );
-					window.bcToast && window.bcToast.error( err.message || '<?php echo esc_js( __( 'Background image upload failed.', 'bandhan-community' ) ); ?>' );
+					window.bndcToast && window.bndcToast.error( err.message || '<?php echo esc_js( __( 'Background image upload failed.', 'bandhan-community' ) ); ?>' );
 				}
 			} catch ( e ) {
 				console.error( 'Bandhan Community bg image upload error:', e );
@@ -670,10 +670,10 @@ window.bcComposerKit = function () {
 					const res = await fetch( `${this.restUrl}/media`, { method: 'POST', headers: { 'X-WP-Nonce': this.nonce }, body: form } );
 					if ( ! res.ok ) {
 						const err = await res.json().catch( () => ({}) );
-						window.bcToast && window.bcToast.error( err.message || ( media.name + ': <?php echo esc_js( __( 'upload failed.', 'bandhan-community' ) ); ?>' ) );
+						window.bndcToast && window.bndcToast.error( err.message || ( media.name + ': <?php echo esc_js( __( 'upload failed.', 'bandhan-community' ) ); ?>' ) );
 					}
 				} catch ( e ) {
-					window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'A media file failed to upload.', 'bandhan-community' ) ); ?>' );
+					window.bndcToast && window.bndcToast.error( '<?php echo esc_js( __( 'A media file failed to upload.', 'bandhan-community' ) ); ?>' );
 				}
 			}
 		},
@@ -751,7 +751,7 @@ window.bcComposerKit = function () {
 				const res  = await fetch( `${this.restUrl}/feed`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': this.nonce }, body: JSON.stringify( body ) } );
 				const json = await res.json();
 				if ( ! json.success ) {
-					window.bcToast && window.bcToast.error( json.message || '<?php echo esc_js( __( 'Could not publish your post.', 'bandhan-community' ) ); ?>' );
+					window.bndcToast && window.bndcToast.error( json.message || '<?php echo esc_js( __( 'Could not publish your post.', 'bandhan-community' ) ); ?>' );
 					return;
 				}
 				let activity = json.data;
@@ -789,10 +789,10 @@ window.bcComposerKit = function () {
 
 				// Hand the finished post to the page (group/profile/feed) to display.
 				window.dispatchEvent( new CustomEvent( 'bc-post-created', { detail: activity } ) );
-				window.bcToast && window.bcToast.success( '<?php echo esc_js( __( 'Posted!', 'bandhan-community' ) ); ?>' );
+				window.bndcToast && window.bndcToast.success( '<?php echo esc_js( __( 'Posted!', 'bandhan-community' ) ); ?>' );
 				this.resetComposer();
 			} catch ( e ) {
-				window.bcToast && window.bcToast.error( '<?php echo esc_js( __( 'Could not publish your post.', 'bandhan-community' ) ); ?>' );
+				window.bndcToast && window.bndcToast.error( '<?php echo esc_js( __( 'Could not publish your post.', 'bandhan-community' ) ); ?>' );
 			} finally {
 				this.posting = false;
 			}

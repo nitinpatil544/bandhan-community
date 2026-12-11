@@ -2224,6 +2224,13 @@ if ( ! function_exists( 'bndc_demo_data_categories' ) ) {
 				'required' => false,
 				'icon'     => '💬',
 			],
+			'forum_pro'  => [
+				'label'    => __( 'Forum extras', 'bandhan-community' ),
+				'desc'     => __( 'Adds tags, sticky/locked topics, best-answer marking and subscriptions to the seeded forum content.', 'bandhan-community' ),
+				'pro'      => false,
+				'required' => false,
+				'icon'     => '🏷️',
+			],
 			'messages'   => [
 				'label'    => __( 'Messages', 'bandhan-community' ),
 				'desc'     => __( 'Direct message conversations between the demo members.', 'bandhan-community' ),
@@ -2234,7 +2241,7 @@ if ( ! function_exists( 'bndc_demo_data_categories' ) ) {
 			'reshare'    => [
 				'label'    => __( 'Reshare', 'bandhan-community' ),
 				'desc'     => __( 'A couple of seeded posts reshared by other demo members. Requires Feed posts.', 'bandhan-community' ),
-				'pro'      => true,
+				'pro'      => false,
 				'required' => false,
 				'icon'     => '🔁',
 			],

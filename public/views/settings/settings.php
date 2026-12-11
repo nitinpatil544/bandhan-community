@@ -26,7 +26,7 @@ $bndc_rest_url = esc_url( rest_url( BNDC_REST_NS ) );
 $bndc_nonce    = wp_create_nonce( 'wp_rest' );
 ?>
 <div class="bc-wrap bc-settings-app"
-	x-data="bcMemberSettings()"
+	x-data="bndcMemberSettings()"
 	x-init="init()"
 	data-rest="<?php echo $bndc_rest_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
 	data-nonce="<?php echo esc_attr( $bndc_nonce ); ?>">
@@ -250,7 +250,7 @@ $bndc_nonce    = wp_create_nonce( 'wp_rest' );
 	.bc-switch:checked::after { transform:translateX(18px); }
 <?php bndc_inline_end( 'style' ); ?>
 <?php bndc_inline_start(); ?>
-function bcMemberSettings() {
+function bndcMemberSettings() {
 	return {
 		restUrl: '',
 		nonce: '',
@@ -286,9 +286,9 @@ function bcMemberSettings() {
 		},
 
 		notify(ok, msg) {
-			// bcToast when available; alert() fallback so a failure is never
+			// bndcToast when available; alert() fallback so a failure is never
 			// silent (a silent failure here reads as "the button is broken").
-			if (window.bcToast) { ok ? window.bcToast.success(msg) : window.bcToast.error(msg); }
+			if (window.bndcToast) { ok ? window.bndcToast.success(msg) : window.bndcToast.error(msg); }
 			else if (! ok) { alert(msg); }
 		},
 
@@ -338,15 +338,15 @@ function bcMemberSettings() {
 				const json = await res.json();
 				if (json.success) {
 					this.form = json.data;
-					if (window.bcToast) bcToast.success('<?php echo esc_js( __( 'Settings saved.', 'bandhan-community' ) ); ?>');
-				} else if (window.bcToast) {
-					bcToast.error('<?php echo esc_js( __( 'Could not save settings.', 'bandhan-community' ) ); ?>');
+					if (window.bndcToast) bndcToast.success('<?php echo esc_js( __( 'Settings saved.', 'bandhan-community' ) ); ?>');
+				} else if (window.bndcToast) {
+					bndcToast.error('<?php echo esc_js( __( 'Could not save settings.', 'bandhan-community' ) ); ?>');
 				}
 			} catch (e) {
-				if (window.bcToast) bcToast.error('<?php echo esc_js( __( 'Network error. Please try again.', 'bandhan-community' ) ); ?>');
+				if (window.bndcToast) bndcToast.error('<?php echo esc_js( __( 'Network error. Please try again.', 'bandhan-community' ) ); ?>');
 			} finally { this.saving = false; }
 		},
 	};
 }
-window.bcMemberSettings = bcMemberSettings;
+window.bndcMemberSettings = bndcMemberSettings;
 <?php bndc_inline_end( 'script' ); ?>

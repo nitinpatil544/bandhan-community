@@ -130,7 +130,9 @@ class FieldsAdmin {
 
 	public function handle_import(): void {
 		$this->guard();
-		$json = trim( (string) wp_unslash( (string) ( $_POST['pf_import_json'] ?? '' ) ) );
+		// Plain-text cleaned here; every decoded value is sanitized again, field by
+		// field, in FieldRepository::normalise() before it is stored.
+		$json = trim( sanitize_textarea_field( wp_unslash( (string) ( $_POST['pf_import_json'] ?? '' ) ) ) );
 
 		if ( '' === $json ) {
 			set_transient( 'bndc_pf_admin_error', __( 'Paste the JSON export into the box before clicking Import.', 'bandhan-community' ), MINUTE_IN_SECONDS );

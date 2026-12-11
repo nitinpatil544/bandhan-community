@@ -390,7 +390,9 @@ class FieldRepository {
 			'max_length'     => max( 0, (int) ( $in_settings['max_length'] ?? 0 ) ),
 			'min'            => '' === (string) ( $in_settings['min'] ?? '' ) ? '' : (string) (float) $in_settings['min'],
 			'max'            => '' === (string) ( $in_settings['max'] ?? '' ) ? '' : (string) (float) $in_settings['max'],
-			'regex'          => (string) ( $in_settings['regex'] ?? '' ),
+			// Same cleaning as the admin form: plain text, capped length. It is
+			// then checked below that the pattern compiles.
+			'regex'          => substr( sanitize_text_field( (string) ( $in_settings['regex'] ?? '' ) ), 0, 200 ),
 			'unique'         => ! empty( $in_settings['unique'] ),
 			'required_scope' => in_array( (string) ( $in_settings['required_scope'] ?? 'always' ), [ 'always', 'register' ], true )
 				? (string) $in_settings['required_scope'] : 'always',

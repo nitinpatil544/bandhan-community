@@ -13,7 +13,7 @@ $bndc_current_user_id = bndc_current_user_id();
 ?>
 <div id="bc-groups-app"
 	class="bc-wrap bc-dir"
-	x-data="bcGroups()"
+	x-data="bndcGroups()"
 	x-init="init()">
 
 	<!-- ── Page Header ──────────────────────────────────────────────────── -->
@@ -424,7 +424,7 @@ $bndc_current_user_id = bndc_current_user_id();
 .bc-type-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid transparent;line-height:1.6;white-space:nowrap}
 <?php bndc_inline_end( 'style' ); ?>
 <?php bndc_inline_start(); ?>
-function bcGroups() {
+function bndcGroups() {
 	return {
 		// Deterministic cover colour. Accepts a numeric id (distinct per group,
 		// even for identical names) or falls back to hashing a string.
@@ -487,7 +487,7 @@ function bcGroups() {
 		async loadTypes() {
 			if ( ! this.typeFilterEnabled ) return;
 			try {
-				const res  = await fetch( bcRest( this.restUrl, `/group-types`, `` ), {
+				const res  = await fetch( bndcRest( this.restUrl, `/group-types`, `` ), {
 					headers: { 'X-WP-Nonce': this.nonce },
 				} );
 				if ( ! res.ok ) return;
@@ -508,7 +508,7 @@ function bcGroups() {
 				if ( this.activeTab !== 'all' )  params.append( 'filter', this.activeTab );
 				if ( this.activeType )           params.append( 'type_id', this.activeType );
 
-				const res  = await fetch( bcRest( this.restUrl, `/groups`, `${params}` ), {
+				const res  = await fetch( bndcRest( this.restUrl, `/groups`, `${params}` ), {
 					headers: { 'X-WP-Nonce': this.nonce },
 				} );
 				const json = await res.json();
@@ -520,7 +520,7 @@ function bcGroups() {
 					this.total       = json.meta?.total ?? this.groups.length;
 				}
 			} catch ( err ) {
-				console.error( 'bcGroups load error', err );
+				console.error( 'bndcGroups load error', err );
 			} finally {
 				this.loading = false;
 			}
@@ -566,7 +566,7 @@ function bcGroups() {
 					if ( json.success ) {
 						group.is_member    = false;
 						group.member_count = Math.max( 0, ( group.member_count || 1 ) - 1 );
-						if ( window.bcToast ) bcToast.info( '<?php esc_html_e( 'You left the group.', 'bandhan-community' ); ?>' );
+						if ( window.bndcToast ) bndcToast.info( '<?php esc_html_e( 'You left the group.', 'bandhan-community' ); ?>' );
 					}
 				} else {
 					const res  = await fetch( `${this.restUrl}/groups/${group.id}/members`, {
@@ -578,11 +578,11 @@ function bcGroups() {
 					if ( json.success ) {
 						group.is_member    = true;
 						group.member_count = ( group.member_count || 0 ) + 1;
-						if ( window.bcToast ) bcToast.success( '<?php esc_html_e( 'You joined the group!', 'bandhan-community' ); ?>' );
+						if ( window.bndcToast ) bndcToast.success( '<?php esc_html_e( 'You joined the group!', 'bandhan-community' ); ?>' );
 					}
 				}
 			} catch ( err ) {
-				if ( window.bcToast ) bcToast.error( '<?php esc_html_e( 'Something went wrong.', 'bandhan-community' ); ?>' );
+				if ( window.bndcToast ) bndcToast.error( '<?php esc_html_e( 'Something went wrong.', 'bandhan-community' ); ?>' );
 			} finally {
 				group._loading = false;
 			}
@@ -603,7 +603,7 @@ function bcGroups() {
 					this.total++;
 					this.showCreate = false;
 					this.newGroup   = { name: '', description: '', visibility: 'public' };
-					if ( window.bcToast ) bcToast.success( '<?php esc_html_e( 'Group created!', 'bandhan-community' ); ?>' );
+					if ( window.bndcToast ) bndcToast.success( '<?php esc_html_e( 'Group created!', 'bandhan-community' ); ?>' );
 				} else {
 					this.createError = json.message || '<?php esc_html_e( 'Failed to create group.', 'bandhan-community' ); ?>';
 				}

@@ -627,7 +627,7 @@ class NotificationsModule implements Module {
 		ob_start();
 		?>
 		<div class="bc-notif-bell"
-			x-data="bcNotificationBell()"
+			x-data="bndcNotificationBell()"
 			x-init="init()"
 			data-rest-url="<?php echo esc_attr( $rest_url ); ?>"
 			data-nonce="<?php echo esc_attr( $nonce ); ?>">
@@ -697,10 +697,10 @@ class NotificationsModule implements Module {
 			</div>
 		</div>
 		<?php bndc_inline_start(); ?>
-		// bcNotificationBell is registered by the main bundle.
+		// bndcNotificationBell is registered by the main bundle.
 		// Extend timeAgo here as a local fallback if bundle hasn't loaded.
-		if (typeof window.bcNotificationBell === 'undefined') {
-			window.bcNotificationBell = function() {
+		if (typeof window.bndcNotificationBell === 'undefined') {
+			window.bndcNotificationBell = function() {
 				return {
 					count: 0, open: false, items: [], loading: false,
 					restUrl: '<?php echo esc_js( rest_url( BNDC_REST_NS ) ); ?>',
@@ -717,7 +717,7 @@ class NotificationsModule implements Module {
 					_version: null,
 
 					async init() {
-						if (!window.bcData?.isLoggedIn && !<?php echo is_user_logged_in() ? 'true' : 'false'; ?>) return;
+						if (!window.bndcData?.isLoggedIn && !<?php echo is_user_logged_in() ? 'true' : 'false'; ?>) return;
 						await this.fetchCount();
 
 						if (!this.live) {
@@ -795,7 +795,7 @@ class NotificationsModule implements Module {
 
 					async reloadItems() {
 						try {
-							const r = await fetch(bcRest(this.restUrl, '/notifications', 'per_page=10'), {headers:{'X-WP-Nonce':this.nonce}});
+							const r = await fetch(bndcRest(this.restUrl, '/notifications', 'per_page=10'), {headers:{'X-WP-Nonce':this.nonce}});
 							const j = await r.json();
 							if (j.success) this.items = j.data || [];
 						} catch(_) {}
@@ -805,7 +805,7 @@ class NotificationsModule implements Module {
 						if (this.open && this.items.length === 0) {
 							this.loading = true;
 							try {
-								const r = await fetch(bcRest(this.restUrl, '/notifications', 'per_page=10'), {headers:{'X-WP-Nonce':this.nonce}});
+								const r = await fetch(bndcRest(this.restUrl, '/notifications', 'per_page=10'), {headers:{'X-WP-Nonce':this.nonce}});
 								const j = await r.json();
 								if (j.success) this.items = j.data;
 							} catch(_) {} finally { this.loading = false; }

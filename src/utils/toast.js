@@ -2,9 +2,9 @@
  * Toast notification system.
  *
  * Usage (in Alpine components or vanilla JS):
- *   window.bcToast.success('Post published!');
- *   window.bcToast.error('Something went wrong.');
- *   window.bcToast.info('3 new notifications.');
+ *   window.bndcToast.success('Post published!');
+ *   window.bndcToast.error('Something went wrong.');
+ *   window.bndcToast.info('3 new notifications.');
  */
 
 const DURATION = 4000;
@@ -185,7 +185,7 @@ function showNotification(n, duration = 6000) {
   }
 }
 
-export const bcToast = {
+export const bndcToast = {
   success: (msg, duration) => show(msg, 'success', duration),
   error:   (msg, duration) => show(msg, 'error', duration),
   info:    (msg, duration) => show(msg, 'info', duration),

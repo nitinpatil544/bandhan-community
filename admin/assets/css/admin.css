@@ -797,14 +797,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  animation: bcToastIn 200ms var(--bc-a-ease) forwards;
+  animation: bndcToastIn 200ms var(--bc-a-ease) forwards;
   max-width: 340px;
 }
 
 .bc-toast--success { background: #065F46; }
 .bc-toast--error   { background: #991B1B; }
 
-@keyframes bcToastIn {
+@keyframes bndcToastIn {
   from { transform: translateY(12px); opacity: 0; }
   to   { transform: translateY(0);    opacity: 1; }
 }
@@ -886,10 +886,10 @@
 /* ── Settings tab content fade-in ─────────────────────────────────────────── */
 .bc-admin-wrap form,
 .bc-admin-wrap .bc-settings-section {
-  animation: bcFadeUp 220ms var(--bc-a-ease) both;
+  animation: bndcFadeUp 220ms var(--bc-a-ease) both;
 }
 
-@keyframes bcFadeUp {
+@keyframes bndcFadeUp {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
 }
@@ -917,13 +917,13 @@
 .bc-stat-card--loading .bc-stat-card__icon {
   background: linear-gradient(90deg, var(--bc-a-border) 25%, var(--bc-a-bg) 50%, var(--bc-a-border) 75%);
   background-size: 200% 100%;
-  animation: bcShimmer 1.4s infinite;
+  animation: bndcShimmer 1.4s infinite;
   border-radius: var(--bc-a-radius-sm);
   color: transparent;
   border-color: transparent;
 }
 
-@keyframes bcShimmer {
+@keyframes bndcShimmer {
   0%   { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
@@ -939,10 +939,10 @@
 .bc-card,
 .bc-settings-section,
 .bc-stat-card {
-  animation: bcCardIn 250ms var(--bc-a-ease) both;
+  animation: bndcCardIn 250ms var(--bc-a-ease) both;
 }
 
-@keyframes bcCardIn {
+@keyframes bndcCardIn {
   from { opacity: 0; transform: translateY(8px) scale(.99); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
@@ -984,21 +984,21 @@
   height: 200%;
   background: rgba(255,255,255,.08);
   transform: skewX(-20deg);
-  animation: bcBannerShine 3.5s ease-in-out infinite;
+  animation: bndcBannerShine 3.5s ease-in-out infinite;
   pointer-events: none;
 }
 
-@keyframes bcBannerShine {
+@keyframes bndcBannerShine {
   0%, 100% { left: -75%; }
   50%       { left: 125%; }
 }
 
 /* ── Pill pulse for pending counts ───────────────────────────────────────── */
 .bc-pill--count {
-  animation: bcPillPulse 2.4s ease-in-out infinite;
+  animation: bndcPillPulse 2.4s ease-in-out infinite;
 }
 
-@keyframes bcPillPulse {
+@keyframes bndcPillPulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,.0); }
   50%       { box-shadow: 0 0 0 4px rgba(220,38,38,.20); }
 }
@@ -1378,9 +1378,9 @@
 #bc-topbar-save { margin-left: auto; }
 
 /* Save button pulses softly while there are unsaved changes */
-#bc-topbar-save.is-dirty { animation: bcSavePulse 1.8s ease-in-out infinite; }
+#bc-topbar-save.is-dirty { animation: bndcSavePulse 1.8s ease-in-out infinite; }
 
-@keyframes bcSavePulse {
+@keyframes bndcSavePulse {
   0%, 100% { box-shadow: 0 1px 2px rgba(67,80,212,.30); }
   50%      { box-shadow: 0 0 0 5px rgba(91,106,240,.22); }
 }

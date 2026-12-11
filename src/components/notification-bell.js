@@ -2,29 +2,29 @@
  * Notification bell widget — used in theme headers.
  *
  * Usage in PHP template:
- *   <div x-data="bcNotificationBell()" x-init="init()">...</div>
+ *   <div x-data="bndcNotificationBell()" x-init="init()">...</div>
  *
  * Or via the [bndc_notification_bell] shortcode.
  */
 
 import { api } from '../utils/api.js';
 
-export function bcNotificationBell() {
+export function bndcNotificationBell() {
   return {
     count: 0,
     open:  false,
     items: [],
     loading: false,
 
-    // Live-update config, supplied by the server via bcData so the admin
+    // Live-update config, supplied by the server via bndcData so the admin
     // setting reaches the bundle without a rebuild.
     //
     // Compared against '0'/'' rather than false: wp_localize_script casts
     // every value to a string, so a disabled setting arrives as the string
     // "0" — which is truthy, and `!== false` would have left live updates
     // switched on for exactly the sites that asked for them off.
-    live:   !['0', '', 'false'].includes(String(window.bcData?.notifLive ?? '1')),
-    fastMs: Math.max(5, parseInt(window.bcData?.notifLiveInterval, 10) || 10) * 1000,
+    live:   !['0', '', 'false'].includes(String(window.bndcData?.notifLive ?? '1')),
+    fastMs: Math.max(5, parseInt(window.bndcData?.notifLiveInterval, 10) || 10) * 1000,
     slowMs: 60_000,
 
     _timer: null,
@@ -33,7 +33,7 @@ export function bcNotificationBell() {
     _version: null,
 
     async init() {
-      if (!window.bcData?.isLoggedIn) return;
+      if (!window.bndcData?.isLoggedIn) return;
       await this.fetchCount();
 
       if (!this.live) {

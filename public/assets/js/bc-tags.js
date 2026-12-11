@@ -1,5 +1,5 @@
 /**
- * bc-tags.js — @mention autocomplete mixin for bcFeed + bcComposerKit (Pro feature).
+ * bc-tags.js — @mention autocomplete mixin for bndcFeed + bndcComposerKit (Pro feature).
  *
  * Detects when a user types "@" followed by letters in the composer textarea
  * and shows a floating dropdown of matching members. Selecting a member
@@ -9,7 +9,7 @@
  * server-side in TagsModule::process_tags(), which runs on bndc_after_activity_posted.
  * The JS only handles the UX autocomplete — no extra REST call at post time.
  *
- * Config is loaded from window.bcTagsConfig (set by wp_localize_script):
+ * Config is loaded from window.bndcTagsConfig (set by wp_localize_script):
  *   { searchUrl: '...', nonce: '...' }
  *
  * @package Bandhan Community
@@ -26,7 +26,7 @@
 	function applyTagsMixin( base ) {
 
 		// ── Config ───────────────────────────────────────────────────────────
-		const cfg = window.bcTagsConfig || {};
+		const cfg = window.bndcTagsConfig || {};
 
 		// ── Extra state ──────────────────────────────────────────────────────
 		const tagState = {
@@ -197,16 +197,16 @@
 	// bandhan-community.js loads as type="module" (ES module), which is ALWAYS
 	// deferred — it executes AFTER all classic <script> tags regardless of
 	// where they appear in the document.  Classic scripts (like this one)
-	// therefore run BEFORE window.bcFeed / window.bcComposerKit are defined,
+	// therefore run BEFORE window.bndcFeed / window.bndcComposerKit are defined,
 	// so calling patchTarget() synchronously here would silently no-op.
 	//
 	// The correct hook is 'alpine:init': Alpine 3 dispatches this event
 	// (inside the module bundle) immediately before it processes any x-data
 	// attributes.  By that point both factories ARE defined, so our wrapper
 	// is applied before any component instance is created.
-	// bcFeed + bcComposerKit: state + methods are injected via PHP.
-	// bcProfile: PHP injection unreliable in inline <script> context — use JS mixin.
-	document.addEventListener( 'alpine:init', () => patchTarget( 'bcProfile' ) );
+	// bndcFeed + bndcComposerKit: state + methods are injected via PHP.
+	// bndcProfile: PHP injection unreliable in inline <script> context — use JS mixin.
+	document.addEventListener( 'alpine:init', () => patchTarget( 'bndcProfile' ) );
 
 	// ── Comment-box @mention autocomplete (delegated) ─────────────────────────
 	//
@@ -217,7 +217,7 @@
 	// 'input' event so Alpine's x-model stays in sync. It never touches the
 	// composer flow.
 	function initCommentMentions() {
-		const cfg = window.bcTagsConfig || {};
+		const cfg = window.bndcTagsConfig || {};
 		if ( ! cfg.searchUrl || ! cfg.commentsEnabled ) return;
 
 		// Comment + reply inputs (feed, profile, group) and the lightbox form.

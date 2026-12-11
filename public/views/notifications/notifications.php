@@ -30,7 +30,7 @@ $bndc_nonce    = wp_create_nonce( 'wp_rest' );
 .bc-ntab.is-active .bc-ntab__count{background:var(--bc-primary-faint,#fde8e8);color:var(--bc-primary,#b91c1c)}
 <?php bndc_inline_end( 'style' ); ?>
 <div class="bc-wrap" id="bc-notifications-app"
-	x-data="bcNotifications()"
+	x-data="bndcNotifications()"
 	x-init="init()">
 
 	<!-- Header -->
@@ -222,7 +222,7 @@ $bndc_nonce    = wp_create_nonce( 'wp_rest' );
 </div>
 
 <?php bndc_inline_start(); ?>
-function bcNotifications() {
+function bndcNotifications() {
 	return {
 		notifications: [],
 		loading:       false,
@@ -366,7 +366,7 @@ function bcNotifications() {
 				const params = new URLSearchParams({ per_page: 20, category: this.filter });
 				if ( this.searchQuery.trim() ) params.append( 'search', this.searchQuery.trim() );
 				if ( this.nextCursor ) params.append( 'cursor', this.nextCursor );
-				const r    = await fetch( bcRest( this.restUrl, `/notifications`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bndcRest( this.restUrl, `/notifications`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					this.notifications = append ? [ ...this.notifications, ...json.data ] : json.data;

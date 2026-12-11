@@ -697,7 +697,7 @@ final class AuthModule implements Module {
 
 		wp_localize_script(
 			'bandhan-community-auth',
-			'bcAuth',
+			'bndcAuth',
 			[
 				'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
 				'nonce'    => wp_create_nonce( self::NONCE ),

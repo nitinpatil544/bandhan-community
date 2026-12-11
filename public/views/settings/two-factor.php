@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 $bndc_rest  = esc_url( rest_url( BNDC_REST_NS ) );
 $bndc_nonce = wp_create_nonce( 'wp_rest' );
 ?>
-<div class="bc-2fa" x-data="bc2fa()" x-init="init()"
+<div class="bc-2fa" x-data="bndc2fa()" x-init="init()"
 	data-rest="<?php echo $bndc_rest; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
 	data-nonce="<?php echo esc_attr( $bndc_nonce ); ?>">
 
@@ -115,7 +115,7 @@ $bndc_nonce = wp_create_nonce( 'wp_rest' );
 	</template>
 </div>
 <?php bndc_inline_start(); ?>
-function bc2fa() {
+function bndc2fa() {
 	return {
 		restUrl: '', nonce: '',
 		loading: true, busy: false,

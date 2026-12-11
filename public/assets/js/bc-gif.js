@@ -1,14 +1,14 @@
 /**
- * bc-gif.js — GIF Picker mixin for bcFeed + bcComposerKit (Pro feature).
+ * bc-gif.js — GIF Picker mixin for bndcFeed + bndcComposerKit (Pro feature).
  *
- * Merges additional state + methods into both bcFeed (main feed modal) and
- * bcComposerKit (group/single composer) so the GIF picker works in all contexts.
+ * Merges additional state + methods into both bndcFeed (main feed modal) and
+ * bndcComposerKit (group/single composer) so the GIF picker works in all contexts.
  *
  * How it works:
- *  1. GifModule PHP exposes window.bcGifConfig (canGif, searchUrl, trendUrl) via
+ *  1. GifModule PHP exposes window.bndcGifConfig (canGif, searchUrl, trendUrl) via
  *     wp_add_inline_script. The .bc-composer-kit element also carries data-can-gif
- *     etc. as a fallback for bcComposerKit's dataset read.
- *  2. On alpine:init this script wraps both window.bcFeed and window.bcComposerKit
+ *     etc. as a fallback for bndcComposerKit's dataset read.
+ *  2. On alpine:init this script wraps both window.bndcFeed and window.bndcComposerKit
  *     so every instance already has GIF state before Alpine initialises any x-data.
  *  3. The GIF button's :class="{ 'is-active': gifOpen || attachedGif }" therefore
  *     never throws a ReferenceError regardless of which component owns the toolbar.
@@ -42,9 +42,9 @@
 		const _baseInit  = base.init;
 		const gifInit = async function () {
 			if ( typeof _baseInit === 'function' ) await _baseInit.call( this );
-			// Read from element dataset (bcComposerKit) with window.bcGifConfig fallback (bcFeed).
+			// Read from element dataset (bndcComposerKit) with window.bndcGifConfig fallback (bndcFeed).
 			const d   = ( this.$el && this.$el.dataset ) || {};
-			const cfg = window.bcGifConfig || {};
+			const cfg = window.bndcGifConfig || {};
 			this.canGif       = d.canGif === '1' || cfg.canGif === true;
 			this.gifSearchUrl = d.gifSearch || cfg.searchUrl || '';
 			this.gifTrendUrl  = d.gifTrend  || cfg.trendUrl  || '';
@@ -159,7 +159,7 @@
 		};
 
 		// ── Patch submitPost (only when the component has one) ───────────────
-		// bcProfile uses createPost() instead — guard so we don't crash it.
+		// bndcProfile uses createPost() instead — guard so we don't crash it.
 		const _patchedSubmit = base.submitPost;
 		if ( typeof _patchedSubmit === 'function' ) {
 			const gifSubmitPost = async function () {
@@ -210,14 +210,14 @@
 	// bandhan-community.js loads as type="module" (ES module), which is ALWAYS
 	// deferred — it executes AFTER all classic <script> tags regardless of
 	// where they appear in the document.  Classic scripts (like this one)
-	// therefore run BEFORE window.bcFeed / window.bcComposerKit are defined,
+	// therefore run BEFORE window.bndcFeed / window.bndcComposerKit are defined,
 	// so calling patchTarget() synchronously here would silently no-op.
 	//
 	// The correct hook is 'alpine:init': Alpine 3 dispatches this event
 	// (inside the module bundle) immediately before it processes any x-data
 	// attributes.  By that point both factories ARE defined, so our wrapper
 	// is applied before any component instance is created.
-	// bcFeed + bcComposerKit: state + methods are injected via PHP.
-	// bcProfile: PHP injection unreliable in inline <script> context — use JS mixin.
-	document.addEventListener( 'alpine:init', () => patchTarget( 'bcProfile' ) );
+	// bndcFeed + bndcComposerKit: state + methods are injected via PHP.
+	// bndcProfile: PHP injection unreliable in inline <script> context — use JS mixin.
+	document.addEventListener( 'alpine:init', () => patchTarget( 'bndcProfile' ) );
 } )();

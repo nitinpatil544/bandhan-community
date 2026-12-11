@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 $bndc_current_user_id = bndc_current_user_id();
 ?>
 <div class="bc-wrap bc-dir" id="bc-members-app"
-	x-data="bcMembers()"
+	x-data="bndcMembers()"
 	x-init="init()">
 
 	<!-- ── Page Header ──────────────────────────────────────────────────── -->
@@ -344,7 +344,7 @@ $bndc_current_user_id = bndc_current_user_id();
 .bc-type-badge{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;border:1px solid transparent;line-height:1.6;white-space:nowrap}
 <?php bndc_inline_end( 'style' ); ?>
 <?php bndc_inline_start(); ?>
-function bcMembers() {
+function bndcMembers() {
 	return {
 		members:   [],
 		loading:   false,
@@ -382,7 +382,7 @@ function bcMembers() {
 		async loadTypes() {
 			if ( ! this.typeFilterEnabled ) return;
 			try {
-				const r = await fetch( bcRest( this.restUrl, `/member-types`, `` ), {
+				const r = await fetch( bndcRest( this.restUrl, `/member-types`, `` ), {
 					headers: { 'X-WP-Nonce': this.nonce },
 				} );
 				if ( ! r.ok ) return;
@@ -405,7 +405,7 @@ function bcMembers() {
 				if ( this.query )      params.append( 'q', this.query );
 				if ( this.activeType ) params.append( 'type_id', this.activeType );
 
-				const r    = await fetch( bcRest( this.restUrl, `/search/members`, `${params}` ), {
+				const r    = await fetch( bndcRest( this.restUrl, `/search/members`, `${params}` ), {
 					headers: { 'X-WP-Nonce': this.nonce },
 				} );
 				const json = await r.json();
@@ -417,7 +417,7 @@ function bcMembers() {
 					this.nextPage    = ( json.data?.length ?? 0 ) === 20 ? this.nextPage + 1 : null;
 				}
 			} catch ( err ) {
-				console.error( 'bcMembers load error', err );
+				console.error( 'bndcMembers load error', err );
 			} finally {
 				this.loading = false;
 			}
@@ -467,7 +467,7 @@ function bcMembers() {
 					const json = await res.json();
 					if ( json.success ) {
 						member.friendship_status = 'none';
-						if ( window.bcToast ) bcToast.info( '<?php esc_html_e( 'Friend request cancelled.', 'bandhan-community' ); ?>' );
+						if ( window.bndcToast ) bndcToast.info( '<?php esc_html_e( 'Friend request cancelled.', 'bandhan-community' ); ?>' );
 					}
 				} else {
 					// Send friend request.
@@ -478,13 +478,13 @@ function bcMembers() {
 					const json = await res.json();
 					if ( json.success ) {
 						member.friendship_status = 'pending';
-						if ( window.bcToast ) bcToast.success( '<?php esc_html_e( 'Friend request sent!', 'bandhan-community' ); ?>' );
+						if ( window.bndcToast ) bndcToast.success( '<?php esc_html_e( 'Friend request sent!', 'bandhan-community' ); ?>' );
 					} else if ( json.code === 'bndc_conflict' ) {
 						member.friendship_status = 'friends';
 					}
 				}
 			} catch ( err ) {
-				if ( window.bcToast ) bcToast.error( '<?php esc_html_e( 'Something went wrong.', 'bandhan-community' ); ?>' );
+				if ( window.bndcToast ) bndcToast.error( '<?php esc_html_e( 'Something went wrong.', 'bandhan-community' ); ?>' );
 			} finally {
 				member._loading = false;
 			}
@@ -515,12 +515,12 @@ function bcMembers() {
 				const json = await res.json();
 				if ( json.success ) {
 					member.is_muted = ! member.is_muted;
-					if ( window.bcToast ) bcToast.success( json.message );
-				} else if ( window.bcToast ) {
-					bcToast.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
+					if ( window.bndcToast ) bndcToast.success( json.message );
+				} else if ( window.bndcToast ) {
+					bndcToast.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
 				}
 			} catch ( err ) {
-				if ( window.bcToast ) bcToast.error( '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
+				if ( window.bndcToast ) bndcToast.error( '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
 			}
 		},
 
@@ -537,12 +537,12 @@ function bcMembers() {
 				if ( json.success ) {
 					// Blocked users vanish from the directory — remove the card.
 					this.members = this.members.filter( m => m.user_id !== member.user_id );
-					if ( window.bcToast ) bcToast.success( json.message );
-				} else if ( window.bcToast ) {
-					bcToast.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
+					if ( window.bndcToast ) bndcToast.success( json.message );
+				} else if ( window.bndcToast ) {
+					bndcToast.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
 				}
 			} catch ( err ) {
-				if ( window.bcToast ) bcToast.error( '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
+				if ( window.bndcToast ) bndcToast.error( '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
 			}
 		},
 
@@ -570,12 +570,12 @@ function bcMembers() {
 				const json = await res.json();
 				if ( json.success ) {
 					this.reportOpen = false;
-					if ( window.bcToast ) bcToast.success( '<?php echo esc_js( __( 'Report submitted. Thank you.', 'bandhan-community' ) ); ?>' );
-				} else if ( window.bcToast ) {
-					bcToast.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
+					if ( window.bndcToast ) bndcToast.success( '<?php echo esc_js( __( 'Report submitted. Thank you.', 'bandhan-community' ) ); ?>' );
+				} else if ( window.bndcToast ) {
+					bndcToast.error( json.message || '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
 				}
 			} catch ( err ) {
-				if ( window.bcToast ) bcToast.error( '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
+				if ( window.bndcToast ) bndcToast.error( '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>' );
 			} finally {
 				this.reportBusy = false;
 			}

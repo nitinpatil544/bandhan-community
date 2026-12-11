@@ -892,12 +892,8 @@ foreach ( $page_map as $opt => $p ) {
 				$bndc_demo_summary      = $bndc_demo_manager->get_summary();
 				$bndc_demo_full_catalog = bndc_demo_data_categories();
 				$bndc_demo_catalog      = $bndc_demo_full_catalog;
-				// Pro import categories are only shown at all when Pro is active —
-				// free sites never see (or can enable) them, matching the free/Pro
-				// split requested for this feature.
-				if ( ! bndc_is_pro() ) {
-					$bndc_demo_catalog = array_filter( $bndc_demo_catalog, fn( $bndc_cat ) => empty( $bndc_cat['pro'] ) );
-				}
+				// Every category registered in the catalogue is offered; add-ons
+				// that need their own plugin register their category only when active.
 				// Pre-check whatever was installed last time; on a first install,
 				// default to every visible category selected.
 				$bndc_demo_selected = $bndc_demo_summary['installed']
@@ -991,7 +987,7 @@ foreach ( $page_map as $opt => $p ) {
 
 						<div class="bc-modules-grid bc-modules-grid--stack bc-mb-14">
 							<?php foreach ( $bndc_demo_catalog as $bndc_cat_id => $bndc_cat ) :
-								$bndc_cat_locked   = ! empty( $bndc_cat['pro'] ) && ! bndc_is_pro();
+								$bndc_cat_locked   = false;
 								$bndc_cat_required = ! empty( $bndc_cat['required'] );
 								$bndc_cat_checked  = in_array( $bndc_cat_id, $bndc_demo_selected, true );
 								// A category added by a plugin update is not in the

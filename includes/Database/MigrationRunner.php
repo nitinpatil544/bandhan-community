@@ -24,9 +24,17 @@ class MigrationRunner {
 	private const MIGRATIONS_DIR = BNDC_PLUGIN_DIR . 'includes/Database/Migrations/';
 
 	/**
-	 * Run all pending migrations.
+	 * Run pending migrations.
+	 *
+	 * @param float $budget Optional time budget in seconds. When set, the runner
+	 *                      stops between migrations once the budget is used and
+	 *                      returns false so the caller can continue on a later
+	 *                      request. 0 means no limit.
+	 * @return bool True when no migration is left to run.
 	 */
-	public function run(): void {
+	public function run( float $budget = 0.0 ): bool {
+		$started = microtime( true );
+
 		// Ensure the contract class is loaded — migration files use it in a
 		// `use` statement, and this method may run before the autoloader is
 		// available (i.e. during plugin activation).
@@ -39,9 +47,17 @@ class MigrationRunner {
 		$executed = $this->get_executed_migrations();
 		$pending  = $this->get_pending_migrations( $executed );
 
+		$left = count( $pending );
 		foreach ( $pending as $file ) {
 			$this->run_migration( $file );
+			--$left;
+
+			if ( $budget > 0 && $left > 0 && ( microtime( true ) - $started ) >= $budget ) {
+				return false;
+			}
 		}
+
+		return true;
 	}
 
 	/**

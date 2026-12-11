@@ -2404,7 +2404,7 @@
 .bc-badge-item__name { font-size: 10px; font-weight: 500; color: var(--bc-text-muted); text-align: center; }
 
 /* ============================================================
-   33. Toast notifications (injected by bcToast utility)
+   33. Toast notifications (injected by bndcToast utility)
    ============================================================ */
 .bc-toast {
   padding: var(--bc-space-3) var(--bc-space-4);

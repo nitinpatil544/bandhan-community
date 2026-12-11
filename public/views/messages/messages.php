@@ -28,7 +28,7 @@ $bndc_nonce    = wp_create_nonce( 'wp_rest' );
 	data-nonce="<?php echo esc_attr( $bndc_nonce ); ?>"
 	data-rest-url="<?php echo esc_attr( esc_url( $bndc_rest_url ) ); ?>"
 	data-user-id="<?php echo esc_attr( $bndc_uid ); ?>"
-	x-data="bcMessages()"
+	x-data="bndcMessages()"
 	x-init="init()">
 
 	<a class="bc-skip-link" href="#bc-chat-area"><?php esc_html_e( 'Skip to chat', 'bandhan-community' ); ?></a>
@@ -475,7 +475,7 @@ $bndc_nonce    = wp_create_nonce( 'wp_rest' );
 </div>
 
 <?php bndc_inline_start(); ?>
-function bcMessages() {
+function bndcMessages() {
 	return {
 		conversations:        [],
 		filteredConversations:[],
@@ -566,11 +566,11 @@ function bcMessages() {
 				conv.is_archived   = true;
 				this.archivedCount = json.meta?.archived_count ?? this.archivedCount + 1;
 				if ( wasActive ) this.closeConversation();
-				window.bcToast?.success( '<?php echo esc_js( __( 'Conversation archived', 'bandhan-community' ) ); ?>' );
+				window.bndcToast?.success( '<?php echo esc_js( __( 'Conversation archived', 'bandhan-community' ) ); ?>' );
 			} catch ( e ) {
 				this.conversations = snapshot;
 				this.filterConversations();
-				window.bcToast?.error( e.message || '<?php echo esc_js( __( 'Could not archive the conversation. Please try again.', 'bandhan-community' ) ); ?>' );
+				window.bndcToast?.error( e.message || '<?php echo esc_js( __( 'Could not archive the conversation. Please try again.', 'bandhan-community' ) ); ?>' );
 			} finally { this.archiveBusy = false; }
 		},
 
@@ -591,11 +591,11 @@ function bcMessages() {
 				if ( ! r.ok || ! json.success ) throw new Error( json.message || '' );
 				conv.is_archived   = false;
 				this.archivedCount = json.meta?.archived_count ?? Math.max( 0, this.archivedCount - 1 );
-				window.bcToast?.success( '<?php echo esc_js( __( 'Moved to your inbox', 'bandhan-community' ) ); ?>' );
+				window.bndcToast?.success( '<?php echo esc_js( __( 'Moved to your inbox', 'bandhan-community' ) ); ?>' );
 			} catch ( e ) {
 				this.conversations = snapshot;
 				this.filterConversations();
-				window.bcToast?.error( e.message || '<?php echo esc_js( __( 'Could not move the conversation. Please try again.', 'bandhan-community' ) ); ?>' );
+				window.bndcToast?.error( e.message || '<?php echo esc_js( __( 'Could not move the conversation. Please try again.', 'bandhan-community' ) ); ?>' );
 			} finally { this.archiveBusy = false; }
 		},
 
@@ -624,9 +624,9 @@ function bcMessages() {
 				}
 				this.selectedConvs = ids.filter( id => ! done.includes( id ) );
 				if ( failed ) {
-					window.bcToast?.error( '<?php echo esc_js( __( 'Some conversations could not be updated.', 'bandhan-community' ) ); ?>' );
+					window.bndcToast?.error( '<?php echo esc_js( __( 'Some conversations could not be updated.', 'bandhan-community' ) ); ?>' );
 				} else {
-					window.bcToast?.success( 'archive' === action
+					window.bndcToast?.success( 'archive' === action
 						? '<?php echo esc_js( __( 'Conversations archived', 'bandhan-community' ) ); ?>'
 						: '<?php echo esc_js( __( 'Moved to your inbox', 'bandhan-community' ) ); ?>' );
 				}
@@ -761,7 +761,7 @@ function bcMessages() {
 			try {
 				const params = new URLSearchParams({ per_page: 30 });
 				if ( this.msgCursor ) params.append( 'cursor', this.msgCursor );
-				const r    = await fetch( bcRest( this.restUrl, `/messages/${this.activeCid}`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bndcRest( this.restUrl, `/messages/${this.activeCid}`, `${params}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					this.messages   = append ? [ ...json.data, ...this.messages ] : json.data;
@@ -775,7 +775,7 @@ function bcMessages() {
 		async pollMessages() {
 			if ( ! this.activeCid ) return;
 			try {
-				const r    = await fetch( bcRest( this.restUrl, `/messages/${this.activeCid}`, `per_page=5` ), { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bndcRest( this.restUrl, `/messages/${this.activeCid}`, `per_page=5` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) {
 					const newIds   = new Set( this.messages.map( m => m.id ) );
@@ -794,7 +794,7 @@ function bcMessages() {
 			event.target.value = '';
 			if ( ! file ) return;
 			if ( this.newMessageMedia.length >= 4 ) {
-				window.bcToast?.warning( '<?php echo esc_js( __( 'You can attach up to 4 files.', 'bandhan-community' ) ); ?>' );
+				window.bndcToast?.warning( '<?php echo esc_js( __( 'You can attach up to 4 files.', 'bandhan-community' ) ); ?>' );
 				return;
 			}
 			const isImage = file.type.startsWith( 'image/' );
@@ -811,8 +811,8 @@ function bcMessages() {
 					const res  = await fetch( `${this.restUrl}/media`, { method: 'POST', headers: { 'X-WP-Nonce': this.nonce }, body: form } );
 					const json = await res.json().catch( () => ({}) );
 					if ( res.ok && json.success ) { uploaded.push( json.data ); }
-					else { window.bcToast?.error( json.message || '<?php echo esc_js( __( 'A file failed to attach.', 'bandhan-community' ) ); ?>' ); }
-				} catch ( e ) { window.bcToast?.error( '<?php echo esc_js( __( 'A file failed to attach.', 'bandhan-community' ) ); ?>' ); }
+					else { window.bndcToast?.error( json.message || '<?php echo esc_js( __( 'A file failed to attach.', 'bandhan-community' ) ); ?>' ); }
+				} catch ( e ) { window.bndcToast?.error( '<?php echo esc_js( __( 'A file failed to attach.', 'bandhan-community' ) ); ?>' ); }
 				if ( f.url ) URL.revokeObjectURL( f.url );
 			}
 			return uploaded;
@@ -840,7 +840,7 @@ function bcMessages() {
 						// The server moved it back to the inbox because we replied.
 						this.activeConv.is_archived = false;
 						if ( this.view === 'archived' ) this.setView( 'inbox' );
-						window.bcToast?.info( '<?php echo esc_js( __( 'Moved back to your inbox', 'bandhan-community' ) ); ?>' );
+						window.bndcToast?.info( '<?php echo esc_js( __( 'Moved back to your inbox', 'bandhan-community' ) ); ?>' );
 					}
 					this.newMessage      = '';
 					this.newMessageMedia = [];
@@ -874,7 +874,7 @@ function bcMessages() {
 		async searchRecipients() {
 			if ( this.recipientSearch.length < 2 ) { this.recipientResults = []; return; }
 			try {
-				const r    = await fetch( bcRest( this.restUrl, `/search/members`, `q=${encodeURIComponent(this.recipientSearch)}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r    = await fetch( bndcRest( this.restUrl, `/search/members`, `q=${encodeURIComponent(this.recipientSearch)}` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const json = await r.json();
 				if ( json.success ) this.recipientResults = json.data.filter( u => u.user_id !== this.userId );
 			} catch(e) {}

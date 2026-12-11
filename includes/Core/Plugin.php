@@ -89,7 +89,11 @@ final class Plugin {
 	 * Boot the plugin: bind core services, register modules, set up hooks.
 	 */
 	public function boot(): void {
-		$this->maybe_upgrade_db();
+		if ( ! $this->maybe_upgrade_db() ) {
+			$this->boot_while_migrating();
+			return;
+		}
+
 		$this->bind_core_services();
 		$this->register_modules();
 		$this->setup_hooks();
@@ -112,20 +116,54 @@ final class Plugin {
 	 * requiring a manual deactivate/reactivate. The MigrationRunner is
 	 * idempotent — it only runs migrations not already recorded.
 	 */
-	public function maybe_upgrade_db(): void {
+	public function maybe_upgrade_db(): bool {
 		$installed = (string) get_option( 'bndc_db_version', '0.0.0' );
 
 		if ( version_compare( $installed ?: '0.0.0', BNDC_DB_VERSION, '>=' ) ) {
-			return;
+			return true;
 		}
+
+		// One runner at a time: another request is already migrating.
+		if ( get_transient( 'bndc_migrating' ) ) {
+			return false;
+		}
+		set_transient( 'bndc_migrating', 1, MINUTE_IN_SECONDS );
 
 		if ( ! class_exists( \BandhanCommunity\Database\MigrationRunner::class ) ) {
 			require_once BNDC_PLUGIN_DIR . 'includes/Database/MigrationRunner.php';
 		}
 
-		( new \BandhanCommunity\Database\MigrationRunner() )->run();
+		// Time-boxed so one request never runs into the PHP time limit; a slow
+		// database simply needs a few requests to finish.
+		$done = ( new \BandhanCommunity\Database\MigrationRunner() )->run( ( defined( 'WP_CLI' ) && WP_CLI ) ? 0.0 : 15.0 );
 
-		update_option( 'bndc_db_version', BNDC_DB_VERSION );
+		delete_transient( 'bndc_migrating' );
+
+		if ( $done ) {
+			update_option( 'bndc_db_version', BNDC_DB_VERSION );
+		}
+
+		return $done;
+	}
+
+	/**
+	 * Minimal boot while database setup is still running: no modules are
+	 * loaded (their tables may not exist yet), the admin sees a short notice
+	 * and WP-Cron keeps the setup going for visitors-only traffic.
+	 */
+	private function boot_while_migrating(): void {
+		add_action( 'bndc_finish_setup', [ $this, 'maybe_upgrade_db' ] );
+
+		if ( ! wp_next_scheduled( 'bndc_finish_setup' ) ) {
+			wp_schedule_single_event( time() + 10, 'bndc_finish_setup' );
+		}
+
+		add_action( 'admin_notices', static function (): void {
+			if ( ! current_user_can( 'manage_options' ) ) {
+				return;
+			}
+			echo '<div class="notice notice-info"><p>' . esc_html__( 'Bandhan Community is finishing its database setup. Please reload this page in a few seconds.', 'bandhan-community' ) . '</p></div>';
+		} );
 	}
 
 	// -------------------------------------------------------------------------

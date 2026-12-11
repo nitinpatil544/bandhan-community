@@ -66,7 +66,12 @@ class Activator {
 	 */
 	private static function run_migrations(): void {
 		require_once BNDC_PLUGIN_DIR . 'includes/Database/MigrationRunner.php';
-		( new MigrationRunner() )->run();
+
+		// Time-boxed: on a slow database the remaining migrations continue on
+		// the next requests (see Plugin::maybe_upgrade_db()) instead of making
+		// activation wait for all of them.
+		$done = ( new MigrationRunner() )->run( 8.0 );
+		update_option( 'bndc_db_version', $done ? BNDC_DB_VERSION : '0.0.0' );
 	}
 
 	/**
@@ -76,7 +81,6 @@ class Activator {
 		$defaults = [
 			// General.
 			'bndc_version'                  => BNDC_VERSION,
-			'bndc_db_version'               => BNDC_DB_VERSION,
 			'bndc_remove_data_on_uninstall' => false,
 
 			// Feed.

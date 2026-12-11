@@ -2,15 +2,15 @@
  * Bandhan Community — auth popup (login / register) Alpine component.
  *
  * Standalone classic script (no build step), mirroring theme-toggle.js. It
- * registers the `bcAuth` Alpine component on the `alpine:init` event fired by
+ * registers the `bndcAuth` Alpine component on the `alpine:init` event fired by
  * the main bundle, and talks to admin-ajax for login / registration.
  *
- * Config is provided by wp_localize_script as `window.bcAuth`.
+ * Config is provided by wp_localize_script as `window.bndcAuth`.
  */
 (function () {
 	'use strict';
 
-	var CFG = window.bcAuth || {};
+	var CFG = window.bndcAuth || {};
 	var I18N = CFG.i18n || {};
 
 	/**
@@ -241,7 +241,7 @@
 	// Register with Alpine when it initialises (the main bundle starts Alpine).
 	document.addEventListener('alpine:init', function () {
 		if (window.Alpine && typeof window.Alpine.data === 'function') {
-			window.Alpine.data('bcAuth', component);
+			window.Alpine.data('bndcAuth', component);
 		}
 	});
 

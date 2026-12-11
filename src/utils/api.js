@@ -2,10 +2,10 @@
  * Bandhan Community REST API client.
  *
  * Wraps fetch with nonce auth, consistent error handling,
- * and the bcData globals injected by wp_localize_script.
+ * and the bndcData globals injected by wp_localize_script.
  */
 
-const config = () => window.bcData ?? {};
+const config = () => window.bndcData ?? {};
 
 export async function apiFetch(path, options = {}) {
   const { restUrl, nonce } = config();

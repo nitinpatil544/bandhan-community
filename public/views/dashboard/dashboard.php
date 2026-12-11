@@ -223,7 +223,7 @@ $bndc_full_width_class = get_option( 'bndc_dashboard_full_width', false ) ? '' :
 				?>
 
 				<!-- Messages dropdown -->
-				<div class="bc-dash-menupop" x-data="bcMessagesMenu()" x-init="init()" @keydown.escape.window="open = false">
+				<div class="bc-dash-menupop" x-data="bndcMessagesMenu()" x-init="init()" @keydown.escape.window="open = false">
 					<button type="button" class="bc-dash-iconbtn" @click="toggle()" :aria-expanded="open ? 'true' : 'false'" aria-label="<?php esc_attr_e( 'Messages', 'bandhan-community' ); ?>">
 						<?php bndc_icon( 'mail', '', 20 ); ?>
 						<span class="bc-dash-badge" x-show="count > 0" x-text="count > 99 ? '99+' : count" x-cloak></span>
@@ -264,7 +264,7 @@ $bndc_full_width_class = get_option( 'bndc_dashboard_full_width', false ) ? '' :
 				</div>
 
 				<!-- Notifications dropdown -->
-				<div class="bc-dash-menupop" x-data="bcNotificationsMenu()" x-init="init()" @keydown.escape.window="open = false">
+				<div class="bc-dash-menupop" x-data="bndcNotificationsMenu()" x-init="init()" @keydown.escape.window="open = false">
 					<button type="button" class="bc-dash-iconbtn" @click="toggle()" :aria-expanded="open ? 'true' : 'false'" aria-label="<?php esc_attr_e( 'Notifications', 'bandhan-community' ); ?>">
 						<?php bndc_icon( 'bell', '', 20 ); ?>
 						<span class="bc-dash-badge" x-show="count > 0" x-text="count > 99 ? '99+' : count" x-cloak></span>
@@ -383,7 +383,7 @@ $bndc_full_width_class = get_option( 'bndc_dashboard_full_width', false ) ? '' :
 				</nav>
 
 				<?php if ( ! empty( $bndc_recent_members ) ) : ?>
-					<div class="bc-dash-members" x-data="bcSidebarMembers()" x-init="init()" style="margin-top:16px">
+					<div class="bc-dash-members" x-data="bndcSidebarMembers()" x-init="init()" style="margin-top:16px">
 						<p class="bc-dash-eyebrow"><?php esc_html_e( 'Members', 'bandhan-community' ); ?></p>
 
 						<!-- Filter chips -->
@@ -587,7 +587,7 @@ $bndc_full_width_class = get_option( 'bndc_dashboard_full_width', false ) ? '' :
 </div>
 
 <?php bndc_inline_start(); ?>
-function bcSidebarMembers() {
+function bndcSidebarMembers() {
 	return {
 		restUrl: '<?php echo esc_js( rest_url( BNDC_REST_NS ) ); ?>',
 		nonce:   '<?php echo esc_js( wp_create_nonce( 'wp_rest' ) ); ?>',
@@ -606,7 +606,7 @@ function bcSidebarMembers() {
 		async load() {
 			this.loading = true;
 			try {
-				const r = await fetch( bcRest( this.restUrl, `/search/members`, `orderby=${this.active}&per_page=6` ), { headers: { 'X-WP-Nonce': this.nonce } } );
+				const r = await fetch( bndcRest( this.restUrl, `/search/members`, `orderby=${this.active}&per_page=6` ), { headers: { 'X-WP-Nonce': this.nonce } } );
 				const j = await r.json();
 				if ( j.success ) { this.members = j.data || []; this.ready = true; }
 				else { this.members = []; }

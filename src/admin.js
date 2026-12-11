@@ -1,25 +1,25 @@
 /**
  * Bandhan Community — Admin JavaScript bundle.
  *
- * Plain DOM scripting (no Alpine in admin). Data is localized as `bcAdminData`
+ * Plain DOM scripting (no Alpine in admin). Data is localized as `bndcAdminData`
  * via wp_localize_script. Written without ES-module-only syntax so it runs
  * whether the browser loads it as a module or a classic <script>.
  */
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
-function bcGet(path, key, fallback) {
-  return (window.bcAdminData && (key ? window.bcAdminData[path]?.[key] : window.bcAdminData[path])) ?? fallback;
+function bndcGet(path, key, fallback) {
+  return (window.bndcAdminData && (key ? window.bndcAdminData[path]?.[key] : window.bndcAdminData[path])) ?? fallback;
 }
 
-function bcConfirm() {
-  return window.confirm(bcGet('i18n', 'confirm', 'Are you sure?'));
+function bndcConfirm() {
+  return window.confirm(bndcGet('i18n', 'confirm', 'Are you sure?'));
 }
 
 /**
  * After a report is actioned, drop its row and decrement the pending counters
  * (header pill + "Pending" tab pill) so the UI reflects reality without a reload.
  */
-function bcRemoveReportRow(row) {
+function bndcRemoveReportRow(row) {
   if (!row) return;
   row.remove();
 
@@ -49,33 +49,33 @@ function initSettings() {
     const notice = document.querySelector('#bc-settings-notice');
 
     btn.disabled = true;
-    btn.textContent = bcGet('i18n', 'saving', 'Saving…');
+    btn.textContent = bndcGet('i18n', 'saving', 'Saving…');
 
     try {
       const data = Object.fromEntries(new FormData(form));
-      const res = await fetch(bcGet('restUrl', null, '') + '/settings', {
+      const res = await fetch(bndcGet('restUrl', null, '') + '/settings', {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': bcGet('nonce', null, '') },
+        headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': bndcGet('nonce', null, '') },
         body: JSON.stringify(data),
       });
       const json = await res.json();
       if (notice) {
         notice.className = json.success ? 'notice notice-success is-dismissible' : 'notice notice-error';
         notice.querySelector('p').textContent = json.success
-          ? bcGet('i18n', 'saved', 'Settings saved.')
-          : (json.message ?? bcGet('i18n', 'error', 'An error occurred.'));
+          ? bndcGet('i18n', 'saved', 'Settings saved.')
+          : (json.message ?? bndcGet('i18n', 'error', 'An error occurred.'));
         notice.style.display = '';
       }
     } catch (_) {
       if (notice) {
         notice.className = 'notice notice-error';
-        notice.querySelector('p').textContent = bcGet('i18n', 'error', 'An error occurred.');
+        notice.querySelector('p').textContent = bndcGet('i18n', 'error', 'An error occurred.');
         notice.style.display = '';
       }
     } finally {
       btn.disabled = false;
-      btn.textContent = bcGet('i18n', 'save', 'Save Settings');
+      btn.textContent = bndcGet('i18n', 'save', 'Save Settings');
     }
   });
 }
@@ -87,20 +87,20 @@ function initModerationQueue() {
       const reportId = btn.dataset.reportId;
       const action = btn.dataset.bcModAction;
       if (!reportId || !action) return;
-      if (!bcConfirm()) return;
+      if (!bndcConfirm()) return;
 
       // Disable every action button in this row while the request is in flight.
       const row = btn.closest('tr');
       const rowButtons = row ? row.querySelectorAll('[data-bc-mod-action]') : [btn];
       rowButtons.forEach((b) => { b.disabled = true; });
       const original = btn.textContent;
-      btn.textContent = bcGet('i18n', 'working', 'Working…');
+      btn.textContent = bndcGet('i18n', 'working', 'Working…');
 
       try {
-        const res = await fetch(`${bcGet('restUrl', null, '')}/reports/${reportId}`, {
+        const res = await fetch(`${bndcGet('restUrl', null, '')}/reports/${reportId}`, {
           method: 'POST', // EDITABLE route; POST avoids PUT preflight/proxy quirks.
           credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': bcGet('nonce', null, '') },
+          headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': bndcGet('nonce', null, '') },
           body: JSON.stringify({ action }),
         });
 
@@ -117,9 +117,9 @@ function initModerationQueue() {
         }
 
         // Success — remove the row and update the counters.
-        bcRemoveReportRow(row);
+        bndcRemoveReportRow(row);
       } catch (err) {
-        window.alert(bcGet('i18n', 'error', 'An error occurred.') + ' ' + (err?.message ?? ''));
+        window.alert(bndcGet('i18n', 'error', 'An error occurred.') + ' ' + (err?.message ?? ''));
         rowButtons.forEach((b) => { b.disabled = false; });
         btn.textContent = original;
       }
@@ -132,9 +132,9 @@ function initDashboardStats() {
   const container = document.querySelector('#bc-dashboard-stats');
   if (!container) return;
 
-  fetch(`${bcGet('restUrl', null, '')}/admin/stats`, {
+  fetch(`${bndcGet('restUrl', null, '')}/admin/stats`, {
     credentials: 'same-origin',
-    headers: { 'X-WP-Nonce': bcGet('nonce', null, '') },
+    headers: { 'X-WP-Nonce': bndcGet('nonce', null, '') },
   })
     .then((r) => r.json())
     .then((json) => {
@@ -148,15 +148,15 @@ function initDashboardStats() {
 }
 
 // ── Boot ─────────────────────────────────────────────────────────────────────
-function bcBootAdmin() {
+function bndcBootAdmin() {
   initSettings();
   initModerationQueue();
   initDashboardStats();
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bcBootAdmin);
+  document.addEventListener('DOMContentLoaded', bndcBootAdmin);
 } else {
   // Module scripts / late injection: DOM is already parsed, run immediately.
-  bcBootAdmin();
+  bndcBootAdmin();
 }
