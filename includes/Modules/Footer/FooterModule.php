@@ -10,8 +10,8 @@
  * needed, and why the footer can never leak onto non-community pages.
  *
  * Everything is edited from Settings → Footer (Admin::register_settings()):
- *  - bndc_footer_enabled          master switch (default OFF — existing sites
- *                               look exactly the same until an admin opts in)
+ *  - bndc_footer_enabled          master switch (default ON; an admin can
+ *                               turn it off under Settings → Footer)
  *  - bndc_footer_copyright        copyright line; supports a {year} placeholder,
  *                               empty = auto "© {year} {site name}"
  *  - bndc_footer_links            JSON array of {label, url} custom links
@@ -92,7 +92,7 @@ class FooterModule implements Module {
 	 * No-op when disabled or when every section is empty.
 	 */
 	public function render_footer(): void {
-		if ( ! (bool) get_option( 'bndc_footer_enabled', false ) ) {
+		if ( ! (bool) get_option( 'bndc_footer_enabled', true ) ) {
 			return;
 		}
 

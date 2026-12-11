@@ -104,7 +104,7 @@ const extra = [
 ];
 const excludeFile = path.join(TMP, 'exclude.txt');
 fs.writeFileSync(excludeFile, [...new Set([...distignore, ...extra])].join('\n') + '\n');
-execFileSync('rsync', ['-a', '--quiet', `--exclude-from=${excludeFile}`, `${ROOT}/`, `${STAGE}/`]);
+execFileSync('rsync', ['-a', '-m', '--quiet', `--exclude-from=${excludeFile}`, `${ROOT}/`, `${STAGE}/`]);
 
 const walk = (dir, base = dir, out = []) => {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

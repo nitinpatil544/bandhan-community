@@ -339,7 +339,7 @@ class ModerationModule implements Module {
 	}
 
 	public function render_words_page(): void {
-		$view = sanitize_key( $_GET['view'] ?? 'terms' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$bndc_view = sanitize_key( wp_unslash( $_GET['view'] ?? 'terms' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 		require BNDC_PLUGIN_DIR . 'admin/views/moderation-words.php';
 	}

@@ -526,7 +526,7 @@ class Admin {
 		// options (links/social) are only ever written through their dedicated
 		// sanitizers below, which decode → validate each row → re-encode, so
 		// nothing unvalidated is ever stored.
-		register_setting( 'bndc_settings_footer', 'bndc_footer_enabled',         [ 'type' => 'boolean', 'default' => false, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
+		register_setting( 'bndc_settings_footer', 'bndc_footer_enabled',         [ 'type' => 'boolean', 'default' => true, 'sanitize_callback' => [ $this, 'sanitize_bool' ] ] );
 		register_setting( 'bndc_settings_footer', 'bndc_footer_copyright',       [ 'type' => 'string',  'default' => '',    'sanitize_callback' => 'sanitize_text_field' ] );
 		register_setting( 'bndc_settings_footer', 'bndc_footer_links',           [ 'type' => 'string',  'default' => '',    'sanitize_callback' => [ $this, 'sanitize_footer_links' ] ] );
 		register_setting( 'bndc_settings_footer', 'bndc_footer_social',          [ 'type' => 'string',  'default' => '',    'sanitize_callback' => [ $this, 'sanitize_footer_social' ] ] );
@@ -961,7 +961,7 @@ class Admin {
 	// -------------------------------------------------------------------------
 
 	public function field_footer_enabled(): void {
-		$value = $this->options->get_bool( 'footer_enabled', false );
+		$value = $this->options->get_bool( 'footer_enabled', true );
 		echo '<fieldset><label class="bc-check">';
 		echo '<input type="hidden" name="bndc_footer_enabled" value="0">';
 		echo '<input type="checkbox" name="bndc_footer_enabled" value="1" ' . checked( $value, true, false ) . '> ';
