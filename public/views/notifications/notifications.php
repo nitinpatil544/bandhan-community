@@ -122,7 +122,7 @@ $bndc_nonce    = wp_create_nonce( 'wp_rest' );
 			<!-- Skeleton loaders -->
 			<template x-if="loading && notifications.length === 0">
 				<div>
-					<?php for ( $i = 0; $i < 5; $i++ ) : ?>
+					<?php for ( $bndc_i = 0; $bndc_i < 5; $bndc_i++ ) : ?>
 					<div class="bc-notification-item" aria-hidden="true">
 						<div class="bc-skeleton bc-skeleton__circle bc-notif-skeleton__figure"></div>
 						<div class="bc-skeleton__body">

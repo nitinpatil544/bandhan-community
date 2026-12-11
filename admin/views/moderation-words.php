@@ -8,7 +8,7 @@
  * nav-tab-wrapper and .card, which work but look like a different plugin
  * bolted on next to the rest of the admin.
  *
- * Rendered by ModerationModule::render_words_page(), which supplies $view.
+ * Rendered by ModerationModule::render_words_page(), which supplies $bndc_view.
  *
  * @package BandhanCommunity\Admin
  */
@@ -19,8 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** @var string $view */
-$view = $view ?? 'terms';
+/** @var string $bndc_view */
+$bndc_view = $bndc_view ?? 'terms';
 
 $bndc_terms_repo = new \BandhanCommunity\Modules\Moderation\TermRepository();
 $bndc_log_repo   = new \BandhanCommunity\Modules\Moderation\ModerationLogRepository();
@@ -28,7 +28,7 @@ $bndc_word_filter = new \BandhanCommunity\Modules\Moderation\WordFilter( $bndc_t
 
 $bndc_base     = admin_url( 'admin.php?page=bndc-words' );
 $bndc_action   = admin_url( 'admin-post.php' );
-$bndc_is_allow = 'allow' === $view;
+$bndc_is_allow = 'allow' === $bndc_view;
 
 $bndc_all_terms = $bndc_terms_repo->all( false );
 $bndc_all_allow = $bndc_terms_repo->all( true );
@@ -75,7 +75,7 @@ $bndc_sev_label = [
 	<div class="bc-filter-tabs bc-filter-tabs--spaced">
 		<?php foreach ( $bndc_tabs as $bndc_slug => $bndc_tab ) : ?>
 			<a href="<?php echo esc_url( add_query_arg( 'view', $bndc_slug, $bndc_base ) ); ?>"
-				class="bc-filter-tab <?php echo $view === $bndc_slug ? 'bc-filter-tab--active' : ''; ?>">
+				class="bc-filter-tab <?php echo $bndc_view === $bndc_slug ? 'bc-filter-tab--active' : ''; ?>">
 				<?php echo esc_html( $bndc_tab['label'] ); ?>
 				<?php if ( $bndc_tab['count'] > 0 ) : ?>
 					<span class="bc-pill bc-pill--neutral bc-pill--tight"><?php echo esc_html( (string) $bndc_tab['count'] ); ?></span>
@@ -84,7 +84,7 @@ $bndc_sev_label = [
 		<?php endforeach; ?>
 	</div>
 
-	<?php if ( 'settings' === $view ) : ?>
+	<?php if ( 'settings' === $bndc_view ) : ?>
 
 		<form method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>" class="bc-maxw-720">
 			<?php settings_fields( 'bndc_settings_words' ); ?>
@@ -177,7 +177,7 @@ $bndc_sev_label = [
 			</button>
 		</form>
 
-	<?php elseif ( 'log' === $view ) : ?>
+	<?php elseif ( 'log' === $bndc_view ) : ?>
 
 		<?php
 		$bndc_filter = sanitize_key( wp_unslash( $_GET['action_filter'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -355,7 +355,7 @@ $bndc_sev_label = [
 											<?php wp_nonce_field( 'bndc_mod_term' ); ?>
 											<input type="hidden" name="action" value="bndc_mod_remove_term">
 											<input type="hidden" name="id" value="<?php echo (int) $bndc_row->id; ?>">
-											<input type="hidden" name="view" value="<?php echo esc_attr( $view ); ?>">
+											<input type="hidden" name="view" value="<?php echo esc_attr( $bndc_view ); ?>">
 											<button type="submit" class="bc-action-btn bc-btn--danger-ghost bc-btn--xs">
 												<?php esc_html_e( 'Remove', 'bandhan-community' ); ?>
 											</button>

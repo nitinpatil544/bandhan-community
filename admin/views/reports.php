@@ -13,14 +13,14 @@ global $wpdb;
 $status   = sanitize_key( wp_unslash( $_GET['status'] ?? 'pending' ) );
 $paged    = max( 1, absint( wp_unslash( $_GET['paged'] ?? 1 ) ) );
 $per_page = 20;
-$offset   = ( $paged - 1 ) * $per_page;
-$table    = $wpdb->prefix . 'bndc_reports';
+$bndc_offset   = ( $paged - 1 ) * $per_page;
+$bndc_table    = $wpdb->prefix . 'bndc_reports';
 
-$allowed_statuses = [ 'pending', 'resolved', 'dismissed', 'all' ];
-if ( ! in_array( $status, $allowed_statuses, true ) ) $status = 'pending';
+$bndc_allowed_statuses = [ 'pending', 'resolved', 'dismissed', 'all' ];
+if ( ! in_array( $status, $bndc_allowed_statuses, true ) ) $status = 'pending';
 
-$where        = $status !== 'all' ? $wpdb->prepare( 'WHERE r.status = %s', $status ) : '';
-$reports      = $wpdb->get_results( "SELECT r.*, u.display_name AS reporter_name FROM {$table} r LEFT JOIN {$wpdb->users} u ON r.reporter_id = u.ID {$where} ORDER BY r.created_at DESC LIMIT {$per_page} OFFSET {$offset}" );
+$bndc_where        = $status !== 'all' ? $wpdb->prepare( 'WHERE r.status = %s', $status ) : '';
+$bndc_reports      = $wpdb->get_results( "SELECT r.*, u.display_name AS reporter_name FROM {$bndc_table} r LEFT JOIN {$wpdb->users} u ON r.reporter_id = u.ID {$bndc_where} ORDER BY r.created_at DESC LIMIT {$per_page} OFFSET {$bndc_offset}" );
 /**
  * Filter the reports about to be listed.
  *
@@ -29,22 +29,22 @@ $reports      = $wpdb->get_results( "SELECT r.*, u.display_name AS reporter_name
  * an annotator can sort on data that does not live in bndc_reports.
  *
  * @since 1.0.0
- * @param object[] $reports Rows for this page.
+ * @param object[] $bndc_reports Rows for this page.
  * @param string   $status  Current tab.
  */
-$reports      = (array) apply_filters( 'bndc_admin_reports', (array) $reports, $status );
-$total        = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} r {$where}" );
-$total_pages  = (int) ceil( $total / $per_page );
-$pending_count= (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE status='pending'" );
+$bndc_reports      = (array) apply_filters( 'bndc_admin_reports', (array) $bndc_reports, $status );
+$bndc_total        = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$bndc_table} r {$bndc_where}" );
+$bndc_total_pages  = (int) ceil( $bndc_total / $per_page );
+$bndc_pending_count= (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$bndc_table} WHERE status='pending'" );
 
-$tab_counts = [
-	'pending'   => $pending_count,
-	'resolved'  => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE status='resolved'" ),
-	'dismissed' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE status='dismissed'" ),
-	'all'       => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" ),
+$bndc_tab_counts = [
+	'pending'   => $bndc_pending_count,
+	'resolved'  => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$bndc_table} WHERE status='resolved'" ),
+	'dismissed' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$bndc_table} WHERE status='dismissed'" ),
+	'all'       => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$bndc_table}" ),
 ];
 
-$tab_labels = [
+$bndc_tab_labels = [
 	'pending'   => __( 'Pending',   'bandhan-community' ),
 	'resolved'  => __( 'Resolved',  'bandhan-community' ),
 	'dismissed' => __( 'Dismissed', 'bandhan-community' ),
@@ -62,8 +62,8 @@ $tab_labels = [
 			<div>
 				<h1 class="bc-page-header__title">
 					<?php esc_html_e( 'Moderation Queue', 'bandhan-community' ); ?>
-					<?php if ( $pending_count > 0 ) : ?>
-					<span class="bc-pill bc-pill--count bc-ml-8 bc-valign-mid"><?php echo esc_html( $pending_count ); ?></span>
+					<?php if ( $bndc_pending_count > 0 ) : ?>
+					<span class="bc-pill bc-pill--count bc-ml-8 bc-valign-mid"><?php echo esc_html( $bndc_pending_count ); ?></span>
 					<?php endif; ?>
 				</h1>
 				<p class="bc-page-header__subtitle"><?php esc_html_e( 'Review and action community reports', 'bandhan-community' ); ?></p>
@@ -73,20 +73,20 @@ $tab_labels = [
 
 	<!-- Filter tabs -->
 	<div class="bc-filter-tabs">
-		<?php foreach ( $tab_labels as $s => $label ) : ?>
+		<?php foreach ( $bndc_tab_labels as $s => $bndc_label ) : ?>
 		<a href="<?php echo esc_url( add_query_arg( [ 'status' => $s, 'paged' => 1 ] ) ); ?>"
 			class="bc-filter-tab <?php echo $status === $s ? 'bc-filter-tab--active' : ''; ?>">
-			<?php echo esc_html( $label ); ?>
-			<?php if ( $tab_counts[ $s ] > 0 ) : ?>
+			<?php echo esc_html( $bndc_label ); ?>
+			<?php if ( $bndc_tab_counts[ $s ] > 0 ) : ?>
 			<span class="bc-pill <?php echo $s === 'pending' ? 'bc-pill--error' : 'bc-pill--neutral'; ?> bc-pill--tight">
-				<?php echo esc_html( $tab_counts[ $s ] ); ?>
+				<?php echo esc_html( $bndc_tab_counts[ $s ] ); ?>
 			</span>
 			<?php endif; ?>
 		</a>
 		<?php endforeach; ?>
 	</div>
 
-	<?php if ( $reports ) : ?>
+	<?php if ( $bndc_reports ) : ?>
 
 	<div class="bc-card bc-card--flush">
 		<table class="bc-admin-table">
@@ -100,7 +100,7 @@ $tab_labels = [
 					// a site without the AI module sees the table exactly as
 					// before rather than an empty column with no explanation.
 					$bndc_has_severity = (bool) array_filter(
-						$reports,
+						$bndc_reports,
 						static fn( $r ): bool => isset( $r->ai_score )
 					);
 					?>
@@ -118,56 +118,56 @@ $tab_labels = [
 				</tr>
 			</thead>
 			<tbody>
-			<?php foreach ( $reports as $report ) :
-				$badge_class = match( $report->status ) {
+			<?php foreach ( $bndc_reports as $bndc_report ) :
+				$bndc_badge_class = match( $bndc_report->status ) {
 					'resolved'  => 'bc-mod-badge--resolved',
 					'dismissed' => 'bc-mod-badge--dismissed',
 					default     => 'bc-mod-badge--pending',
 				};
 				// The DB columns are object_type / object_id. Look up a short preview
 				// of the reported content so moderators can review before acting.
-				$obj_type = (string) ( $report->object_type ?? '' );
-				$obj_id   = (int) ( $report->object_id ?? 0 );
-				$type     = $obj_type ? ucfirst( $obj_type ) : __( 'Unknown', 'bandhan-community' );
-				$snippet  = '';
+				$bndc_obj_type = (string) ( $bndc_report->object_type ?? '' );
+				$bndc_obj_id   = (int) ( $bndc_report->object_id ?? 0 );
+				$type     = $bndc_obj_type ? ucfirst( $bndc_obj_type ) : __( 'Unknown', 'bandhan-community' );
+				$bndc_snippet  = '';
 				$link     = '';
-				if ( $obj_id > 0 ) {
-					if ( 'activity' === $obj_type ) {
-						$raw     = $wpdb->get_var( $wpdb->prepare( "SELECT content FROM {$wpdb->prefix}bndc_activities WHERE id = %d", $obj_id ) );
-						$snippet = ( null !== $raw ) ? wp_trim_words( wp_strip_all_tags( (string) $raw ), 16, '…' ) : '';
-						$link    = home_url( '/community/?section=feed' ) . '#bc-activity-' . $obj_id;
-					} elseif ( 'comment' === $obj_type ) {
-						$raw     = $wpdb->get_var( $wpdb->prepare( "SELECT content FROM {$wpdb->prefix}bndc_comments WHERE id = %d", $obj_id ) );
-						$snippet = ( null !== $raw ) ? wp_trim_words( wp_strip_all_tags( (string) $raw ), 16, '…' ) : '';
-					} elseif ( 'user' === $obj_type ) {
+				if ( $bndc_obj_id > 0 ) {
+					if ( 'activity' === $bndc_obj_type ) {
+						$bndc_raw     = $wpdb->get_var( $wpdb->prepare( "SELECT content FROM {$wpdb->prefix}bndc_activities WHERE id = %d", $bndc_obj_id ) );
+						$bndc_snippet = ( null !== $bndc_raw ) ? wp_trim_words( wp_strip_all_tags( (string) $bndc_raw ), 16, '…' ) : '';
+						$link    = home_url( '/community/?section=feed' ) . '#bc-activity-' . $bndc_obj_id;
+					} elseif ( 'comment' === $bndc_obj_type ) {
+						$bndc_raw     = $wpdb->get_var( $wpdb->prepare( "SELECT content FROM {$wpdb->prefix}bndc_comments WHERE id = %d", $bndc_obj_id ) );
+						$bndc_snippet = ( null !== $bndc_raw ) ? wp_trim_words( wp_strip_all_tags( (string) $bndc_raw ), 16, '…' ) : '';
+					} elseif ( 'user' === $bndc_obj_type ) {
 						// Reported MEMBER (front-end "Report" on member cards /
 						// profile menus): show who was reported, linked to their
 						// profile so moderators can review the account itself.
-						$reported_user = get_userdata( $obj_id );
-						if ( $reported_user ) {
-							$snippet = $reported_user->display_name . ' (@' . $reported_user->user_login . ')';
-							$link    = function_exists( 'bndc_member_url' ) ? bndc_member_url( $reported_user->user_login ) : '';
+						$bndc_reported_user = get_userdata( $bndc_obj_id );
+						if ( $bndc_reported_user ) {
+							$bndc_snippet = $bndc_reported_user->display_name . ' (@' . $bndc_reported_user->user_login . ')';
+							$link    = function_exists( 'bndc_member_url' ) ? bndc_member_url( $bndc_reported_user->user_login ) : '';
 						}
-					} elseif ( 'group' === $obj_type ) {
+					} elseif ( 'group' === $bndc_obj_type ) {
 						// Reported GROUP (front-end "Report group" on the group
 						// header menu): show the group's name, linked to it.
-						$reported_group = $wpdb->get_row( $wpdb->prepare( "SELECT name, slug FROM {$wpdb->prefix}bndc_groups WHERE id = %d", $obj_id ) );
-						if ( $reported_group ) {
-							$snippet = (string) $reported_group->name;
-							$link    = home_url( '/groups/' . $reported_group->slug . '/' );
+						$bndc_reported_group = $wpdb->get_row( $wpdb->prepare( "SELECT name, slug FROM {$wpdb->prefix}bndc_groups WHERE id = %d", $bndc_obj_id ) );
+						if ( $bndc_reported_group ) {
+							$bndc_snippet = (string) $bndc_reported_group->name;
+							$link    = home_url( '/groups/' . $bndc_reported_group->slug . '/' );
 						}
 					}
 				}
 			?>
-			<tr data-report-id="<?php echo esc_attr( $report->id ); ?>">
+			<tr data-report-id="<?php echo esc_attr( $bndc_report->id ); ?>">
 				<td class="bc-pl-20">
-					<input type="checkbox" name="report[]" value="<?php echo esc_attr( $report->id ); ?>">
+					<input type="checkbox" name="report[]" value="<?php echo esc_attr( $bndc_report->id ); ?>">
 				</td>
 				<?php if ( $bndc_has_severity ) : ?>
 					<td class="bc-cell-nowrap">
-						<?php if ( isset( $report->ai_score ) ) : ?>
+						<?php if ( isset( $bndc_report->ai_score ) ) : ?>
 							<?php
-							$bndc_score = (float) $report->ai_score;
+							$bndc_score = (float) $bndc_report->ai_score;
 							// Banded, not just a bare number: a moderator
 							// scanning the list needs to see where to look, not
 							// to compare decimals.
@@ -175,7 +175,7 @@ $tab_labels = [
 							// defines rather than inventing danger/muted, which
 							// would have rendered as unstyled text.
 							$bndc_tone = $bndc_score >= 0.8 ? 'error' : ( $bndc_score >= 0.5 ? 'warning' : 'neutral' );
-							$bndc_cats = isset( $report->ai_categories ) ? (array) $report->ai_categories : [];
+							$bndc_cats = isset( $bndc_report->ai_categories ) ? (array) $bndc_report->ai_categories : [];
 							?>
 							<span class="bc-pill bc-pill--<?php echo esc_attr( $bndc_tone ); ?>"
 								title="<?php echo esc_attr(
@@ -193,19 +193,19 @@ $tab_labels = [
 				<td>
 					<div class="bc-text-strong-sm">
 						<?php echo esc_html( $type ); ?>
-						<?php if ( $obj_id ) : ?>
-							<span class="bc-text-faint bc-fw-normal">#<?php echo esc_html( (string) $obj_id ); ?></span>
+						<?php if ( $bndc_obj_id ) : ?>
+							<span class="bc-text-faint bc-fw-normal">#<?php echo esc_html( (string) $bndc_obj_id ); ?></span>
 						<?php endif; ?>
 					</div>
-					<?php if ( '' !== $snippet ) : ?>
+					<?php if ( '' !== $bndc_snippet ) : ?>
 						<div class="bc-text-hint bc-maxw-280">
 							<?php if ( $link ) : ?>
-								<a class="bc-text-2" href="<?php echo esc_url( $link ); ?>" target="_blank" rel="noopener">“<?php echo esc_html( $snippet ); ?>”</a>
+								<a class="bc-text-2" href="<?php echo esc_url( $link ); ?>" target="_blank" rel="noopener">“<?php echo esc_html( $bndc_snippet ); ?>”</a>
 							<?php else : ?>
-								“<?php echo esc_html( $snippet ); ?>”
+								“<?php echo esc_html( $bndc_snippet ); ?>”
 							<?php endif; ?>
 						</div>
-					<?php elseif ( $obj_id ) : ?>
+					<?php elseif ( $bndc_obj_id ) : ?>
 						<div class="bc-text-faint bc-text-faint--sm bc-italic">
 							<?php esc_html_e( '(content removed or unavailable)', 'bandhan-community' ); ?>
 						</div>
@@ -213,42 +213,42 @@ $tab_labels = [
 				</td>
 				<td>
 					<span class="bc-text-13">
-						<?php echo esc_html( $report->reporter_name ?? __( 'Unknown', 'bandhan-community' ) ); ?>
+						<?php echo esc_html( $bndc_report->reporter_name ?? __( 'Unknown', 'bandhan-community' ) ); ?>
 					</span>
 				</td>
 				<td>
 					<span class="bc-text-hint">
-						<?php echo esc_html( $report->reason ?: '—' ); ?>
+						<?php echo esc_html( $bndc_report->reason ?: '—' ); ?>
 					</span>
 				</td>
 				<td>
-					<span class="bc-mod-badge <?php echo esc_attr( $badge_class ); ?>">
-						<?php echo esc_html( ucfirst( (string) $report->status ) ); ?>
+					<span class="bc-mod-badge <?php echo esc_attr( $bndc_badge_class ); ?>">
+						<?php echo esc_html( ucfirst( (string) $bndc_report->status ) ); ?>
 					</span>
 				</td>
 				<td class="bc-text-faint bc-text-faint--sm bc-cell-nowrap">
-					<?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( (string) $report->created_at ) ) ); ?>
+					<?php echo esc_html( date_i18n( get_option( 'date_format' ), strtotime( (string) $bndc_report->created_at ) ) ); ?>
 				</td>
 				<td>
-					<?php if ( $report->status === 'pending' ) : ?>
+					<?php if ( $bndc_report->status === 'pending' ) : ?>
 					<div class="bc-btn-group">
 						<button class="bc-action-btn bc-action-btn--primary"
 							data-bc-mod-action="resolve"
-							data-report-id="<?php echo esc_attr( $report->id ); ?>">
+							data-report-id="<?php echo esc_attr( $bndc_report->id ); ?>">
 							<?php esc_html_e( 'Resolve', 'bandhan-community' ); ?>
 						</button>
 						<button class="bc-action-btn bc-action-btn--ghost"
 							data-bc-mod-action="dismiss"
-							data-report-id="<?php echo esc_attr( $report->id ); ?>">
+							data-report-id="<?php echo esc_attr( $bndc_report->id ); ?>">
 							<?php esc_html_e( 'Dismiss', 'bandhan-community' ); ?>
 						</button>
 						<?php // "Delete & resolve" only applies to content reports — a reported
 						// member has no single piece of content to delete (moderators can
 						// review the linked profile and act from Users instead). ?>
-						<?php if ( $obj_id && in_array( $obj_type, [ 'activity', 'comment' ], true ) ) : ?>
+						<?php if ( $bndc_obj_id && in_array( $bndc_obj_type, [ 'activity', 'comment' ], true ) ) : ?>
 						<button class="bc-action-btn bc-action-btn--danger"
 							data-bc-mod-action="delete_content"
-							data-report-id="<?php echo esc_attr( $report->id ); ?>"
+							data-report-id="<?php echo esc_attr( $bndc_report->id ); ?>"
 							title="<?php esc_attr_e( 'Delete the reported content and resolve', 'bandhan-community' ); ?>">
 							<?php esc_html_e( 'Delete & resolve', 'bandhan-community' ); ?>
 						</button>
@@ -283,7 +283,7 @@ $tab_labels = [
 	<?php endif; ?>
 
 	<!-- Pagination -->
-	<?php if ( $total_pages > 1 ) : ?>
+	<?php if ( $bndc_total_pages > 1 ) : ?>
 	<div class="bc-row-end bc-mt-16">
 		<?php
 		echo wp_kses_post( paginate_links( [
@@ -291,7 +291,7 @@ $tab_labels = [
 			'format'    => '',
 			'prev_text' => '&laquo; ' . __( 'Prev', 'bandhan-community' ),
 			'next_text' => __( 'Next', 'bandhan-community' ) . ' &raquo;',
-			'total'     => $total_pages,
+			'total'     => $bndc_total_pages,
 			'current'   => $paged,
 			'type'      => 'plain',
 		] ) );

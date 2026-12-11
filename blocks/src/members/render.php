@@ -12,8 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$wrapper_attributes = get_block_wrapper_attributes( [ 'class' => 'bc-block bc-block-members' ] );
+$bndc_wrapper_attributes = get_block_wrapper_attributes( [ 'class' => 'bc-block bc-block-members' ] );
 ?>
-<div <?php echo $wrapper_attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+<div <?php echo $bndc_wrapper_attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 	<?php echo do_shortcode( '[bndc_members]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 </div>

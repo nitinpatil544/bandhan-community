@@ -58,7 +58,7 @@ $bndc_nonce    = wp_create_nonce( 'wp_rest' );
 		<!-- Loading -->
 		<template x-if="loading">
 			<div style="display:flex;flex-direction:column;gap:var(--bc-space-3)">
-				<?php for ( $i = 0; $i < 4; $i++ ) : ?>
+				<?php for ( $bndc_i = 0; $bndc_i < 4; $bndc_i++ ) : ?>
 				<div class="bc-card bc-card--compact" aria-hidden="true">
 					<div class="bc-skeleton-card">
 						<div class="bc-skeleton bc-skeleton__circle" style="width:48px;height:48px;flex-shrink:0"></div>

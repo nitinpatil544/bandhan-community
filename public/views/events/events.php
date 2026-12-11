@@ -11,26 +11,26 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-$current_user_id = bndc_current_user_id();
+$bndc_current_user_id = bndc_current_user_id();
 $bndc_is_admin     = current_user_can( 'manage_options' ) ? 'true' : 'false';
-$nonce           = wp_create_nonce( 'wp_rest' );
-$group_id        = isset( $atts['group_id'] ) ? (int) $atts['group_id'] : 0;
+$bndc_nonce           = wp_create_nonce( 'wp_rest' );
+$bndc_group_id        = isset( $atts['group_id'] ) ? (int) $atts['group_id'] : 0;
 
 // Deep-link support: ?create=1 opens the creator, ?event=ID opens that event.
 // phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only navigation.
-$open_create = ! empty( $_GET['create'] ) ? '1' : '0';
-$open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
+$bndc_open_create = ! empty( $_GET['create'] ) ? '1' : '0';
+$bndc_open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 // phpcs:enable
 ?>
 <div id="bc-events-app"
 	class="bc-events"
 	data-rest-url="<?php echo esc_url( rest_url( BNDC_REST_NS ) ); ?>"
-	data-nonce="<?php echo esc_attr( $nonce ); ?>"
-	data-user-id="<?php echo esc_attr( $current_user_id ); ?>"
+	data-nonce="<?php echo esc_attr( $bndc_nonce ); ?>"
+	data-user-id="<?php echo esc_attr( $bndc_current_user_id ); ?>"
 	data-is-admin="<?php echo esc_attr( $bndc_is_admin ); ?>"
-	data-group-id="<?php echo esc_attr( $group_id ); ?>"
-	data-open-create="<?php echo esc_attr( $open_create ); ?>"
-	data-open-event="<?php echo esc_attr( $open_event ); ?>"
+	data-group-id="<?php echo esc_attr( $bndc_group_id ); ?>"
+	data-open-create="<?php echo esc_attr( $bndc_open_create ); ?>"
+	data-open-event="<?php echo esc_attr( $bndc_open_event ); ?>"
 	x-data="bndcEvents()"
 	x-init="init()">
 
@@ -51,7 +51,7 @@ $open_event  = isset( $_GET['event'] ) ? (int) $_GET['event'] : 0;
 	<!-- Loading skeletons -->
 	<template x-if="loading && events.length === 0">
 		<div class="bc-events__grid">
-			<?php for ( $i = 0; $i < 3; $i++ ) : ?>
+			<?php for ( $bndc_i = 0; $bndc_i < 3; $bndc_i++ ) : ?>
 			<div class="bc-card bc-event-skeleton" aria-hidden="true">
 				<div class="bc-skeleton bc-event-skeleton__cover"></div>
 				<div class="bc-event-skeleton__body">

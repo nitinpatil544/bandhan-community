@@ -580,7 +580,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 					<!-- Skeleton loaders -->
 					<template x-if="loadingPosts && posts.length === 0">
 						<div>
-							<?php for ( $i = 0; $i < 2; $i++ ) : ?>
+							<?php for ( $bndc_i = 0; $bndc_i < 2; $bndc_i++ ) : ?>
 							<div class="bc-card" aria-hidden="true">
 								<div class="bc-skeleton-card">
 									<div class="bc-skeleton bc-skeleton__avatar"></div>

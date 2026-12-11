@@ -413,7 +413,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 				<div class="bc-feed" role="feed" :aria-busy="loadingFeed">
 					<template x-if="loadingFeed && feed.length === 0">
 						<div>
-							<?php for ( $i = 0; $i < 3; $i++ ) : ?>
+							<?php for ( $bndc_i = 0; $bndc_i < 3; $bndc_i++ ) : ?>
 							<div class="bc-card bc-skeleton-card" aria-hidden="true">
 								<div class="bc-skeleton bc-skeleton__avatar"></div>
 								<div class="bc-skeleton__body">
@@ -911,12 +911,12 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 							</span>
 							<span style="font-size:var(--bc-text-sm);color:var(--bc-text-secondary)">
 								<?php
-								$vis_full = [
+								$bndc_vis_full = [
 									'public'  => __( 'Public — anyone can find and join', 'bandhan-community' ),
 									'private' => __( 'Private — invite only', 'bandhan-community' ),
 									'hidden'  => __( 'Hidden — not listed publicly', 'bandhan-community' ),
 								];
-								echo esc_html( $vis_full[ $bndc_group->visibility ] ?? ucfirst( $bndc_group->visibility ) );
+								echo esc_html( $bndc_vis_full[ $bndc_group->visibility ] ?? ucfirst( $bndc_group->visibility ) );
 								?>
 							</span>
 						</div>

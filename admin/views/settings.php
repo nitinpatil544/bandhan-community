@@ -8,13 +8,13 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied.', 'bandhan-community' ) );
 
-$saved          = ! empty( sanitize_text_field( wp_unslash( $_GET['settings-updated'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-$pages_created  = ! empty( sanitize_text_field( wp_unslash( $_GET['pages-created'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-$pages_invalid  = ! empty( sanitize_text_field( wp_unslash( $_GET['pages-invalid'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-$demo_installed = ! empty( sanitize_text_field( wp_unslash( $_GET['demo-data-installed'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-$demo_removed   = ! empty( sanitize_text_field( wp_unslash( $_GET['demo-data-removed'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-$demo_error     = ! empty( sanitize_text_field( wp_unslash( $_GET['demo-data-error'] ?? '' ) ) ) ? get_transient( 'bndc_demo_data_error' ) : '';
-if ( $demo_error ) {
+$bndc_saved          = ! empty( sanitize_text_field( wp_unslash( $_GET['settings-updated'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$bndc_pages_created  = ! empty( sanitize_text_field( wp_unslash( $_GET['pages-created'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$bndc_pages_invalid  = ! empty( sanitize_text_field( wp_unslash( $_GET['pages-invalid'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$bndc_demo_installed = ! empty( sanitize_text_field( wp_unslash( $_GET['demo-data-installed'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$bndc_demo_removed   = ! empty( sanitize_text_field( wp_unslash( $_GET['demo-data-removed'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$bndc_demo_error     = ! empty( sanitize_text_field( wp_unslash( $_GET['demo-data-error'] ?? '' ) ) ) ? get_transient( 'bndc_demo_data_error' ) : '';
+if ( $bndc_demo_error ) {
 	delete_transient( 'bndc_demo_data_error' );
 }
 
@@ -23,14 +23,14 @@ if ( $demo_error ) {
  * their own tab key here so its content can be rendered below.
  *
  * @since 1.4.0
- * @param string[] $valid_tabs Default tab keys.
+ * @param string[] $bndc_valid_tabs Default tab keys.
  */
-$valid_tabs  = (array) apply_filters( 'bndc_admin_settings_tabs', [ 'modules', 'pages', 'menus', 'feed', 'users-groups', 'search', 'moderation', 'notifications', 'appearance', 'footer', 'demo-data', 'advanced' ] );
-$active_tab  = isset( $_GET['tab'] ) && in_array( $_GET['tab'], $valid_tabs, true )
+$bndc_valid_tabs  = (array) apply_filters( 'bndc_admin_settings_tabs', [ 'modules', 'pages', 'menus', 'feed', 'users-groups', 'search', 'moderation', 'notifications', 'appearance', 'footer', 'demo-data', 'advanced' ] );
+$bndc_active_tab  = isset( $_GET['tab'] ) && in_array( $_GET['tab'], $bndc_valid_tabs, true )
 	? sanitize_key( $_GET['tab'] )
 	: 'modules';
 
-$tab_url = fn( string $tab ) => add_query_arg( [ 'page' => 'bndc-settings', 'tab' => $tab ], admin_url( 'admin.php' ) );
+$bndc_tab_url = fn( string $tab ) => add_query_arg( [ 'page' => 'bndc-settings', 'tab' => $tab ], admin_url( 'admin.php' ) );
 
 // NOTE: form submissions (create pages, page assignments, module toggles) are
 // processed earlier on admin_init in Admin::handle_settings_forms() so the
@@ -40,14 +40,14 @@ $tab_url = fn( string $tab ) => add_query_arg( [ 'page' => 'bndc-settings', 'tab
 // bndc_community_pages() in includes/helpers.php. Pro modules (e.g. Membership)
 // add their own entries here via the bndc_community_pages filter, so a newly
 // activated module's page shows up in this table automatically.
-$page_map = bndc_community_pages();
+$bndc_page_map = bndc_community_pages();
 
 // "Set" means a page that can actually be visited or edited — a trashed or
 // deleted page counts as not set, so the "Create all pages" button and the
 // per-row Create/Restore button come back for it.
-$all_set = true;
-foreach ( $page_map as $opt => $p ) {
-	if ( \BandhanCommunity\Core\PageManager::needs_page( \BandhanCommunity\Core\PageManager::page_state( (int) get_option( $opt ) ) ) ) { $all_set = false; break; }
+$bndc_all_set = true;
+foreach ( $bndc_page_map as $bndc_opt => $bndc_pg ) {
+	if ( \BandhanCommunity\Core\PageManager::needs_page( \BandhanCommunity\Core\PageManager::page_state( (int) get_option( $bndc_opt ) ) ) ) { $bndc_all_set = false; break; }
 }
 ?>
 <div class="wrap bc-admin-wrap">
@@ -71,7 +71,7 @@ foreach ( $page_map as $opt => $p ) {
 	?>
 	<hr class="wp-header-end bc-header-end">
 
-	<?php if ( $saved ) : ?>
+	<?php if ( $bndc_saved ) : ?>
 	<div class="bc-admin-notice bc-admin-notice--success" role="status">
 		<span class="bc-admin-notice__icon" aria-hidden="true">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -81,7 +81,7 @@ foreach ( $page_map as $opt => $p ) {
 	</div>
 	<?php endif; ?>
 
-	<?php if ( $pages_created ) : ?>
+	<?php if ( $bndc_pages_created ) : ?>
 	<div class="bc-admin-notice bc-admin-notice--success" role="status">
 		<span class="bc-admin-notice__icon" aria-hidden="true">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -91,14 +91,14 @@ foreach ( $page_map as $opt => $p ) {
 	</div>
 	<?php endif; ?>
 
-	<?php if ( $pages_invalid ) : ?>
+	<?php if ( $bndc_pages_invalid ) : ?>
 	<div class="bc-admin-notice bc-admin-notice--warning" role="status">
 		<div class="bc-admin-notice__body"><strong><?php esc_html_e( 'Some pages were not changed.', 'bandhan-community' ); ?></strong> <?php esc_html_e( 'A page in the trash cannot be assigned, and another plugin\'s page needs that plugin\'s permission to change.', 'bandhan-community' ); ?></div>
 		<button type="button" class="bc-admin-notice__close" aria-label="<?php esc_attr_e( 'Dismiss', 'bandhan-community' ); ?>" onclick="this.closest('.bc-admin-notice').remove()">&times;</button>
 	</div>
 	<?php endif; ?>
 
-	<?php if ( $demo_installed ) : ?>
+	<?php if ( $bndc_demo_installed ) : ?>
 	<div class="bc-admin-notice bc-admin-notice--success" role="status">
 		<span class="bc-admin-notice__icon" aria-hidden="true">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -108,7 +108,7 @@ foreach ( $page_map as $opt => $p ) {
 	</div>
 	<?php endif; ?>
 
-	<?php if ( $demo_removed ) : ?>
+	<?php if ( $bndc_demo_removed ) : ?>
 	<div class="bc-admin-notice bc-admin-notice--success" role="status">
 		<span class="bc-admin-notice__icon" aria-hidden="true">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -118,12 +118,12 @@ foreach ( $page_map as $opt => $p ) {
 	</div>
 	<?php endif; ?>
 
-	<?php if ( $demo_error ) : ?>
+	<?php if ( $bndc_demo_error ) : ?>
 	<div class="bc-admin-notice bc-admin-notice--error" role="alert">
 		<span class="bc-admin-notice__icon" aria-hidden="true">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
 		</span>
-		<div class="bc-admin-notice__body"><strong><?php esc_html_e( 'Could not install demo data.', 'bandhan-community' ); ?></strong> <?php echo esc_html( $demo_error ); ?></div>
+		<div class="bc-admin-notice__body"><strong><?php esc_html_e( 'Could not install demo data.', 'bandhan-community' ); ?></strong> <?php echo esc_html( $bndc_demo_error ); ?></div>
 		<button type="button" class="bc-admin-notice__close" aria-label="<?php esc_attr_e( 'Dismiss', 'bandhan-community' ); ?>" onclick="this.closest('.bc-admin-notice').remove()">&times;</button>
 	</div>
 	<?php endif; ?>
@@ -153,23 +153,23 @@ foreach ( $page_map as $opt => $p ) {
 	<!-- Left sidebar navigation (same tab links + Pro hook as before) -->
 	<aside class="bc-settings-nav">
 	<nav class="bc-filter-tabs">
-		<a href="<?php echo esc_url( $tab_url( 'modules' ) ); ?>"
-		   class="bc-filter-tab <?php echo $active_tab === 'modules' ? 'bc-filter-tab--active' : ''; ?>">
+		<a href="<?php echo esc_url( $bndc_tab_url( 'modules' ) ); ?>"
+		   class="bc-filter-tab <?php echo $bndc_active_tab === 'modules' ? 'bc-filter-tab--active' : ''; ?>">
 			<span class="dashicons dashicons-screenoptions bc-tab-icon"></span>
 			<?php esc_html_e( 'Modules', 'bandhan-community' ); ?>
 		</a>
-		<a href="<?php echo esc_url( $tab_url( 'pages' ) ); ?>"
-		   class="bc-filter-tab <?php echo $active_tab === 'pages' ? 'bc-filter-tab--active' : ''; ?>">
+		<a href="<?php echo esc_url( $bndc_tab_url( 'pages' ) ); ?>"
+		   class="bc-filter-tab <?php echo $bndc_active_tab === 'pages' ? 'bc-filter-tab--active' : ''; ?>">
 			<span class="dashicons dashicons-admin-page bc-tab-icon"></span>
 			<?php esc_html_e( 'Pages', 'bandhan-community' ); ?>
 		</a>
-		<a href="<?php echo esc_url( $tab_url( 'feed' ) ); ?>"
-		   class="bc-filter-tab <?php echo $active_tab === 'feed' ? 'bc-filter-tab--active' : ''; ?>">
+		<a href="<?php echo esc_url( $bndc_tab_url( 'feed' ) ); ?>"
+		   class="bc-filter-tab <?php echo $bndc_active_tab === 'feed' ? 'bc-filter-tab--active' : ''; ?>">
 			<span class="dashicons dashicons-rss bc-tab-icon"></span>
 			<?php esc_html_e( 'Feed', 'bandhan-community' ); ?>
 		</a>
-		<a href="<?php echo esc_url( $tab_url( 'users-groups' ) ); ?>"
-		   class="bc-filter-tab <?php echo $active_tab === 'users-groups' ? 'bc-filter-tab--active' : ''; ?>">
+		<a href="<?php echo esc_url( $bndc_tab_url( 'users-groups' ) ); ?>"
+		   class="bc-filter-tab <?php echo $bndc_active_tab === 'users-groups' ? 'bc-filter-tab--active' : ''; ?>">
 			<span class="dashicons dashicons-admin-users bc-tab-icon"></span>
 			<?php
 			// Tab key stays 'users-groups' for URL back-compat; group settings
@@ -178,43 +178,43 @@ foreach ( $page_map as $opt => $p ) {
 			esc_html_e( 'Users', 'bandhan-community' );
 			?>
 		</a>
-		<a href="<?php echo esc_url( $tab_url( 'search' ) ); ?>"
-		   class="bc-filter-tab <?php echo $active_tab === 'search' ? 'bc-filter-tab--active' : ''; ?>">
+		<a href="<?php echo esc_url( $bndc_tab_url( 'search' ) ); ?>"
+		   class="bc-filter-tab <?php echo $bndc_active_tab === 'search' ? 'bc-filter-tab--active' : ''; ?>">
 			<span class="dashicons dashicons-search bc-tab-icon"></span>
 			<?php esc_html_e( 'Search', 'bandhan-community' ); ?>
 		</a>
-		<a href="<?php echo esc_url( $tab_url( 'moderation' ) ); ?>"
-		   class="bc-filter-tab <?php echo $active_tab === 'moderation' ? 'bc-filter-tab--active' : ''; ?>">
+		<a href="<?php echo esc_url( $bndc_tab_url( 'moderation' ) ); ?>"
+		   class="bc-filter-tab <?php echo $bndc_active_tab === 'moderation' ? 'bc-filter-tab--active' : ''; ?>">
 			<span class="dashicons dashicons-shield bc-tab-icon"></span>
 			<?php esc_html_e( 'Moderation', 'bandhan-community' ); ?>
 		</a>
-		<a href="<?php echo esc_url( $tab_url( 'notifications' ) ); ?>"
-		   class="bc-filter-tab <?php echo $active_tab === 'notifications' ? 'bc-filter-tab--active' : ''; ?>">
+		<a href="<?php echo esc_url( $bndc_tab_url( 'notifications' ) ); ?>"
+		   class="bc-filter-tab <?php echo $bndc_active_tab === 'notifications' ? 'bc-filter-tab--active' : ''; ?>">
 			<span class="dashicons dashicons-bell bc-tab-icon"></span>
 			<?php esc_html_e( 'Notifications', 'bandhan-community' ); ?>
 		</a>
-		<a href="<?php echo esc_url( $tab_url( 'menus' ) ); ?>"
-		   class="bc-filter-tab <?php echo $active_tab === 'menus' ? 'bc-filter-tab--active' : ''; ?>">
+		<a href="<?php echo esc_url( $bndc_tab_url( 'menus' ) ); ?>"
+		   class="bc-filter-tab <?php echo $bndc_active_tab === 'menus' ? 'bc-filter-tab--active' : ''; ?>">
 			<span class="dashicons dashicons-menu bc-tab-icon"></span>
 			<?php esc_html_e( 'Menus', 'bandhan-community' ); ?>
 		</a>
-		<a href="<?php echo esc_url( $tab_url( 'appearance' ) ); ?>"
-		   class="bc-filter-tab <?php echo $active_tab === 'appearance' ? 'bc-filter-tab--active' : ''; ?>">
+		<a href="<?php echo esc_url( $bndc_tab_url( 'appearance' ) ); ?>"
+		   class="bc-filter-tab <?php echo $bndc_active_tab === 'appearance' ? 'bc-filter-tab--active' : ''; ?>">
 			<span class="dashicons dashicons-art bc-tab-icon"></span>
 			<?php esc_html_e( 'Appearance', 'bandhan-community' ); ?>
 		</a>
-		<a href="<?php echo esc_url( $tab_url( 'footer' ) ); ?>"
-		   class="bc-filter-tab <?php echo $active_tab === 'footer' ? 'bc-filter-tab--active' : ''; ?>">
+		<a href="<?php echo esc_url( $bndc_tab_url( 'footer' ) ); ?>"
+		   class="bc-filter-tab <?php echo $bndc_active_tab === 'footer' ? 'bc-filter-tab--active' : ''; ?>">
 			<span class="dashicons dashicons-editor-insertmore bc-tab-icon"></span>
 			<?php esc_html_e( 'Footer', 'bandhan-community' ); ?>
 		</a>
-		<a href="<?php echo esc_url( $tab_url( 'demo-data' ) ); ?>"
-		   class="bc-filter-tab <?php echo $active_tab === 'demo-data' ? 'bc-filter-tab--active' : ''; ?>">
+		<a href="<?php echo esc_url( $bndc_tab_url( 'demo-data' ) ); ?>"
+		   class="bc-filter-tab <?php echo $bndc_active_tab === 'demo-data' ? 'bc-filter-tab--active' : ''; ?>">
 			<span class="dashicons dashicons-database bc-tab-icon"></span>
 			<?php esc_html_e( 'Demo Data', 'bandhan-community' ); ?>
 		</a>
-		<a href="<?php echo esc_url( $tab_url( 'advanced' ) ); ?>"
-		   class="bc-filter-tab <?php echo $active_tab === 'advanced' ? 'bc-filter-tab--active' : ''; ?>">
+		<a href="<?php echo esc_url( $bndc_tab_url( 'advanced' ) ); ?>"
+		   class="bc-filter-tab <?php echo $bndc_active_tab === 'advanced' ? 'bc-filter-tab--active' : ''; ?>">
 			<span class="dashicons dashicons-admin-tools bc-tab-icon"></span>
 			<?php esc_html_e( 'Advanced', 'bandhan-community' ); ?>
 		</a>
@@ -223,10 +223,10 @@ foreach ( $page_map as $opt => $p ) {
 		 * Render extra settings tab links (Pro modules hook here).
 		 *
 		 * @since 1.4.0
-		 * @param string   $active_tab Currently active tab key.
-		 * @param callable $tab_url    Helper that builds a tab URL from a key.
+		 * @param string   $bndc_active_tab Currently active tab key.
+		 * @param callable $bndc_tab_url    Helper that builds a tab URL from a key.
 		 */
-		do_action( 'bndc_admin_settings_tab_nav', $active_tab, $tab_url );
+		do_action( 'bndc_admin_settings_tab_nav', $bndc_active_tab, $bndc_tab_url );
 		?>
 	</nav>
 	</aside>
@@ -238,7 +238,7 @@ foreach ( $page_map as $opt => $p ) {
 		<!-- Main column -->
 		<div class="bc-stack">
 
-			<?php if ( $active_tab === 'modules' ) :
+			<?php if ( $bndc_active_tab === 'modules' ) :
 
 				// ── Module settings panel routing ─────────────────────────────
 				// ?tab=modules&module={id} opens the module's own settings panel
@@ -271,7 +271,7 @@ foreach ( $page_map as $opt => $p ) {
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 
 			<div class="bc-module-panel-head">
-				<a href="<?php echo esc_url( $tab_url( 'modules' ) ); ?>" class="bc-module-panel-head__back">
+				<a href="<?php echo esc_url( $bndc_tab_url( 'modules' ) ); ?>" class="bc-module-panel-head__back">
 					<span class="dashicons dashicons-arrow-left-alt2" aria-hidden="true"></span>
 					<?php esc_html_e( 'All modules', 'bandhan-community' ); ?>
 				</a>
@@ -480,7 +480,7 @@ foreach ( $page_map as $opt => $p ) {
 
 			<?php endif; // modules tab ?>
 
-			<?php if ( $active_tab === 'pages' ) : ?>
+			<?php if ( $bndc_active_tab === 'pages' ) : ?>
 
 			<!-- Community Pages -->
 			<div class="bc-settings-section">
@@ -492,7 +492,7 @@ foreach ( $page_map as $opt => $p ) {
 					<p class="bc-card-desc">
 						<?php esc_html_e( 'Each community feature needs a dedicated WordPress page with the corresponding shortcode.', 'bandhan-community' ); ?>
 					</p>
-					<?php if ( ! $all_set ) : ?>
+					<?php if ( ! $bndc_all_set ) : ?>
 					<form class="bc-mb-16" method="post">
 						<?php wp_nonce_field( 'bndc_create_pages' ); ?>
 						<input type="hidden" name="bndc_create_pages" value="1">
@@ -545,36 +545,36 @@ foreach ( $page_map as $opt => $p ) {
 					};
 					?>
 					<table class="bc-page-assign-table">
-						<?php foreach ( $page_map as $opt => $p ) :
-							$page_id  = (int) get_option( $opt );
-							$bndc_state = $bndc_pm::page_state( $page_id );
+						<?php foreach ( $bndc_page_map as $bndc_opt => $bndc_pg ) :
+							$bndc_page_id  = (int) get_option( $bndc_opt );
+							$bndc_state = $bndc_pm::page_state( $bndc_page_id );
 							$bndc_pill  = $bndc_states[ $bndc_state ] ?? [ 'neutral', $bndc_state ];
 						?>
 						<tr>
 							<td>
-								<span class="bc-label-13"><?php echo esc_html( $p['title'] ); ?></span>
-								<div class="bc-mono bc-text-11 bc-text-primary bc-mt-2"><?php echo esc_html( $p['shortcode'] ); ?></div>
+								<span class="bc-label-13"><?php echo esc_html( $bndc_pg['title'] ); ?></span>
+								<div class="bc-mono bc-text-11 bc-text-primary bc-mt-2"><?php echo esc_html( $bndc_pg['shortcode'] ); ?></div>
 							</td>
 							<td>
-								<?php $bndc_page_select( $opt, $page_id, $bndc_state ); ?>
+								<?php $bndc_page_select( $bndc_opt, $bndc_page_id, $bndc_state ); ?>
 							</td>
 							<td class="bc-w-80">
 								<span class="bc-pill bc-pill--<?php echo esc_attr( $bndc_pill[0] ); ?>"><?php echo esc_html( $bndc_pill[1] ); ?></span>
 							</td>
 							<td class="bc-w-110">
 								<?php if ( ! $bndc_pm::needs_page( $bndc_state ) ) : ?>
-									<a href="<?php echo esc_url( get_permalink( $page_id ) ); ?>" target="_blank" rel="noopener"
+									<a href="<?php echo esc_url( get_permalink( $bndc_page_id ) ); ?>" target="_blank" rel="noopener"
 									   class="bc-action-btn bc-action-btn--ghost bc-btn--xs">
 										<span class="dashicons dashicons-external bc-icon-13"></span>
 										<?php esc_html_e( 'View', 'bandhan-community' ); ?>
 									</a>
 								<?php else : ?>
-									<button type="submit" name="bndc_create_single_page" value="<?php echo esc_attr( $opt ); ?>"
+									<button type="submit" name="bndc_create_single_page" value="<?php echo esc_attr( $bndc_opt ); ?>"
 										class="bc-action-btn bc-action-btn--primary bc-btn--xs"
 										title="<?php echo esc_attr( sprintf(
 											/* translators: %s = page title, e.g. "Membership" */
 											__( 'Create the %s page now', 'bandhan-community' ),
-											$p['title']
+											$bndc_pg['title']
 										) ); ?>">
 										<span class="dashicons dashicons-plus-alt2 bc-icon-12"></span>
 										<?php echo 'trash' === $bndc_state ? esc_html__( 'Restore', 'bandhan-community' ) : esc_html__( 'Create', 'bandhan-community' ); ?>
@@ -654,7 +654,7 @@ foreach ( $page_map as $opt => $p ) {
 
 			<?php endif; // pages ?>
 
-			<?php if ( $active_tab === 'feed' ) : ?>
+			<?php if ( $bndc_active_tab === 'feed' ) : ?>
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php">
@@ -675,7 +675,7 @@ foreach ( $page_map as $opt => $p ) {
 				</div>
 			</form>
 
-			<?php elseif ( $active_tab === 'users-groups' ) : ?>
+			<?php elseif ( $bndc_active_tab === 'users-groups' ) : ?>
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php">
@@ -719,7 +719,7 @@ foreach ( $page_map as $opt => $p ) {
 				</div>
 			</form>
 
-			<?php elseif ( $active_tab === 'search' ) : ?>
+			<?php elseif ( $bndc_active_tab === 'search' ) : ?>
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php">
@@ -745,7 +745,7 @@ foreach ( $page_map as $opt => $p ) {
 				</div>
 			</form>
 
-			<?php elseif ( $active_tab === 'moderation' ) : ?>
+			<?php elseif ( $bndc_active_tab === 'moderation' ) : ?>
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php">
@@ -766,7 +766,7 @@ foreach ( $page_map as $opt => $p ) {
 				</div>
 			</form>
 
-			<?php elseif ( $active_tab === 'notifications' ) : ?>
+			<?php elseif ( $bndc_active_tab === 'notifications' ) : ?>
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php">
@@ -803,7 +803,7 @@ foreach ( $page_map as $opt => $p ) {
 				</div>
 			</form>
 
-			<?php elseif ( $active_tab === 'appearance' ) : ?>
+			<?php elseif ( $bndc_active_tab === 'appearance' ) : ?>
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php">
@@ -824,10 +824,10 @@ foreach ( $page_map as $opt => $p ) {
 				</div>
 			</form>
 
-			<?php elseif ( $active_tab === 'menus' ) : ?>
+			<?php elseif ( $bndc_active_tab === 'menus' ) : ?>
 				<?php require BNDC_PLUGIN_DIR . 'admin/views/nav-menu.php'; ?>
 
-			<?php elseif ( $active_tab === 'footer' ) : ?>
+			<?php elseif ( $bndc_active_tab === 'footer' ) : ?>
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php" id="bc-footer-settings-form">
@@ -887,7 +887,7 @@ foreach ( $page_map as $opt => $p ) {
 				}
 			} )();
 			<?php bndc_inline_end( 'script' ); ?>
-			<?php elseif ( $active_tab === 'demo-data' ) :
+			<?php elseif ( $bndc_active_tab === 'demo-data' ) :
 				$bndc_demo_manager      = new \BandhanCommunity\Core\DemoData\DemoDataManager();
 				$bndc_demo_summary      = $bndc_demo_manager->get_summary();
 				$bndc_demo_full_catalog = bndc_demo_data_categories();
@@ -1052,7 +1052,7 @@ foreach ( $page_map as $opt => $p ) {
 				</div>
 			</div>
 
-			<?php elseif ( $active_tab === 'advanced' ) : ?>
+			<?php elseif ( $bndc_active_tab === 'advanced' ) : ?>
 
 			<div id="bc-settings-notice" style="display:none" class="notice" role="alert"><p></p></div>
 			<form method="post" action="options.php">
@@ -1078,12 +1078,12 @@ foreach ( $page_map as $opt => $p ) {
 			<?php
 			/**
 			 * Render extra settings tab content (Pro modules hook here). The
-			 * callback should only output when $active_tab matches its own tab.
+			 * callback should only output when $bndc_active_tab matches its own tab.
 			 *
 			 * @since 1.4.0
-			 * @param string $active_tab Currently active tab key.
+			 * @param string $bndc_active_tab Currently active tab key.
 			 */
-			do_action( 'bndc_admin_settings_tab_content', $active_tab );
+			do_action( 'bndc_admin_settings_tab_content', $bndc_active_tab );
 			?>
 
 		</div>
@@ -1131,10 +1131,10 @@ foreach ( $page_map as $opt => $p ) {
 						'[bndc_notifications]'     => __( 'Notifications list', 'bandhan-community' ),
 						'[bndc_notification_bell]' => __( 'Notification bell', 'bandhan-community' ),
 					] );
-					foreach ( $bndc_shortcode_reference as $sc => $desc ) : ?>
+					foreach ( $bndc_shortcode_reference as $bndc_sc => $bndc_desc ) : ?>
 					<div class="bc-shortcode-item">
-						<code><?php echo esc_html( $sc ); ?></code>
-						<span><?php echo esc_html( $desc ); ?></span>
+						<code><?php echo esc_html( $bndc_sc ); ?></code>
+						<span><?php echo esc_html( $bndc_desc ); ?></span>
 					</div>
 					<?php endforeach; ?>
 				</div>

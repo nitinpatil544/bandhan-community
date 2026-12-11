@@ -60,11 +60,11 @@ global $wpdb;
 // includes/helpers.php, kept in sync with every migration in
 // includes/Database/Migrations/. tools/verify-uninstall-tables.php can check
 // this list against the live database at any time without deleting anything.
-$tables = bndc_uninstall_table_list();
+$bndc_tables = bndc_uninstall_table_list();
 
-foreach ( $tables as $table ) {
+foreach ( $bndc_tables as $bndc_table ) {
 	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$table}" );
+	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}{$bndc_table}" );
 }
 
 // Remove all plugin options.
@@ -74,17 +74,17 @@ $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'bndc_%'" );
 $wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE 'bndc_%'" );
 
 // Clear scheduled cron events.
-$cron_hooks = [
+$bndc_cron_hooks = [
 	'bndc_send_notification_digest',
 	'bndc_cleanup_expired_stories',
 	'bndc_refresh_trending_hashtags',
 	'bndc_cleanup_read_notifications',
 ];
 
-foreach ( $cron_hooks as $hook ) {
-	$timestamp = wp_next_scheduled( $hook );
-	if ( $timestamp ) {
-		wp_unschedule_event( $timestamp, $hook );
+foreach ( $bndc_cron_hooks as $bndc_hook ) {
+	$bndc_timestamp = wp_next_scheduled( $bndc_hook );
+	if ( $bndc_timestamp ) {
+		wp_unschedule_event( $bndc_timestamp, $bndc_hook );
 	}
 }
 

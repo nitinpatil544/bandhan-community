@@ -100,7 +100,7 @@ $bndc_nonce    = wp_create_nonce( 'wp_rest' );
 				<!-- Skeleton loaders -->
 				<template x-if="loadingConversations && conversations.length === 0">
 					<div role="listitem">
-						<?php for ( $i = 0; $i < 4; $i++ ) : ?>
+						<?php for ( $bndc_i = 0; $bndc_i < 4; $bndc_i++ ) : ?>
 						<div class="bc-conversation-item" aria-hidden="true">
 							<div class="bc-skeleton bc-skeleton__avatar bc-avatar--md"></div>
 							<div class="bc-skeleton__body">
@@ -245,7 +245,7 @@ $bndc_nonce    = wp_create_nonce( 'wp_rest' );
 						<!-- Skeleton loaders -->
 						<template x-if="loadingMessages && messages.length === 0">
 							<div aria-hidden="true">
-								<?php for ( $i = 0; $i < 3; $i++ ) : ?>
+								<?php for ( $bndc_i = 0; $bndc_i < 3; $bndc_i++ ) : ?>
 								<div class="bc-message bc-message--theirs">
 									<div class="bc-skeleton bc-skeleton__avatar bc-avatar--sm"></div>
 									<div class="bc-skeleton bc-skeleton__line" style="width:160px;height:36px;border-radius:var(--bc-radius-lg)"></div>

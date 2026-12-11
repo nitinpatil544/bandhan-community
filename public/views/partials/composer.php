@@ -38,8 +38,8 @@ $bndc_show_privacy = ( 0 === $bndc_group_id ); // Group posts inherit the group 
 	<?php
 	// Pro GIF picker: data attributes added by GifModule::add_composer_data().
 	$bndc_composer_extra = (array) apply_filters( 'bndc_composer_data', [] );
-	foreach ( $bndc_composer_extra as $key => $value ) {
-		echo ' data-' . esc_attr( sanitize_key( $key ) ) . '="' . esc_attr( $value ) . '"';
+	foreach ( $bndc_composer_extra as $bndc_key => $bndc_value ) {
+		echo ' data-' . esc_attr( sanitize_key( $bndc_key ) ) . '="' . esc_attr( $bndc_value ) . '"';
 	}
 	?>
 	x-data="bndcComposerKit()"

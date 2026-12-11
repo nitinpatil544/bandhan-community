@@ -11,10 +11,10 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-$current_user_id = bndc_current_user_id();
-$bndc_current_uid  = $current_user_id; // Alias used in inline x-show expressions below.
+$bndc_current_user_id = bndc_current_user_id();
+$bndc_current_uid  = $bndc_current_user_id; // Alias used in inline x-show expressions below.
 $bndc_is_admin     = current_user_can( 'manage_options' ) ? 'true' : 'false';
-$nonce           = wp_create_nonce( 'wp_rest' );
+$bndc_nonce           = wp_create_nonce( 'wp_rest' );
 
 /**
  * Available post reactions. Defaults to a single "Like"; the Pro Reactions
@@ -29,8 +29,8 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 ?>
 <div id="bc-feed-app"
 	class="bc-feed-container"
-	data-user-id="<?php echo esc_attr( $current_user_id ); ?>"
-	data-nonce="<?php echo esc_attr( $nonce ); ?>"
+	data-user-id="<?php echo esc_attr( $bndc_current_user_id ); ?>"
+	data-nonce="<?php echo esc_attr( $bndc_nonce ); ?>"
 	data-rest-url="<?php echo esc_url( rest_url( BNDC_REST_NS ) ); ?>"
 	data-reactions="<?php echo esc_attr( wp_json_encode( array_values( $bndc_reaction_types ) ) ); ?>"
 	data-backgrounds="<?php echo esc_attr( wp_json_encode( bndc_post_backgrounds() ) ); ?>"
@@ -55,7 +55,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 	 * @since 1.0.0
 	 * @param int $user_id Current user ID.
 	 */
-	do_action( 'bndc_before_feed', $current_user_id, 'global' );
+	do_action( 'bndc_before_feed', $bndc_current_user_id, 'global' );
 	?>
 
 	<!-- Saved view banner (Pro Bookmarks). -->
@@ -78,7 +78,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 	<?php if ( is_user_logged_in() ) : ?>
 	<!-- Composer trigger — opens the create-post modal (Facebook style). Hidden in the Saved and single-post views. -->
 	<div class="bc-composer-trigger bc-card" x-show="! bookmarksView && ! singlePostId">
-		<?php bndc_avatar( $current_user_id, 44, 'bc-composer-trigger__avatar' ); ?>
+		<?php bndc_avatar( $bndc_current_user_id, 44, 'bc-composer-trigger__avatar' ); ?>
 		<button type="button" class="bc-composer-trigger__input" x-on:click="openComposer()">
 			<?php esc_html_e( "What's on your mind?", 'bandhan-community' ); ?>
 		</button>
@@ -108,7 +108,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 
 					<!-- Author + privacy -->
 					<div class="bc-composer__author">
-						<?php bndc_avatar( $current_user_id, 44, 'bc-composer__avatar' ); ?>
+						<?php bndc_avatar( $bndc_current_user_id, 44, 'bc-composer__avatar' ); ?>
 						<div class="bc-composer__author-meta">
 							<span class="bc-composer__author-name">
 								<?php echo esc_html( wp_get_current_user()->display_name ); ?><template x-if="selectedFeeling"><span class="bc-feeling-inline"><span x-text="feelingText(selectedFeeling)"></span> <span class="bc-feeling-inline__emoji" x-text="selectedFeeling.emoji"></span> <button type="button" class="bc-feeling-inline__clear" x-on:click="clearFeeling()" aria-label="<?php esc_attr_e( 'Remove feeling', 'bandhan-community' ); ?>">&times;</button></span></template>
@@ -589,7 +589,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 		<!-- Skeleton loaders while loading -->
 		<template x-if="loading && activities.length === 0">
 			<div>
-				<?php for ( $i = 0; $i < 3; $i++ ) : ?>
+				<?php for ( $bndc_i = 0; $bndc_i < 3; $bndc_i++ ) : ?>
 				<div class="bc-card bc-skeleton-card" aria-hidden="true">
 					<div class="bc-skeleton bc-skeleton__avatar"></div>
 					<div class="bc-skeleton__body">
@@ -1263,7 +1263,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 										<!-- Inline reply composer -->
 										<?php if ( is_user_logged_in() ) : ?>
 										<div class="bc-comment-composer bc-comment-composer--reply" x-show="comment.showReplyBox" x-transition>
-											<?php bndc_avatar( $current_user_id, 24, 'bc-avatar--xs' ); ?>
+											<?php bndc_avatar( $bndc_current_user_id, 24, 'bc-avatar--xs' ); ?>
 											<input type="text" class="bc-input bc-input--sm"
 												x-model="comment.replyText"
 												placeholder="<?php echo esc_attr( sprintf( /* translators: %s: placeholder replaced at runtime. */ __( 'Reply to %s…', 'bandhan-community' ), '' ) ); ?>"
@@ -1355,7 +1355,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 							</div>
 						</template>
 						<div class="bc-comment-composer">
-							<?php bndc_avatar( $current_user_id, 32, 'bc-avatar--sm' ); ?>
+							<?php bndc_avatar( $bndc_current_user_id, 32, 'bc-avatar--sm' ); ?>
 							<label class="bc-comment-composer__attach"
 								:class="{ 'is-disabled': (activity.newCommentMedia || []).length >= 4 }"
 								title="<?php esc_attr_e( 'Attach a photo, video, or file', 'bandhan-community' ); ?>"
@@ -1447,7 +1447,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 		</div>
 	</div>
 
-	<?php do_action( 'bndc_after_feed', $current_user_id, 'global' ); ?>
+	<?php do_action( 'bndc_after_feed', $bndc_current_user_id, 'global' ); ?>
 
 	<!-- Reshare modal -->
 	<template x-if="shareOpen">
@@ -1462,7 +1462,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 				<div class="bc-modal__body">
 					<!-- Author + privacy -->
 					<div class="bc-composer__author">
-						<?php bndc_avatar( $current_user_id, 44, 'bc-composer__avatar' ); ?>
+						<?php bndc_avatar( $bndc_current_user_id, 44, 'bc-composer__avatar' ); ?>
 						<div class="bc-composer__author-meta">
 							<span class="bc-composer__author-name"><?php echo esc_html( wp_get_current_user()->display_name ); ?></span>
 							<select x-model="sharePrivacy" class="bc-select bc-select--sm" aria-label="<?php esc_attr_e( 'Post privacy', 'bandhan-community' ); ?>">

@@ -10,40 +10,40 @@ if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied
 
 global $wpdb;
 
-$total_posts     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bndc_activities WHERE status='published' AND deleted_at IS NULL" );
-$total_groups    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bndc_groups WHERE status='active' AND deleted_at IS NULL" );
-$pending_reports = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bndc_reports WHERE status='pending'" );
-$total_users     = (int) count( get_users( [ 'fields' => 'ids' ] ) );
+$bndc_total_posts     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bndc_activities WHERE status='published' AND deleted_at IS NULL" );
+$bndc_total_groups    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bndc_groups WHERE status='active' AND deleted_at IS NULL" );
+$bndc_pending_reports = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bndc_reports WHERE status='pending'" );
+$bndc_total_users     = (int) count( get_users( [ 'fields' => 'ids' ] ) );
 
-$is_pro = bndc_is_pro();
+$bndc_is_pro = bndc_is_pro();
 
-$stats = [
+$bndc_stats = [
 	[
 		'label' => __( 'Members', 'bandhan-community' ),
-		'value' => number_format_i18n( $total_users ),
+		'value' => number_format_i18n( $bndc_total_users ),
 		'icon'  => 'dashicons-admin-users',
 		'color' => '#5B6AF0',
 		'stat'  => 'total_users',
 	],
 	[
 		'label' => __( 'Posts', 'bandhan-community' ),
-		'value' => number_format_i18n( $total_posts ),
+		'value' => number_format_i18n( $bndc_total_posts ),
 		'icon'  => 'dashicons-admin-post',
 		'color' => '#059669',
 		'stat'  => 'total_posts',
 	],
 	[
 		'label' => __( 'Groups', 'bandhan-community' ),
-		'value' => number_format_i18n( $total_groups ),
+		'value' => number_format_i18n( $bndc_total_groups ),
 		'icon'  => 'dashicons-groups',
 		'color' => '#D97706',
 		'stat'  => 'total_groups',
 	],
 	[
 		'label' => __( 'Pending Reports', 'bandhan-community' ),
-		'value' => number_format_i18n( $pending_reports ),
+		'value' => number_format_i18n( $bndc_pending_reports ),
 		'icon'  => 'dashicons-flag',
-		'color' => $pending_reports > 0 ? '#DC2626' : '#059669',
+		'color' => $bndc_pending_reports > 0 ? '#DC2626' : '#059669',
 		'stat'  => 'pending_reports',
 	],
 ];
@@ -71,7 +71,7 @@ $pages = [
 						esc_html__( 'Version %s — your community is live', 'bandhan-community' ),
 						esc_html( BNDC_VERSION )
 					); ?>
-					<?php if ( $is_pro ) : ?>
+					<?php if ( $bndc_is_pro ) : ?>
 						<span class="bc-pill bc-pill--success bc-ml-6">Pro</span>
 					<?php endif; ?>
 				</p>
@@ -91,7 +91,7 @@ $pages = [
 
 	<!-- Stats grid -->
 	<div class="bc-stats-grid" id="bc-dashboard-stats">
-		<?php foreach ( $stats as $s ) : ?>
+		<?php foreach ( $bndc_stats as $s ) : ?>
 		<div class="bc-stat-card" style="--bc-stat-color:<?php echo esc_attr( $s['color'] ); ?>">
 			<div class="bc-stat-card__icon">
 				<span class="dashicons <?php echo esc_attr( $s['icon'] ); ?>"></span>
@@ -128,11 +128,11 @@ $pages = [
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bndc-reports' ) ); ?>" class="bc-quick-link">
 						<span class="dashicons dashicons-flag"></span>
 						<?php esc_html_e( 'Moderation Queue', 'bandhan-community' ); ?>
-						<?php if ( $pending_reports > 0 ) : ?>
-							<span class="bc-pill bc-pill--count bc-ml-auto"><?php echo esc_html( $pending_reports ); ?></span>
+						<?php if ( $bndc_pending_reports > 0 ) : ?>
+							<span class="bc-pill bc-pill--count bc-ml-auto"><?php echo esc_html( $bndc_pending_reports ); ?></span>
 						<?php endif; ?>
 					</a>
-					<?php if ( $is_pro ) : ?>
+					<?php if ( $bndc_is_pro ) : ?>
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=bndc-pro-license' ) ); ?>" class="bc-quick-link">
 						<span class="dashicons dashicons-star-filled"></span>
 						<?php esc_html_e( 'Pro License', 'bandhan-community' ); ?>
@@ -158,8 +158,8 @@ $pages = [
 					</a>
 				</div>
 				<div class="bc-page-status-list">
-					<?php foreach ( $pages as $opt => $page ) :
-						$page_id = (int) get_option( $opt );
+					<?php foreach ( $pages as $bndc_opt => $page ) :
+						$bndc_page_id = (int) get_option( $bndc_opt );
 					?>
 					<div class="bc-page-status-row">
 						<span class="bc-page-status-row__label">
@@ -167,9 +167,9 @@ $pages = [
 							<span class="bc-page-status-row__code"><?php echo esc_html( $page['code'] ); ?></span>
 						</span>
 						<div class="bc-row-8 bc-row--center bc-shrink-0">
-							<?php if ( $page_id ) : ?>
+							<?php if ( $bndc_page_id ) : ?>
 								<span class="bc-pill bc-pill--success">Active</span>
-								<a class="bc-link-sm" href="<?php echo esc_url( get_permalink( $page_id ) ); ?>" target="_blank">View ↗</a>
+								<a class="bc-link-sm" href="<?php echo esc_url( get_permalink( $bndc_page_id ) ); ?>" target="_blank">View ↗</a>
 							<?php else : ?>
 								<span class="bc-pill bc-pill--error">Not set</span>
 							<?php endif; ?>
@@ -184,7 +184,7 @@ $pages = [
 		<!-- Right column (sidebar) -->
 		<div class="bc-stack">
 
-			<?php if ( ! $is_pro ) : ?>
+			<?php if ( ! $bndc_is_pro ) : ?>
 			<!-- Upgrade CTA -->
 			<div class="bc-upgrade-banner">
 				<h3>&#x26A1; <?php esc_html_e( 'Upgrade to Pro', 'bandhan-community' ); ?></h3>
@@ -214,10 +214,10 @@ $pages = [
 						'[bndc_profile]'           => __( 'User profile', 'bandhan-community' ),
 						'[bndc_notifications]'     => __( 'Notifications list', 'bandhan-community' ),
 						'[bndc_notification_bell]' => __( 'Notification bell', 'bandhan-community' ),
-					] as $sc => $desc ) : ?>
+					] as $bndc_sc => $bndc_desc ) : ?>
 					<div class="bc-shortcode-item">
-						<code><?php echo esc_html( $sc ); ?></code>
-						<span><?php echo esc_html( $desc ); ?></span>
+						<code><?php echo esc_html( $bndc_sc ); ?></code>
+						<span><?php echo esc_html( $bndc_desc ); ?></span>
 					</div>
 					<?php endforeach; ?>
 				</div>
