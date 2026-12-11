@@ -22,6 +22,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Import;
 
+defined( 'ABSPATH' ) || exit;
+
 final class Canonical {
 
 	// Step ids. Also the object_type recorded in bndc_import_map, so they are

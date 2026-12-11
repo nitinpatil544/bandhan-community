@@ -13,6 +13,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Hashtags;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Database\Repository;
 
 /**

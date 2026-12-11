@@ -12,11 +12,11 @@ if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied
 
 global $wpdb;
 
-$paged    = max( 1, (int) ( $_GET['paged'] ?? 1 ) );
+$paged    = max( 1, absint( wp_unslash( $_GET['paged'] ?? 1 ) ) );
 $per_page = 20;
 $offset   = ( $paged - 1 ) * $per_page;
-$search   = sanitize_text_field( $_GET['s'] ?? '' );
-$status   = sanitize_key( $_GET['status'] ?? 'all' );
+$search   = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
+$status   = sanitize_key( wp_unslash( $_GET['status'] ?? 'all' ) );
 
 $query_args = [
 	'number'  => $per_page,

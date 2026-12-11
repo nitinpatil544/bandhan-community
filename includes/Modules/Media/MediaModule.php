@@ -152,11 +152,12 @@ class MediaModule implements Module {
 	// -------------------------------------------------------------------------
 
 	public function rest_upload( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- REST route: cookie nonce and capability are enforced by the route's permission_callback.
 		if ( empty( $_FILES['file'] ) ) {
 			return new \WP_Error( 'bndc_no_file', __( 'No file received.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
-		$file = $_FILES['file'];
+		$file = $_FILES['file']; // phpcs:ignore WordPress.Security.NonceVerification.Missing,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked by permission_callback; MIME type and extension are validated below.
 		$finfo = new \finfo( FILEINFO_MIME_TYPE );
 		$mime  = (string) $finfo->file( $file['tmp_name'] );
 		$ext   = strtolower( pathinfo( (string) $file['name'], PATHINFO_EXTENSION ) );

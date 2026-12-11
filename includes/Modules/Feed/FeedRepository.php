@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Feed;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Database\Repository;
 
 /**

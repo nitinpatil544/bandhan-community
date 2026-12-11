@@ -2238,13 +2238,6 @@ if ( ! function_exists( 'bndc_demo_data_categories' ) ) {
 				'required' => false,
 				'icon'     => '✉️',
 			],
-			'reshare'    => [
-				'label'    => __( 'Reshare', 'bandhan-community' ),
-				'desc'     => __( 'A couple of seeded posts reshared by other demo members. Requires Feed posts.', 'bandhan-community' ),
-				'pro'      => false,
-				'required' => false,
-				'icon'     => '🔁',
-			],
 			'follows'    => [
 				'label'    => __( 'Follows', 'bandhan-community' ),
 				'desc'     => __( 'Demo members follow each other, so Follow buttons, follower counts and the Following feed tab have data.', 'bandhan-community' ),

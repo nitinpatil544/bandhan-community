@@ -12,6 +12,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Database;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Abstract class Repository
  */

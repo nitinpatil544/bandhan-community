@@ -21,6 +21,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Moderation;
 
+defined( 'ABSPATH' ) || exit;
+
 class ContentGuard {
 
 	/** Transient prefix remembering that a member was already warned. */

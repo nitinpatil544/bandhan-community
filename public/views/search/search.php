@@ -9,7 +9,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-$bndc_query    = sanitize_text_field( $_GET['q'] ?? '' );
+$bndc_query    = sanitize_text_field( wp_unslash( $_GET['q'] ?? '' ) );
 $bndc_rest_url = rest_url( BNDC_REST_NS );
 $bndc_nonce    = wp_create_nonce( 'wp_rest' );
 ?>

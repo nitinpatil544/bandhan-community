@@ -12,6 +12,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Import;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Core\Loader;
 use BandhanCommunity\Core\Module;
 use BandhanCommunity\Core\Plugin;

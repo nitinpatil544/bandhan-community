@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Core;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Modules\Profile\ProfileModule;
 use BandhanCommunity\Modules\Feed\FeedModule;
 use BandhanCommunity\Modules\Groups\GroupsModule;

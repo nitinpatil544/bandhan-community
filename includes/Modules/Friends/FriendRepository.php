@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Friends;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Database\Repository;
 
 class FriendRepository extends Repository {

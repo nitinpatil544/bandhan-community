@@ -20,6 +20,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Import\Sources;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Import\Canonical;
 use BandhanCommunity\Import\Reader;
 use BandhanCommunity\Import\SourceAdapter;

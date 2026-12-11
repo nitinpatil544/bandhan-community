@@ -19,6 +19,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Core\DemoData;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Modules\Feed\FeedRepository;
 use BandhanCommunity\Modules\Groups\GroupRepository;
 use BandhanCommunity\Modules\Friends\FriendRepository;

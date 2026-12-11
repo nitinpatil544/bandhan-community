@@ -14,6 +14,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\TwoFactor;
 
+defined( 'ABSPATH' ) || exit;
+
 final class Totp {
 
 	private const PERIOD = 30;   // seconds per code

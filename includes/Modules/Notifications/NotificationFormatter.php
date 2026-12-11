@@ -13,6 +13,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Notifications;
 
+defined( 'ABSPATH' ) || exit;
+
 class NotificationFormatter {
 
 	/**

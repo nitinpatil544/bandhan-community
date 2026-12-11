@@ -36,6 +36,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Core;
 
+defined( 'ABSPATH' ) || exit;
+
 class NavMenu {
 
 	public const OPTION = 'bndc_nav_menu';

@@ -22,6 +22,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Email;
 
+defined( 'ABSPATH' ) || exit;
+
 class EmailTemplate {
 
 	/** Fallback palette, used when the corresponding option is unset. */

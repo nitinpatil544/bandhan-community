@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Core;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Keeps track of Bandhan Community's pages and shares them with any other plugin
  * that speaks the same Page Manager contract (other plugins can ship the same module

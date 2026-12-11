@@ -41,6 +41,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Core;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Class Dashboard
  */

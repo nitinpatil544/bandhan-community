@@ -12,6 +12,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Import;
 
+defined( 'ABSPATH' ) || exit;
+
 class ImportMap {
 
 	/**

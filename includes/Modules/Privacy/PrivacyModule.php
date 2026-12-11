@@ -37,6 +37,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Privacy;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Core\Loader;
 use BandhanCommunity\Core\Module;
 use BandhanCommunity\Core\Plugin;

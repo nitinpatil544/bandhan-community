@@ -20,6 +20,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Profile\Fields;
 
+defined( 'ABSPATH' ) || exit;
+
 class FieldsAdmin {
 
 	public const MENU_SLUG = 'bndc-profile-fields';

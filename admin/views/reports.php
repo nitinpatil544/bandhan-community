@@ -10,8 +10,8 @@ if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied
 
 global $wpdb;
 
-$status   = sanitize_key( $_GET['status'] ?? 'pending' );
-$paged    = max( 1, (int) ( $_GET['paged'] ?? 1 ) );
+$status   = sanitize_key( wp_unslash( $_GET['status'] ?? 'pending' ) );
+$paged    = max( 1, absint( wp_unslash( $_GET['paged'] ?? 1 ) ) );
 $per_page = 20;
 $offset   = ( $paged - 1 ) * $per_page;
 $table    = $wpdb->prefix . 'bndc_reports';

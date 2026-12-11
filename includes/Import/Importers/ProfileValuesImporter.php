@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Import\Importers;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Import\AbstractImporter;
 
 class ProfileValuesImporter extends AbstractImporter {

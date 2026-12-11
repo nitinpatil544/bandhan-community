@@ -20,6 +20,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Import;
 
+defined( 'ABSPATH' ) || exit;
+
 abstract class AbstractImporter {
 
 	public function __construct(

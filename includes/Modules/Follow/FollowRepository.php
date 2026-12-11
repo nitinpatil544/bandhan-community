@@ -12,6 +12,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Follow;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Database\Repository;
 
 class FollowRepository extends Repository {

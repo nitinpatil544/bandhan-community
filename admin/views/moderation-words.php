@@ -180,8 +180,8 @@ $bndc_sev_label = [
 	<?php elseif ( 'log' === $view ) : ?>
 
 		<?php
-		$bndc_filter = sanitize_key( $_GET['action_filter'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$bndc_paged  = max( 1, (int) ( $_GET['paged'] ?? 1 ) );      // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$bndc_filter = sanitize_key( wp_unslash( $_GET['action_filter'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$bndc_paged  = max( 1, absint( wp_unslash( $_GET['paged'] ?? 1 ) ) );      // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$bndc_log    = $bndc_log_repo->page( $bndc_filter, 30, $bndc_paged );
 
 		$bndc_actions = [

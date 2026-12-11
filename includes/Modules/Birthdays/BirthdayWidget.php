@@ -14,6 +14,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Birthdays;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Class BirthdayWidget
  */

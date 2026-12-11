@@ -18,6 +18,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\ActivityStream;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Core\Loader;
 use BandhanCommunity\Core\Module;
 use BandhanCommunity\Core\Plugin;
@@ -382,14 +384,16 @@ class ActivityStreamModule implements Module {
 			'privacy' => 'public',
 		] );
 
-		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-			error_log( sprintf(
-				'[BC ActivityStream] type=%s user=%d -> %s',
-				$type,
-				$user_id,
-				$activity_id ? 'activity #' . $activity_id : 'INSERT FAILED'
-			) );
-		}
+		/**
+		 * Fires after the activity stream tried to record an activity.
+		 *
+		 * Hook here to log or debug (for example with your own logger).
+		 *
+		 * @param string   $type        Activity type.
+		 * @param int      $user_id     Acting user ID.
+		 * @param int|bool $activity_id New activity ID, or a falsy value if the insert failed.
+		 */
+		do_action( 'bndc_activity_stream_recorded', $type, $user_id, $activity_id );
 
 		if ( $activity_id ) {
 			// Persist any meta (e.g. the group this activity refers to) so the

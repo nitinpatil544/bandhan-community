@@ -14,6 +14,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Import;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Import\Importers\ActivitiesImporter;
 use BandhanCommunity\Import\Importers\CommentsImporter;
 use BandhanCommunity\Import\Importers\FriendshipsImporter;

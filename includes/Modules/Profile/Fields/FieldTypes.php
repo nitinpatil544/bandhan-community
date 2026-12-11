@@ -27,6 +27,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Profile\Fields;
 
+defined( 'ABSPATH' ) || exit;
+
 class FieldTypes {
 
 	/** @var array<string,array<string,mixed>>|null Memoised registry. */

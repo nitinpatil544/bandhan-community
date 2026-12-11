@@ -17,6 +17,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Forum;
 
+defined( 'ABSPATH' ) || exit;
+
 class ForumSeeder {
 
 	private ForumRepository $repository;

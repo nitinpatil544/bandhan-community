@@ -6,6 +6,8 @@
  */
 declare( strict_types=1 );
 namespace BandhanCommunity\Modules\Moderation;
+
+defined( 'ABSPATH' ) || exit;
 use BandhanCommunity\Core\Loader;
 use BandhanCommunity\Core\Module;
 use BandhanCommunity\Core\Plugin;
@@ -399,7 +401,7 @@ class ModerationModule implements Module {
 
 		$is_allow = ! empty( $_POST['is_allow'] );
 		$severity = sanitize_key( (string) ( $_POST['severity'] ?? WordFilter::BLOCK ) );
-		$blob     = (string) wp_unslash( $_POST['terms'] ?? '' );
+		$blob     = sanitize_textarea_field( wp_unslash( (string) ( $_POST['terms'] ?? '' ) ) );
 
 		foreach ( preg_split( '/\R/u', $blob ) ?: [] as $line ) {
 			$line = sanitize_text_field( trim( $line ) );
@@ -489,14 +491,14 @@ class ModerationModule implements Module {
 	public function ajax_resolve_report(): void {
 		check_ajax_referer( 'bndc_moderation_nonce', 'nonce' );
 		if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error( [], 403 );
-		$this->repository->resolve_report( (int) $_POST['report_id'], get_current_user_id(), 'resolved' );
+		$this->repository->resolve_report( absint( wp_unslash( $_POST['report_id'] ?? 0 ) ), get_current_user_id(), 'resolved' );
 		wp_send_json_success();
 	}
 
 	public function ajax_dismiss_report(): void {
 		check_ajax_referer( 'bndc_moderation_nonce', 'nonce' );
 		if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error( [], 403 );
-		$this->repository->resolve_report( (int) $_POST['report_id'], get_current_user_id(), 'dismissed' );
+		$this->repository->resolve_report( absint( wp_unslash( $_POST['report_id'] ?? 0 ) ), get_current_user_id(), 'dismissed' );
 		wp_send_json_success();
 	}
 

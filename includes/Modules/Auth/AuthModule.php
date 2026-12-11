@@ -19,6 +19,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Auth;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Core\Dashboard;
 use BandhanCommunity\Email\EmailTemplate;
 use BandhanCommunity\Core\Loader;

@@ -14,6 +14,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Forum;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Database\Repository;
 
 class ForumRepository extends Repository {

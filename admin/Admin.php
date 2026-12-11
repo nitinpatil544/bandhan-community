@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Admin;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Core\Options;
 use BandhanCommunity\Core\DemoData\DemoDataManager;
 use BandhanCommunity\Core\PageManager;
@@ -163,8 +165,8 @@ class Admin {
 			// Other plugins' pages from the shared contract (another plugin's
 			// dashboard, …). Written only through the owner's own callbacks,
 			// after the capability that page declared.
-			$foreign_pages   = isset( $_POST['bndc_foreign_pages'] ) && is_array( $_POST['bndc_foreign_pages'] ) ? wp_unslash( $_POST['bndc_foreign_pages'] ) : [];
-			$foreign_layouts = isset( $_POST['bndc_foreign_layouts'] ) && is_array( $_POST['bndc_foreign_layouts'] ) ? wp_unslash( $_POST['bndc_foreign_layouts'] ) : [];
+			$foreign_pages   = isset( $_POST['bndc_foreign_pages'] ) && is_array( $_POST['bndc_foreign_pages'] ) ? map_deep( wp_unslash( $_POST['bndc_foreign_pages'] ), 'sanitize_text_field' ) : [];
+			$foreign_layouts = isset( $_POST['bndc_foreign_layouts'] ) && is_array( $_POST['bndc_foreign_layouts'] ) ? map_deep( wp_unslash( $_POST['bndc_foreign_layouts'] ), 'sanitize_text_field' ) : [];
 
 			foreach ( PageManager::foreign_pages() as $id => $entry ) {
 				$can = current_user_can( (string) $entry['capability'] );

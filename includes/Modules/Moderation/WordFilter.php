@@ -24,6 +24,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Moderation;
 
+defined( 'ABSPATH' ) || exit;
+
 class WordFilter {
 
 	public const BLOCK = 'block';

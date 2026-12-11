@@ -12,6 +12,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\Profile\Fields;
 
+defined( 'ABSPATH' ) || exit;
+
 class FieldValidator {
 
 	public function __construct(

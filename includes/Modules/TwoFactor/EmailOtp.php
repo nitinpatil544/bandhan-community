@@ -18,6 +18,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\TwoFactor;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Email\EmailTemplate;
 
 final class EmailOtp {

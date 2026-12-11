@@ -10,6 +10,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Import;
 
+defined( 'ABSPATH' ) || exit;
+
 class SourceRegistry {
 
 	/** Option holding the operator's explicit choice, when they made one. */

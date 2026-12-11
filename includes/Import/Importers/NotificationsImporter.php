@@ -22,6 +22,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Import\Importers;
 
+defined( 'ABSPATH' ) || exit;
+
 use BandhanCommunity\Import\AbstractImporter;
 use BandhanCommunity\Import\Canonical;
 use BandhanCommunity\Modules\Notifications\NotificationsModule;

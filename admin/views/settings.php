@@ -8,12 +8,12 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Access denied.', 'bandhan-community' ) );
 
-$saved          = isset( $_GET['settings-updated'] ) && $_GET['settings-updated'];
-$pages_created  = isset( $_GET['pages-created'] ) && $_GET['pages-created'];
-$pages_invalid  = isset( $_GET['pages-invalid'] ) && $_GET['pages-invalid'];
-$demo_installed = isset( $_GET['demo-data-installed'] ) && $_GET['demo-data-installed'];
-$demo_removed   = isset( $_GET['demo-data-removed'] ) && $_GET['demo-data-removed'];
-$demo_error     = isset( $_GET['demo-data-error'] ) && $_GET['demo-data-error'] ? get_transient( 'bndc_demo_data_error' ) : '';
+$saved          = ! empty( sanitize_text_field( wp_unslash( $_GET['settings-updated'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$pages_created  = ! empty( sanitize_text_field( wp_unslash( $_GET['pages-created'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$pages_invalid  = ! empty( sanitize_text_field( wp_unslash( $_GET['pages-invalid'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$demo_installed = ! empty( sanitize_text_field( wp_unslash( $_GET['demo-data-installed'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$demo_removed   = ! empty( sanitize_text_field( wp_unslash( $_GET['demo-data-removed'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$demo_error     = ! empty( sanitize_text_field( wp_unslash( $_GET['demo-data-error'] ?? '' ) ) ) ? get_transient( 'bndc_demo_data_error' ) : '';
 if ( $demo_error ) {
 	delete_transient( 'bndc_demo_data_error' );
 }
@@ -943,7 +943,7 @@ foreach ( $page_map as $opt => $p ) {
 							if ( $bndc_demo_summary['forum_seeded'] ) {
 								esc_html_e( 'Forum sample content was also seeded', 'bandhan-community' );
 								echo $bndc_demo_summary['forum_pro_seeded']
-									? ' ' . esc_html__( '(including Forum Pro extras).', 'bandhan-community' )
+									? ' ' . esc_html__( '(including forum extras).', 'bandhan-community' )
 									: '.';
 								echo ' ';
 							}
@@ -1044,12 +1044,6 @@ foreach ( $page_map as $opt => $p ) {
 								<?php esc_html_e( 'Remove demo data', 'bandhan-community' ); ?>
 							</button>
 						</form>
-					<?php endif; ?>
-
-					<?php if ( ! bndc_is_pro() ) : ?>
-						<p class="description bc-mt-14">
-							<?php esc_html_e( 'Upgrade to Pro to unlock additional import categories, such as Forum Pro extras (tags, sticky/locked topics, best answer and subscriptions).', 'bandhan-community' ); ?>
-						</p>
 					<?php endif; ?>
 
 					<p class="description bc-text-error bc-mt-10">

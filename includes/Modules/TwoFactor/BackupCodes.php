@@ -12,6 +12,8 @@ declare( strict_types=1 );
 
 namespace BandhanCommunity\Modules\TwoFactor;
 
+defined( 'ABSPATH' ) || exit;
+
 final class BackupCodes {
 
 	private const COUNT  = 10;
