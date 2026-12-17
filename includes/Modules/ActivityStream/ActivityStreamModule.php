@@ -132,7 +132,9 @@ class ActivityStreamModule implements Module {
 
 	public function on_joined_group( int $user_id, int $group_id ): void {
 		$group = ( new GroupRepository() )->get_group( $group_id );
-		if ( ! $group ) {
+		// Private and hidden groups must not announce themselves (name, link,
+		// cover) in the public stream: these items are stored as public posts.
+		if ( ! $group || 'public' !== ( $group->visibility ?? 'public' ) ) {
 			return;
 		}
 		$content = sprintf(
@@ -145,7 +147,9 @@ class ActivityStreamModule implements Module {
 
 	public function on_group_created( int $group_id, int $user_id ): void {
 		$group = ( new GroupRepository() )->get_group( $group_id );
-		if ( ! $group ) {
+		// Private and hidden groups must not announce themselves (name, link,
+		// cover) in the public stream: these items are stored as public posts.
+		if ( ! $group || 'public' !== ( $group->visibility ?? 'public' ) ) {
 			return;
 		}
 		$content = sprintf(

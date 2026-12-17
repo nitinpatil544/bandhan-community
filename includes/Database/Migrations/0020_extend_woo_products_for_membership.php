@@ -61,8 +61,13 @@ return new class() implements MigrationContract {
 		if ( ! $exists ) {
 			return;
 		}
-		$wpdb->query( "ALTER TABLE {$table} DROP COLUMN IF EXISTS tier_id" );
-		$wpdb->query( "ALTER TABLE {$table} DROP COLUMN IF EXISTS plan_id" );
+		// "DROP COLUMN IF EXISTS" is MariaDB-only, so check the columns first.
+		$existing_columns = $wpdb->get_col( "SHOW COLUMNS FROM {$table}" );
+		foreach ( [ 'tier_id', 'plan_id' ] as $column ) {
+			if ( in_array( $column, $existing_columns, true ) ) {
+				$wpdb->query( "ALTER TABLE {$table} DROP COLUMN {$column}" );
+			}
+		}
 		$wpdb->query( "ALTER TABLE {$table} MODIFY type ENUM('group_access','badge','points_bundle','pro_upgrade') NOT NULL DEFAULT 'group_access'" );
 		// phpcs:enable
 	}
