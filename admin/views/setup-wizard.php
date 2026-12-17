@@ -98,6 +98,10 @@ $bndc_index   = (int) array_search( $bndc_current, $bndc_ids, true );
 			$bndc_modules = function_exists( 'bndc_toggleable_modules' ) ? bndc_toggleable_modules() : [];
 			$bndc_free    = array_filter( $bndc_modules, static fn( array $m ): bool => empty( $m['pro'] ) );
 			$bndc_pro     = array_filter( $bndc_modules, static fn( array $m ): bool => ! empty( $m['pro'] ) );
+			// Features that need the separate Pro add-on are only listed once it is active.
+			if ( ! bndc_is_pro() ) {
+				$bndc_pro = [];
+			}
 
 			$bndc_render_group = static function ( array $group ): void {
 				foreach ( $group as $bndc_id => $bndc_mod ) :
