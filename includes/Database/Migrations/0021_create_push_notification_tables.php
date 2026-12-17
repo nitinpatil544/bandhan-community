@@ -58,7 +58,7 @@ return new class() implements MigrationContract {
 			icon              VARCHAR(1000)   NOT NULL DEFAULT '',
 			url               VARCHAR(1000)   NOT NULL DEFAULT '',
 			audience_type     ENUM('all','roles','plans','users','segment') NOT NULL DEFAULT 'all',
-			audience_json     LONGTEXT        NOT NULL DEFAULT '',
+			audience_json     LONGTEXT        NULL,
 			status            ENUM('draft','scheduled','queued','sending','sent','cancelled','failed') NOT NULL DEFAULT 'draft',
 			scheduled_at      DATETIME        NULL DEFAULT NULL,
 			created_by        BIGINT UNSIGNED NULL DEFAULT NULL,

@@ -150,7 +150,11 @@ class HashtagRepository extends Repository {
 	}
 
 	/**
-	 * Top hashtags by post_count (only those still in use).
+	 * Top hashtags, counted from publicly visible posts only.
+	 *
+	 * The stored post_count also includes friends-only, private and group
+	 * posts, so it must not be shown to everyone. The count here is rebuilt
+	 * from posts that anybody may read: published, public and not in a group.
 	 *
 	 * @return object[] Rows of { id, name, slug, post_count }.
 	 */
@@ -158,16 +162,35 @@ class HashtagRepository extends Repository {
 		global $wpdb;
 		$limit = max( 1, min( $limit, 50 ) );
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$cache_key = 'bndc_trending_' . $limit;
+		$cached    = get_transient( $cache_key );
+		if ( is_array( $cached ) ) {
+			return $cached;
+		}
+
+		$link       = $this->link_table();
+		$activities = $wpdb->prefix . 'bndc_activities';
+
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results( $wpdb->prepare(
-			"SELECT id, name, slug, post_count FROM {$this->table}
-			 WHERE post_count > 0
-			 ORDER BY post_count DESC, id DESC
+			"SELECT h.id, h.name, h.slug, COUNT(a.id) AS post_count
+			 FROM {$this->table} h
+			 INNER JOIN {$link} ha ON ha.hashtag_id = h.id
+			 INNER JOIN {$activities} a ON a.id = ha.activity_id
+			 WHERE a.privacy = 'public'
+			   AND a.status = 'published'
+			   AND a.deleted_at IS NULL
+			   AND a.group_id IS NULL
+			 GROUP BY h.id, h.name, h.slug
+			 ORDER BY post_count DESC, h.id DESC
 			 LIMIT %d",
 			$limit
 		) );
 
-		return is_array( $rows ) ? $rows : [];
+		$rows = is_array( $rows ) ? $rows : [];
+		set_transient( $cache_key, $rows, 2 * MINUTE_IN_SECONDS );
+
+		return $rows;
 	}
 
 	/**

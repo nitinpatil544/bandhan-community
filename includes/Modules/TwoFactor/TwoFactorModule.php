@@ -416,6 +416,26 @@ class TwoFactorModule implements Module {
 		if ( ! $this->is_active( $uid ) ) {
 			return new \WP_Error( 'bndc_2fa_inactive', __( 'Two-factor authentication is not enabled.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
+
+		// Same rule as turning 2FA off: a hijacked live session must not be
+		// able to mint fresh second factors without a current code.
+		$params = $request->get_json_params();
+		$code   = sanitize_text_field( (string) ( is_array( $params ) ? ( $params['code'] ?? '' ) : '' ) );
+
+		// Email-code members have no app to read a code from: send one (the
+		// resend cooldown inside EmailOtp::request() limits repeated mails).
+		if ( '' === $code && 'email' === $this->method_for( $uid ) ) {
+			$user = get_userdata( $uid );
+			if ( $user ) {
+				EmailOtp::request( $user );
+			}
+			return new \WP_Error( 'bndc_2fa_code_sent', __( 'We emailed you a code. Enter it to create new backup codes.', 'bandhan-community' ), [ 'status' => 422 ] );
+		}
+
+		if ( '' === $code || ! $this->verify_code( $uid, $code ) ) {
+			return new \WP_Error( 'bndc_2fa_bad_code', __( 'Enter a current code to create new backup codes.', 'bandhan-community' ), [ 'status' => 422 ] );
+		}
+
 		$backup = BackupCodes::generate();
 		update_user_meta( $uid, self::META_BACKUP, $backup['hashed'] );
 		return rest_ensure_response( [ 'success' => true, 'data' => [ 'backup_codes' => $backup['plain'] ] ] );

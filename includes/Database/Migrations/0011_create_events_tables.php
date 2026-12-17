@@ -29,7 +29,7 @@ return new class() implements MigrationContract {
 			group_id        BIGINT UNSIGNED NULL DEFAULT NULL,
 			activity_id     BIGINT UNSIGNED NULL DEFAULT NULL,
 			title           VARCHAR(255)    NOT NULL,
-			description     LONGTEXT        NOT NULL DEFAULT '',
+			description     LONGTEXT        NULL,
 			location_type   ENUM('in_person','online') NOT NULL DEFAULT 'in_person',
 			location        VARCHAR(500)    NOT NULL DEFAULT '',
 			cover_url        VARCHAR(1000)  NOT NULL DEFAULT '',

@@ -355,7 +355,8 @@ class Dashboard {
 	}
 
 	/**
-	 * Remove theme-owned callbacks from wp_head / wp_footer.
+	 * Remove theme-owned callbacks from wp_head / wp_footer, when a site opts in
+	 * with the `bndc_dashboard_unhook_theme_output` filter (off by default).
 	 *
 	 * Dequeuing the theme's stylesheets and scripts is not enough, because a
 	 * theme's third route onto the page is these two actions — and a standalone
@@ -386,14 +387,18 @@ class Dashboard {
 		/**
 		 * Whether to remove theme output from standalone community pages.
 		 *
-		 * Return false for a theme whose head or footer output the community
-		 * pages genuinely need — analytics injected by the theme, say.
+		 * Off by default: a theme's wp_head / wp_footer callbacks often carry
+		 * things the site depends on (analytics, cookie consent, tag managers),
+		 * and the plugin cannot tell those apart from decorative output. A site
+		 * whose theme prints unwanted markup on the community pages (a floating
+		 * switcher, say) can return true here to remove every callback that is
+		 * defined inside the active theme.
 		 *
 		 * @since 1.0.0
-		 * @param bool   $unhook Default true.
+		 * @param bool   $unhook Default false.
 		 * @param string $hook   The hook being cleaned.
 		 */
-		if ( ! (bool) apply_filters( 'bndc_dashboard_unhook_theme_output', true, $hook ) ) {
+		if ( ! (bool) apply_filters( 'bndc_dashboard_unhook_theme_output', false, $hook ) ) {
 			return;
 		}
 

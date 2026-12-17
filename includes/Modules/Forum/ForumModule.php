@@ -373,6 +373,9 @@ class ForumModule implements Module {
 		if ( ! $forum ) {
 			return new \WP_Error( 'bndc_not_found', __( 'Forum not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
+		if ( $denied = $this->check_view( $forum_id ) ) {
+			return $denied;
+		}
 		if ( $denied = $this->check_post( $forum_id, 'topic' ) ) {
 			return $denied;
 		}
@@ -500,6 +503,11 @@ class ForumModule implements Module {
 		}
 		if ( (int) $topic->is_locked === 1 && ! current_user_can( 'manage_options' ) ) {
 			return new \WP_Error( 'bndc_locked', __( 'This topic is locked. No new replies allowed.', 'bandhan-community' ), [ 'status' => 403 ] );
+		}
+		// A member who cannot see the forum (private/hidden, or a group forum
+		// they have not joined) must not be able to reply to its topics by ID.
+		if ( $denied = $this->check_view( (int) $topic->forum_id ) ) {
+			return $denied;
 		}
 		if ( $denied = $this->check_post( (int) $topic->forum_id, 'reply' ) ) {
 			return $denied;

@@ -40,7 +40,7 @@ $bndc_nonce = wp_create_nonce( 'wp_rest' );
 			</p>
 			<p class="bc-setting-row__hint"><span x-text="status.backup_remaining"></span> <?php esc_html_e( 'backup codes remaining.', 'bandhan-community' ); ?></p>
 			<div class="bc-2fa__actions">
-				<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="regenerate()"><?php esc_html_e( 'Regenerate backup codes', 'bandhan-community' ); ?></button>
+				<button type="button" class="bc-btn bc-btn--secondary bc-btn--sm" x-on:click="step = 'regen'; code = ''; error = ''"><?php esc_html_e( 'Regenerate backup codes', 'bandhan-community' ); ?></button>
 				<button type="button" class="bc-btn bc-btn--ghost bc-btn--sm" x-on:click="step = 'disable'"><?php esc_html_e( 'Turn off', 'bandhan-community' ); ?></button>
 			</div>
 		</div>
@@ -101,6 +101,19 @@ $bndc_nonce = wp_create_nonce( 'wp_rest' );
 		</div>
 	</template>
 
+	<!-- REGENERATE BACKUP CODES (requires a current code) -->
+	<template x-if="step === 'regen'">
+		<div class="bc-2fa__disable">
+			<p class="bc-setting-row__hint"><?php esc_html_e( 'Enter a current code (or an unused backup code) to create new backup codes. Your old backup codes will stop working.', 'bandhan-community' ); ?></p>
+			<div class="bc-2fa__confirm">
+				<input type="text" class="bc-input" x-model="code" inputmode="numeric" placeholder="<?php esc_attr_e( '123456 or backup code', 'bandhan-community' ); ?>">
+				<button type="button" class="bc-btn bc-btn--primary bc-btn--sm" :disabled="busy" x-on:click="regenerate()"><?php esc_html_e( 'Create new codes', 'bandhan-community' ); ?></button>
+				<button type="button" class="bc-btn bc-btn--ghost bc-btn--sm" x-on:click="cancel()"><?php esc_html_e( 'Cancel', 'bandhan-community' ); ?></button>
+			</div>
+			<p class="bc-2fa__error" x-show="error" x-text="error"></p>
+		</div>
+	</template>
+
 	<!-- DISABLE (requires a current code) -->
 	<template x-if="step === 'disable'">
 		<div class="bc-2fa__disable">
@@ -119,7 +132,7 @@ function bndc2fa() {
 	return {
 		restUrl: '', nonce: '',
 		loading: true, busy: false,
-		step: 'idle',            // idle | setup | backup | disable
+		step: 'idle',            // idle | setup | backup | regen | disable
 		status: { active: false, required: false, backup_remaining: 0, method: '' },
 		method: 'totp', email: '',
 		secret: '', otpauth: '', code: '', error: '',
@@ -172,9 +185,13 @@ function bndc2fa() {
 			}).catch(() => { this.busy = false; this.error = '<?php echo esc_js( __( 'Something went wrong.', 'bandhan-community' ) ); ?>'; });
 		},
 		regenerate() {
-			this.post('/2fa/backup-codes').then(res => {
-				if (res.ok && res.j.success) { this.backupCodes = res.j.data.backup_codes; this.step = 'backup'; }
-			});
+			if (this.busy) return;
+			this.busy = true; this.error = '';
+			this.post('/2fa/backup-codes', { code: this.code }).then(res => {
+				this.busy = false;
+				if (res.ok && res.j.success) { this.backupCodes = res.j.data.backup_codes; this.code = ''; this.step = 'backup'; }
+				else { this.error = (res.j && res.j.message) || '<?php echo esc_js( __( 'That code is not correct.', 'bandhan-community' ) ); ?>'; }
+			}).catch(() => { this.busy = false; });
 		},
 		disable() {
 			if (this.busy) return;

@@ -125,8 +125,9 @@ final class Plugin {
 			return true;
 		}
 
-		// One runner at a time: another request is already migrating.
-		if ( get_transient( 'bndc_migrating' ) ) {
+		// One runner at a time: another request is already migrating, or the
+		// last attempt failed and we wait a few minutes before trying again.
+		if ( get_transient( 'bndc_migrating' ) || get_transient( 'bndc_migration_retry' ) ) {
 			return false;
 		}
 		set_transient( 'bndc_migrating', 1, MINUTE_IN_SECONDS );
@@ -143,6 +144,8 @@ final class Plugin {
 
 		if ( $done ) {
 			update_option( 'bndc_db_version', BNDC_DB_VERSION );
+		} elseif ( get_option( \BandhanCommunity\Database\MigrationRunner::ERROR_OPTION ) ) {
+			set_transient( 'bndc_migration_retry', 1, 5 * MINUTE_IN_SECONDS );
 		}
 
 		return $done;
@@ -162,6 +165,16 @@ final class Plugin {
 
 		add_action( 'admin_notices', static function (): void {
 			if ( ! current_user_can( 'manage_options' ) ) {
+				return;
+			}
+			$failure = get_option( 'bndc_migration_error' );
+			if ( is_array( $failure ) && ! empty( $failure['migration'] ) ) {
+				echo '<div class="notice notice-error"><p>' . sprintf(
+					/* translators: 1: migration name, 2: database error message. */
+					esc_html__( 'Bandhan Community could not finish its database setup (step %1$s). %2$s', 'bandhan-community' ),
+					esc_html( (string) $failure['migration'] ),
+					esc_html( (string) ( $failure['error'] ?? '' ) )
+				) . '</p></div>';
 				return;
 			}
 			echo '<div class="notice notice-info"><p>' . esc_html__( 'Bandhan Community is finishing its database setup. Please reload this page in a few seconds.', 'bandhan-community' ) . '</p></div>';

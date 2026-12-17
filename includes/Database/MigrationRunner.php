@@ -21,6 +21,11 @@ namespace BandhanCommunity\Database;
  */
 class MigrationRunner {
 
+	/**
+	 * Option that holds the details of the last migration that did not finish.
+	 */
+	public const ERROR_OPTION = 'bndc_migration_error';
+
 	private const MIGRATIONS_DIR = BNDC_PLUGIN_DIR . 'includes/Database/Migrations/';
 
 	/**
@@ -49,13 +54,20 @@ class MigrationRunner {
 
 		$left = count( $pending );
 		foreach ( $pending as $file ) {
-			$this->run_migration( $file );
+			if ( ! $this->run_migration( $file ) ) {
+				// Never record a migration that did not finish, and never run
+				// later ones on top of it. The error is kept so the admin can
+				// see it and the next attempt starts from this migration.
+				return false;
+			}
 			--$left;
 
 			if ( $budget > 0 && $left > 0 && ( microtime( true ) - $started ) >= $budget ) {
 				return false;
 			}
 		}
+
+		delete_option( self::ERROR_OPTION );
 
 		return true;
 	}
@@ -127,27 +139,88 @@ class MigrationRunner {
 	/**
 	 * Load and run a single migration file.
 	 *
+	 * A migration is recorded as done only when every table its CREATE TABLE
+	 * statements name exists afterwards. dbDelta() does not report SQL errors,
+	 * so without this check a rejected statement (for example a column
+	 * definition the installed MySQL version does not accept) would leave the
+	 * table missing while the migration was still marked as complete.
+	 *
 	 * @param string $file Absolute path to the migration file.
+	 * @return bool True when the migration ran and was recorded.
 	 */
-	private function run_migration( string $file ): void {
+	private function run_migration( string $file ): bool {
 		global $wpdb;
+
+		$name = basename( $file, '.php' );
 
 		// phpcs:ignore WordPressVIPMinimum.Files.IncludingFile.UsingVariable
 		$migration = require $file;
 
 		if ( ! $migration instanceof MigrationContract ) {
-			return;
+			return true;
 		}
 
 		$migration->up();
 
-		$table = $wpdb->prefix . 'bndc_migrations';
-		$name  = basename( $file, '.php' );
+		$missing = $this->missing_tables( $file );
+		if ( $missing ) {
+			update_option(
+				self::ERROR_OPTION,
+				[
+					'migration' => $name,
+					'tables'    => $missing,
+					'error'     => (string) $wpdb->last_error,
+					'time'      => time(),
+				],
+				false
+			);
+			return false;
+		}
 
 		$wpdb->insert(
-			$table,
+			$wpdb->prefix . 'bndc_migrations',
 			[ 'migration' => $name ],
 			[ '%s' ]
 		);
+
+		return true;
+	}
+
+	/**
+	 * Tables created by a migration file that do not exist in the database.
+	 *
+	 * Table names are read from the file's CREATE TABLE statements; a name that
+	 * cannot be worked out is skipped rather than reported as missing.
+	 *
+	 * @param string $file Absolute path to the migration file.
+	 * @return string[] Missing table names.
+	 */
+	private function missing_tables( string $file ): array {
+		global $wpdb;
+
+		$source = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+
+		if ( ! preg_match_all( '/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\{\$wpdb->prefix\}[a-z0-9_]+|\{?\$([A-Za-z_][A-Za-z0-9_]*)\}?)/i', $source, $found, PREG_SET_ORDER ) ) {
+			return [];
+		}
+
+		$missing = [];
+		foreach ( $found as $match ) {
+			if ( isset( $match[2] ) && '' !== $match[2] ) {
+				if ( ! preg_match( '/\$' . preg_quote( $match[2], '/' ) . '\s*=\s*\$wpdb->prefix\s*\.\s*\'([a-z0-9_]+)\'/i', $source, $var ) ) {
+					continue;
+				}
+				$table = $wpdb->prefix . $var[1];
+			} else {
+				$table = $wpdb->prefix . substr( $match[1], strlen( '{$wpdb->prefix}' ) );
+			}
+
+			$exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			if ( $exists !== $table ) {
+				$missing[] = $table;
+			}
+		}
+
+		return array_values( array_unique( $missing ) );
 	}
 }
