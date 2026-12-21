@@ -1669,8 +1669,9 @@ if ( ! function_exists( 'bndc_output_icon_sprite' ) ) {
 
 		$file = BNDC_PLUGIN_DIR . 'public/assets/icons/sprite.svg';
 		if ( file_exists( $file ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			echo file_get_contents( $file ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			// Local, plugin-shipped SVG sprite (never a remote URL, never user input).
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents, WordPress.Security.EscapeOutput.OutputNotEscaped -- trusted local file.
+			echo file_get_contents( $file );
 		}
 	}
 }

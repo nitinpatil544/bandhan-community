@@ -159,9 +159,11 @@ class TwoFactorModule implements Module {
 	// user-supplied code. Decoding is strict (second argument true) and an
 	// invalid value is treated as "no secret".
 	private function protect( string $secret ): string {
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- stores binary text safely in usermeta; no code is decoded or run.
 		return base64_encode( $secret ^ str_pad( '', strlen( $secret ), $this->salt() ) );
 	}
 	private function unprotect( string $stored ): string {
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- strict decode of this plugin's own stored value; no code is decoded or run.
 		$raw = base64_decode( $stored, true );
 		if ( false === $raw ) {
 			return '';

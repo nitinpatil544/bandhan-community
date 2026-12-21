@@ -303,16 +303,15 @@ class DemoDataManager {
 		}
 
 		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
-		$sql          = "DELETE FROM {$table} WHERE {$column} IN ({$placeholders})";
-		$values       = $ids;
 
 		if ( '' !== $column2 ) {
-			$sql   .= " OR {$column2} IN ({$placeholders})";
-			$values = array_merge( $ids, $ids );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table/column names are fixed strings; every value goes through prepare().
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE {$column} IN ({$placeholders}) OR {$column2} IN ({$placeholders})", array_merge( $ids, $ids ) ) );
+			return;
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table/column names are fixed strings; every value goes through prepare().
-		$wpdb->query( $wpdb->prepare( $sql, $values ) );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE {$column} IN ({$placeholders})", $ids ) );
 	}
 
 	/**

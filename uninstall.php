@@ -70,6 +70,12 @@ foreach ( $bndc_tables as $bndc_table ) {
 // Remove all plugin options.
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'bndc_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
+// Remove the plugin's cached transients and widget settings as well.
+foreach ( [ '_transient_bndc_', '_transient_timeout_bndc_', '_site_transient_bndc_', '_site_transient_timeout_bndc_', 'widget_bndc_' ] as $bndc_prefix ) {
+	$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( $bndc_prefix ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+}
+unset( $bndc_prefix );
+
 // Remove user meta added by the plugin.
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", $wpdb->esc_like( 'bndc_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 

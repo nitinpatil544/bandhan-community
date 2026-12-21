@@ -150,7 +150,7 @@ class SetupWizard implements Module {
 	 * activation redirect, and does not belong in the sidebar forever.
 	 */
 	public function register_page(): void {
-		add_submenu_page(
+		$hook = add_submenu_page(
 			'',
 			__( 'Set up Bandhan Community', 'bandhan-community' ),
 			__( 'Setup', 'bandhan-community' ),
@@ -158,6 +158,21 @@ class SetupWizard implements Module {
 			self::PAGE,
 			[ $this, 'render' ]
 		);
+
+		// A page with no parent menu has no title for WordPress to look up, and
+		// core then passes null to strip_tags() (a PHP 8.1+ deprecation notice).
+		// Setting the title up front avoids that notice.
+		if ( $hook ) {
+			add_action( 'load-' . $hook, [ $this, 'set_page_title' ] );
+		}
+	}
+
+	/**
+	 * Give the hidden setup page a title so core never reads a null title.
+	 */
+	public function set_page_title(): void {
+		global $title;
+		$title = __( 'Set up Bandhan Community', 'bandhan-community' );
 	}
 
 	public function render(): void {
