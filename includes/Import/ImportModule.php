@@ -81,43 +81,44 @@ class ImportModule implements Module {
 	// -------------------------------------------------------------------------
 
 	public function register_rest_routes(): void {
-		$args = [
-			'permission_callback' => [ $this, 'can_import' ],
-		];
-
 		register_rest_route( BNDC_REST_NS, '/import/status', [
-			array_merge( $args, [
-				'methods'  => \WP_REST_Server::READABLE,
-				'callback' => [ $this, 'rest_status' ],
-			] ),
+			[
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'rest_status' ],
+				'permission_callback' => [ $this, 'can_import' ],
+			],
 		] );
 
 		register_rest_route( BNDC_REST_NS, '/import/start', [
-			array_merge( $args, [
-				'methods'  => \WP_REST_Server::CREATABLE,
-				'callback' => [ $this, 'rest_start' ],
-			] ),
+			[
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'rest_start' ],
+				'permission_callback' => [ $this, 'can_import' ],
+			],
 		] );
 
 		register_rest_route( BNDC_REST_NS, '/import/batch', [
-			array_merge( $args, [
-				'methods'  => \WP_REST_Server::CREATABLE,
-				'callback' => [ $this, 'rest_batch' ],
-			] ),
+			[
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'rest_batch' ],
+				'permission_callback' => [ $this, 'can_import' ],
+			],
 		] );
 
 		register_rest_route( BNDC_REST_NS, '/import/stop', [
-			array_merge( $args, [
-				'methods'  => \WP_REST_Server::CREATABLE,
-				'callback' => [ $this, 'rest_stop' ],
-			] ),
+			[
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'rest_stop' ],
+				'permission_callback' => [ $this, 'can_import' ],
+			],
 		] );
 
 		register_rest_route( BNDC_REST_NS, '/import/rollback', [
-			array_merge( $args, [
-				'methods'  => \WP_REST_Server::CREATABLE,
-				'callback' => [ $this, 'rest_rollback' ],
-			] ),
+			[
+				'methods'             => \WP_REST_Server::CREATABLE,
+				'callback'            => [ $this, 'rest_rollback' ],
+				'permission_callback' => [ $this, 'can_import' ],
+			],
 		] );
 	}
 

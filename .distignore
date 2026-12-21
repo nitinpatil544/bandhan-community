@@ -11,6 +11,7 @@
 /assets
 /views
 /dist
+/_old-buddy-logos-to-delete
 /vendor/bin
 /blocks/package.json
 /.gitignore

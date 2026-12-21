@@ -350,6 +350,17 @@ class FeedModule implements Module {
 		// Associate the post with a group when created from a group feed.
 		$group_id = isset( $data['group_id'] ) ? (int) $data['group_id'] : 0;
 		if ( $group_id > 0 ) {
+			// Only members of a group may post into it (site admins excepted).
+			// This also rejects ids that are not a group at all.
+			$posting_group = ( new \BandhanCommunity\Modules\Groups\GroupRepository() )->get_group( $group_id );
+			if ( ! $posting_group ) {
+				return new \WP_Error( 'bndc_not_found', __( 'Group not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+			}
+			if ( ! current_user_can( 'manage_options' )
+				&& ! ( new \BandhanCommunity\Modules\Groups\GroupRepository() )->is_member( $group_id, $user_id )
+			) {
+				return new \WP_Error( 'bndc_forbidden', __( 'Join this group to post in it.', 'bandhan-community' ), [ 'status' => 403 ] );
+			}
 			$activity_data['group_id'] = $group_id;
 		}
 
@@ -537,7 +548,20 @@ class FeedModule implements Module {
 			return bndc_forbidden_error();
 		}
 
-		$this->repository->add_reaction( $user_id, $object_type, $object_id, $reaction );
+		$limited = bndc_rate_limit( 'reaction', 120, 5 * MINUTE_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return $limited;
+		}
+
+		if ( ! preg_match( '/^[a-z0-9_-]{1,32}$/', $reaction ) ) {
+			$reaction = 'like';
+		}
+
+		$is_new = $this->repository->add_reaction( $user_id, $object_type, $object_id, $reaction );
+		if ( ! $is_new ) {
+			// Changing an existing reaction must not notify the author again.
+			return rest_ensure_response( [ 'success' => true ] );
+		}
 
 		/**
 		 * Fires when a user reacts to an activity.
@@ -756,6 +780,9 @@ class FeedModule implements Module {
 	 */
 	private function build_shared_payload( int $parent_id ): array {
 		$original = $this->repository->get_activity( $parent_id );
+		if ( $original && ! bndc_user_can_view_activity( $original ) ) {
+			return [ 'available' => false, 'id' => $parent_id ];
+		}
 
 		if ( ! $original ) {
 			return [ 'available' => false, 'id' => $parent_id ];
@@ -876,11 +903,24 @@ class FeedModule implements Module {
 			return new \WP_Error( 'bndc_too_long', __( 'Comment is too long (max 2000 characters).', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
-		if ( ! $this->repository->get_activity( $activity_id ) ) {
+		$target_activity = $this->repository->get_activity( $activity_id );
+		if ( ! $target_activity ) {
 			return new \WP_Error( 'bndc_not_found', __( 'Activity not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
+		// Only members who may see a post may comment on it (private groups,
+		// friends-only posts, blocked users).
+		if ( ! bndc_user_can_view_activity( $target_activity, $user_id ) ) {
+			return new \WP_Error( 'bndc_forbidden', __( 'You cannot comment on this post.', 'bandhan-community' ), [ 'status' => 403 ] );
+		}
+
 		$parent_id  = ! empty( $data['parent_id'] ) ? (int) $data['parent_id'] : null;
+		if ( $parent_id ) {
+			$parent_comment = $this->repository->get_comment( $parent_id );
+			if ( ! $parent_comment || (int) $parent_comment->activity_id !== $activity_id ) {
+				return new \WP_Error( 'bndc_invalid', __( 'Invalid reply target.', 'bandhan-community' ), [ 'status' => 400 ] );
+			}
+		}
 		$comment_id = $this->repository->create_comment( $activity_id, $user_id, $content, $parent_id );
 
 		if ( ! $comment_id ) {

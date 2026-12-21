@@ -306,7 +306,7 @@ class NotificationSender {
 			);
 		}
 
-		$initial = $name ? mb_strtoupper( mb_substr( $name, 0, 1 ) ) : '•';
+		$initial = $name ? bndc_upper( mb_substr( $name, 0, 1 ) ) : '•';
 		return sprintf(
 			'<div style="width:56px;height:56px;border-radius:999px;background:#F5F3FF;color:#7C3AED;font-size:20px;font-weight:700;text-align:center;line-height:56px;">%s</div>',
 			esc_html( $initial )

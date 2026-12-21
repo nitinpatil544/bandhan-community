@@ -184,19 +184,6 @@ $pages = [
 		<!-- Right column (sidebar) -->
 		<div class="bc-stack">
 
-			<?php if ( ! $bndc_is_pro ) : ?>
-			<!-- Upgrade CTA -->
-			<div class="bc-upgrade-banner">
-				<h3>&#x26A1; <?php esc_html_e( 'Upgrade to Pro', 'bandhan-community' ); ?></h3>
-				<p><?php esc_html_e( 'Unlock Gamification, Stories, Media uploads, Polls, and WooCommerce integration.', 'bandhan-community' ); ?></p>
-				<?php if ( '' !== bndc_pro_url() ) : ?>
-				<a href="<?php echo esc_url( bndc_pro_url() ); ?>" target="_blank" rel="noopener" class="button">
-					<?php esc_html_e( 'Learn more &#x2192;', 'bandhan-community' ); ?>
-				</a>
-				<?php endif; ?>
-			</div>
-			<?php endif; ?>
-
 			<!-- Shortcodes reference -->
 			<div class="bc-card">
 				<div class="bc-card__header">

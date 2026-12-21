@@ -108,10 +108,10 @@ class ModerationModule implements Module {
 			return $limited;
 		}
 
-		$object_type = sanitize_key( $data['object_type'] ?? '' );
+		$object_type = substr( sanitize_key( $data['object_type'] ?? '' ), 0, 40 );
 		$object_id   = (int) ( $data['object_id'] ?? 0 );
-		$reason      = sanitize_text_field( $data['reason'] ?? '' );
-		$details     = sanitize_textarea_field( $data['details'] ?? '' );
+		$reason      = mb_substr( sanitize_text_field( $data['reason'] ?? '' ), 0, 190 );
+		$details     = mb_substr( sanitize_textarea_field( $data['details'] ?? '' ), 0, 1000 );
 
 		if ( ! $object_type || ! $object_id || ! $reason ) {
 			return new \WP_Error( 'bndc_invalid', __( 'object_type, object_id, and reason are required.', 'bandhan-community' ), [ 'status' => 400 ] );
@@ -294,6 +294,12 @@ class ModerationModule implements Module {
 		if ( ! get_option( 'bndc_moderation_notify', false ) ) {
 			return;
 		}
+
+		// At most one alert email every 10 minutes, however many posts are held.
+		if ( get_transient( 'bndc_mod_mail_sent' ) ) {
+			return;
+		}
+		set_transient( 'bndc_mod_mail_sent', 1, 10 * MINUTE_IN_SECONDS );
 
 		$to = array_filter( array_map(
 			static fn( \WP_User $u ): string => (string) $u->user_email,

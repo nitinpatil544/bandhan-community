@@ -61,7 +61,7 @@ $bndc_total_pages = (int) ceil( $bndc_total_users / $per_page );
 	</div>
 
 	<?php
-	$bndc_done = isset( $_GET['bndc_member_action'] ) ? sanitize_key( $_GET['bndc_member_action'] ) : '';
+	$bndc_done = isset( $_GET['bndc_member_action'] ) ? sanitize_key( wp_unslash( $_GET['bndc_member_action'] ) ) : '';
 	if ( 'approved' === $bndc_done ) : ?>
 		<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Member approved. They can now log in.', 'bandhan-community' ); ?></p></div>
 	<?php elseif ( 'rejected' === $bndc_done ) : ?>

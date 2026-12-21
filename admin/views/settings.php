@@ -254,6 +254,8 @@ foreach ( $bndc_page_map as $bndc_opt => $bndc_pg ) {
 					! isset( $bndc_panels[ $bndc_panel_id ] )
 					|| isset( $bndc_panels[ $bndc_panel_id ]['url'] )
 					|| ! isset( $bndc_all_modules[ $bndc_panel_id ] )
+					// Pro-only modules have no panel without the Pro add-on.
+					|| ( ! empty( $bndc_all_modules[ $bndc_panel_id ]['pro'] ) && ! bndc_is_pro() )
 				) ) {
 					$bndc_panel_id = '';
 				}
@@ -291,23 +293,12 @@ foreach ( $bndc_page_map as $bndc_opt => $bndc_pg ) {
 				<div class="bc-card-body--tight">
 					<p class="bc-card-desc bc-mb-4">
 						<?php echo esc_html( $bndc_panel['intro'] ); ?>
-						<?php if ( ! $bndc_enabled && ! $bndc_locked ) : ?>
+						<?php if ( ! $bndc_enabled ) : ?>
 							<em><?php esc_html_e( 'This module is currently turned off — settings are saved but take effect once it is enabled again.', 'bandhan-community' ); ?></em>
 						<?php endif; ?>
 					</p>
 				</div>
 
-				<?php if ( $bndc_locked ) : ?>
-					<div class="bc-card-body--inset">
-						<div class="bc-admin-notice bc-admin-notice--warning bc-m-0" role="status">
-							<div class="bc-admin-notice__body">
-								<strong><?php esc_html_e( 'This is a Pro feature.', 'bandhan-community' ); ?></strong>
-								<?php esc_html_e( 'Upgrade to Bandhan Community Pro to enable and configure it.', 'bandhan-community' ); ?>
-								<?php if ( '' !== bndc_pro_url() ) : ?><a href="<?php echo esc_url( bndc_pro_url() ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Learn more →', 'bandhan-community' ); ?></a><?php endif; ?>
-							</div>
-						</div>
-					</div>
-				<?php else : ?>
 					<div class="bc-settings-section__body bc-border-top">
 						<form method="post" action="options.php">
 							<?php
@@ -320,7 +311,6 @@ foreach ( $bndc_page_map as $bndc_opt => $bndc_pg ) {
 							?>
 						</form>
 					</div>
-				<?php endif; ?>
 			</div>
 
 			<?php else :
@@ -1090,18 +1080,6 @@ foreach ( $bndc_page_map as $bndc_opt => $bndc_pg ) {
 
 		<!-- Sidebar -->
 		<div class="bc-stack">
-
-			<?php if ( ! bndc_is_pro() ) : ?>
-			<div class="bc-upgrade-banner">
-				<h3>&#x26A1; <?php esc_html_e( 'Upgrade to Pro', 'bandhan-community' ); ?></h3>
-				<p><?php esc_html_e( 'Unlock Gamification, Stories, Media uploads, Polls, and WooCommerce integration.', 'bandhan-community' ); ?></p>
-				<?php if ( '' !== bndc_pro_url() ) : ?>
-				<a href="<?php echo esc_url( bndc_pro_url() ); ?>" target="_blank" rel="noopener" class="button">
-					<?php esc_html_e( 'Learn more &#x2192;', 'bandhan-community' ); ?>
-				</a>
-				<?php endif; ?>
-			</div>
-			<?php endif; ?>
 
 			<div class="bc-card">
 				<div class="bc-card__header">

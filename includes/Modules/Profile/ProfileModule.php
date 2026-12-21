@@ -319,7 +319,7 @@ class ProfileModule implements Module {
 		}
 
 		$initial = function_exists( 'mb_strtoupper' )
-			? mb_strtoupper( $match[0], 'UTF-8' )
+			? bndc_upper( $match[0] )
 			: strtoupper( $match[0] );
 
 		return [

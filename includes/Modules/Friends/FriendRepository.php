@@ -37,13 +37,15 @@ class FriendRepository extends Repository {
 	public function accept_request( int $receiver_id, int $sender_id ): bool {
 		global $wpdb;
 
-		return false !== $wpdb->update(
+		// update() returns the number of rows changed, so 0 means there was no
+		// pending request to accept (nothing must be announced in that case).
+		return (int) $wpdb->update(
 			$this->table,
 			[ 'status' => 'accepted' ],
 			[ 'initiator_id' => $sender_id, 'friend_id' => $receiver_id, 'status' => 'pending' ],
 			[ '%s' ],
 			[ '%d', '%d', '%s' ]
-		);
+		) > 0;
 	}
 
 	public function reject_request( int $receiver_id, int $sender_id ): bool {
@@ -58,21 +60,36 @@ class FriendRepository extends Repository {
 		);
 	}
 
-	public function remove_friendship( int $user_a, int $user_b ): void {
+	/**
+	 * Delete the friendship / request rows between two users.
+	 *
+	 * @param bool $keep_blocks When true, 'blocked' rows are left alone so a
+	 *                          blocked member cannot erase someone's block.
+	 */
+	public function remove_friendship( int $user_a, int $user_b, bool $keep_blocks = false ): void {
 		global $wpdb;
 
+		$status_sql = $keep_blocks ? " AND status <> 'blocked'" : '';
+
+		// $status_sql is one of two fixed strings above, never user input.
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$wpdb->query( $wpdb->prepare(
 			"DELETE FROM {$this->table}
-			 WHERE (initiator_id = %d AND friend_id = %d)
-			    OR (initiator_id = %d AND friend_id = %d)",
+			 WHERE ((initiator_id = %d AND friend_id = %d)
+			    OR (initiator_id = %d AND friend_id = %d)){$status_sql}",
 			$user_a, $user_b,
 			$user_b, $user_a
 		) );
 	}
 
 	public function block_user( int $blocker_id, int $blocked_id ): void {
-		// Remove existing friendship first.
-		$this->remove_friendship( $blocker_id, $blocked_id );
+		// Remove an existing friendship / pending request first. Never touch
+		// a block the other person placed on us.
+		$this->remove_friendship( $blocker_id, $blocked_id, true );
+
+		// Drop our own earlier block row so a repeat block does not duplicate it.
+		global $wpdb;
+		$wpdb->delete( $this->table, [ 'initiator_id' => $blocker_id, 'friend_id' => $blocked_id, 'status' => 'blocked' ], [ '%d', '%d', '%s' ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$this->insert( [
 			'initiator_id' => $blocker_id,

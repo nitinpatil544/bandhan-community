@@ -19,8 +19,21 @@ $bndc_table    = $wpdb->prefix . 'bndc_reports';
 $bndc_allowed_statuses = [ 'pending', 'resolved', 'dismissed', 'all' ];
 if ( ! in_array( $status, $bndc_allowed_statuses, true ) ) $status = 'pending';
 
-$bndc_where        = $status !== 'all' ? $wpdb->prepare( 'WHERE r.status = %s', $status ) : '';
-$bndc_reports      = $wpdb->get_results( "SELECT r.*, u.display_name AS reporter_name FROM {$bndc_table} r LEFT JOIN {$wpdb->users} u ON r.reporter_id = u.ID {$bndc_where} ORDER BY r.created_at DESC LIMIT {$per_page} OFFSET {$bndc_offset}" );
+// Table names are built from $wpdb->prefix; every value goes through prepare().
+if ( 'all' !== $status ) {
+	$bndc_reports = $wpdb->get_results( $wpdb->prepare(
+		"SELECT r.*, u.display_name AS reporter_name FROM {$bndc_table} r LEFT JOIN {$wpdb->users} u ON r.reporter_id = u.ID WHERE r.status = %s ORDER BY r.created_at DESC LIMIT %d OFFSET %d",
+		$status,
+		$per_page,
+		$bndc_offset
+	) );
+} else {
+	$bndc_reports = $wpdb->get_results( $wpdb->prepare(
+		"SELECT r.*, u.display_name AS reporter_name FROM {$bndc_table} r LEFT JOIN {$wpdb->users} u ON r.reporter_id = u.ID ORDER BY r.created_at DESC LIMIT %d OFFSET %d",
+		$per_page,
+		$bndc_offset
+	) );
+}
 /**
  * Filter the reports about to be listed.
  *
@@ -33,7 +46,9 @@ $bndc_reports      = $wpdb->get_results( "SELECT r.*, u.display_name AS reporter
  * @param string   $status  Current tab.
  */
 $bndc_reports      = (array) apply_filters( 'bndc_admin_reports', (array) $bndc_reports, $status );
-$bndc_total        = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$bndc_table} r {$bndc_where}" );
+$bndc_total        = 'all' !== $status
+	? (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$bndc_table} WHERE status = %s", $status ) )
+	: (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$bndc_table}" );
 $bndc_total_pages  = (int) ceil( $bndc_total / $per_page );
 $bndc_pending_count= (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$bndc_table} WHERE status='pending'" );
 

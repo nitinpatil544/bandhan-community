@@ -151,7 +151,52 @@ class MediaModule implements Module {
 	// REST handlers
 	// -------------------------------------------------------------------------
 
+	/**
+	 * Make sure every item the upload is being attached to belongs to the
+	 * current member (admins may attach to anything).
+	 *
+	 * @return true|\WP_Error
+	 */
+	private function check_attach_targets( \WP_REST_Request $request ) {
+		global $wpdb;
+
+		$uid = get_current_user_id();
+		if ( current_user_can( 'manage_options' ) ) {
+			return true;
+		}
+
+		// param => [ table, owner column ].
+		$targets = [
+			'activity_id' => [ $wpdb->prefix . 'bndc_activities', 'user_id' ],
+			'comment_id'  => [ $wpdb->prefix . 'bndc_comments', 'user_id' ],
+			'topic_id'    => [ $wpdb->prefix . 'bndc_topics', 'user_id' ],
+			'reply_id'    => [ $wpdb->prefix . 'bndc_replies', 'user_id' ],
+			'message_id'  => [ $wpdb->prefix . 'bndc_messages', 'sender_id' ],
+		];
+
+		foreach ( $targets as $param => $target ) {
+			$id = (int) $request->get_param( $param );
+			if ( $id <= 0 ) {
+				continue;
+			}
+			// Table and column names are fixed above; only the ids are values.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$owner = $wpdb->get_var( $wpdb->prepare( "SELECT {$target[1]} FROM {$target[0]} WHERE id = %d LIMIT 1", $id ) );
+			if ( null === $owner || (int) $owner !== $uid ) {
+				return new \WP_Error( 'bndc_forbidden', __( 'You can only attach files to your own content.', 'bandhan-community' ), [ 'status' => 403 ] );
+			}
+		}
+
+		return true;
+	}
+
 	public function rest_upload( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		// Anti-abuse: every upload creates a library attachment.
+		$limited = bndc_rate_limit( 'media_upload', 30, 5 * MINUTE_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return $limited;
+		}
+
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- REST route: cookie nonce and capability are enforced by the route's permission_callback.
 		if ( empty( $_FILES['file'] ) ) {
 			return new \WP_Error( 'bndc_no_file', __( 'No file received.', 'bandhan-community' ), [ 'status' => 400 ] );
@@ -192,6 +237,13 @@ class MediaModule implements Module {
 				__( 'File attachments are not available on this site. You can still post photos and videos.', 'bandhan-community' ),
 				[ 'status' => 403 ]
 			);
+		}
+
+		// A file may only be attached to something the current member owns
+		// (their own post, comment, topic, reply or message).
+		$not_allowed = $this->check_attach_targets( $request );
+		if ( is_wp_error( $not_allowed ) ) {
+			return $not_allowed;
 		}
 
 		// Comments / forum replies & topics / messages are compact input rows,

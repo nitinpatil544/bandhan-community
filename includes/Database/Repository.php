@@ -251,23 +251,17 @@ abstract class Repository {
 	 *
 	 * @param int    $per_page Items per page.
 	 * @param int    $cursor   Last seen ID (0 = start from latest).
-	 * @param string $extra_where Additional WHERE clause (use $wpdb->prepare before passing).
 	 * @return array{items: object[], next_cursor: int|null}
 	 */
 	protected function paginate_cursor(
 		int $per_page = 20,
-		int $cursor = 0,
-		string $extra_where = ''
+		int $cursor = 0
 	): array {
 		global $wpdb;
 
 		$where = $cursor > 0
 			? $wpdb->prepare( 'id < %d', $cursor )
 			: '1=1';
-
-		if ( $extra_where ) {
-			$where .= ' AND ' . $extra_where;
-		}
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$sql  = $wpdb->prepare(

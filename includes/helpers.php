@@ -720,6 +720,14 @@ if ( ! function_exists( 'bndc_user_can_view_activity' ) ) {
 		}
 		// 'private' for anyone but the author falls through as false.
 
+		// A member who is blocked by the author (or whom the author blocked)
+		// cannot see, react to or comment on the post. Admins are exempt.
+		if ( $can && $user_id > 0 && $user_id !== $author && ! user_can( $user_id, 'manage_options' ) ) {
+			if ( in_array( $author, bndc_get_blocked_pair_ids( $user_id ), true ) ) {
+				$can = false;
+			}
+		}
+
 		// A group post is gated by the group as well as by its own privacy. Both
 		// have to pass: a "public" post inside a private group is public only to
 		// the people who can see that group.
@@ -975,6 +983,12 @@ if ( ! function_exists( 'bndc_get_blocked_pair_ids' ) ) {
 		if ( $user_id <= 0 ) {
 			return [];
 		}
+		// Remembered for the rest of the request: feeds ask once per post.
+		static $cache = [];
+		if ( isset( $cache[ $user_id ] ) ) {
+			return $cache[ $user_id ];
+		}
+
 		global $wpdb;
 		$table = $wpdb->prefix . 'bndc_friendships';
 
@@ -987,7 +1001,9 @@ if ( ! function_exists( 'bndc_get_blocked_pair_ids' ) ) {
 			$user_id
 		) );
 
-		return array_values( array_unique( array_map( 'intval', (array) $ids ) ) );
+		$cache[ $user_id ] = array_values( array_unique( array_map( 'intval', (array) $ids ) ) );
+
+		return $cache[ $user_id ];
 	}
 }
 
@@ -1945,6 +1961,35 @@ if ( ! function_exists( 'bndc_sanitize_post_content' ) ) {
 		$text = wp_strip_all_tags( $text );
 
 		return trim( $fences ? strtr( $text, $fences ) : $text );
+	}
+}
+
+if ( ! function_exists( 'bndc_lower' ) ) {
+	/**
+	 * Lower-case a string; works even when the mbstring extension is missing.
+	 */
+	function bndc_lower( string $text ): string {
+		return function_exists( 'mb_strtolower' ) ? mb_strtolower( $text, 'UTF-8' ) : strtolower( $text );
+	}
+}
+
+if ( ! function_exists( 'bndc_upper' ) ) {
+	/**
+	 * Upper-case a string; works even when the mbstring extension is missing.
+	 */
+	function bndc_upper( string $text ): string {
+		return function_exists( 'mb_strtoupper' ) ? mb_strtoupper( $text, 'UTF-8' ) : strtoupper( $text );
+	}
+}
+
+if ( ! function_exists( 'bndc_strpos' ) ) {
+	/**
+	 * Character-based strpos; falls back to byte offsets without mbstring.
+	 *
+	 * @return int|false
+	 */
+	function bndc_strpos( string $haystack, string $needle, int $offset = 0 ) {
+		return function_exists( 'mb_strpos' ) ? mb_strpos( $haystack, $needle, $offset, 'UTF-8' ) : strpos( $haystack, $needle, $offset );
 	}
 }
 

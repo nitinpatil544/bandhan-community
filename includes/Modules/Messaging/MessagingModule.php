@@ -68,7 +68,7 @@ class MessagingModule implements Module {
 			$status = 'archived' === (string) $request->get_param( 'status' ) ? 'archived' : 'inbox';
 		}
 
-		$result = $this->repository->get_user_conversations( $user_id, (int) $request->get_param( 'per_page' ), (int) $request->get_param( 'cursor' ), $status );
+		$result = $this->repository->get_user_conversations( $user_id, max( 1, min( 50, (int) $request->get_param( 'per_page' ) ) ), (int) $request->get_param( 'cursor' ), $status );
 
 		$meta = [ 'next_cursor' => $result['next_cursor'] ];
 		if ( $archive_enabled ) {
@@ -109,7 +109,10 @@ class MessagingModule implements Module {
 			return $limited;
 		}
 		$recipient_id = (int) ( $data['recipient_id'] ?? 0 );
-		$content      = sanitize_textarea_field( $data['content'] ?? '' );
+		$content      = sanitize_textarea_field( is_string( $data['content'] ?? '' ) ? ( $data['content'] ?? '' ) : '' );
+		if ( function_exists( 'mb_substr' ) ) {
+			$content = mb_substr( $content, 0, 5000 );
+		}
 
 		// A message may contain only media (no text) — same has_media contract
 		// used by post/comment/topic creation; the media itself is uploaded
@@ -177,7 +180,7 @@ class MessagingModule implements Module {
 	}
 
 	public function rest_get_conversation( \WP_REST_Request $request ): \WP_REST_Response {
-		$result = $this->repository->get_conversation_messages( (int) $request->get_param( 'conversation_id' ), (int) $request->get_param( 'per_page' ), (int) $request->get_param( 'cursor' ) );
+		$result = $this->repository->get_conversation_messages( (int) $request->get_param( 'conversation_id' ), max( 1, min( 50, (int) $request->get_param( 'per_page' ) ) ), (int) $request->get_param( 'cursor' ) );
 		return rest_ensure_response( [ 'success' => true, 'data' => array_map( [ $this, 'format_message' ], $result['items'] ), 'meta' => [ 'next_cursor' => $result['next_cursor'] ] ] );
 	}
 

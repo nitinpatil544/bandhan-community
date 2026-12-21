@@ -15,6 +15,14 @@ $bndc_group_tab = sanitize_key( get_query_var( 'bndc_group_tab', 'feed' ) );
 $bndc_repo  = new \BandhanCommunity\Modules\Groups\GroupRepository();
 $bndc_group = $bndc_repo->get_group_by_slug( $bndc_slug );
 
+// Private and hidden groups are not shown to people who may not see them
+// (invited members still get through so they can accept the invite).
+if ( $bndc_group && ! bndc_user_can_view_group( $bndc_group )
+	&& ! ( bndc_current_user_id() && $bndc_repo->is_invited( (int) $bndc_group->id, bndc_current_user_id() ) )
+) {
+	$bndc_group = null;
+}
+
 if ( ! $bndc_group ) {
 	global $wp_query;
 	$wp_query->set_404();
@@ -54,7 +62,7 @@ $bndc_ajax_url          = admin_url( 'admin-ajax.php' );
 // every group shared one gradient and each one changed colour when you opened it.
 $bndc_cover_color    = bndc_group_color( (int) $bndc_group_id );
 $bndc_fallback_color = bndc_group_color( (string) ( $bndc_group->name ?? 'G' ) );
-$bndc_initial        = mb_strtoupper( mb_substr( $bndc_group->name ?? 'G', 0, 1 ) );
+$bndc_initial        = bndc_upper( mb_substr( $bndc_group->name ?? 'G', 0, 1 ) );
 
 $bndc_vis_icon = match( $bndc_group->visibility ) {
 	'private' => bndc_icon_html( 'lock',  '', 14 ),
@@ -81,6 +89,7 @@ $bndc_tabs['about'] = __( 'About', 'bandhan-community' );
 
 // Group admins / moderators get a Settings tab.
 $bndc_can_manage = in_array( $bndc_role, [ 'admin', 'moderator' ], true ) || current_user_can( 'manage_options' );
+$bndc_is_group_admin = 'admin' === $bndc_role || current_user_can( 'manage_options' );
 if ( $bndc_can_manage ) {
 	$bndc_tabs['manage'] = __( 'Settings', 'bandhan-community' );
 }
@@ -243,6 +252,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 					<?php
 					if ( get_option( 'bndc_show_group_types', true )
 						&& function_exists( 'bndc_is_pro' ) && bndc_is_pro()
+						&& class_exists( '\\BandhanCommunity\\Modules\\GroupTypes\\GroupTypeRepository' )
 						&& ! empty( $bndc_group->type_id )
 					) {
 						$bndc_gt_repo = new \BandhanCommunity\Modules\GroupTypes\GroupTypeRepository();
@@ -993,11 +1003,15 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 								</div>
 								<template x-if="m.user_id !== creatorId">
 									<div style="display:flex;align-items:center;gap:var(--bc-space-2)">
+<?php if ( $bndc_is_group_admin ) : ?>
 										<select class="bc-select" :disabled="memberBusy === m.user_id" x-on:change="changeRole(m, $event.target.value)">
 											<option value="member" :selected="m.role === 'member'"><?php esc_html_e( 'Member', 'bandhan-community' ); ?></option>
 											<option value="moderator" :selected="m.role === 'moderator'"><?php esc_html_e( 'Moderator', 'bandhan-community' ); ?></option>
 											<option value="admin" :selected="m.role === 'admin'"><?php esc_html_e( 'Admin', 'bandhan-community' ); ?></option>
 										</select>
+<?php else : ?>
+										<span style="font-size:var(--bc-text-xs);color:var(--bc-text-secondary)" x-text="m.role"></span>
+<?php endif; ?>
 										<button type="button" class="bc-member-remove" :disabled="memberBusy === m.user_id" x-on:click="removeMember(m)" :aria-label="'<?php echo esc_js( __( 'Remove', 'bandhan-community' ) ); ?> ' + m.name" title="<?php esc_attr_e( 'Remove member', 'bandhan-community' ); ?>"><?php bndc_icon( 'trash', '', 16 ); ?></button>
 									</div>
 								</template>
@@ -1009,6 +1023,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 					</div>
 				</div>
 
+				<?php if ( $bndc_is_group_admin ) : ?>
 				<div class="bc-card bc-card--danger">
 					<h2 class="bc-card__danger-title"><?php esc_html_e( 'Danger zone', 'bandhan-community' ); ?></h2>
 					<p style="font-size:var(--bc-text-sm);color:var(--bc-text-secondary);margin:0 0 var(--bc-space-4)"><?php esc_html_e( 'Deleting a group permanently removes it and all of its posts. This cannot be undone.', 'bandhan-community' ); ?></p>
@@ -1017,6 +1032,7 @@ $bndc_reaction_types = (array) apply_filters( 'bndc_feed_reaction_types', [
 						<span x-show="deleting"><?php esc_html_e( 'Deleting…', 'bandhan-community' ); ?></span>
 					</button>
 				</div>
+				<?php endif; ?>
 
 			</div>
 			<?php endif; ?>

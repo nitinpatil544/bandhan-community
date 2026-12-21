@@ -434,7 +434,7 @@ class Admin {
 		add_settings_section( 'bndc_section_module_media', '', '__return_empty_string', 'bc-settings-module-media' );
 		add_settings_field( 'bndc_media_max_image_mb',    __( 'Max image size',            'bandhan-community' ), [ $this, 'field_media_max_image' ],    'bc-settings-module-media', 'bndc_section_module_media' );
 		add_settings_field( 'bndc_media_max_video_mb',    __( 'Max video size',            'bandhan-community' ), [ $this, 'field_media_max_video' ],    'bc-settings-module-media', 'bndc_section_module_media' );
-		add_settings_field( 'bndc_media_max_document_mb', __( 'Max document size (Pro)',   'bandhan-community' ), [ $this, 'field_media_max_document' ], 'bc-settings-module-media', 'bndc_section_module_media' );
+		add_settings_field( 'bndc_media_max_document_mb', __( 'Max document size',   'bandhan-community' ), [ $this, 'field_media_max_document' ], 'bc-settings-module-media', 'bndc_section_module_media' );
 
 		// ── Module panel: Birthdays ───────────────────────────────────────────
 		register_setting( 'bndc_settings_module_birthdays', 'bndc_birthdays_upcoming_days', [ 'type' => 'integer', 'default' => 7, 'sanitize_callback' => [ $this, 'sanitize_birthday_days' ] ] );
@@ -727,7 +727,7 @@ class Admin {
 	}
 
 	public function field_media_max_document(): void {
-		$this->render_media_mb_field( 'bndc_media_max_document_mb', 10, __( 'Maximum file size for document attachments (PDF/Office). Document attachments themselves require Pro.', 'bandhan-community' ) );
+		$this->render_media_mb_field( 'bndc_media_max_document_mb', 10, __( 'Maximum file size for document attachments (PDF/Office).', 'bandhan-community' ) );
 	}
 
 	public function field_birthdays_upcoming_days(): void {
@@ -1362,7 +1362,7 @@ class Admin {
 		echo '<fieldset><label>';
 		echo '<input type="hidden" name="bndc_show_member_types" value="0">';
 		echo '<input type="checkbox" name="bndc_show_member_types" value="1" ' . checked( $value, true, false ) . '> ';
-		echo esc_html__( 'Display member type badges on member cards and single profile pages (Pro)', 'bandhan-community' );
+		echo esc_html__( 'Display member type badges on member cards and single profile pages', 'bandhan-community' );
 		echo '</label></fieldset>';
 	}
 
@@ -1464,7 +1464,7 @@ class Admin {
 			esc_html__( 'seconds while the tab is in view', 'bandhan-community' )
 		);
 
-		echo '<p class="description">' . esc_html__( 'A backgrounded tab always falls back to once a minute. With Pro push enabled, notifications arrive instantly and this interval is only a safety net. Turning this off restores the previous fixed 60-second check.', 'bandhan-community' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'A backgrounded tab always falls back to once a minute. Turning this off restores the previous fixed 60-second check.', 'bandhan-community' ) . '</p>';
 	}
 
 	/**
@@ -1514,7 +1514,7 @@ class Admin {
 		echo '<fieldset><label>';
 		echo '<input type="hidden" name="bndc_member_type_filter" value="0">';
 		echo '<input type="checkbox" name="bndc_member_type_filter" value="1" ' . checked( $value, true, false ) . '> ';
-		echo esc_html__( 'Show a row of member type filter chips on the members directory (Pro)', 'bandhan-community' );
+		echo esc_html__( 'Show a row of member type filter chips on the members directory', 'bandhan-community' );
 		echo '</label></fieldset>';
 		echo '<p class="description">' . esc_html__( 'Hidden automatically when no member types have been created.', 'bandhan-community' ) . '</p>';
 	}
@@ -1524,7 +1524,7 @@ class Admin {
 		echo '<fieldset><label>';
 		echo '<input type="hidden" name="bndc_show_group_types" value="0">';
 		echo '<input type="checkbox" name="bndc_show_group_types" value="1" ' . checked( $value, true, false ) . '> ';
-		echo esc_html__( 'Display group type badges on group cards and single group pages (Pro)', 'bandhan-community' );
+		echo esc_html__( 'Display group type badges on group cards and single group pages', 'bandhan-community' );
 		echo '</label></fieldset>';
 	}
 
@@ -1533,7 +1533,7 @@ class Admin {
 		echo '<fieldset><label>';
 		echo '<input type="hidden" name="bndc_group_type_filter" value="0">';
 		echo '<input type="checkbox" name="bndc_group_type_filter" value="1" ' . checked( $value, true, false ) . '> ';
-		echo esc_html__( 'Show a row of group type filter chips on the groups directory (Pro)', 'bandhan-community' );
+		echo esc_html__( 'Show a row of group type filter chips on the groups directory', 'bandhan-community' );
 		echo '</label></fieldset>';
 		echo '<p class="description">' . esc_html__( 'Hidden automatically when no group types have been created.', 'bandhan-community' ) . '</p>';
 	}

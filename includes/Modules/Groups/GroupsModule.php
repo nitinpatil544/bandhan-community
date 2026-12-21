@@ -30,9 +30,6 @@ class GroupsModule implements Module {
 		$loader->add_filter( 'query_vars', $this, 'add_query_vars', 10, 1 );
 		$loader->add_action( 'template_include', $this, 'load_group_template', 10, 1 );
 
-		$loader->add_action( 'wp_ajax_bndc_create_group',         $this, 'ajax_create_group' );
-		$loader->add_action( 'wp_ajax_bndc_join_group',           $this, 'ajax_join_group' );
-		$loader->add_action( 'wp_ajax_bndc_leave_group',          $this, 'ajax_leave_group' );
 
 		// Group image uploads (admin only).
 		$loader->add_action( 'wp_ajax_bndc_upload_group_avatar',  $this, 'ajax_upload_group_avatar' );
@@ -78,7 +75,7 @@ class GroupsModule implements Module {
 			[
 				'methods'             => \WP_REST_Server::DELETABLE,
 				'callback'            => [ $this, 'rest_delete_group' ],
-				'permission_callback' => [ $this, 'rest_can_manage_group' ],
+				'permission_callback' => [ $this, 'rest_can_admin_group' ],
 			],
 		] );
 
@@ -239,7 +236,15 @@ class GroupsModule implements Module {
 		$user_id = get_current_user_id();
 		$data    = $request->get_json_params();
 
+		$limited = bndc_rate_limit( 'group_create', 5, HOUR_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return $limited;
+		}
+
 		$name = sanitize_text_field( $data['name'] ?? '' );
+		if ( function_exists( 'mb_substr' ) ) {
+			$name = mb_substr( $name, 0, 190 );
+		}
 		if ( empty( $name ) ) {
 			return new \WP_Error( 'bndc_invalid', __( 'Group name is required.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
@@ -352,6 +357,12 @@ class GroupsModule implements Module {
 			$update['visibility'] = $data['visibility'];
 		}
 
+		// Visibility and group type are group-admin decisions; a moderator may
+		// only edit the name and description.
+		if ( 'admin' !== $this->repository->get_member_role( $group_id, get_current_user_id() ) && ! current_user_can( 'manage_options' ) ) {
+			unset( $update['visibility'], $data['type_id'] );
+		}
+
 		// Allow clearing or changing the group type (Pro: validated by GroupTypesModule via filter).
 		if ( array_key_exists( 'type_id', $data ) ) {
 			$update['type_id'] = $data['type_id'] === null ? null : absint( $data['type_id'] );
@@ -423,7 +434,7 @@ class GroupsModule implements Module {
 
 	public function rest_mute_group( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$group_id = (int) $request->get_param( 'id' );
-		if ( ! $this->repository->get_group( $group_id ) ) {
+		if ( ! $this->repository->get_group( $group_id ) || ! bndc_user_can_view_group( $group_id ) ) {
 			return new \WP_Error( 'bndc_not_found', __( 'Group not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
@@ -503,6 +514,10 @@ class GroupsModule implements Module {
 			if ( $this->repository->get_member_role( $group_id, $target ) === 'admin' ) {
 				return new \WP_Error( 'bndc_forbidden', __( 'The group owner cannot be removed.', 'bandhan-community' ), [ 'status' => 403 ] );
 			}
+			// A moderator can remove ordinary members only, not fellow moderators.
+			if ( 'moderator' === $role && 'moderator' === $this->repository->get_member_role( $group_id, $target ) && ! current_user_can( 'manage_options' ) ) {
+				return new \WP_Error( 'bndc_forbidden', __( 'Only a group admin can remove a moderator.', 'bandhan-community' ), [ 'status' => 403 ] );
+			}
 
 			$this->repository->remove_member( $group_id, $target );
 			do_action( 'bndc_member_removed_from_group', $target, $group_id, $current );
@@ -579,6 +594,17 @@ class GroupsModule implements Module {
 		if ( $this->repository->is_member( $group_id, $user_id ) ) {
 			return new \WP_Error( 'bndc_conflict', __( 'That user is already a member.', 'bandhan-community' ), [ 'status' => 409 ] );
 		}
+		if ( ! $this->repository->get_group( $group_id ) ) {
+			return new \WP_Error( 'bndc_not_found', __( 'Group not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+		}
+
+		// Do not let someone invite a member who blocked them (or whom they blocked).
+		if ( class_exists( \BandhanCommunity\Modules\Friends\FriendRepository::class ) ) {
+			$friends = new \BandhanCommunity\Modules\Friends\FriendRepository();
+			if ( $friends->is_blocked( $user_id, get_current_user_id() ) || $friends->is_blocked( get_current_user_id(), $user_id ) ) {
+				return new \WP_Error( 'bndc_forbidden', __( 'You cannot invite this member.', 'bandhan-community' ), [ 'status' => 403 ] );
+			}
+		}
 
 		$this->repository->invite_member( $group_id, $user_id );
 
@@ -651,6 +677,24 @@ class GroupsModule implements Module {
 		if ( ! is_user_logged_in() ) {
 			return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
 		}
+		return true;
+	}
+
+	/**
+	 * Editing or deleting the group itself is for group admins only
+	 * (moderators keep member / invite management via rest_can_manage_group).
+	 */
+	public function rest_can_admin_group( \WP_REST_Request $request ): bool|\WP_Error {
+		if ( ! is_user_logged_in() ) {
+			return new \WP_Error( 'bndc_not_logged_in', __( 'You must be logged in.', 'bandhan-community' ), [ 'status' => 401 ] );
+		}
+
+		$role = $this->repository->get_member_role( (int) $request->get_param( 'id' ), get_current_user_id() );
+
+		if ( 'admin' !== $role && ! current_user_can( 'manage_options' ) ) {
+			return new \WP_Error( 'bndc_forbidden', __( 'Only group admins can do this.', 'bandhan-community' ), [ 'status' => 403 ] );
+		}
+
 		return true;
 	}
 
@@ -805,7 +849,8 @@ class GroupsModule implements Module {
 		$user_id = get_current_user_id();
 		$role    = $this->repository->get_member_role( $group_id, $user_id );
 
-		if ( ! in_array( $role, [ 'admin', 'moderator' ], true ) && ! current_user_can( 'manage_options' ) ) {
+		// Group images (avatar / cover) are a group-admin decision.
+		if ( 'admin' !== $role && ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( [ 'message' => __( 'You do not have permission to manage this group.', 'bandhan-community' ) ], 403 );
 		}
 

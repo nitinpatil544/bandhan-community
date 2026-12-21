@@ -114,7 +114,7 @@ class WordFilter {
 	 * @return array<int,array{id:int,term:string,severity:string}>
 	 */
 	private function match( string $haystack, array $rules ): array {
-		$haystack = mb_strtolower( $haystack, 'UTF-8' );
+		$haystack = bndc_lower( $haystack );
 		$hits     = [];
 
 		foreach ( $rules['terms'] as $rule ) {
@@ -168,7 +168,7 @@ class WordFilter {
 
 			$from = 0;
 
-			while ( false !== ( $at = mb_strpos( $haystack, $word, $from, 'UTF-8' ) ) ) {
+			while ( false !== ( $at = bndc_strpos( $haystack, $word, $from ) ) ) {
 				$start = strlen( mb_substr( $haystack, 0, $at, 'UTF-8' ) );
 				$end   = $start + strlen( $word );
 
@@ -187,7 +187,7 @@ class WordFilter {
 	 * Reduce text so common evasions collapse onto the plain spelling.
 	 */
 	public function normalise( string $text ): string {
-		$out = mb_strtolower( $text, 'UTF-8' );
+		$out = bndc_lower( $text );
 
 		// Strip accents so "fùck" reaches the same form as "fuck". Falls back to
 		// leaving them alone rather than mangling the string when the transliterator
@@ -243,8 +243,8 @@ class WordFilter {
 	private function match_runs( string $text, array $rules ): array {
 		$prepared = strtr(
 			function_exists( 'remove_accents' )
-				? remove_accents( mb_strtolower( $text, 'UTF-8' ) )
-				: mb_strtolower( $text, 'UTF-8' ),
+				? remove_accents( bndc_lower( $text ) )
+				: bndc_lower( $text ),
 			self::LOOKALIKES
 		);
 
@@ -335,7 +335,7 @@ class WordFilter {
 		$sep   = '[\s._*\-]*';
 		$parts = [];
 
-		foreach ( preg_split( '//u', mb_strtolower( $term, 'UTF-8' ), -1, PREG_SPLIT_NO_EMPTY ) ?: [] as $char ) {
+		foreach ( preg_split( '//u', bndc_lower( $term ), -1, PREG_SPLIT_NO_EMPTY ) ?: [] as $char ) {
 			if ( preg_match( '/\s/u', $char ) ) {
 				$parts[] = $sep;
 				continue;

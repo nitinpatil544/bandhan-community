@@ -19,7 +19,7 @@ $bndc_rest  = esc_url( rest_url( BNDC_REST_NS ) );
 $bndc_nonce = wp_create_nonce( 'wp_rest' );
 ?>
 <div class="bc-2fa" x-data="bndc2fa()" x-init="init()"
-	data-rest="<?php echo $bndc_rest; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
+	data-rest="<?php echo esc_url( $bndc_rest ); ?>"
 	data-nonce="<?php echo esc_attr( $bndc_nonce ); ?>">
 
 	<p class="bc-setting-row__hint" style="margin:0 0 var(--bc-space-3,12px)">

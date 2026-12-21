@@ -153,7 +153,7 @@ return new class() implements MigrationContract {
 		$now = gmdate( 'Y-m-d H:i:s' );
 
 		foreach ( $legacy as $word ) {
-			$word = trim( mb_strtolower( (string) $word, 'UTF-8' ) );
+			$word = trim( bndc_lower( (string) $word ) );
 
 			if ( '' === $word || mb_strlen( $word, 'UTF-8' ) > 190 ) {
 				continue;

@@ -35,7 +35,7 @@ Bandhan Community turns your WordPress site into a modern social community. It s
 
 Built module-by-module with 100+ documented actions and filters, template overrides via your theme (`{theme}/bandhan-community/`), a versioned REST API, and human-readable source throughout.
 
-The complete development source — including the unbuilt JavaScript/CSS (`src/`) and the Vite build tooling excluded from the release package — is publicly available at: https://github.com/nitinpatil544/bandhan-community
+The complete development source — including the unbuilt JavaScript/CSS (`src/`) and the Vite build tooling — is publicly available at: https://github.com/nitinpatil544/bandhan-community
 
 **Building from source**
 
@@ -48,6 +48,7 @@ The release package ships built JavaScript and CSS. To rebuild them from the sou
 **Third-party libraries**
 
 * Alpine.js and its Collapse and Intersect plugins (MIT), bundled in `public/assets/js/`.
+* SystemJS and small browser polyfills (MIT), bundled in `public/assets/js/polyfills-legacy.js` and `bandhan-community-legacy.js` for older browsers.
 * emoji-picker-element (Apache License 2.0) and its emoji data from Emojibase (MIT), in `public/assets/vendor/emoji-picker-element/`.
 * Inter font (SIL Open Font License 1.1), in `public/assets/fonts/inter/`.
 
@@ -56,6 +57,8 @@ The release package ships built JavaScript and CSS. To rebuild them from the sou
 Bandhan Community does not call home, does not collect telemetry, and does not send member data to any service run by the plugin author. All scripts, styles, fonts (Inter), icons, the emoji picker and its emoji data are bundled with the plugin.
 
 The plugin connects to a third-party service only in these cases:
+
+**Embedded maps and videos (only when a member shares one).** If a post contains a location or a video link, the post may show an embedded OpenStreetMap map or a YouTube player. The visitor's browser then loads that content from openstreetmap.org or youtube.com, which receive the visitor's IP address. Nothing is loaded unless such a post is displayed.
 
 **Gravatar (optional).** If an administrator selects "Gravatar" as the avatar fallback in the settings, a member's avatar may be requested from Gravatar (gravatar.com), run by Automattic. The request contains a hash of the member's email address. The default setting ("Local") makes no request. Terms: https://automattic.com/tos/ — Privacy: https://automattic.com/privacy/
 

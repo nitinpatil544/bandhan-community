@@ -282,6 +282,40 @@ class DemoDataManager {
 	}
 
 	/**
+	 * DELETE rows whose id column is in a list, using a prepared statement.
+	 *
+	 * One %d placeholder is created per id and every id is passed to
+	 * $wpdb->prepare(), so no value is ever written into the SQL text. The
+	 * table and column names are fixed strings chosen by this class (never
+	 * user input).
+	 *
+	 * @param string          $table   Full table name (including the prefix).
+	 * @param string          $column  Column to match.
+	 * @param array<int,int>  $ids     Ids to delete.
+	 * @param string          $column2 Optional second column matched against the same ids (OR).
+	 */
+	private function delete_where_in( string $table, string $column, array $ids, string $column2 = '' ): void {
+		global $wpdb;
+
+		$ids = array_values( array_map( 'intval', $ids ) );
+		if ( ! $ids ) {
+			return;
+		}
+
+		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		$sql          = "DELETE FROM {$table} WHERE {$column} IN ({$placeholders})";
+		$values       = $ids;
+
+		if ( '' !== $column2 ) {
+			$sql   .= " OR {$column2} IN ({$placeholders})";
+			$values = array_merge( $ids, $ids );
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table/column names are fixed strings; every value goes through prepare().
+		$wpdb->query( $wpdb->prepare( $sql, $values ) );
+	}
+
+	/**
 	 * Remove exactly the records tracked by a previous install(). Falls back
 	 * to locating users by the USER_META_FLAG if the state option is gone.
 	 *
@@ -309,64 +343,46 @@ class DemoDataManager {
 		// Comments authored on demo activities (and by demo users on any post).
 		$comments_table = $wpdb->prefix . 'bndc_comments';
 		if ( $activity_ids ) {
-			$in = implode( ',', $activity_ids );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$comments_table} WHERE activity_id IN ({$in})" );
+			$this->delete_where_in( $comments_table, 'activity_id', $activity_ids );
 		}
 		if ( $user_ids ) {
-			$in = implode( ',', $user_ids );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$comments_table} WHERE user_id IN ({$in})" );
+			$this->delete_where_in( $comments_table, 'user_id', $user_ids );
 		}
 
 		// Reactions left by demo users (on activities, forum replies, etc.).
 		$reactions_table = $wpdb->prefix . 'bndc_reactions';
 		if ( $user_ids ) {
-			$in = implode( ',', $user_ids );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$reactions_table} WHERE user_id IN ({$in})" );
+			$this->delete_where_in( $reactions_table, 'user_id', $user_ids );
 		}
 
 		// Activities created for the demo (hard delete — this is sample data).
 		$activities_table = $wpdb->prefix . 'bndc_activities';
 		$activity_meta_table = $wpdb->prefix . 'bndc_activity_meta';
 		if ( $activity_ids ) {
-			$in = implode( ',', $activity_ids );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$activity_meta_table} WHERE activity_id IN ({$in})" );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$activities_table} WHERE id IN ({$in})" );
+			$this->delete_where_in( $activity_meta_table, 'activity_id', $activity_ids );
+			$this->delete_where_in( $activities_table, 'id', $activity_ids );
 		}
 		// Also remove any leftover activities authored by demo users (in case
 		// a demo user posted outside the tracked seed, e.g. via a filter).
 		if ( $user_ids ) {
-			$in = implode( ',', $user_ids );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$activities_table} WHERE user_id IN ({$in})" );
+			$this->delete_where_in( $activities_table, 'user_id', $user_ids );
 		}
 
 		// Groups + memberships.
 		$group_members_table = $wpdb->prefix . 'bndc_group_members';
 		if ( $group_ids ) {
-			$in = implode( ',', $group_ids );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$group_members_table} WHERE group_id IN ({$in})" );
+			$this->delete_where_in( $group_members_table, 'group_id', $group_ids );
 			$groups_table = $wpdb->prefix . 'bndc_groups';
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$groups_table} WHERE id IN ({$in})" );
+			$this->delete_where_in( $groups_table, 'id', $group_ids );
 		}
 		if ( $user_ids ) {
-			$in = implode( ',', $user_ids );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$group_members_table} WHERE user_id IN ({$in})" );
+			$this->delete_where_in( $group_members_table, 'user_id', $user_ids );
 		}
 
 		// Friendships between demo users.
 		if ( $user_ids ) {
-			$in = implode( ',', $user_ids );
 			$friendships_table = $wpdb->prefix . 'bndc_friendships';
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$friendships_table} WHERE initiator_id IN ({$in}) OR friend_id IN ({$in})" );
+			$this->delete_where_in( $friendships_table, 'initiator_id', $user_ids, 'friend_id' );
 		}
 
 		// Messages: demo conversations, participants and messages. Reshares,
@@ -378,70 +394,52 @@ class DemoDataManager {
 		// below need their own explicit cleanup.
 		$conversation_ids = array_map( 'intval', (array) ( $state['conversations'] ?? [] ) );
 		if ( $conversation_ids ) {
-			$in                   = implode( ',', $conversation_ids );
 			$messages_table       = $wpdb->prefix . 'bndc_messages';
 			$participants_table   = $wpdb->prefix . 'bndc_conversation_participants';
 			$conversations_table  = $wpdb->prefix . 'bndc_conversations';
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$messages_table} WHERE conversation_id IN ({$in})" );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$participants_table} WHERE conversation_id IN ({$in})" );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$conversations_table} WHERE id IN ({$in})" );
+			$this->delete_where_in( $messages_table, 'conversation_id', $conversation_ids );
+			$this->delete_where_in( $participants_table, 'conversation_id', $conversation_ids );
+			$this->delete_where_in( $conversations_table, 'id', $conversation_ids );
 		}
 
 		// Polls: votes + options + the poll row itself.
 		$poll_ids = array_map( 'intval', (array) ( $state['polls'] ?? [] ) );
 		if ( $poll_ids ) {
-			$in            = implode( ',', $poll_ids );
 			$votes_table   = $wpdb->prefix . 'bndc_poll_votes';
 			$options_table = $wpdb->prefix . 'bndc_poll_options';
 			$polls_table   = $wpdb->prefix . 'bndc_polls';
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$votes_table} WHERE poll_id IN ({$in})" );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$options_table} WHERE poll_id IN ({$in})" );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$polls_table} WHERE id IN ({$in})" );
+			$this->delete_where_in( $votes_table, 'poll_id', $poll_ids );
+			$this->delete_where_in( $options_table, 'poll_id', $poll_ids );
+			$this->delete_where_in( $polls_table, 'id', $poll_ids );
 		}
 
 		// Stories + views.
 		$story_ids = array_map( 'intval', (array) ( $state['stories'] ?? [] ) );
 		if ( $story_ids ) {
-			$in           = implode( ',', $story_ids );
 			$views_table  = $wpdb->prefix . 'bndc_story_views';
 			$stories_table = $wpdb->prefix . 'bndc_stories';
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$views_table} WHERE story_id IN ({$in})" );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$stories_table} WHERE id IN ({$in})" );
+			$this->delete_where_in( $views_table, 'story_id', $story_ids );
+			$this->delete_where_in( $stories_table, 'id', $story_ids );
 		}
 
 		// Events + RSVPs (the feed-announcement activity itself is already
 		// covered by the generic activity cleanup above).
 		$event_ids = array_map( 'intval', (array) ( $state['events'] ?? [] ) );
 		if ( $event_ids ) {
-			$in          = implode( ',', $event_ids );
 			$rsvps_table = $wpdb->prefix . 'bndc_event_rsvps';
 			$events_table = $wpdb->prefix . 'bndc_events';
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$rsvps_table} WHERE event_id IN ({$in})" );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$events_table} WHERE id IN ({$in})" );
+			$this->delete_where_in( $rsvps_table, 'event_id', $event_ids );
+			$this->delete_where_in( $events_table, 'id', $event_ids );
 		}
 
 		// Bookmarks — by tracked ID, plus a user_id fallback for completeness.
 		$bookmark_ids   = array_map( 'intval', (array) ( $state['bookmarks'] ?? [] ) );
 		$bookmarks_table = $wpdb->prefix . 'bndc_bookmarks';
 		if ( $bookmark_ids ) {
-			$in = implode( ',', $bookmark_ids );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$bookmarks_table} WHERE id IN ({$in})" );
+			$this->delete_where_in( $bookmarks_table, 'id', $bookmark_ids );
 		}
 		if ( $user_ids ) {
-			$in = implode( ',', $user_ids );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$bookmarks_table} WHERE user_id IN ({$in})" );
+			$this->delete_where_in( $bookmarks_table, 'user_id', $user_ids );
 		}
 
 		// Gamification — points ledger, denormalised totals and badge awards
@@ -449,16 +447,12 @@ class DemoDataManager {
 		// accounts, about to be deleted below), so this never touches a real
 		// member's points or badges.
 		if ( $user_ids ) {
-			$in            = implode( ',', $user_ids );
 			$points_table  = $wpdb->prefix . 'bndc_points';
 			$totals_table  = $wpdb->prefix . 'bndc_point_totals';
 			$awards_table  = $wpdb->prefix . 'bndc_badge_awards';
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$points_table} WHERE user_id IN ({$in})" );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$totals_table} WHERE user_id IN ({$in})" );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$awards_table} WHERE user_id IN ({$in})" );
+			$this->delete_where_in( $points_table, 'user_id', $user_ids );
+			$this->delete_where_in( $totals_table, 'user_id', $user_ids );
+			$this->delete_where_in( $awards_table, 'user_id', $user_ids );
 		}
 
 		// Forum sample content (uses ForumSeeder's own reset, which is a full
@@ -469,31 +463,24 @@ class DemoDataManager {
 		}
 
 		if ( $user_ids ) {
-			$in = implode( ',', $user_ids );
 
 			// Follow relationships involving demo members (either direction).
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_follows WHERE follower_id IN ({$in}) OR following_id IN ({$in})" );
+			$this->delete_where_in( $wpdb->prefix . 'bndc_follows', 'follower_id', $user_ids, 'following_id' );
 
 			// Demo member birthdays.
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_member_birthdays WHERE user_id IN ({$in})" );
+			$this->delete_where_in( $wpdb->prefix . 'bndc_member_birthdays', 'user_id', $user_ids );
 
 			// Media rows for demo uploads (attachments themselves below).
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_media WHERE user_id IN ({$in})" );
+			$this->delete_where_in( $wpdb->prefix . 'bndc_media', 'user_id', $user_ids );
 
 			// Profile field values stored for demo members (any field).
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_profile_field_values WHERE user_id IN ({$in})" );
+			$this->delete_where_in( $wpdb->prefix . 'bndc_profile_field_values', 'user_id', $user_ids );
 		}
 
 		// Hashtag index rows for the deleted demo activities (the hashtags
 		// module's cleanup cron prunes any tag left with no activity).
 		if ( $activity_ids ) {
-			$in = implode( ',', $activity_ids );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_hashtag_activity WHERE activity_id IN ({$in})" );
+			$this->delete_where_in( $wpdb->prefix . 'bndc_hashtag_activity', 'activity_id', $activity_ids );
 		}
 
 		// Media-library attachments generated for demo photo posts.

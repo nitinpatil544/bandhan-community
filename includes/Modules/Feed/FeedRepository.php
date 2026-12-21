@@ -50,11 +50,14 @@ class FeedRepository extends Repository {
 		$values      = [];
 
 		// Blocked (either direction) + muted authors are invisible to this
-		// viewer — see bndc_excluded_author_ids(). IDs are already ints from the
-		// helper; re-cast anyway before interpolating into the IN() list.
+		// viewer — see bndc_excluded_author_ids(). One %d placeholder per id; the
+		// ids are passed to $wpdb->prepare() together with the other values.
 		$excluded_authors = bndc_excluded_author_ids( $current_uid );
 		if ( $excluded_authors ) {
-			$where_parts[] = 'a.user_id NOT IN (' . implode( ',', array_map( 'intval', $excluded_authors ) ) . ')';
+			$where_parts[] = 'a.user_id NOT IN (' . implode( ',', array_fill( 0, count( $excluded_authors ), '%d' ) ) . ')';
+			foreach ( $excluded_authors as $excluded_id ) {
+				$values[] = (int) $excluded_id;
+			}
 		}
 
 		// Muted GROUPS are hidden from the main feed only — never when the
@@ -64,7 +67,10 @@ class FeedRepository extends Repository {
 		if ( empty( $args['group_id'] ) ) {
 			$muted_groups = bndc_get_muted_group_ids( $current_uid );
 			if ( $muted_groups ) {
-				$where_parts[] = '(a.group_id IS NULL OR a.group_id NOT IN (' . implode( ',', array_map( 'intval', $muted_groups ) ) . '))';
+				$where_parts[] = '(a.group_id IS NULL OR a.group_id NOT IN (' . implode( ',', array_fill( 0, count( $muted_groups ), '%d' ) ) . '))';
+				foreach ( $muted_groups as $muted_id ) {
+					$values[] = (int) $muted_id;
+				}
 			}
 		}
 
@@ -386,10 +392,14 @@ class FeedRepository extends Repository {
 		string $object_type,
 		int $object_id,
 		string $reaction_type = 'like'
-	): void {
+	): bool {
 		global $wpdb;
 
 		$table = $wpdb->prefix . 'bndc_reactions';
+
+		// A repeat reaction only changes the type; it must not bump the counter.
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$already = (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$table} WHERE user_id = %d AND object_type = %s AND object_id = %d LIMIT 1", $user_id, $object_type, $object_id ) );
 
 		$wpdb->replace(
 			$table,
@@ -403,13 +413,15 @@ class FeedRepository extends Repository {
 		);
 
 		// Increment denormalized counter on the activity.
-		if ( 'activity' === $object_type ) {
+		if ( 'activity' === $object_type && ! $already ) {
 			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$wpdb->query( $wpdb->prepare(
 				"UPDATE {$this->table} SET reaction_count = reaction_count + 1 WHERE id = %d",
 				$object_id
 			) );
 		}
+
+		return ! $already;
 	}
 
 	/**
@@ -447,18 +459,21 @@ class FeedRepository extends Repository {
 
 		// Same blocked/muted exclusion the feed applies (bndc_excluded_author_ids)
 		// so a blocked/muted user's comments disappear along with their posts.
+		$excluded_authors = array_map( 'intval', bndc_excluded_author_ids( get_current_user_id() ) );
 		$exclude_sql      = '';
-		$excluded_authors = bndc_excluded_author_ids( get_current_user_id() );
+		$values           = [ $activity_id ];
 		if ( $excluded_authors ) {
-			$exclude_sql = ' AND user_id NOT IN (' . implode( ',', array_map( 'intval', $excluded_authors ) ) . ')';
+			$exclude_sql = ' AND user_id NOT IN (' . implode( ',', array_fill( 0, count( $excluded_authors ), '%d' ) ) . ')';
+			$values      = array_merge( $values, $excluded_authors );
 		}
+		$values[] = $limit;
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $exclude_sql is built from ints only.
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $exclude_sql only contains %d placeholders; every id is passed to prepare().
 		return $wpdb->get_results( $wpdb->prepare(
 			"SELECT * FROM {$table}
 			 WHERE activity_id = %d AND status = 'approved' AND deleted_at IS NULL{$exclude_sql}
 			 ORDER BY created_at ASC LIMIT %d",
-			$activity_id, $limit
+			$values
 		) ) ?: [];
 	}
 

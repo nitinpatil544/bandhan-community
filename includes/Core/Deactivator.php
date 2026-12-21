@@ -45,6 +45,8 @@ class Deactivator {
 			'bndc_cleanup_read_notifications',
 			'bndc_publish_scheduled_activities',
 			'bndc_event_reminders',
+			'bndc_moderation_prune_log',
+			'bndc_finish_setup',
 		];
 
 		foreach ( $hooks as $hook ) {

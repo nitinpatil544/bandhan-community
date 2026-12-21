@@ -68,10 +68,10 @@ foreach ( $bndc_tables as $bndc_table ) {
 }
 
 // Remove all plugin options.
-$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'bndc_%'" );
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'bndc_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 // Remove user meta added by the plugin.
-$wpdb->query( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE 'bndc_%'" );
+$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", $wpdb->esc_like( 'bndc_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 // Clear scheduled cron events.
 $bndc_cron_hooks = [
@@ -79,6 +79,10 @@ $bndc_cron_hooks = [
 	'bndc_cleanup_expired_stories',
 	'bndc_refresh_trending_hashtags',
 	'bndc_cleanup_read_notifications',
+	'bndc_publish_scheduled_activities',
+	'bndc_event_reminders',
+	'bndc_moderation_prune_log',
+	'bndc_finish_setup',
 ];
 
 foreach ( $bndc_cron_hooks as $bndc_hook ) {

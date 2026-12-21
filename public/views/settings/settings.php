@@ -28,7 +28,7 @@ $bndc_nonce    = wp_create_nonce( 'wp_rest' );
 <div class="bc-wrap bc-settings-app"
 	x-data="bndcMemberSettings()"
 	x-init="init()"
-	data-rest="<?php echo $bndc_rest_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"
+	data-rest="<?php echo esc_url( $bndc_rest_url ); ?>"
 	data-nonce="<?php echo esc_attr( $bndc_nonce ); ?>">
 
 	<div class="bc-settings-app__header">

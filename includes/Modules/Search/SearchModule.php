@@ -59,9 +59,14 @@ class SearchModule implements Module {
 			return new \WP_Error( 'bndc_forbidden', __( 'Your plan does not include search.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
+		$limited = bndc_rate_limit( 'search', 60, MINUTE_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return $limited;
+		}
+
 		$q        = $request->get_param( 'q' );
 		$type     = $request->get_param( 'type' );
-		$per_page = (int) $request->get_param( 'per_page' );
+		$per_page = max( 1, min( 50, (int) $request->get_param( 'per_page' ) ) );
 		$results  = [];
 
 		if ( in_array( $type, [ 'all', 'members' ], true ) && $this->type_enabled( 'members' ) ) {
@@ -138,9 +143,14 @@ class SearchModule implements Module {
 			return new \WP_Error( 'bndc_forbidden', __( 'Your plan does not include member search.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
+		$limited = bndc_rate_limit( 'search', 60, MINUTE_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return $limited;
+		}
+
 		$q        = (string) $request->get_param( 'q' );
-		$per_page = (int) $request->get_param( 'per_page' );
-		$page     = max( 1, (int) $request->get_param( 'page' ) );
+		$per_page = max( 1, min( 50, (int) $request->get_param( 'per_page' ) ) );
+		$page     = max( 1, min( 100, (int) $request->get_param( 'page' ) ) );
 		$orderby  = sanitize_key( $request->get_param( 'orderby' ) ?? 'newest' );
 		$type_id  = absint( $request->get_param( 'type_id' ) ?? 0 );
 

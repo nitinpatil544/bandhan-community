@@ -451,11 +451,12 @@ class PrivacyModule implements Module {
 		) ) ?: [];
 
 		if ( $ids ) {
-			$in = implode( ',', array_map( 'intval', $ids ) );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in is ints only.
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_activity_meta WHERE activity_id IN ({$in})" );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}bndc_activities WHERE id IN ({$in})" );
+			$ids          = array_map( 'intval', $ids );
+			$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- only %d placeholders are interpolated; every id is passed to prepare().
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}bndc_activity_meta WHERE activity_id IN ({$placeholders})", $ids ) );
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- only %d placeholders are interpolated; every id is passed to prepare().
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}bndc_activities WHERE id IN ({$placeholders})", $ids ) );
 		}
 
 		return $this->eraser_done( (bool) $ids, false, [], count( $ids ) < self::PER_PAGE );
@@ -576,9 +577,10 @@ class PrivacyModule implements Module {
 		) ) ?: [];
 
 		if ( $ids ) {
-			$in = implode( ',', array_map( 'intval', $ids ) );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $in is ints only.
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}{$table} WHERE id IN ({$in})" );
+			$ids          = array_map( 'intval', $ids );
+			$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is hardcoded by callers; only %d placeholders are interpolated.
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}{$table} WHERE id IN ({$placeholders})", $ids ) );
 		}
 
 		return $this->eraser_done( (bool) $ids, false, [], count( $ids ) < self::PER_PAGE );

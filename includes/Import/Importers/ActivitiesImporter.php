@@ -63,7 +63,7 @@ class ActivitiesImporter extends AbstractImporter {
 
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE {$this->where()}" );
+		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE type = 'activity_update' AND content <> ''" );
 	}
 
 	public function run_batch( int $after, int $size ): array {

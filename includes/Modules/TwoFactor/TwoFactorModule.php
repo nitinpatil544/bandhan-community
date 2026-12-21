@@ -17,8 +17,9 @@
  *      the code (TOTP within a ±1 clock-drift window, or a one-time backup
  *      code) and lets the login proceed.
  *
- * A short-lived rate limit (bndc_rate_limit) caps code attempts so the 6-digit
- * space can't be brute-forced.
+ * Code attempts are limited per ACCOUNT (8 per 10 minutes, shared by sign-in,
+ * turning 2FA off, creating backup codes and enrolment — see guarded_attempt()),
+ * so the 6-digit space can't be brute-forced, whatever IP address is used.
  *
  * Only TOTP + backup codes are implemented here (email OTP is a planned
  * follow-up). Enrollment is opt-in per member (Settings → Security); an
@@ -220,14 +221,13 @@ class TwoFactorModule implements Module {
 			);
 		}
 
-		// Rate-limit code attempts (per user) to stop 6-digit brute force.
-		$limited = bndc_rate_limit( '2fa_' . (int) $user->ID, 8, 10 * MINUTE_IN_SECONDS );
-		if ( is_wp_error( $limited ) ) {
-			return new \WP_Error( 'bndc_2fa_rate_limited', __( 'Too many attempts. Please wait a few minutes and try again.', 'bandhan-community' ) );
+		// Code attempts are limited per ACCOUNT (not per IP address), so an
+		// attacker cannot get more guesses by changing address.
+		$result = $this->guarded_attempt( (int) $user->ID, fn(): bool => $this->verify_code( (int) $user->ID, $code ) );
+		if ( is_wp_error( $result ) ) {
+			return new \WP_Error( 'bndc_2fa_rate_limited', $result->get_error_message() );
 		}
-
-		if ( $this->verify_code( (int) $user->ID, $code ) ) {
-			bndc_rate_limit_reset( '2fa_' . (int) $user->ID );
+		if ( true === $result ) {
 			return $user;
 		}
 
@@ -261,6 +261,47 @@ class TwoFactorModule implements Module {
 		$code = (string) apply_filters( 'bndc_2fa_submitted_code', '' );
 
 		return trim( sanitize_text_field( $code ) );
+	}
+
+	/** Failed/used attempts allowed per account inside the window below. */
+	private const MAX_ATTEMPTS   = 8;
+	private const ATTEMPT_WINDOW = 10 * MINUTE_IN_SECONDS;
+
+	/**
+	 * Run one second-factor check under a per-account attempt limit.
+	 *
+	 * Every place that accepts a 2FA, emailed or backup code goes through
+	 * this: sign-in, turning 2FA off, creating new backup codes and finishing
+	 * enrolment. The counter belongs to the account, never to an IP address
+	 * or session, so a hijacked session — or a guesser who keeps changing IP
+	 * address — shares one budget. The attempt is counted BEFORE the check, so
+	 * parallel requests cannot all be "free", and the counter is cleared only
+	 * by a correct code.
+	 *
+	 * @param int      $user_id Account being verified.
+	 * @param callable $check   Returns true when the submitted code is right.
+	 * @return bool|\WP_Error True/false for the check, or a 429 error when locked.
+	 */
+	private function guarded_attempt( int $user_id, callable $check ) {
+		$key   = 'bndc_2fa_try_' . $user_id;
+		$count = (int) get_transient( $key );
+
+		if ( $count >= self::MAX_ATTEMPTS ) {
+			return new \WP_Error(
+				'bndc_2fa_rate_limited',
+				__( 'Too many attempts. Please wait a few minutes and try again.', 'bandhan-community' ),
+				[ 'status' => 429 ]
+			);
+		}
+
+		set_transient( $key, $count + 1, self::ATTEMPT_WINDOW );
+
+		if ( (bool) $check() ) {
+			delete_transient( $key );
+			return true;
+		}
+
+		return false;
 	}
 
 	/** Verify a submitted code by the user's method, or a one-time backup code. */
@@ -358,7 +399,11 @@ class TwoFactorModule implements Module {
 		$method = 'email' === (string) get_user_meta( $uid, self::META_PENDING_METHOD, true ) ? 'email' : 'totp';
 
 		if ( 'email' === $method ) {
-			if ( ! EmailOtp::verify_consume( $uid, $code ) ) {
+			$ok = $this->guarded_attempt( $uid, static fn(): bool => EmailOtp::verify_consume( $uid, $code ) );
+			if ( is_wp_error( $ok ) ) {
+				return $ok;
+			}
+			if ( ! $ok ) {
 				return new \WP_Error( 'bndc_2fa_bad_code', __( 'That code is not correct or has expired. Check your email and try again.', 'bandhan-community' ), [ 'status' => 422 ] );
 			}
 			$backup = BackupCodes::generate();
@@ -375,7 +420,11 @@ class TwoFactorModule implements Module {
 		if ( '' === $pending ) {
 			return new \WP_Error( 'bndc_2fa_no_pending', __( 'Start setup again — no pending secret was found.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
-		if ( ! Totp::verify( $pending, $code ) ) {
+		$ok = $this->guarded_attempt( $uid, static fn(): bool => Totp::verify( $pending, $code ) );
+		if ( is_wp_error( $ok ) ) {
+			return $ok;
+		}
+		if ( ! $ok ) {
 			return new \WP_Error( 'bndc_2fa_bad_code', __( 'That code is not correct. Check your authenticator app and try again.', 'bandhan-community' ), [ 'status' => 422 ] );
 		}
 
@@ -401,8 +450,14 @@ class TwoFactorModule implements Module {
 
 		// Require a current code (or backup code) to disable, so a hijacked
 		// live session can't silently remove 2FA.
-		if ( $this->is_active( $uid ) && ! $this->verify_code( $uid, $code ) ) {
-			return new \WP_Error( 'bndc_2fa_bad_code', __( 'Enter a current code to turn off two-factor authentication.', 'bandhan-community' ), [ 'status' => 422 ] );
+		if ( $this->is_active( $uid ) ) {
+			$ok = $this->guarded_attempt( $uid, fn(): bool => $this->verify_code( $uid, $code ) );
+			if ( is_wp_error( $ok ) ) {
+				return $ok;
+			}
+			if ( ! $ok ) {
+				return new \WP_Error( 'bndc_2fa_bad_code', __( 'Enter a current code to turn off two-factor authentication.', 'bandhan-community' ), [ 'status' => 422 ] );
+			}
 		}
 
 		$this->clear_user_2fa( $uid );
@@ -432,7 +487,14 @@ class TwoFactorModule implements Module {
 			return new \WP_Error( 'bndc_2fa_code_sent', __( 'We emailed you a code. Enter it to create new backup codes.', 'bandhan-community' ), [ 'status' => 422 ] );
 		}
 
-		if ( '' === $code || ! $this->verify_code( $uid, $code ) ) {
+		if ( '' === $code ) {
+			return new \WP_Error( 'bndc_2fa_bad_code', __( 'Enter a current code to create new backup codes.', 'bandhan-community' ), [ 'status' => 422 ] );
+		}
+		$ok = $this->guarded_attempt( $uid, fn(): bool => $this->verify_code( $uid, $code ) );
+		if ( is_wp_error( $ok ) ) {
+			return $ok;
+		}
+		if ( ! $ok ) {
 			return new \WP_Error( 'bndc_2fa_bad_code', __( 'Enter a current code to create new backup codes.', 'bandhan-community' ), [ 'status' => 422 ] );
 		}
 

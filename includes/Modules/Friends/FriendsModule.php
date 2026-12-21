@@ -27,12 +27,6 @@ class FriendsModule implements Module {
 		$loader->add_filter( 'bndc_user_can_message', $this, 'gate_messaging', 10, 3 );
 		// Feed privacy: only show private posts to friends.
 		$loader->add_filter( 'bndc_feed_query_args', $this, 'apply_privacy_filter', 10, 3 );
-
-		$loader->add_action( 'wp_ajax_bndc_send_friend_request',   $this, 'ajax_send_request' );
-		$loader->add_action( 'wp_ajax_bndc_accept_friend_request', $this, 'ajax_accept_request' );
-		$loader->add_action( 'wp_ajax_bndc_reject_friend_request', $this, 'ajax_reject_request' );
-		$loader->add_action( 'wp_ajax_bndc_remove_friend',         $this, 'ajax_remove_friend' );
-		$loader->add_action( 'wp_ajax_bndc_block_user',            $this, 'ajax_block_user' );
 	}
 
 	public function register_rest_routes(): void {
@@ -184,8 +178,15 @@ class FriendsModule implements Module {
 		$data         = $request->get_json_params();
 		$action       = sanitize_key( $data['action'] ?? 'accept' );
 
+		$limited = bndc_rate_limit( 'friend_respond', 60, HOUR_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return $limited;
+		}
+
 		if ( 'accept' === $action ) {
-			$this->repository->accept_request( $current_user, $sender_id );
+			if ( ! $this->repository->accept_request( $current_user, $sender_id ) ) {
+				return new \WP_Error( 'bndc_not_found', __( 'There is no pending request from this member.', 'bandhan-community' ), [ 'status' => 404 ] );
+			}
 			do_action( 'bndc_friend_request_accepted', $current_user, $sender_id );
 			return rest_ensure_response( [ 'success' => true, 'message' => __( 'Friend request accepted!', 'bandhan-community' ) ] );
 		}
@@ -199,7 +200,7 @@ class FriendsModule implements Module {
 		$user_id  = get_current_user_id();
 		$friend_id = (int) $request->get_param( 'fid' );
 
-		$this->repository->remove_friendship( $user_id, $friend_id );
+		$this->repository->remove_friendship( $user_id, $friend_id, true );
 
 		/** @since 1.0.0 */
 		do_action( 'bndc_friendship_removed', $user_id, $friend_id );
@@ -345,7 +346,7 @@ class FriendsModule implements Module {
 		check_ajax_referer( 'bndc_friends_nonce', 'nonce' );
 		if ( ! is_user_logged_in() ) wp_send_json_error( [], 401 );
 		$friend_id = absint( wp_unslash( $_POST['user_id'] ?? 0 ) );
-		$this->repository->remove_friendship( get_current_user_id(), $friend_id );
+		$this->repository->remove_friendship( get_current_user_id(), $friend_id, true );
 		do_action( 'bndc_friendship_removed', get_current_user_id(), $friend_id );
 		wp_send_json_success();
 	}

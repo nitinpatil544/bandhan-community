@@ -26,10 +26,15 @@ final class EmailOtp {
 
 	private const TTL      = 600; // code validity, seconds (10 min)
 	private const COOLDOWN = 45;  // min seconds between sends
+	private const MAX_MISSES = 5; // wrong guesses before the emailed code is discarded
 
 	private static function code_key( int $user_id ): string {
 		return 'bndc_2fa_otp_' . $user_id;
 	}
+	private static function miss_key( int $user_id ): string {
+		return 'bndc_2fa_otp_miss_' . $user_id;
+	}
+
 	private static function cooldown_key( int $user_id ): string {
 		return 'bndc_2fa_otp_cd_' . $user_id;
 	}
@@ -55,6 +60,7 @@ final class EmailOtp {
 
 		$code = str_pad( (string) wp_rand( 0, 999999 ), 6, '0', STR_PAD_LEFT );
 		set_transient( self::code_key( $uid ), wp_hash( $code ), self::TTL );
+		delete_transient( self::miss_key( $uid ) );
 		set_transient( self::cooldown_key( $uid ), '1', self::COOLDOWN );
 
 		return self::send( $user, $code );
@@ -75,7 +81,18 @@ final class EmailOtp {
 		if ( hash_equals( $stored, wp_hash( $code ) ) ) {
 			delete_transient( self::code_key( $user_id ) );
 			delete_transient( self::cooldown_key( $user_id ) );
+			delete_transient( self::miss_key( $user_id ) );
 			return true;
+		}
+
+		// A wrong guess: after a few of them the emailed code is thrown away,
+		// so it cannot be brute-forced however the attempts arrive.
+		$misses = (int) get_transient( self::miss_key( $user_id ) ) + 1;
+		if ( $misses >= self::MAX_MISSES ) {
+			delete_transient( self::code_key( $user_id ) );
+			delete_transient( self::miss_key( $user_id ) );
+		} else {
+			set_transient( self::miss_key( $user_id ), $misses, self::TTL );
 		}
 		return false;
 	}

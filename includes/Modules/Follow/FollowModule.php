@@ -115,6 +115,20 @@ class FollowModule implements Module {
 			return new \WP_Error( 'bndc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
 
+		// Anti-abuse: 60 follows / hour.
+		$limited = bndc_rate_limit( 'follow', 60, HOUR_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return $limited;
+		}
+
+		// A blocked pair (either direction) cannot follow each other.
+		if ( class_exists( \BandhanCommunity\Modules\Friends\FriendRepository::class ) ) {
+			$friends = new \BandhanCommunity\Modules\Friends\FriendRepository();
+			if ( $friends->is_blocked( $follower_id, $following_id ) || $friends->is_blocked( $following_id, $follower_id ) ) {
+				return new \WP_Error( 'bndc_forbidden', __( 'You cannot follow this user.', 'bandhan-community' ), [ 'status' => 403 ] );
+			}
+		}
+
 		$this->repository->follow( $follower_id, $following_id );
 
 		/**
@@ -164,6 +178,9 @@ class FollowModule implements Module {
 		if ( ! self::is_enabled() || ! get_userdata( $user_id ) ) {
 			return new \WP_Error( 'bndc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
 		}
+		if ( 'friends' === get_option( 'bndc_default_privacy', 'public' ) && ! bndc_user_can_view_friend_list( $user_id ) ) {
+			return new \WP_Error( 'bndc_forbidden', __( 'You cannot view this list.', 'bandhan-community' ), [ 'status' => 403 ] );
+		}
 		return rest_ensure_response( [
 			'success' => true,
 			'data'    => $this->repository->get_followers( $user_id ),
@@ -174,6 +191,9 @@ class FollowModule implements Module {
 		$user_id = (int) $request->get_param( 'id' );
 		if ( ! self::is_enabled() || ! get_userdata( $user_id ) ) {
 			return new \WP_Error( 'bndc_not_found', __( 'User not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+		}
+		if ( 'friends' === get_option( 'bndc_default_privacy', 'public' ) && ! bndc_user_can_view_friend_list( $user_id ) ) {
+			return new \WP_Error( 'bndc_forbidden', __( 'You cannot view this list.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 		return rest_ensure_response( [
 			'success' => true,

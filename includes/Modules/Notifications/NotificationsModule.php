@@ -84,7 +84,7 @@ class NotificationsModule implements Module {
 	public function rest_bulk( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$user_id = get_current_user_id();
 		$action  = sanitize_key( (string) $request->get_param( 'action' ) );
-		$ids     = array_values( array_filter( array_map( 'absint', (array) $request->get_param( 'ids' ) ) ) );
+		$ids     = array_slice( array_values( array_filter( array_map( 'absint', (array) $request->get_param( 'ids' ) ) ) ), 0, 100 );
 
 		if ( empty( $ids ) ) {
 			return new \WP_Error( 'bndc_invalid', __( 'No notifications selected.', 'bandhan-community' ), [ 'status' => 400 ] );
@@ -152,7 +152,7 @@ class NotificationsModule implements Module {
 
 	public function rest_list( \WP_REST_Request $request ): \WP_REST_Response {
 		$user_id     = get_current_user_id();
-		$per_page    = (int) $request->get_param( 'per_page' );
+		$per_page    = max( 1, min( 50, (int) $request->get_param( 'per_page' ) ) );
 		$cursor      = (int) $request->get_param( 'cursor' );
 		$unread_only = (bool) $request->get_param( 'unread_only' );
 		$category    = (string) $request->get_param( 'category' );

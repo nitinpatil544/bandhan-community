@@ -106,7 +106,7 @@ class TermRepository extends Repository {
 	 * Add a term. Returns the new id, or 0 when it already exists.
 	 */
 	public function add( string $term, string $severity = WordFilter::BLOCK, bool $is_allow = false, string $match_type = 'word' ): int {
-		$term = trim( mb_strtolower( $term, 'UTF-8' ) );
+		$term = trim( bndc_lower( $term ) );
 
 		if ( '' === $term || mb_strlen( $term, 'UTF-8' ) > 190 ) {
 			return 0;

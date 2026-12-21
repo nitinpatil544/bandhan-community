@@ -369,6 +369,12 @@ class ForumModule implements Module {
 		$user_id  = get_current_user_id();
 		$data     = $request->get_json_params();
 
+		// Anti-flood: 10 topics / 10 minutes.
+		$limited = bndc_rate_limit( 'forum_topic_create', 10, 10 * MINUTE_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return $limited;
+		}
+
 		$forum = $this->repository->get_forum( $forum_id );
 		if ( ! $forum ) {
 			return new \WP_Error( 'bndc_not_found', __( 'Forum not found.', 'bandhan-community' ), [ 'status' => 404 ] );
@@ -496,6 +502,13 @@ class ForumModule implements Module {
 	public function rest_create_reply( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
 		$topic_id = (int) $request->get_param( 'id' );
 		$user_id  = get_current_user_id();
+
+		// Anti-flood: 30 replies / 10 minutes.
+		$limited = bndc_rate_limit( 'forum_reply_create', 30, 10 * MINUTE_IN_SECONDS );
+		if ( is_wp_error( $limited ) ) {
+			return $limited;
+		}
+
 		$topic    = $this->repository->get_topic( $topic_id );
 
 		if ( ! $topic ) {
@@ -521,10 +534,18 @@ class ForumModule implements Module {
 			return new \WP_Error( 'bndc_invalid', __( 'Reply content is required.', 'bandhan-community' ), [ 'status' => 400 ] );
 		}
 
+		$parent_id = ! empty( $data['parent_id'] ) ? (int) $data['parent_id'] : null;
+		if ( $parent_id ) {
+			$parent = $this->repository->get_reply( $parent_id );
+			if ( ! $parent || (int) $parent->topic_id !== $topic_id ) {
+				return new \WP_Error( 'bndc_invalid', __( 'The reply you are answering does not belong to this topic.', 'bandhan-community' ), [ 'status' => 400 ] );
+			}
+		}
+
 		$reply_id = $this->repository->create_reply( [
 			'topic_id'     => $topic_id,
 			'user_id'      => $user_id,
-			'parent_id'    => ! empty( $data['parent_id'] ) ? (int) $data['parent_id'] : null,
+			'parent_id'    => $parent_id,
 			'content'      => wp_kses_post( $content ),
 			'content_html' => $this->format_content( $content ),
 		] );
@@ -557,6 +578,10 @@ class ForumModule implements Module {
 		}
 		if ( ! $this->can_edit( (int) $reply->user_id ) ) {
 			return new \WP_Error( 'bndc_forbidden', __( 'You cannot edit this reply.', 'bandhan-community' ), [ 'status' => 403 ] );
+		}
+		$topic = $this->repository->get_topic( (int) $reply->topic_id );
+		if ( $topic && ! empty( $topic->is_locked ) && ! current_user_can( 'manage_options' ) ) {
+			return new \WP_Error( 'bndc_forbidden', __( 'This topic is locked.', 'bandhan-community' ), [ 'status' => 403 ] );
 		}
 
 		$content = (string) ( $request->get_json_params()['content'] ?? '' );
@@ -635,12 +660,19 @@ class ForumModule implements Module {
 		 */
 		$default = true;
 		$forum   = $this->repository->get_forum( $forum_id );
+		if ( ! $forum ) {
+			return new \WP_Error( 'bndc_not_found', __( 'Forum not found.', 'bandhan-community' ), [ 'status' => 404 ] );
+		}
 		if ( $forum ) {
 			$visibility = (string) ( $forum->visibility ?? 'public' );
 			if ( 'private' === $visibility ) {
 				$default = is_user_logged_in();
 			} elseif ( 'hidden' === $visibility ) {
 				$default = current_user_can( 'manage_options' );
+			}
+			// A forum that belongs to a group follows that group's privacy.
+			if ( $default && ! empty( $forum->group_id ) ) {
+				$default = bndc_user_can_view_group( (int) $forum->group_id, get_current_user_id() );
 			}
 		}
 
@@ -672,7 +704,14 @@ class ForumModule implements Module {
 		 * @param int            $user_id  Current user ID.
 		 * @param string         $context  'topic' or 'reply'.
 		 */
-		$allowed = apply_filters( 'bndc_forum_can_post', true, $forum_id, get_current_user_id(), $context );
+		$default = true;
+		$forum   = $this->repository->get_forum( $forum_id );
+		// Posting in a group's forum needs membership of that group.
+		if ( $forum && ! empty( $forum->group_id ) && ! current_user_can( 'manage_options' ) ) {
+			$default = ( new \BandhanCommunity\Modules\Groups\GroupRepository() )->is_member( (int) $forum->group_id, get_current_user_id() );
+		}
+
+		$allowed = apply_filters( 'bndc_forum_can_post', $default, $forum_id, get_current_user_id(), $context );
 
 		if ( is_wp_error( $allowed ) ) {
 			return $allowed;

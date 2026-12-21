@@ -44,7 +44,7 @@ class HashtagRepository extends Repository {
 		}
 
 		preg_match_all( '/(?:^|[^&\w])#([\p{L}0-9_]*\p{L}[\p{L}0-9_]*)/u', $text, $m );
-		$tags = array_map( static fn( $t ) => mb_strtolower( $t ), $m[1] ?? [] );
+		$tags = array_map( static fn( $t ) => bndc_lower( $t ), $m[1] ?? [] );
 		$tags = array_values( array_unique( array_filter( $tags ) ) );
 
 		return array_slice( $tags, 0, 30 );
