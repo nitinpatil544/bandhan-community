@@ -128,6 +128,7 @@ RSYNC_EXCLUDES=(
   "--exclude=/tools"
   "--exclude=/assets"        # old/duplicate top-level CSS folder
   "--exclude=/views"         # old views superseded by public/views/
+  "--exclude=/_old-buddy-logos-to-delete"
   "--exclude=vendor/bin"
   "--exclude=/scripts"       # build tooling — not needed at runtime
   "--exclude=/dist"
