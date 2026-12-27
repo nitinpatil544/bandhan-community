@@ -357,12 +357,10 @@ class PrivacyModule implements Module {
 		}
 		global $wpdb;
 		$offset = ( max( 1, $page ) - 1 ) * self::PER_PAGE;
-		$cols   = implode( ', ', array_map( static fn( $c ) => "`{$c}`", array_keys( $columns ) ) );
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table/columns are hardcoded above, never user input.
 		$rows = $wpdb->get_results( $wpdb->prepare(
-			"SELECT id, {$cols} FROM {$wpdb->prefix}{$table} WHERE `{$user_column}` = %d ORDER BY id ASC LIMIT %d OFFSET %d",
-			(int) $user->ID, self::PER_PAGE, $offset
+			'SELECT * FROM %i WHERE %i = %d ORDER BY id ASC LIMIT %d OFFSET %d',
+			$wpdb->prefix . $table, $user_column, (int) $user->ID, self::PER_PAGE, $offset
 		) ) ?: [];
 
 		$data = [];
@@ -384,10 +382,9 @@ class PrivacyModule implements Module {
 
 	private function count_rows( string $table, string $user_column, int $uid ): int {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- identifiers hardcoded by callers.
 		return (int) $wpdb->get_var( $wpdb->prepare(
-			"SELECT COUNT(*) FROM {$wpdb->prefix}{$table} WHERE `{$user_column}` = %d",
-			$uid
+			'SELECT COUNT(*) FROM %i WHERE %i = %d',
+			$wpdb->prefix . $table, $user_column, $uid
 		) );
 	}
 
@@ -446,17 +443,25 @@ class PrivacyModule implements Module {
 
 		// Deleting shrinks the set — always read from the start.
 		$ids = $wpdb->get_col( $wpdb->prepare(
-			"SELECT id FROM {$wpdb->prefix}bndc_activities WHERE user_id = %d ORDER BY id ASC LIMIT %d",
-			$uid, self::PER_PAGE
+			'SELECT id FROM %i WHERE user_id = %d ORDER BY id ASC LIMIT %d',
+			$wpdb->prefix . 'bndc_activities', $uid, self::PER_PAGE
 		) ) ?: [];
 
 		if ( $ids ) {
 			$ids          = array_map( 'intval', $ids );
 			$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- only %d placeholders are interpolated; every id is passed to prepare().
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}bndc_activity_meta WHERE activity_id IN ({$placeholders})", $ids ) );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- only %d placeholders are interpolated; every id is passed to prepare().
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}bndc_activities WHERE id IN ({$placeholders})", $ids ) );
+			// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $placeholders contains only generated %d placeholders; table names are passed via %i.
+			$wpdb->query( $wpdb->prepare(
+				'DELETE FROM %i WHERE activity_id IN (' . $placeholders . ')',
+				$wpdb->prefix . 'bndc_activity_meta',
+				...$ids
+			) );
+			$wpdb->query( $wpdb->prepare(
+				'DELETE FROM %i WHERE id IN (' . $placeholders . ')',
+				$wpdb->prefix . 'bndc_activities',
+				...$ids
+			) );
+			// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 		}
 
 		return $this->eraser_done( (bool) $ids, false, [], count( $ids ) < self::PER_PAGE );
@@ -570,17 +575,21 @@ class PrivacyModule implements Module {
 		}
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- identifiers hardcoded by callers.
 		$ids = $wpdb->get_col( $wpdb->prepare(
-			"SELECT id FROM {$wpdb->prefix}{$table} WHERE `{$user_column}` = %d ORDER BY id ASC LIMIT %d",
-			(int) $user->ID, self::PER_PAGE
+			'SELECT id FROM %i WHERE %i = %d ORDER BY id ASC LIMIT %d',
+			$wpdb->prefix . $table, $user_column, (int) $user->ID, self::PER_PAGE
 		) ) ?: [];
 
 		if ( $ids ) {
 			$ids          = array_map( 'intval', $ids );
 			$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is hardcoded by callers; only %d placeholders are interpolated.
-			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}{$table} WHERE id IN ({$placeholders})", $ids ) );
+			// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $placeholders contains only generated %d placeholders; table is passed via %i.
+			$wpdb->query( $wpdb->prepare(
+				'DELETE FROM %i WHERE id IN (' . $placeholders . ')',
+				$wpdb->prefix . $table,
+				...$ids
+			) );
+			// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 		}
 
 		return $this->eraser_done( (bool) $ids, false, [], count( $ids ) < self::PER_PAGE );

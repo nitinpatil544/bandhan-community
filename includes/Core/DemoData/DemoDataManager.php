@@ -454,9 +454,8 @@ class DemoDataManager {
 			$this->delete_where_in( $awards_table, 'user_id', $user_ids );
 		}
 
-		// Forum sample content (uses ForumSeeder's own reset, which is a full
-		// truncate of the forum tables — only safe because those tables exist
-		// solely to hold this kind of sample/testing content).
+		// Forum sample content (ForumSeeder's reset removes only rows it tracked,
+		// so real forum content is preserved).
 		if ( ! empty( $state['forum_seeded'] ) ) {
 			( new ForumSeeder() )->reset();
 		}

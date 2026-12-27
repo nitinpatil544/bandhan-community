@@ -65,7 +65,7 @@ class ForumModule implements Module {
 	 * : Seed again even if sample data already exists.
 	 *
 	 * [--reset]
-	 * : Delete all forum data and clear the seed marker.
+	 * : Delete seeded sample forum data and clear the seed marker.
 	 *
 	 * @param array<int,string>    $args       Positional args (unused).
 	 * @param array<string,string> $assoc_args Flags.

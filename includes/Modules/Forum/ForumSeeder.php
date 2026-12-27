@@ -21,6 +21,8 @@ defined( 'ABSPATH' ) || exit;
 
 class ForumSeeder {
 
+	private const SEEDED_IDS_OPTION = 'bndc_forum_seeded_ids';
+
 	private ForumRepository $repository;
 
 	/**
@@ -55,6 +57,7 @@ class ForumSeeder {
 		}
 
 		$counts = [ 'forums' => 0, 'topics' => 0, 'replies' => 0, 'skipped' => false ];
+		$seeded = self::get_seeded_ids();
 
 		foreach ( $this->blueprint() as $forum_def ) {
 			$forum_id = $this->repository->create_forum( [
@@ -69,34 +72,109 @@ class ForumSeeder {
 				continue;
 			}
 			++$counts['forums'];
+			$seeded['forums'][] = (int) $forum_id;
 
 			foreach ( $forum_def['topics'] as $topic_def ) {
-				$topic_id = $this->seed_topic( (int) $forum_id, $topic_def, $counts, $include_pro_extras );
+				$topic_id = $this->seed_topic( (int) $forum_id, $topic_def, $counts, $seeded, $include_pro_extras );
 				if ( $topic_id ) {
 					++$counts['topics'];
 				}
 			}
 		}
 
+		update_option( self::SEEDED_IDS_OPTION, [
+			'forums'  => array_values( array_unique( $seeded['forums'] ) ),
+			'topics'  => array_values( array_unique( $seeded['topics'] ) ),
+			'replies' => array_values( array_unique( $seeded['replies'] ) ),
+		], false );
 		update_option( 'bndc_forum_seeded', time(), false );
 
 		return $counts;
 	}
 
 	/**
-	 * Remove all seeded sample data (hard delete) and clear the marker.
+	 * Remove only the rows created by this seeder (hard delete) and clear its markers.
 	 *
-	 * Seeded rows are not tracked individually, so this empties the forum tables
-	 * entirely. Intended for dev/test sites only.
+	 * Tracked IDs are recorded in run(), so real forum content is never removed.
 	 */
 	public function reset(): void {
 		global $wpdb;
-		foreach ( [ 'bndc_topic_tags', 'bndc_topic_subscriptions', 'bndc_replies', 'bndc_topics', 'bndc_forums' ] as $t ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			$wpdb->query( "DELETE FROM {$wpdb->prefix}{$t}" );
+
+		$seeded    = self::get_seeded_ids();
+		$forum_ids = $seeded['forums'];
+		$topic_ids = $seeded['topics'];
+		$reply_ids = $seeded['replies'];
+
+		// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $in contains only generated %d placeholders; table names are passed via %i.
+		if ( $topic_ids ) {
+			$in = implode( ', ', array_fill( 0, count( $topic_ids ), '%d' ) );
+			$wpdb->query( $wpdb->prepare(
+				'DELETE FROM %i WHERE topic_id IN (' . $in . ')',
+				$wpdb->prefix . 'bndc_topic_tags',
+				...$topic_ids
+			) );
+			$wpdb->query( $wpdb->prepare(
+				'DELETE FROM %i WHERE topic_id IN (' . $in . ')',
+				$wpdb->prefix . 'bndc_topic_subscriptions',
+				...$topic_ids
+			) );
 		}
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}bndc_reactions WHERE object_type = %s", 'forum_reply' ) );
+
+		if ( $reply_ids ) {
+			$in = implode( ', ', array_fill( 0, count( $reply_ids ), '%d' ) );
+			$wpdb->query( $wpdb->prepare(
+				"DELETE FROM %i WHERE object_type = 'forum_reply' AND object_id IN (" . $in . ')',
+				$wpdb->prefix . 'bndc_reactions',
+				...$reply_ids
+			) );
+			$wpdb->query( $wpdb->prepare(
+				'DELETE FROM %i WHERE id IN (' . $in . ')',
+				$wpdb->prefix . 'bndc_replies',
+				...$reply_ids
+			) );
+		}
+
+		if ( $topic_ids ) {
+			$in = implode( ', ', array_fill( 0, count( $topic_ids ), '%d' ) );
+			$wpdb->query( $wpdb->prepare(
+				'DELETE FROM %i WHERE id IN (' . $in . ')',
+				$wpdb->prefix . 'bndc_topics',
+				...$topic_ids
+			) );
+		}
+
+		if ( $forum_ids ) {
+			$in = implode( ', ', array_fill( 0, count( $forum_ids ), '%d' ) );
+			$wpdb->query( $wpdb->prepare(
+				'DELETE FROM %i WHERE id IN (' . $in . ')',
+				$wpdb->prefix . 'bndc_forums',
+				...$forum_ids
+			) );
+		}
+		// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+
+		delete_option( self::SEEDED_IDS_OPTION );
 		delete_option( 'bndc_forum_seeded' );
+	}
+
+	/**
+	 * @return array{forums:int[],topics:int[],replies:int[]}
+	 */
+	private static function get_seeded_ids(): array {
+		$raw = get_option( self::SEEDED_IDS_OPTION, [] );
+		if ( ! is_array( $raw ) ) {
+			$raw = [];
+		}
+
+		$normalize = static function ( $ids ): array {
+			return is_array( $ids ) ? array_values( array_unique( array_map( 'intval', $ids ) ) ) : [];
+		};
+
+		return [
+			'forums'  => $normalize( $raw['forums'] ?? [] ),
+			'topics'  => $normalize( $raw['topics'] ?? [] ),
+			'replies' => $normalize( $raw['replies'] ?? [] ),
+		];
 	}
 
 	/**
@@ -104,10 +182,11 @@ class ForumSeeder {
 	 *
 	 * @param array<string,mixed> $def
 	 * @param array<string,int>   $counts              Passed by reference to tally replies.
+	 * @param array<string,int[]> $seeded              Passed by reference to record seeded IDs.
 	 * @param bool                $include_pro_extras  Whether to seed tags, sticky/locked,
 	 *                                                  best answer and subscriptions.
 	 */
-	private function seed_topic( int $forum_id, array $def, array &$counts, bool $include_pro_extras = true ): int {
+	private function seed_topic( int $forum_id, array $def, array &$counts, array &$seeded, bool $include_pro_extras = true ): int {
 		$author  = $this->pick_user();
 		$content = (string) $def['content'];
 
@@ -123,6 +202,7 @@ class ForumSeeder {
 		if ( ! $topic_id ) {
 			return 0;
 		}
+		$seeded['topics'][] = (int) $topic_id;
 
 		// Tags (Pro).
 		if ( $include_pro_extras && ! empty( $def['tags'] ) ) {
@@ -141,6 +221,7 @@ class ForumSeeder {
 			] );
 			if ( $reply_id ) {
 				++$counts['replies'];
+				$seeded['replies'][] = (int) $reply_id;
 				if ( 0 === $i ) {
 					$best_reply_id = (int) $reply_id;
 				}

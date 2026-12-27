@@ -37,14 +37,8 @@ abstract class Repository {
 	/**
 	 * Strip anything that is not a column-name character.
 	 *
-	 * $wpdb->prepare() parameterises *values*; an identifier cannot be a
-	 * placeholder, so column names reach the query by interpolation. Every
-	 * caller in this codebase passes a literal today, which makes this
-	 * defence-in-depth rather than a fix — but "no caller passes user input
-	 * yet" is a property of the callers, not of this method, and it stops being
-	 * true the first time somebody forwards a request parameter into $where.
-	 * The same guard is already applied to $orderby a few lines below; this
-	 * closes the matching gap on the WHERE side.
+	 * Identifiers are passed to $wpdb->prepare() via the %i placeholder; this
+	 * strips unexpected characters as defence in depth before they reach it.
 	 *
 	 * @since 1.0.0
 	 */
@@ -134,8 +128,7 @@ abstract class Repository {
 	protected function find( int $id ): ?object {
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		return $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$this->table} WHERE id = %d LIMIT 1", $id ) );
+		return $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d LIMIT 1', $this->table, $id ) );
 	}
 
 	/**
@@ -155,34 +148,27 @@ abstract class Repository {
 	): array {
 		global $wpdb;
 
-		$sql    = "SELECT * FROM {$this->table}";
-		$values = [];
-
-		if ( $where ) {
-			$conditions = [];
-			foreach ( $where as $col => $val ) {
-				$conditions[] = '`' . self::safe_column( (string) $col ) . '` = %s';
-				$values[]     = $val;
-			}
-			$sql .= ' WHERE ' . implode( ' AND ', $conditions );
+		$values       = [ $this->table ];
+		$placeholders = implode( ' AND ', array_fill( 0, count( $where ), '%i = %s' ) );
+		foreach ( $where as $col => $val ) {
+			$values[] = self::safe_column( (string) $col );
+			$values[] = $val;
 		}
 
-		$order   = 'ASC' === strtoupper( $order ) ? 'ASC' : 'DESC';
-		$orderby = preg_replace( '/[^a-z0-9_]/i', '', $orderby );
-		$sql    .= " ORDER BY `{$orderby}` {$order}";
-
+		$values[] = preg_replace( '/[^a-z0-9_]/i', '', $orderby );
 		if ( $limit > 0 ) {
-			$sql    .= ' LIMIT %d';
 			$values[] = $limit;
 		}
 
-		if ( $values ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-			$sql = $wpdb->prepare( $sql, ...$values );
-		}
-
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$results = $wpdb->get_results( $sql );
+		// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Query contains only literal clauses and generated %i/%s/%d placeholders; all identifiers and values are passed to prepare().
+		$results = $wpdb->get_results( $wpdb->prepare(
+			'SELECT * FROM %i'
+				. ( $where ? ' WHERE ' . $placeholders : '' )
+				. ( 'ASC' === strtoupper( $order ) ? ' ORDER BY %i ASC' : ' ORDER BY %i DESC' )
+				. ( $limit > 0 ? ' LIMIT %d' : '' ),
+			...$values
+		) );
+		// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 		return is_array( $results ) ? $results : [];
 	}
@@ -195,25 +181,21 @@ abstract class Repository {
 	protected function count( array $where = [] ): int {
 		global $wpdb;
 
-		$sql    = "SELECT COUNT(*) FROM {$this->table}";
-		$values = [];
-
-		if ( $where ) {
-			$conditions = [];
-			foreach ( $where as $col => $val ) {
-				$conditions[] = '`' . self::safe_column( (string) $col ) . '` = %s';
-				$values[]     = $val;
-			}
-			$sql .= ' WHERE ' . implode( ' AND ', $conditions );
+		$values       = [ $this->table ];
+		$placeholders = implode( ' AND ', array_fill( 0, count( $where ), '%i = %s' ) );
+		foreach ( $where as $col => $val ) {
+			$values[] = self::safe_column( (string) $col );
+			$values[] = $val;
 		}
 
-		if ( $values ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-			$sql = $wpdb->prepare( $sql, ...$values );
-		}
+		// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Query contains only literal clauses and generated %i/%s placeholders; all identifiers and values are passed to prepare().
+		$total = $wpdb->get_var( $wpdb->prepare(
+			'SELECT COUNT(*) FROM %i' . ( $where ? ' WHERE ' . $placeholders : '' ),
+			...$values
+		) );
+		// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		return (int) $wpdb->get_var( $sql );
+		return (int) $total;
 	}
 
 	/**
@@ -230,15 +212,18 @@ abstract class Repository {
 
 		global $wpdb;
 
-		$ids       = array_map( 'intval', $ids );
-		$ids       = array_unique( $ids );
-		$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-		$column    = preg_replace( '/[^a-z0-9_]/i', '', $column );
+		$ids          = array_values( array_unique( array_map( 'intval', $ids ) ) );
+		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		$column       = self::safe_column( $column );
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$sql     = $wpdb->prepare( "SELECT * FROM {$this->table} WHERE `{$column}` IN ({$placeholders})", ...$ids );
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$results = $wpdb->get_results( $sql );
+		// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $placeholders contains only generated %d placeholders; identifiers are passed via %i.
+		$results = $wpdb->get_results( $wpdb->prepare(
+			'SELECT * FROM %i WHERE %i IN (' . $placeholders . ')',
+			$this->table,
+			$column,
+			...$ids
+		) );
+		// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 		return is_array( $results ) ? $results : [];
 	}
@@ -259,18 +244,21 @@ abstract class Repository {
 	): array {
 		global $wpdb;
 
-		$where = $cursor > 0
-			? $wpdb->prepare( 'id < %d', $cursor )
-			: '1=1';
+		$values     = [ $this->table ];
+		$conditions = [ 'deleted_at IS NULL' ];
+		if ( $cursor > 0 ) {
+			array_unshift( $conditions, 'id < %d' );
+			$values[] = $cursor;
+		}
+		$values[] = $per_page + 1;
+		$where    = implode( ' AND ', $conditions );
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$sql  = $wpdb->prepare(
-			"SELECT * FROM {$this->table} WHERE {$where} AND deleted_at IS NULL ORDER BY id DESC LIMIT %d",
-			$per_page + 1
-		);
-
-		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
-		$rows = $wpdb->get_results( $sql );
+		// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $where contains only literal clauses and %d placeholders; all values are passed to prepare().
+		$rows = $wpdb->get_results( $wpdb->prepare(
+			'SELECT * FROM %i WHERE ' . $where . ' ORDER BY id DESC LIMIT %d',
+			...$values
+		) );
+		// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 		$rows = is_array( $rows ) ? $rows : [];
 
 		$has_more    = count( $rows ) > $per_page;
