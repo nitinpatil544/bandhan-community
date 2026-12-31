@@ -24,6 +24,10 @@ return new class() implements MigrationContract {
 		$plans   = $wpdb->prefix . 'bndc_membership_plans';
 		$members = $wpdb->prefix . 'bndc_membership_members';
 
+		$db_charset       = strtolower( (string) ( $wpdb->charset ?? '' ) );
+		$supports_utf8mb4 = 'utf8mb4' === $db_charset
+			|| ( '' === $db_charset && false !== stripos( $wpdb->get_charset_collate(), 'utf8mb4' ) );
+
 		// 1) Ensure exactly one default ("Free") plan exists.
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$default_id = $wpdb->get_var( "SELECT id FROM {$plans} WHERE is_default = 1 LIMIT 1" );
@@ -43,7 +47,7 @@ return new class() implements MigrationContract {
 					'is_default'       => 1,
 					'status'           => 'active',
 					'color'            => '#6B7094',
-					'icon'             => '🆓',
+					'icon'             => $supports_utf8mb4 ? '🆓' : '',
 					'sort_order'       => 0,
 				],
 				[ '%s', '%s', '%s', '%f', '%s', '%d', '%d', '%s', '%d', '%s', '%s', '%s', '%d' ]

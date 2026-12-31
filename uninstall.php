@@ -12,12 +12,20 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
+// Only remove data when the admin has explicitly opted in via
+// Settings → Advanced → "Remove data on uninstall". Check this before touching
+// any data — demo cleanup included — because removing demo data can also remove
+// member-authored comments on demo posts and values stored in demo-created
+// profile fields.
+if ( ! get_option( 'bndc_remove_data_on_uninstall', false ) ) {
+	return;
+}
+
+global $wpdb;
+
 // -----------------------------------------------------------------------
-// Always clean up demo data (test/demo member accounts and the sample
-// content created for them), independent of the "remove data on uninstall"
-// opt-in below. Demo data only ever exists because an admin explicitly
-// installed it for testing — it should never be left behind as orphaned
-// accounts once the plugin itself is removed.
+// Clean up demo data first, while the plugin tables it references still
+// exist. DemoDataManager::uninstall() removes demo accounts and content.
 // -----------------------------------------------------------------------
 // helpers.php defines bndc_uninstall_table_list() (the single source of truth
 // for the table-drop list below) plus bndc_is_pro()/bndc_demo_data_categories();
@@ -48,13 +56,6 @@ if ( class_exists( \BandhanCommunity\Core\DemoData\DemoDataManager::class )
 ) {
 	( new \BandhanCommunity\Core\DemoData\DemoDataManager() )->uninstall();
 }
-
-// Only remove the plugin's own data when the admin has opted in.
-if ( ! get_option( 'bndc_remove_data_on_uninstall', false ) ) {
-	return;
-}
-
-global $wpdb;
 
 // Tables to drop — single source of truth is bndc_uninstall_table_list() in
 // includes/helpers.php, kept in sync with every migration in

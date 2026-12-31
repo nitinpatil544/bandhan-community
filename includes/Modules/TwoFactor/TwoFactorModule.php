@@ -280,30 +280,81 @@ class TwoFactorModule implements Module {
 	 * parallel requests cannot all be "free", and the counter is cleared only
 	 * by a correct code.
 	 *
+	 * The counter lives in wp_options (autoload = no) keyed by account and
+	 * time window, and is incremented by a single conditional UPDATE so the
+	 * read-limit-and-write happens atomically under a row lock. Concurrent
+	 * requests can never push the number of checks past MAX_ATTEMPTS, and no
+	 * non-autoloaded rows are left behind: the previous window's row is pruned
+	 * when a new window starts, and uninstall drops all bndc_ options.
+	 *
 	 * @param int      $user_id Account being verified.
 	 * @param callable $check   Returns true when the submitted code is right.
 	 * @return bool|\WP_Error True/false for the check, or a 429 error when locked.
 	 */
 	private function guarded_attempt( int $user_id, callable $check ) {
-		$key   = 'bndc_2fa_try_' . $user_id;
-		$count = (int) get_transient( $key );
+		global $wpdb;
 
-		if ( $count >= self::MAX_ATTEMPTS ) {
-			return new \WP_Error(
-				'bndc_2fa_rate_limited',
-				__( 'Too many attempts. Please wait a few minutes and try again.', 'bandhan-community' ),
-				[ 'status' => 429 ]
-			);
+		$window     = (int) floor( time() / self::ATTEMPT_WINDOW );
+		$key        = sprintf( 'bndc_2fa_try_%d_%d', $user_id, $window );
+		$prev_key   = sprintf( 'bndc_2fa_try_%d_%d', $user_id, $window - 1 );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$inserted = $wpdb->query( $wpdb->prepare(
+			"INSERT IGNORE INTO %i (option_name, option_value, autoload) VALUES (%s, %s, %s)",
+			$wpdb->options,
+			$key,
+			'0',
+			'no'
+		) );
+
+		if ( false === $inserted ) {
+			return $this->rate_limit_error();
 		}
 
-		set_transient( $key, $count + 1, self::ATTEMPT_WINDOW );
+		if ( 1 === (int) $inserted ) {
+			// One prune per account per window keeps old buckets from piling up.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->delete( $wpdb->options, [ 'option_name' => $prev_key ], [ '%s' ] );
+		}
+
+		// Atomic conditional increment: InnoDB locks the single option row and
+		// re-checks option_value < MAX_ATTEMPTS on the latest value. Exactly one
+		// caller wins each step from 0 up to MAX_ATTEMPTS; everyone else gets 0
+		// affected rows and is rate-limited without running the code check.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$incremented = $wpdb->query( $wpdb->prepare(
+			"UPDATE %i SET option_value = CAST(option_value AS UNSIGNED) + 1 WHERE option_name = %s AND CAST(option_value AS UNSIGNED) < %d",
+			$wpdb->options,
+			$key,
+			self::MAX_ATTEMPTS
+		) );
+
+		if ( false === $incremented || 1 !== (int) $incremented ) {
+			return $this->rate_limit_error();
+		}
 
 		if ( (bool) $check() ) {
-			delete_transient( $key );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->delete( $wpdb->options, [ 'option_name' => $key ], [ '%s' ] );
+			wp_cache_delete( $key, 'options' );
+			delete_transient( 'bndc_2fa_try_' . $user_id );
 			return true;
 		}
 
 		return false;
+	}
+
+	/**
+	 * Error returned when an account has used up its 2FA attempt budget.
+	 *
+	 * @return \WP_Error
+	 */
+	private function rate_limit_error(): \WP_Error {
+		return new \WP_Error(
+			'bndc_2fa_rate_limited',
+			__( 'Too many attempts. Please wait a few minutes and try again.', 'bandhan-community' ),
+			[ 'status' => 429 ]
+		);
 	}
 
 	/** Verify a submitted code by the user's method, or a one-time backup code. */

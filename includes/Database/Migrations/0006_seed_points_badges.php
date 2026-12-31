@@ -28,6 +28,10 @@ return new class() implements MigrationContract {
 			[ 'Legend',      'legend',      'Earned 1,000 points', '💎', '#7C3AED', 'total_points', 1000 ],
 		];
 
+		$db_charset       = strtolower( (string) ( $wpdb->charset ?? '' ) );
+		$supports_utf8mb4 = 'utf8mb4' === $db_charset
+			|| ( '' === $db_charset && false !== stripos( $wpdb->get_charset_collate(), 'utf8mb4' ) );
+
 		foreach ( $badges as $b ) {
 			$exists = (int) $wpdb->get_var(
 				$wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE slug = %s", $b[1] )
@@ -42,7 +46,7 @@ return new class() implements MigrationContract {
 					'name'            => $b[0],
 					'slug'            => $b[1],
 					'description'     => $b[2],
-					'icon'            => $b[3],
+					'icon'            => $supports_utf8mb4 ? $b[3] : '',
 					'color'           => $b[4],
 					'condition_type'  => $b[5],
 					'condition_value' => $b[6],

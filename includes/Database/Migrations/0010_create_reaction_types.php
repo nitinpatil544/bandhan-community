@@ -40,10 +40,11 @@ return new class() implements MigrationContract {
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql );
 
-		$this->seed( $wpdb, $table );
+		$db_charset = strtolower( (string) ( $wpdb->charset ?? '' ) );
+		$this->seed( $wpdb, $table, 'utf8mb4' === $db_charset || ( '' === $db_charset && false !== stripos( $charset, 'utf8mb4' ) ) );
 	}
 
-	private function seed( $wpdb, string $table ): void {
+	private function seed( $wpdb, string $table, bool $supports_utf8mb4 = true ): void {
 		$exists = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
 		if ( $exists > 0 ) {
 			return;
@@ -65,7 +66,7 @@ return new class() implements MigrationContract {
 				[
 					'slug'       => $r[0],
 					'label'      => $r[1],
-					'emoji'      => $r[2],
+					'emoji'      => $supports_utf8mb4 ? $r[2] : '',
 					'color'      => $r[3],
 					'sort_order' => $order++,
 					'is_active'  => 1,

@@ -118,7 +118,7 @@ return new class() implements MigrationContract {
 			KEY user_id   (user_id),
 			KEY is_read   (is_read),
 			KEY type      (type),
-			KEY created_at(created_at)
+			KEY created_at (created_at)
 		) {$charset};";
 
 		// ---- bndc_profile_fields ----

@@ -17,6 +17,14 @@ return new class() implements MigrationContract {
 		global $wpdb;
 		$charset = $wpdb->get_charset_collate();
 
+		// A 4-byte emoji default makes CREATE TABLE fail (Invalid default value)
+		// when the table charset is utf8 (utf8mb3), latin1, etc. Only use an emoji
+		// default when the database charset can store 4-byte UTF-8 characters.
+		$db_charset       = strtolower( (string) ( $wpdb->charset ?? '' ) );
+		$supports_utf8mb4 = 'utf8mb4' === $db_charset
+			|| ( '' === $db_charset && false !== stripos( $charset, 'utf8mb4' ) );
+		$icon_default     = $supports_utf8mb4 ? '🏅' : '';
+
 		// ---- bndc_points (gamification ledger) ----
 		$sql_points = "CREATE TABLE {$wpdb->prefix}bndc_points (
 			id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -30,7 +38,7 @@ return new class() implements MigrationContract {
 			PRIMARY KEY  (id),
 			KEY user_id   (user_id),
 			KEY action    (action),
-			KEY created_at(created_at)
+			KEY created_at (created_at)
 		) {$charset};";
 
 		// ---- bndc_point_totals (denormalised running total) ----
@@ -48,7 +56,7 @@ return new class() implements MigrationContract {
 			name        VARCHAR(255)    NOT NULL,
 			slug        VARCHAR(191)    NOT NULL,
 			description TEXT            NULL,
-			icon        VARCHAR(10)     NOT NULL DEFAULT '🏅',
+			icon        VARCHAR(10)     NOT NULL DEFAULT '{$icon_default}',
 			color       VARCHAR(20)     NOT NULL DEFAULT '#5B6AF0',
 			condition_type  VARCHAR(100) NOT NULL,
 			condition_value INT          NOT NULL DEFAULT 0,
@@ -143,7 +151,7 @@ return new class() implements MigrationContract {
 			created_at   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
 			KEY user_id  (user_id),
-			KEY expires_at(expires_at)
+			KEY expires_at (expires_at)
 		) {$charset};";
 
 		// ---- bndc_story_views ----
@@ -180,10 +188,10 @@ return new class() implements MigrationContract {
 		dbDelta( $sql_woo );
 
 		// Seed default badges.
-		$this->seed_badges( $wpdb );
+		$this->seed_badges( $wpdb, $supports_utf8mb4 );
 	}
 
-	private function seed_badges( $wpdb ): void {
+	private function seed_badges( $wpdb, bool $supports_utf8mb4 = true ): void {
 		$table   = $wpdb->prefix . 'bndc_badges';
 		$exists  = $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
 		if ( (int) $exists > 0 ) return;
@@ -204,7 +212,7 @@ return new class() implements MigrationContract {
 				'name'            => $b[0],
 				'slug'            => $b[1],
 				'description'     => $b[2],
-				'icon'            => $b[3],
+				'icon'            => $supports_utf8mb4 ? $b[3] : '',
 				'color'           => $b[4],
 				'condition_type'  => $b[5],
 				'condition_value' => $b[6],

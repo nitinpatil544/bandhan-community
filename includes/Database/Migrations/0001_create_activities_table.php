@@ -43,8 +43,8 @@ return new class() implements MigrationContract {
 			KEY type      (type),
 			KEY status    (status),
 			KEY group_id  (group_id),
-			KEY created_at(created_at),
-			KEY publish_at(publish_at)
+			KEY created_at (created_at),
+			KEY publish_at (publish_at)
 		) {$charset};";
 
 		// ---- bndc_activity_meta ----
